@@ -1,12 +1,9 @@
-// A base for Wario's states (wario/ and wario_states_N.cpp) as plain C++: the
-// state helpers read and write memory and return values, leaving no
-// registers or flags. Their hooks clobber every register (the asm callers
-// read none after them, checked with the liveness script).
-//
-// Register traffic stays only where a register-level callee takes or
-// returns one (CreateParticle's b, the floor transitions' c), in the
-// helpers below that wrap it. The asm-style AsmModule helpers that leave
-// a and f for a flag test are deleted here, so a leftover one won't build.
+// What all of Wario's states (wario/) are made of: his collisions, moves,
+// graphics and animation. The helpers read and write memory and return
+// values, leaving no registers or flags: the routines' hooks clobber every
+// register (their asm callers read none after them, checked with the
+// liveness script). The AsmModule helpers that leave a and f for a flag
+// test are deleted here, so using one won't build.
 #pragma once
 
 #include "../asm_module.hpp"
@@ -26,10 +23,9 @@ public:
 	using AsmModule::AsmModule; // (gb) or (gb, code_bank)
 
 protected:
-	void st(uint16_t addr, uint8_t v) { wr8(addr, v); }
-	bool ld_and(uint16_t addr) const { return rd8(addr) != 0; }
-	bool ld_bit(uint16_t addr, int n) const { return rd8(addr) >> n & 1; }
-	bool ld_mask(uint16_t addr, uint8_t mask) const { return (rd8(addr) & mask) != 0; }
+	void st(uint16_t, uint8_t) = delete;
+	void ld_and(uint16_t) = delete;
+	void ld_bit(uint16_t, int) = delete;
 	void ld(uint16_t) = delete;
 	void xor_a() = delete;
 	void ld_cp(uint16_t, uint8_t) = delete;
@@ -89,7 +85,6 @@ protected:
 	{
 		mem_.wario_frameset_ptr() = ptr;
 	}
-	void frameset_by_dir(uint16_t left, uint16_t right) { set_frameset(facing_right() ? right : left); }
 	// ld a, BANK("Wario OAM n") / ldh [hCallFuncBank], a / hcall UpdateWarioAnimation
 	void anim(uint8_t bank)
 	{
@@ -97,8 +92,6 @@ protected:
 	}
 	void set_pal(uint16_t pals) { home::set_wario_pal(gb_, pals); } // SetWarioPal
 
-	void coll_box_blrt() { collision_box(-1, -27, -9, 9); }
-	void coll_box_btlr() { collision_box(-1, -27, -9, 9); }
 	void collision_box(int8_t bottom, int8_t top, int8_t left, int8_t right)
 	{
 		mem_.collision_box_bottom() = static_cast<uint8_t>(bottom);
@@ -137,7 +130,7 @@ protected:
 		mem_.sfx_loop_counter() = reload;
 		play_sfx(sfx);
 	}
-	bool room_transition() const { return ld_and(wRoomTransitionParam); }
+	bool room_transition() const { return mem_.room_transition_param(); }
 	bool still_in(uint8_t state) const { return mem_.wario_state() == state; }
 	// farcall Func_19b25 / the room transition check; true if it started one
 	bool room_transition_check()
@@ -155,7 +148,7 @@ protected:
 	{
 		if (room_transition_check())
 			return true;
-		if (ld_and(wWaterInteraction)) {
+		if (mem_.water_interaction()) {
 			CALL(RecoverFromTransformation);
 			return true;
 		}
@@ -214,8 +207,8 @@ protected:
 		mem_.jump_vel_index() = index >= MAX_JUMP_VEL_INDEX ? MAX_JUMP_VEL_INDEX : index;
 		return false;
 	}
-	bool anim_ended() const { return ld_and(wWarioAnimationEnded); }
-	bool facing_right() const { return ld_and(wDirection); }
+	bool anim_ended() const { return mem_.wario_animation_ended(); }
+	bool facing_right() const { return mem_.direction(); }
 
 	uint8_t floor_for_y_pos() const { return home::floor_for_y_pos(gb_); } // GetFloorForYPos
 	// after moving down, the floor transition down if the camera does
@@ -250,11 +243,6 @@ protected:
 	{
 		for (uint16_t a : addrs)
 			wr8(a, 0);
-	}
-	void clear(const uint16_t *addrs)
-	{
-		for (; *addrs; addrs++)
-			wr8(*addrs, 0);
 	}
 	void reset_anim() { clear({wFrameDuration, wAnimationFrame}); }
 	void touch_states(uint8_t t, uint8_t ca94)

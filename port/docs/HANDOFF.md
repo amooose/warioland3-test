@@ -117,9 +117,10 @@ scripting and expansion on top. The approach:
   high byte first, unlike `update_function() = v`. AsmModule's `ld_and` /
   `ld_bit` / `st` stay: they name RAM labels and set the registers the
   hooks hand over.
-- **Object-oriented refactor (started): Wario's states.** wario_states_N.cpp
-  becomes a class per family of states in level/wario/ (`InSand`,
-  `OnLadder`...), on `WarioState` (wario/state.hpp):
+- **Object-oriented refactor (under way). Done: Wario's states**, a class per
+  family of states in level/wario/ (`InSand`, `Swimming`, `OnFire`...), on
+  `WarioState` (wario/state.hpp); `Normal` adds what he does untransformed,
+  `Transformed` what the transformations share:
   - A state has an `enter_*` (the asm's SetState_X) and an `update_*`
     (UpdateState_X). Framesets, graphics and OAM are named `Animation` and
     `Look` constants at the top of the .cpp; going to another part's
@@ -133,6 +134,12 @@ scripting and expansion on top. The approach:
     doesn't farcall either.
   - Then the quick tier, and fuzz the group's hooks and
     `UpdateWarioStates_GroupN`.
+  - **Pitfall: directions.** The fuzzer sets wDirection to values other than
+    0 and 1. `facing_right()` is anything but 0; where the asm compares with
+    DIRECTION_RIGHT, or writes a direction instead of flipping the bit
+    (`flip_dir`), do the same.
+  - `StandingExact` (group1.cpp) and `FanStartExact` (group4.cpp) still leave
+    the asm's registers, for block functions that return them.
 - **Native renderer (done, 160x144).** video/renderer.hpp's FrameRenderer
   draws each frame whole at V-Blank (PPU::draw_frame, set when hooks are
   on) from what the game keeps in video memory: the tile maps, sprites and

@@ -104,7 +104,7 @@ Once no game code runs in the interpreter:
 The end goal is a full modern rewrite: object-oriented C++ that reads as a
 game, not as translated assembly. In this order:
 
-1. Wario's states as classes (level/wario/).
+1. Wario's states as classes (level/wario/): done.
 2. Object interactions and the object engine; then the level objects and
    bosses.
 3. The level engine: rooms, camera, scrolling, collisions, blocks.

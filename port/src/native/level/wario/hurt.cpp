@@ -1,0 +1,351 @@
+#include "hurt.hpp"
+
+#include "crouching.hpp"
+#include "in_air.hpp"
+#include "on_foot.hpp"
+
+namespace wl3::level::wario {
+
+namespace {
+
+constexpr Animation BUMPING{ADDR_Frameset_15219, ADDR_Frameset_15216};
+constexpr Animation BUMPING_OUT_OF_ROLL{ADDR_Frameset_15f7f, ADDR_Frameset_15f70};
+constexpr Animation STUNNED{ADDR_Frameset_15f70, ADDR_Frameset_15f7f};
+constexpr Animation SLIDING_DOWN_LADDER{ADDR_Frameset_15948};
+
+// Where in the jump velocities a bump starts, and where the d-pad takes over
+constexpr uint8_t BUMP_VEL_INDEX = 10;
+constexpr uint8_t BUMP_CONTROL_VEL_INDEX = 28;
+
+// wJumpVelTable counts a sting's bounces, from 1
+constexpr uint8_t SECOND_BOUNCE = 2;
+constexpr uint8_t THIRD_BOUNCE = 3;
+
+// wInvincibleCounter: hurt below the first, then it runs, flickering, to
+// the last, slower at first
+constexpr uint8_t INVINCIBLE = 0x10;
+constexpr uint8_t INVINCIBLE_FASTER = 0x16;
+constexpr uint8_t INVINCIBLE_END = 0x28;
+
+constexpr uint8_t SHAKE_STUN_FRAMES = 0x10; // left of the shake, or more
+
+} // namespace
+
+// -- Bumping ----------------------------------------------------------------
+
+void Hurt::bump()
+{
+	play_sfx(SFX_BUMP);
+	mem_.jump_vel_index() = mem_.jump_vel_table() ? FALLING_JUMP_VEL_INDEX : BUMP_VEL_INDEX;
+	enter_bumping();
+}
+
+void Hurt::bump_up()
+{
+	play_sfx(SFX_BUMP);
+	bump_up_silently();
+}
+
+void Hurt::bump_up_silently()
+{
+	mem_.jump_vel_index() = BUMP_VEL_INDEX;
+	enter_bumping();
+}
+
+// He faces away from it until he lands
+void Hurt::enter_bumping()
+{
+	mem_.wario_state() = WST_BUMPING;
+	flip_dir();
+	mem_.jump_vel_table() = JUMP_VEL_KNOCK_BACK;
+	stand_collision_box();
+	reset_state_counters();
+	mem_.attack_counter() = 0;
+	if (!mem_.is_rolling()) {
+		animate(BUMPING);
+		return;
+	}
+	mem_.is_rolling() = 0;
+	animate(AIRBORNE_LOOK, BUMPING_OUT_OF_ROLL);
+	if (low_ceiling())
+		mem_.jump_vel_index() = FALLING_JUMP_VEL_INDEX;
+}
+
+void Hurt::move_in_bump()
+{
+	if (mem_.jump_vel_index() >= BUMP_CONTROL_VEL_INDEX && held(PAD_RIGHT | PAD_LEFT)) {
+		// a pixel off the wall behind him, and he falls
+		const bool right = held(PAD_RIGHT);
+		face(right);
+		if (!side_collision(!right))
+			move_by_dir(-1);
+		mem_.walk_vel_index() = 0;
+		InAir(gb_).fall();
+		return;
+	}
+	const bool right = mem_.direction() == DIRECTION_RIGHT;
+	move_x(right ? 1 : -1);
+	if (side_collision(right))
+		move_x(right ? -1 : 1);
+	jump_vel_move();
+}
+
+void Hurt::update_bumping()
+{
+	if (left_the_air() || !still_in(WST_BUMPING))
+		return;
+	move_in_bump();
+	if (!still_in(WST_BUMPING))
+		return;
+	if (rising()) {
+		if (hit_ceiling(WST_BUMPING))
+			mem_.jump_vel_index() = FALLING_JUMP_VEL_INDEX;
+		return;
+	}
+	if (!airborne_collision()) {
+		down_floor_transition();
+		return;
+	}
+	update_pos_y();
+	flip_dir();
+	if (still_in(WST_BUMPING))
+		InAir(gb_).land_softly();
+}
+
+void Hurt::update_bumping_enemy()
+{
+	if (left_the_air() || !still_in(WST_ENEMY_BUMPING))
+		return;
+	anim(OAM1);
+	move_in_bump();
+	if (!still_in(WST_ENEMY_BUMPING))
+		return;
+	if (rising()) {
+		if (up_collision())
+			mem_.jump_vel_index() = FALLING_JUMP_VEL_INDEX;
+		return;
+	}
+	if (!airborne_collision()) {
+		down_floor_transition();
+		return;
+	}
+	flip_dir();
+	update_pos_y();
+	InAir(gb_).land_softly();
+}
+
+// -- Stung ------------------------------------------------------------------
+
+void Hurt::update_stung()
+{
+	if (left_the_air())
+		return;
+	flash();
+	anim(OAM1);
+	if (front_collision())
+		move_by_dir(-1);
+	else
+		move_by_dir(rising() ? 2 : 1);
+	if (bounces_on())
+		return;
+	reset_state_counters();
+	mem_.wario_state() = WST_STUNG_RECOVERY;
+}
+
+// Three bounces, or the same time on the ground
+bool Hurt::bounces_on()
+{
+	if (!mem_.jump_vel_table()) {
+		const uint8_t frame = static_cast<uint8_t>(mem_.jump_vel_index() + 1);
+		mem_.jump_vel_index() = frame;
+		if (frame >= MAX_JUMP_VEL_INDEX)
+			return false;
+		if (!(centre_collision() & 0x0f))
+			start_falling(JUMP_VEL_KNOCK_BACK);
+		return true;
+	}
+	while (jump_vel_move()) { // under a ceiling, he falls at once
+		if (!up_collision())
+			return true;
+		mem_.jump_vel_index() = FALLING_JUMP_VEL_INDEX;
+	}
+	if (!landed())
+		return true;
+	const uint8_t bounce = static_cast<uint8_t>(mem_.jump_vel_table() + 1);
+	mem_.jump_vel_table() = bounce;
+	if (bounce != SECOND_BOUNCE && bounce != THIRD_BOUNCE)
+		return false;
+	mem_.jump_vel_index() = bounce == SECOND_BOUNCE ? 0x0a : 0x0e;
+	return true;
+}
+
+void Hurt::flash()
+{
+	const uint8_t frame = mem_.global_counter() & 7;
+	if (frame == 0)
+		set_pal(ADDR_WarioInvisiblePal);
+	else if (frame == 3)
+		set_pal(ADDR_WarioDefaultPal);
+}
+
+void Hurt::update_recovering_from_sting()
+{
+	flash();
+	anim(OAM1);
+	if (inc_counter() < 0x14)
+		return;
+	flip_dir();
+	mem_.invincible_counter() = INVINCIBLE;
+	set_pal(ADDR_WarioDefaultPal);
+	const bool low = low_ceiling();
+	if (!still_in(WST_STUNG_RECOVERY))
+		return;
+	if (!low && !held(PAD_DOWN)) {
+		OnFoot(gb_).enter_standing();
+		return;
+	}
+	set_collision_top(CROUCHING_TOP);
+	Crouching(gb_).enter();
+}
+
+void Hurt::update_invincibility()
+{
+	const uint8_t counter = mem_.invincible_counter();
+	if (!counter)
+		return;
+	if (counter < INVINCIBLE) {
+		if (still_in(WST_STUNG) || still_in(WST_STUNG_RECOVERY))
+			return;
+		mem_.invincible_counter() = INVINCIBLE;
+		if (mem_.wario_pals_ptr() == ADDR_WarioInvisiblePal)
+			set_pal(ADDR_WarioDefaultPal);
+		return;
+	}
+	if (mem_.global_counter() & (counter < INVINCIBLE_FASTER ? 3 : 1))
+		return;
+	const uint8_t next = static_cast<uint8_t>(counter + 1);
+	mem_.invincible_counter() = next;
+	if (next < INVINCIBLE_END) {
+		mem_.invisible_frame() = mem_.invisible_frame() ^ 1;
+		return;
+	}
+	mem_.invincible_counter() = 0;
+	mem_.invisible_frame() = FALSE;
+	if (!held(PAD_RIGHT | PAD_LEFT | PAD_DOWN))
+		up_collision(); // the block he may be in
+}
+
+// -- Picked up --------------------------------------------------------------
+
+// He gets away by wiggling, a press at a time, without waiting too long
+void Hurt::update_picked_up()
+{
+	if (!pressed(PAD_A | PAD_B | (facing_right() ? PAD_LEFT : PAD_RIGHT))) {
+		anim(OAM1);
+		const uint8_t left = static_cast<uint8_t>(mem_.picked_up_frame_counter() - 1);
+		mem_.picked_up_frame_counter() = left;
+		if (!left) {
+			mem_.picked_up_frame_counter() = MAX_PICKEB_PAD_UPRAME_COUNTER;
+			mem_.picked_up_wiggle_counter() = NUM_WIGGLES_TO_ESCAPE;
+		}
+		return;
+	}
+	mem_.picked_up_frame_counter() = MAX_PICKEB_PAD_UPRAME_COUNTER;
+	face(!facing_right());
+	animate(STUNNED);
+	const uint8_t left = static_cast<uint8_t>(mem_.picked_up_wiggle_counter() - 1);
+	mem_.picked_up_wiggle_counter() = left;
+	if (left)
+		return;
+	mem_.auto_move_state() = 0;
+	InAir(gb_).fall();
+}
+
+// -- The ground shaking -----------------------------------------------------
+
+void Hurt::update_ground_shake()
+{
+	if (mem_.level_end_screen())
+		return;
+	if (!mem_.ground_shake_counter()) {
+		mem_.is_wario_ground_shaking() = FALSE;
+		return;
+	}
+	if (stunned_by_shake()) {
+		if (still_in(WST_LADDER_CLIMBING) || still_in(WST_LADDER_IDLING) || still_in(WST_LADDER_SCRATCHING))
+			enter_shaken_off_ladder();
+		else
+			enter_stunned();
+		return;
+	}
+	const uint8_t left = static_cast<uint8_t>(mem_.ground_shake_counter() - 1);
+	mem_.ground_shake_counter() = left;
+	mem_.scy_shake() = left & 2;
+}
+
+// Someone else's, early on, while he's himself with his feet on the ground
+bool Hurt::stunned_by_shake() const
+{
+	return mem_.ground_shake_counter() >= SHAKE_STUN_FRAMES && !still_in(WST_GROUND_SHAKE_STUNNED) &&
+		!mem_.is_wario_ground_shaking() && !mem_.is_getting_off_ladder() && !mem_.jump_vel_table() &&
+		!mem_.water_interaction() && !mem_.transformation() && !mem_.room_transition_param() &&
+		!mem_.is_intangible() && !mem_.is_on_steppable_object();
+}
+
+void Hurt::enter_stunned()
+{
+	mem_.wario_state() = WST_GROUND_SHAKE_STUNNED;
+	clear({wAttackCounter, wIsRolling, wGrabState});
+	reset_jump();
+	reset_state_counters();
+	if (mem_.is_crouching()) {
+		crouch_collision_box();
+	} else {
+		stand_collision_box();
+		mem_.jump_vel_index() = BUMP_VEL_INDEX;
+		mem_.jump_vel_table() = JUMP_VEL_KNOCK_BACK;
+	}
+	animate(AIRBORNE_LOOK, STUNNED);
+}
+
+void Hurt::enter_shaken_off_ladder()
+{
+	mem_.wario_state() = WST_LADDER_SHAKE_SLIDING;
+	play_sfx(SFX_SLIDE);
+	clear({wSFXLoopCounter, wIsGettingOffLadder});
+	reset_state_counters();
+	mem_.jump_vel_table() = JUMP_VEL_KNOCK_BACK;
+	animate(SLIDING_DOWN_LADDER);
+}
+
+void Hurt::update_stunned()
+{
+	anim(OAM1);
+	if (!mem_.ground_shake_counter()) {
+		if (low_ceiling())
+			Crouching(gb_).enter();
+		else if (centre_collision())
+			OnFoot(gb_).enter_standing();
+		else
+			InAir(gb_).fall();
+		return;
+	}
+	if (!mem_.jump_vel_table())
+		return;
+	home::apply_jump_velocity(gb_);
+	coast();
+	home::cap_walk_vel(gb_);
+	if (rising()) {
+		if (up_collision())
+			mem_.jump_vel_index() = FALLING_JUMP_VEL_INDEX;
+		return;
+	}
+	if (!centre_collision()) {
+		down_floor_transition();
+		return;
+	}
+	home::trigger_floor_transition(gb_);
+	reset_jump();
+}
+
+} // namespace wl3::level::wario
