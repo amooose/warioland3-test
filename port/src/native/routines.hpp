@@ -243,9 +243,9 @@ inline void stop_music(Memory mem)
 
 inline void play_music2(Memory mem, uint16_t music)
 {
-	mem[hMusicIDBackup + 0] = static_cast<uint8_t>(music >> 8);
+	mem.music_id_backup().hi() = static_cast<uint8_t>(music >> 8);
 	mem.music().hi() = static_cast<uint8_t>(music >> 8);
-	mem[hMusicIDBackup + 1] = static_cast<uint8_t>(music);
+	mem.music_id_backup().lo() = static_cast<uint8_t>(music);
 	mem.music().lo() = static_cast<uint8_t>(music);
 }
 
@@ -257,9 +257,9 @@ inline void stop_sfx(Memory mem)
 
 inline void stop_music2(Memory mem)
 {
-	mem[hMusicIDBackup + 0] = 0xff;
+	mem.music_id_backup().hi() = 0xff;
 	mem.music().hi() = 0xff;
-	mem[hMusicIDBackup + 1] = 0x00;
+	mem.music_id_backup().lo() = 0x00;
 	mem.music().lo() = 0x00;
 }
 

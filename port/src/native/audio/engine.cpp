@@ -59,7 +59,7 @@ uint16_t multiply(uint8_t b, uint8_t c)
 void Engine::set_channels(uint16_t first, uint8_t count)
 {
 	wram_.num_audio_channels() = count;
-	wram_.cur_channel_ptr().word() = first;
+	wram_.cur_channel_ptr() = first;
 }
 
 bool Engine::next_channel()
@@ -68,14 +68,14 @@ bool Engine::next_channel()
 	wram_.num_audio_channels() = left;
 	if (!left)
 		return false;
-	wram_.cur_channel_ptr().word() = static_cast<uint16_t>(wram_.cur_channel_ptr().word() + CHANNEL_STRUCT_LENGTH);
+	wram_.cur_channel_ptr() = static_cast<uint16_t>(wram_.cur_channel_ptr() + CHANNEL_STRUCT_LENGTH);
 	return true;
 }
 
 void Engine::set_tracks(uint16_t first, uint8_t count, uint8_t sound_register)
 {
 	wram_.num_tracks() = count;
-	wram_.cur_track_ptr().word() = first;
+	wram_.cur_track_ptr() = first;
 	wram_.cur_sound_register() = sound_register;
 }
 
@@ -85,7 +85,7 @@ bool Engine::next_track()
 	wram_.num_tracks() = left;
 	if (!left)
 		return false;
-	wram_.cur_track_ptr().word() = static_cast<uint16_t>(wram_.cur_track_ptr().word() + TRACK_STRUCT_LENGTH);
+	wram_.cur_track_ptr() = static_cast<uint16_t>(wram_.cur_track_ptr() + TRACK_STRUCT_LENGTH);
 	wram_.cur_sound_register() += 5; // the next sound generator's registers
 	return true;
 }
@@ -257,7 +257,7 @@ void Engine::play_sfx(uint16_t id)
 	if (start >= CHAN5_F)
 		return;
 	wram_.num_audio_channels() = static_cast<uint8_t>(CHAN5_F - start);
-	wram_.cur_channel_ptr().word() = static_cast<uint16_t>(wChannels + start * CHANNEL_STRUCT_LENGTH);
+	wram_.cur_channel_ptr() = static_cast<uint16_t>(wChannels + start * CHANNEL_STRUCT_LENGTH);
 	for (;;) {
 		Channel ch = cur_channel();
 		bool load = !ch.active() || wram_.sound_priority() >= ch[CHANNEL_PRIORITY];
@@ -274,7 +274,7 @@ void Engine::play_music(uint16_t id)
 		deactivate_music_channels();
 		return;
 	}
-	wram_.loaded_music().word() = id;
+	wram_.loaded_music() = id;
 	wram_.music_fade_out_period() = 0;
 	wram_.unk_3d025() = 0;
 	if (!load_sound(id))
@@ -294,13 +294,13 @@ void Engine::play_music(uint16_t id)
 
 void Engine::play_new_music(uint16_t id)
 {
-	if (wram_.loaded_music().word() != id || !(wram_.active_channels() & MUSIC_CHANNELS))
+	if (wram_.loaded_music() != id || !(wram_.active_channels() & MUSIC_CHANNELS))
 		play_music(id);
 }
 
 void Engine::play_new_music_set_noise(uint16_t id)
 {
-	if (wram_.loaded_music().word() != id)
+	if (wram_.loaded_music() != id)
 		play_music(id);
 	else if (!(wram_.active_channels() & MUSIC_CHANNELS))
 		resume_music();
@@ -320,10 +320,10 @@ void Engine::resume_music()
 // GetSound: loads the sound's header. False for an invalid ID.
 bool Engine::load_sound(uint16_t id)
 {
-	ram(wCurSoundID + 1) = static_cast<uint8_t>(id >> 8);
+	mem_.cur_sound_id().hi() = static_cast<uint8_t>(id >> 8);
 	if (id >= NUM_SOUNDS)
 		return false;
-	ram(wCurSoundID + 0) = static_cast<uint8_t>(id);
+	mem_.cur_sound_id().lo() = static_cast<uint8_t>(id);
 
 	RomPtr header = ROM(gb_, SoundHeaders) + (id * 8 - 8);
 	uint16_t commands = header.word();
@@ -331,7 +331,7 @@ bool Engine::load_sound(uint16_t id)
 	wram_.sound_priority() = header[4];
 	wram_.start_channel() = header[5];
 	wram_.num_channels() = header[6];
-	wram_.audio_cmd_ptr().word() = static_cast<uint16_t>(commands + 2);
+	wram_.audio_cmd_ptr() = static_cast<uint16_t>(commands + 2);
 	return true;
 }
 
@@ -341,9 +341,9 @@ bool Engine::load_channel_with_sound()
 {
 	Channel ch = cur_channel();
 	ch.flags() = CHANFLAGS_5 | CHANFLAGS_ACTIVE;
-	ch.word(CHANNEL_CMD_PTR) = wram_.audio_cmd_ptr().word();
+	ch.word(CHANNEL_CMD_PTR) = wram_.audio_cmd_ptr();
 	ch[CHANNEL_SOUND_BANK] = wram_.sound_bank();
-	ch.word(CHANNEL_SOUND_ID) = wram_.cur_sound_id().word();
+	ch.word(CHANNEL_SOUND_ID) = wram_.cur_sound_id();
 	ch[CHANNEL_PRIORITY] = wram_.sound_priority();
 	return skip_loading_channel();
 }
@@ -355,7 +355,7 @@ bool Engine::skip_loading_channel()
 	wram_.num_channels() = left;
 	if (!left)
 		return true;
-	wram_.audio_cmd_ptr().word() = static_cast<uint16_t>(wram_.audio_cmd_ptr().word() + 2);
+	wram_.audio_cmd_ptr() = static_cast<uint16_t>(wram_.audio_cmd_ptr() + 2);
 	return false;
 }
 
@@ -391,12 +391,12 @@ void Engine::turn_off_sfx(uint16_t id)
 		turn_sfx_off();
 		return;
 	}
-	wram_.cur_sound_id().word() = id;
+	wram_.cur_sound_id() = id;
 	set_sfx_channels();
 	do {
 		Channel ch = cur_channel();
-		if (ch.active() && ch[CHANNEL_SOUND_ID] == wram_.cur_sound_id() &&
-			ch[CHANNEL_SOUND_ID + 1] == ram(wCurSoundID + 1))
+		if (ch.active() && ch[CHANNEL_SOUND_ID] == wram_.cur_sound_id().lo() &&
+			ch[CHANNEL_SOUND_ID + 1] == mem_.cur_sound_id().hi())
 			ch.flags() = 0;
 	} while (next_channel());
 }
@@ -426,7 +426,7 @@ void Engine::deactivate_music_channels()
 uint16_t Engine::playing_sound_id(uint8_t which)
 {
 	if (!which)
-		return (wram_.active_channels() & MUSIC_CHANNELS) ? static_cast<uint16_t>(wram_.loaded_music().word()) : 0;
+		return (wram_.active_channels() & MUSIC_CHANNELS) ? static_cast<uint16_t>(wram_.loaded_music()) : 0;
 	if (which >= NUM_SFX_CHANNELS + 1)
 		return 0;
 	// a table of the SFX channels, just before AudioModFunctionTable
@@ -1038,7 +1038,7 @@ bool Engine::cmd_note(uint16_t &cmd, uint8_t duration)
 	}
 	if (take) {
 		turn_sound_register_off();
-		uint16_t channel = wram_.cur_channel_ptr().word();
+		uint16_t channel = wram_.cur_channel_ptr();
 		tr = cur_track();
 		tr.flags() = TRACKFLAGS_4 | TRACKFLAGS_5 | TRACKFLAGS_6 | TRACKFLAGS_7;
 		tr[TRACK_PRIORITY] = wram_.temp_track_priority();
@@ -1160,7 +1160,7 @@ void Engine::update_track_output()
 	if (!(flags & TRACKFLAGS_7))
 		return;
 	uint16_t channel = tr.word(TRACK_CHANNEL_PTR);
-	wram_.cur_channel_ptr().word() = channel;
+	wram_.cur_channel_ptr() = channel;
 	uint8_t channel_flags = mem_[channel];
 	if (channel_flags < CHANNEL_PLAYING) {
 		release_track(tr);

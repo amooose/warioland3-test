@@ -275,16 +275,13 @@ void DollBoy::set_stunned()
 // red, until it's over (green again near the end); then faces Wario
 void DollBoy::update_stunned()
 {
-	mem_.y_pos_lo() = mem_.cur_obj_y().lo();
-	mem_.y_pos_hi() = mem_.cur_obj_y().hi();
-	mem_.x_pos_lo() = mem_.cur_obj_x().lo();
-	mem_.x_pos_hi() = mem_.cur_obj_x().hi();
+	mem_.pos_y() = mem_.cur_obj_y();
+	mem_.pos_x() = mem_.cur_obj_x();
 	if (!hpos_block_unk1()) {
 		apply_y_movement(ADDR_FallingYVel_Light);
 		return;
 	}
-	mem_.cur_obj_y().lo() = mem_.y_pos_lo();
-	mem_.cur_obj_y().hi() = mem_.y_pos_hi();
+	mem_.cur_obj_y() = mem_.pos_y();
 	if (--state_duration()) {
 		if (state_duration() == 10)
 			copy_pals(ADDR_DollBoyGreenPals);
@@ -344,10 +341,8 @@ void DollBoy::walk()
 	bool right = facing_right();
 	uint16_t y_pos = static_cast<uint16_t>(y() - 4);
 	uint16_t x_pos = static_cast<uint16_t>(right ? x() + 11 : x() - 12);
-	mem_.y_pos_lo() = static_cast<uint8_t>(y_pos);
-	mem_.y_pos_hi() = static_cast<uint8_t>(y_pos >> 8);
-	mem_.x_pos_lo() = static_cast<uint8_t>(x_pos);
-	mem_.x_pos_hi() = static_cast<uint8_t>(x_pos >> 8);
+	mem_.pos_y() = y_pos;
+	mem_.pos_x() = x_pos;
 	if (hpos_block_unk4()) {
 		set_frameset(right ? ADDR_Frameset_6965f : ADDR_Frameset_6966a);
 		state_duration() = DOLLBOY_TURN_DELAY;
@@ -487,16 +482,13 @@ void DollBoy::hit_wario()
 		--state_duration();
 		play_sfx(SFX_049);
 	}
-	mem_.y_pos_lo() = mem_.cur_obj_y().lo();
-	mem_.y_pos_hi() = mem_.cur_obj_y().hi();
-	mem_.x_pos_lo() = mem_.cur_obj_x().lo();
-	mem_.x_pos_hi() = mem_.cur_obj_x().hi();
+	mem_.pos_y() = mem_.cur_obj_y();
+	mem_.pos_x() = mem_.cur_obj_x();
 	if (!hpos_block_unk1()) {
 		apply_y_movement(ADDR_FallingYVel_Light);
 		return;
 	}
-	mem_.cur_obj_y().lo() = mem_.y_pos_lo();
-	mem_.cur_obj_y().hi() = mem_.y_pos_hi();
+	mem_.cur_obj_y() = mem_.pos_y();
 	set_update(WAIT_THEN_DO_NOTHING);
 	state_duration() = DOLLBOY_AFTER_HIT_DELAY;
 }

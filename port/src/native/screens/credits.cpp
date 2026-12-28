@@ -11,18 +11,6 @@ constexpr uint16_t VBLANK_CREDITS_FUNC = ADDR_VBlank_160439 + 0x0c; // VBlank_16
 constexpr uint8_t VBLANK_CREDITS_FUNC_SIZE = 0x6c;
 constexpr uint8_t NEWLINE = 0x7f; // in the credits charmap
 
-// a big-endian pointer in RAM
-uint16_t read_pointer(Memory mem, uint16_t addr)
-{
-	return static_cast<uint16_t>(mem[addr] << 8 | mem[static_cast<uint16_t>(addr + 1)]);
-}
-
-void write_pointer(Memory mem, uint16_t addr, uint16_t value)
-{
-	mem[addr] = static_cast<uint8_t>(value >> 8);
-	mem[static_cast<uint16_t>(addr + 1)] = static_cast<uint8_t>(value);
-}
-
 // inc e: the next byte of a buffer that stays in its 256-byte page
 uint16_t next_in_page(uint16_t addr)
 {
@@ -73,9 +61,9 @@ void Credits::init()
 	wram_.unk_cee4() = 0;
 	mem_[rWX] = 0 + WX_OFS;
 
-	write_pointer(mem_, wCreditsBGMapPtr, v0BGMap0 + 0x2e7);
-	write_pointer(mem_, wCreditsTextPtr, ADDR_CreditsText);
-	write_pointer(mem_, wCreditsPalsMapPtr, ADDR_CreditsPalsMap);
+	mem_.word_be(wCreditsBGMapPtr) = v0BGMap0 + 0x2e7;
+	mem_.word_be(wCreditsTextPtr) = ADDR_CreditsText;
+	mem_.word_be(wCreditsPalsMapPtr) = ADDR_CreditsPalsMap;
 
 	set_music_box(0x5b, 0x18, ADDR_Frameset_161cc4, ADDR_OAM_1617e8, BANK_OAM_1617e8);
 	wram_.credits_music_box_var() = 0;
@@ -108,7 +96,7 @@ void Credits::load_gfx()
 void Credits::set_music_box(uint8_t y, uint8_t x, uint16_t frameset, uint16_t oam, uint8_t bank)
 {
 	music_box().init(y, x, frameset);
-	write_pointer(mem_, wCreditsMusicBoxOAMPtr, oam);
+	mem_.credits_music_box_oam_ptr() = oam;
 	wram_.credits_music_box_oam_bank() = bank;
 }
 
@@ -166,7 +154,7 @@ void Credits::show()
 
 void Credits::write_next_line()
 {
-	uint16_t text = read_pointer(mem_, wCreditsTextPtr);
+	uint16_t text = mem_.word_be(wCreditsTextPtr);
 	uint16_t buffer = wCreditsTextBuffer;
 	uint8_t c;
 	do {
@@ -174,20 +162,20 @@ void Credits::write_next_line()
 		mem_[buffer] = c;
 		buffer = next_in_page(buffer);
 	} while (c != NEWLINE);
-	write_pointer(mem_, wCreditsTextPtr, text);
+	mem_.word_be(wCreditsTextPtr) = text;
 
 	// each letter's palette
-	uint16_t pals = read_pointer(mem_, wCreditsPalsMapPtr);
+	uint16_t pals = mem_.word_be(wCreditsPalsMapPtr);
 	uint16_t dest = wCreditsTextPals;
 	for (int i = 0; i < CREDITS_TEXT_LENGTH; i++) {
 		mem_[dest] = mem_[pals++];
 		dest = next_in_page(dest);
 	}
-	write_pointer(mem_, wCreditsPalsMapPtr, pals);
+	mem_.word_be(wCreditsPalsMapPtr) = pals;
 
 	// the next row, wrapping within the BG map
-	uint16_t row = static_cast<uint16_t>(read_pointer(mem_, wCreditsBGMapPtr) + TILEMAP_WIDTH);
-	write_pointer(mem_, wCreditsBGMapPtr, static_cast<uint16_t>(row & 0xfbff));
+	uint16_t row = static_cast<uint16_t>(mem_.word_be(wCreditsBGMapPtr) + TILEMAP_WIDTH);
+	mem_.word_be(wCreditsBGMapPtr) = static_cast<uint16_t>(row & 0xfbff);
 	wram_.unk_cee4() = 1 << 7; // the V-Blank function writes it
 }
 

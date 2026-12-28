@@ -99,9 +99,24 @@ scripting and expansion on top. The approach:
   `cur_obj_x()` (Word, little-endian); `.hi()` / `.lo()` reach their
   bytes. Converted mechanically (scratch scripts typed1 / typed2):
   exact-label `mem_[wFoo]`, `Memory(gb)[wFoo]`, AsmModule's `rd8(wFoo)` /
-  `wr8(wFoo, v);`, and those fields' byte pairs. Left raw: offsets into
-  tables and structs (wCurObj's other fields, wHDMA, wTimer's bytes, the
-  camera), which want structs next.
+  `wr8(wFoo, v);`, and those fields' byte pairs. Which labels are words,
+  and in which byte order, is listed in tools/gen.c (be_words, le_words):
+  add a label there and its accessor becomes a WordBE or a Word.
+- **Structs (done).** structs.hpp has the disassembly's RAM structs
+  (src/macros/wram.asm) as views: the fields by name over the original's
+  bytes, so the layout and byte orders stay. `mem_.current_object()` /
+  `object(base)` / `active_object(id)` (ObjectSlot), `scene_object(base)`
+  (SceneObject, a SpriteOam and its animation), `hdma_config(base)`,
+  `pal_config(base)`; Particle, Rock (the temple's) and ColourFade are in
+  the module that uses them, `mem_.word_be(addr)` is a big-endian word at
+  an address, `timer_word()` wTimer as 16 bits. Still by address: the BG
+  map and queue writes, buffers and tables, and code whose page comes from
+  a register (`page | field`). **Pitfall: write order.** Through a page
+  from h, the asm's stores can land on the MBC's registers under the
+  fuzzer, so their order shows: ObjectSlot::set_update_function writes the
+  high byte first, unlike `update_function() = v`. AsmModule's `ld_and` /
+  `ld_bit` / `st` stay: they name RAM labels and set the registers the
+  hooks hand over.
 - **ROM data by bank (step 3, started).** RomPtr (native.hpp) reads the
   loaded ROM by bank and address (`ROM(gb, Label)`, `RomPtr(gb, bank,
   addr)`), whatever is mapped; RAM addresses still go through the memory

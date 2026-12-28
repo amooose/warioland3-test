@@ -105,16 +105,14 @@ void Togeba::righting()
 
 bool Togeba::wall(uint16_t x_pos)
 {
-	mem_.x_pos_lo() = static_cast<uint8_t>(x_pos);
-	mem_.x_pos_hi() = static_cast<uint8_t>(x_pos >> 8);
+	mem_.pos_x() = x_pos;
 	return hpos_block_unk1();
 }
 
 // a pixel down every other frame, with Wario on it
 void Togeba::sinking()
 {
-	mem_.y_pos_lo() = mem_.cur_obj_y().lo();
-	mem_.y_pos_hi() = mem_.cur_obj_y().hi();
+	mem_.pos_y() = mem_.cur_obj_y();
 	if (wall(static_cast<uint16_t>(x() - 0x0c)) || wall(static_cast<uint16_t>(x() + 0x0b))) {
 		right_itself();
 		return;

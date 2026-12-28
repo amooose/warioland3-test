@@ -54,8 +54,8 @@ void update_golf_wario_animation(GB *gb)
 	uint8_t entry = mem.golf_wario_dir() ? static_cast<uint8_t>(state + NUM_GOLF_WARIO_STATES) : state;
 	entry = static_cast<uint8_t>(entry << 1);
 	uint16_t oam = static_cast<uint16_t>(OAM_TABLE + entry);
-	mem[wGolfOAMPtr + 1] = mem[oam];
-	mem[wGolfOAMPtr + 0] = mem[static_cast<uint16_t>(oam + 1)];
+	mem.golf_oam_ptr().lo() = mem[oam];
+	mem.golf_oam_ptr().hi() = mem[static_cast<uint16_t>(oam + 1)];
 	uint16_t frameset = mem.word(static_cast<uint16_t>(FRAMESETS + entry));
 
 	uint8_t bank = mem.rom_bank();

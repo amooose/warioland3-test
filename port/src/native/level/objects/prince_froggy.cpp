@@ -62,12 +62,11 @@ void PrinceFroggy::red()
 void PrinceFroggy::hit(uint16_t page_, uint16_t routine)
 {
 	// high byte first, as the asm (h may point at the MBC)
-	mem_[static_cast<uint16_t>(page_ | (OBJ_UPDATE_FUNCTION + 1))] = routine >> 8;
-	mem_[static_cast<uint16_t>(page_ | OBJ_UPDATE_FUNCTION)] = routine & 0xff;
-	Byte sub = mem_[static_cast<uint16_t>(page_ | OBJ_SUBSTATE)];
+	mem_.object(page_).set_update_function(routine);
+	Byte sub = mem_.object(page_).sub_state();
 	sub = sub & OBJSUBFLAGS_MASK;
-	mem_[static_cast<uint16_t>(page_ | OBJ_VAR_3)] = 0;
-	mem_[static_cast<uint16_t>(page_ | OBJ_VAR_2)] = 0x01;
+	mem_.object(page_).var3() = 0;
+	mem_.object(page_).var2() = 0x01;
 	no_actions();
 	set_frameset(ADDR_Frameset_68ae6);
 }

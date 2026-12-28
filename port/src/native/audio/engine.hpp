@@ -77,8 +77,8 @@ private:
 	Word ram_word(uint16_t addr) const { return mem_.word(addr); }
 
 	// The channel and track being worked on (wCurChannelPtr, wCurTrackPtr).
-	Channel cur_channel() const { return Channel(gb_, wram_.cur_channel_ptr().word()); }
-	Track cur_track() const { return Track(gb_, wram_.cur_track_ptr().word()); }
+	Channel cur_channel() const { return Channel(gb_, wram_.cur_channel_ptr()); }
+	Track cur_track() const { return Track(gb_, wram_.cur_track_ptr()); }
 
 	// Stepping through channels and tracks, keeping the original's cursors.
 	void set_channels(uint16_t first, uint8_t count);

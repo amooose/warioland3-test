@@ -86,10 +86,8 @@ private:
 void Scowler::hpos(int dy)
 {
 	uint16_t y_pos = static_cast<uint16_t>(y() + dy);
-	mem_.y_pos_lo() = static_cast<uint8_t>(y_pos);
-	mem_.y_pos_hi() = static_cast<uint8_t>(y_pos >> 8);
-	mem_.x_pos_lo() = mem_.cur_obj_x().lo();
-	mem_.x_pos_hi() = mem_.cur_obj_x().hi();
+	mem_.pos_y() = y_pos;
+	mem_.pos_x() = mem_.cur_obj_x();
 }
 
 // and $0f / swap a / add a / add $48
@@ -134,10 +132,8 @@ void Scowler::leaving()
 	if (--state_duration())
 		return;
 	set_frameset(ADDR_Frameset_69b03);
-	mem_.wario_y().lo() = mem_.cur_obj_y().lo();
-	mem_.wario_y().hi() = mem_.cur_obj_y().hi();
-	mem_.wario_x().lo() = mem_.cur_obj_x().lo();
-	mem_.wario_x().hi() = mem_.cur_obj_x().hi();
+	mem_.wario_y() = mem_.cur_obj_y();
+	mem_.wario_x() = mem_.cur_obj_x();
 }
 
 bool Scowler::walk()
@@ -145,10 +141,8 @@ bool Scowler::walk()
 	bool right = facing_right();
 	uint16_t y_pos = static_cast<uint16_t>(y() - 0x04);
 	uint16_t x_pos = static_cast<uint16_t>(right ? x() + 0x10 : x() - 0x11);
-	mem_.y_pos_lo() = static_cast<uint8_t>(y_pos);
-	mem_.y_pos_hi() = static_cast<uint8_t>(y_pos >> 8);
-	mem_.x_pos_lo() = static_cast<uint8_t>(x_pos);
-	mem_.x_pos_hi() = static_cast<uint8_t>(x_pos >> 8);
+	mem_.pos_y() = y_pos;
+	mem_.pos_x() = x_pos;
 	if (hpos_block_unk4())
 		return true;
 	call_home(right ? ADDR_MoveObjectRight : ADDR_MoveObjectLeft);
@@ -600,22 +594,15 @@ void ScowlerHelper::tentacle_update()
 	if (mem_.room_transition_param())
 		return;
 	state() = 0;
-	uint16_t body = 0;
-	for (uint8_t obj = static_cast<uint8_t>(wObj1);; obj = static_cast<uint8_t>(obj + OBJ_STRUCT_LENGTH)) {
-		uint16_t base = static_cast<uint16_t>((wObj1 & 0xff00) | obj);
-		if (mem_[base + OBJ_ID] == SCOWLER && (mem_[base + OBJ_FLAGS] & 1)) {
-			body = base;
-			break;
-		}
-		if (obj == static_cast<uint8_t>(wObj8))
-			return;
-	}
-	uint16_t body_y = static_cast<uint16_t>(mem_[body + OBJ_Y_POS] | mem_[body + OBJ_Y_POS + 1] << 8);
-	uint16_t body_x = static_cast<uint16_t>(mem_[body + OBJ_X_POS] | mem_[body + OBJ_X_POS + 1] << 8);
+	ObjectSlot body = mem_.active_object(SCOWLER);
+	if (!body)
+		return;
+	uint16_t body_y = body.y();
+	uint16_t body_x = body.x();
 	bool right = mem_.cur_obj_id() == SCROWLER_TENTACLE_RIGHT;
-	switch (static_cast<uint8_t>(mem_[body + OBJ_VAR_1])) {
+	switch (static_cast<uint8_t>(body.var1())) {
 	case 0x00:
-		tentacle_follow(body_y, body_x, mem_[body + OBJ_SUBSTATE] & (1 << 7));
+		tentacle_follow(body_y, body_x, body.sub_state() & (1 << 7));
 		return;
 	case 0xfd:
 		tentacle_interaction(OBJ_INTERACTION_43, 0xfd, 0x02);
@@ -647,10 +634,8 @@ void ScowlerHelper::ink(bool right)
 		mem_.unk_1d147() = 0x01;
 	} else {
 		uint16_t y_pos = static_cast<uint16_t>(y() - 0x10);
-		mem_.y_pos_lo() = static_cast<uint8_t>(y_pos);
-		mem_.y_pos_hi() = static_cast<uint8_t>(y_pos >> 8);
-		mem_.x_pos_lo() = mem_.cur_obj_x().lo();
-		mem_.x_pos_hi() = mem_.cur_obj_x().hi();
+		mem_.pos_y() = y_pos;
+		mem_.pos_x() = mem_.cur_obj_x();
 		hpos_block_unk3();
 		if (mem_.is_in_water_or_sand()) {
 			if (mem_.global_counter() & 0x03)

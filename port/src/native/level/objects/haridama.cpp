@@ -64,10 +64,8 @@ bool Haridama::wall(bool right)
 {
 	uint16_t y_pos = static_cast<uint16_t>(y() - 8);
 	uint16_t x_pos = right ? static_cast<uint16_t>(x() + 8) : static_cast<uint16_t>(x() - 9);
-	mem_.y_pos_lo() = static_cast<uint8_t>(y_pos);
-	mem_.y_pos_hi() = static_cast<uint8_t>(y_pos >> 8);
-	mem_.x_pos_lo() = static_cast<uint8_t>(x_pos);
-	mem_.x_pos_hi() = static_cast<uint8_t>(x_pos >> 8);
+	mem_.pos_y() = y_pos;
+	mem_.pos_x() = x_pos;
 	return hpos_block_unk4() & 0x0f;
 }
 
@@ -200,17 +198,13 @@ void Haridama::update()
 void Haridama::floating()
 {
 	uint16_t y_pos = static_cast<uint16_t>(y() - 0x11);
-	mem_.y_pos_lo() = static_cast<uint8_t>(y_pos);
-	mem_.y_pos_hi() = static_cast<uint8_t>(y_pos >> 8);
+	mem_.pos_y() = y_pos;
 	uint16_t x_pos = static_cast<uint16_t>(x() - 8);
-	mem_.x_pos_lo() = static_cast<uint8_t>(x_pos);
-	mem_.x_pos_hi() = static_cast<uint8_t>(x_pos >> 8);
+	mem_.pos_x() = x_pos;
 	if (!hpos_block_unk3() && mem_.is_in_water_or_sand()) {
-		mem_.y_pos_lo() = static_cast<uint8_t>(y_pos);
-		mem_.y_pos_hi() = static_cast<uint8_t>(y_pos >> 8);
+		mem_.pos_y() = y_pos;
 		x_pos = static_cast<uint16_t>(x() + 7);
-		mem_.x_pos_lo() = static_cast<uint8_t>(x_pos);
-		mem_.x_pos_hi() = static_cast<uint8_t>(x_pos >> 8);
+		mem_.pos_x() = x_pos;
 		if (!hpos_block_unk3()) {
 			call_home(ADDR_MoveObjectUp_Slow);
 			return;

@@ -65,23 +65,22 @@ public:
 	// objects. (The handlers read no register: the asm's entry liveness.)
 	uint16_t pi_run(bool next)
 	{
-		uint16_t obj = next ? static_cast<uint16_t>((rd8(wObjPtr + 0) << 8 | rd8(wObjPtr + 1)) + OBJ_STRUCT_LENGTH)
+		uint16_t obj = next ? static_cast<uint16_t>(mem_.obj_ptr() + OBJ_STRUCT_LENGTH)
 				    : static_cast<uint16_t>(wObjects);
 		for (;; obj = static_cast<uint16_t>(obj + OBJ_STRUCT_LENGTH)) {
 			if ((obj >> 8) == (wObjects >> 8) + 1)
 				return 0; // past the last object
-			wr8(wObjPtr + 0, static_cast<uint8_t>(obj >> 8));
-			wr8(wObjPtr + 1, static_cast<uint8_t>(obj));
-			if ((rd8(obj) & (OBJFLAG_ACTIVE | OBJFLAG_ON_SCREEN)) != (OBJFLAG_ACTIVE | OBJFLAG_ON_SCREEN))
+			mem_.obj_ptr() = obj;
+			if ((mem_.object(obj).flags() & (OBJFLAG_ACTIVE | OBJFLAG_ON_SCREEN)) != (OBJFLAG_ACTIVE | OBJFLAG_ON_SCREEN))
 				continue;
-			mem_.unused_c1b8() = rd8(static_cast<uint16_t>(obj + OBJ_UNK_1D));
-			if (rd8(static_cast<uint16_t>(obj + OBJ_UNK_1D - 1)))
+			mem_.unused_c1b8() = mem_.object(obj).unk1d();
+			if (mem_.object(obj).action())
 				continue;
 			static const uint16_t dst[] = {wObjInteractionType, wObjCollBoxTop, wObjCollBoxBottom,
 				wObjCollBoxLeft, wObjCollBoxRight, wObjScreenYPos, wObjScreenXPos};
 			for (int i = 0; i < 7; i++)
 				wr8(dst[i], rd8(static_cast<uint16_t>(obj + OBJ_INTERACTION_TYPE + i)));
-			bool right = rd8(static_cast<uint16_t>(obj + OBJ_SUBSTATE)) & (1 << OBJSUBFLAG_HDIR_F);
+			bool right = mem_.object(obj).sub_state() & (1 << OBJSUBFLAG_HDIR_F);
 			mem_.obj_direction() = right ? DIRECTION_RIGHT : DIRECTION_LEFT;
 			mem_.interaction_side() = 0;
 			for (uint16_t at : {wc1c2, wc1c1, wc1c3, wc1c4})
@@ -249,7 +248,7 @@ public:
 	// Wario touched it from (in OBJ_UNK_1D's high nibble)
 	void set_obj_action(uint8_t action)
 	{
-		uint16_t obj = static_cast<uint16_t>(rd8(wObjPtr + 0) << 8 | rd8(wObjPtr + 1));
+		uint16_t obj = mem_.obj_ptr();
 		uint16_t at = static_cast<uint16_t>(obj + OBJ_ACTION);
 		wr8(at, action);
 		at = static_cast<uint16_t>((at & 0xff00) | static_cast<uint8_t>(at + 1)); // inc l
@@ -377,10 +376,10 @@ public:
 	void port_TreasureClearObjects()
 	{
 		for (uint16_t obj = wObjects; (obj >> 8) != (wCurObj >> 8); obj = static_cast<uint16_t>(obj + OBJ_STRUCT_LENGTH)) {
-			uint8_t flags = rd8(obj) & (OBJFLAG_ACTIVE | OBJFLAG_ON_SCREEN);
-			if (!(flags & OBJFLAG_ACTIVE) || rd8(wObjPtr + 1) == static_cast<uint8_t>(obj))
+			uint8_t flags = mem_.object(obj).flags() & (OBJFLAG_ACTIVE | OBJFLAG_ON_SCREEN);
+			if (!(flags & OBJFLAG_ACTIVE) || mem_.obj_ptr().lo() == static_cast<uint8_t>(obj))
 				continue;
-			wr8(static_cast<uint16_t>(obj + OBJ_ACTION), OBJACTION_VANISH_TREASURE);
+			mem_.object(obj).action() = OBJACTION_VANISH_TREASURE;
 		}
 	}
 
@@ -415,8 +414,7 @@ public:
 		port_Func_20a63();
 		mem_.transformation() = TRANSFORMATION_FAT_WARIO;
 		touch_states(TOUCH_BUMP, 0x02);
-		wr8(wTransformationDuration + 0, (uint8_t)(FAT_WARIO_DURATION >> 8));
-		wr8(wTransformationDuration + 1, (uint8_t)FAT_WARIO_DURATION);
+		mem_.transformation_duration() = FAT_WARIO_DURATION;
 		static const uint16_t zero[] = {wInvisibleFrame, wSFXLoopCounter, wWarioStateCounter,
 			wWarioStateCycles, wGrabState, wAttackCounter, wIsCrouching, wIsRolling,
 			wIsSmashAttacking, 0};
@@ -462,14 +460,13 @@ public:
 	// Adds n (BCD) to wNumCoins, capped at MAX_NUM_COINS
 	void add_coins(uint8_t n)
 	{
-		uint8_t lo = alu_.daa(alu_.add(rd8(wNumCoins + 1), n));
-		wr8(wNumCoins + 1, lo);
-		uint8_t hi = alu_.daa(alu_.adc(mem_.num_coins(), 0x00));
-		mem_.num_coins() = hi;
+		uint8_t lo = alu_.daa(alu_.add(mem_.num_coins().lo(), n));
+		mem_.num_coins().lo() = lo;
+		uint8_t hi = alu_.daa(alu_.adc(mem_.num_coins().hi(), 0x00));
+		mem_.num_coins().hi() = hi;
 		if (!(hi & 0xf0))
 			return;
-		wr8(wNumCoins + 0, static_cast<uint8_t>(MAX_NUM_COINS >> 8));
-		wr8(wNumCoins + 1, static_cast<uint8_t>(MAX_NUM_COINS));
+		mem_.num_coins() = MAX_NUM_COINS;
 	}
 
 	// the side Wario's on (by x on screen) joins the sides he touched the
@@ -684,7 +681,7 @@ public:
 	void port_GetTreasure()
 	{
 		// stop_music
-		wr8(hMusicID + 0, 0xff);
+		mem_.music().hi() = 0xff;
 		mem_.music().lo() = 0x00;
 		port_Func_20a63();
 		port_TreasureClearObjects();
@@ -720,10 +717,10 @@ public:
 
 	void restore_pos_backup()
 	{
-		mem_.y_pos_hi() = mem_.y_pos_hi_backup();
-		mem_.y_pos_lo() = mem_.y_pos_lo_backup();
-		mem_.x_pos_hi() = mem_.x_pos_hi_backup();
-		mem_.x_pos_lo() = mem_.x_pos_lo_backup();
+		mem_.pos_y().hi() = mem_.y_pos_hi_backup();
+		mem_.pos_y().lo() = mem_.y_pos_lo_backup();
+		mem_.pos_x().hi() = mem_.x_pos_hi_backup();
+		mem_.pos_x().lo() = mem_.x_pos_lo_backup();
 	}
 
 	void port_SetState_Stung()
@@ -741,10 +738,10 @@ public:
 		bool low_ceiling = false;
 		if (mem_.is_crouching()) {
 			mem_.collision_box_top() = (uint8_t)-27;
-			mem_.y_pos_hi_backup() = mem_.y_pos_hi();
-			mem_.y_pos_lo_backup() = mem_.y_pos_lo();
-			mem_.x_pos_hi_backup() = mem_.x_pos_hi();
-			mem_.x_pos_lo_backup() = mem_.x_pos_lo();
+			mem_.y_pos_hi_backup() = mem_.pos_y().hi();
+			mem_.y_pos_lo_backup() = mem_.pos_y().lo();
+			mem_.x_pos_hi_backup() = mem_.pos_x().hi();
+			mem_.x_pos_lo_backup() = mem_.pos_x().lo();
 			if (up_collision()) {
 				low_ceiling = true;
 			} else {
@@ -801,7 +798,7 @@ public:
 	// stop_sfx
 	void stop_sfx()
 	{
-		wr8(hSFXID + 0, 0xff);
+		mem_.sfx().hi() = 0xff;
 		mem_.sfx().lo() = 0x00;
 	}
 
@@ -1006,13 +1003,11 @@ public:
 		bool left = mem_.obj_screen_x_pos() < mem_.wario_screen_x_pos();
 		mem_.interaction_side() = left ? INTERACTION_LEFT : INTERACTION_RIGHT;
 		// stars 8 pixels up and towards the object
-		uint16_t x = static_cast<uint16_t>(rd8(wWarioXPos + 0) << 8 | mem_.wario_x().lo());
+		uint16_t x = mem_.wario_x();
 		x = static_cast<uint16_t>(left ? x - 8 : x + 8);
-		mem_.x_pos_hi() = static_cast<uint8_t>(x >> 8);
-		mem_.x_pos_lo() = static_cast<uint8_t>(x);
-		uint16_t y = static_cast<uint16_t>((rd8(wWarioYPos + 0) << 8 | mem_.wario_y().lo()) - 8);
-		mem_.y_pos_hi() = static_cast<uint8_t>(y >> 8);
-		mem_.y_pos_lo() = static_cast<uint8_t>(y);
+		mem_.pos_x() = x;
+		uint16_t y = static_cast<uint16_t>(mem_.wario_y() - 8);
+		mem_.pos_y() = y;
 
 		// .spawn_stars
 		Routines(gb_).in_bank(BANK_CreateParticle, ADDR_CreateParticle, [&] { create_particle(gb_, PARTICLE_STARS); });
@@ -1534,11 +1529,9 @@ public:
 		if (mem_.invincible_counter() == 1)
 			return true;
 		// hPos = Wario's position, 8 pixels up
-		mem_.x_pos_lo() = mem_.wario_x().lo();
-		mem_.x_pos_hi() = rd8(wWarioXPos + 0);
-		uint16_t y = static_cast<uint16_t>((rd8(wWarioYPos + 0) << 8 | mem_.wario_y().lo()) - 8);
-		mem_.y_pos_lo() = static_cast<uint8_t>(y);
-		mem_.y_pos_hi() = static_cast<uint8_t>(y >> 8);
+		mem_.pos_x() = mem_.wario_x();
+		uint16_t y = static_cast<uint16_t>(mem_.wario_y() - 8);
+		mem_.pos_y() = y;
 		bool heavy = mem_.obj_interaction_type() & (1 << HEAVY_OBJ_F);
 		if (heavy && mem_.power_up_level() < SUPER_GRAB_GLOVES)
 			return false;
@@ -1661,8 +1654,7 @@ public:
 		mem_.transformation() = TRANSFORMATION_HOT_WARIO;
 		mem_.transformation_progress() = 1;
 		touch_states(TOUCH_BUMP, 0x02);
-		wr8(wTransformationDuration + 0, (uint8_t)(HOT_WARIO_DURATION >> 8));
-		wr8(wTransformationDuration + 1, (uint8_t)HOT_WARIO_DURATION);
+		mem_.transformation_duration() = HOT_WARIO_DURATION;
 		home::update_level_music(gb_);
 		port_SetState_OnFire_ResetStateCounter(); // fallthrough
 	}
@@ -1835,8 +1827,7 @@ public:
 		}
 		mem_.transformation() = TRANSFORMATION_BOUNCY_WARIO;
 		touch_states(TOUCH_BUMP, 0x01);
-		wr8(wTransformationDuration + 0, (uint8_t)(BOUNCY_WARIO_DURATION >> 8));
-		wr8(wTransformationDuration + 1, (uint8_t)BOUNCY_WARIO_DURATION);
+		mem_.transformation_duration() = BOUNCY_WARIO_DURATION;
 		FARCALL(SetState_BouncyStart);
 	}
 

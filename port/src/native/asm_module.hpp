@@ -143,7 +143,7 @@ protected:
 	// the play_sfx macro: a ends as the SFX's low byte
 	void play_sfx(uint16_t sfx)
 	{
-		wr8(hSFXID + 0, static_cast<uint8_t>(sfx >> 8));
+		mem_.sfx().hi() = static_cast<uint8_t>(sfx >> 8);
 		cpu_.a = static_cast<uint8_t>(sfx);
 		mem_.sfx().lo() = cpu_.a;
 	}
@@ -178,19 +178,19 @@ protected:
 	void load_gfx(uint8_t bank, uint16_t ptr)
 	{
 		mem_.dma_source_bank() = bank;
-		wr8(wDMASourcePtr + 0, static_cast<uint8_t>(ptr >> 8));
+		mem_.dma_source_ptr().hi() = static_cast<uint8_t>(ptr >> 8);
 		st(wDMASourcePtr + 1, static_cast<uint8_t>(ptr));
 		home::load_wario_gfx(gb_);
 	}
 	void set_oam(uint8_t bank, uint16_t ptr)
 	{
 		mem_.wario_oam_bank() = bank;
-		wr8(wWarioOAMPtr + 0, static_cast<uint8_t>(ptr >> 8));
+		mem_.wario_oam_ptr().hi() = static_cast<uint8_t>(ptr >> 8);
 		st(wWarioOAMPtr + 1, static_cast<uint8_t>(ptr));
 	}
 	void set_frameset(uint16_t ptr)
 	{
-		wr8(wWarioFramesetPtr + 0, static_cast<uint8_t>(ptr >> 8));
+		mem_.wario_frameset_ptr().hi() = static_cast<uint8_t>(ptr >> 8);
 		st(wWarioFramesetPtr + 1, static_cast<uint8_t>(ptr));
 	}
 	// ld a, BANK("Wario OAM n") / ldh [hCallFuncBank], a / hcall UpdateWarioAnimation
@@ -216,8 +216,8 @@ protected:
 	}
 	void update_pos_y()
 	{
-		wr8(wWarioYPos + 0, mem_.y_pos_hi());
-		cpu_.a = rd8(hYPosHi + 1);
+		mem_.wario_y().hi() = mem_.pos_y().hi();
+		cpu_.a = mem_.pos_y().lo();
 		mem_.wario_y().lo() = cpu_.a;
 		SET_HL(gb_, hYPosHi + 1);
 		SET_DE(gb_, wWarioYPos + 1);

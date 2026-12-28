@@ -25,13 +25,13 @@ constexpr uint8_t VBLANK_SAVE_SCREEN_SIZE = 0x23; // with the progress bar's til
 void SaveScreen::handle_complete_box()
 {
 	if (!wram_.joypad_pressed().bit(B_PAD_A)) {
-		if (--mem_[wTimer + 0])
+		if (--mem_.timer_word().lo())
 			return;
-		if (--mem_[wTimer + 1])
+		if (--mem_.timer_word().hi())
 			return;
 	}
-	mem_[wTimer + 0] = 0;
-	mem_[wTimer + 1] = 0;
+	mem_.timer_word().lo() = 0;
+	mem_.timer_word().hi() = 0;
 	++wram_.sub_state();
 }
 
@@ -45,7 +45,7 @@ void SaveScreen::fill_bar()
 	uint8_t step = static_cast<uint8_t>(wram_.unk_cee4() + 1);
 	if (step != 0x0a) {
 		wram_.unk_cee4() = static_cast<uint8_t>(step | (1 << 7));
-		++mem_[wBGMapTileVRAM0Queue + 1];
+		++mem_.word_be(wBGMapTileVRAM0Queue).lo();
 		return;
 	}
 	wram_.unk_cee4() = 0;
@@ -100,8 +100,7 @@ void SaveScreen::init(bool backup)
 	wram_.unk_cee4() = 0;
 	wram_.timer() = 0;
 	// the progress bar's first tile
-	mem_[wBGMapTileVRAM0Queue + 0] = static_cast<uint8_t>((v0BGMap0 + 0x164) >> 8);
-	mem_[wBGMapTileVRAM0Queue + 1] = static_cast<uint8_t>(v0BGMap0 + 0x164);
+	mem_.word_be(wBGMapTileVRAM0Queue) = v0BGMap0 + 0x164;
 	mem_[rLCDC] = LCDC_DEFAULT;
 	++wram_.sub_state();
 }
@@ -165,15 +164,13 @@ void SaveScreen::save_level_data(uint16_t dest)
 uint16_t SaveScreen::checksum(uint16_t sum, uint16_t dest)
 {
 	write_sum(dest, sum);
-	mem_[wChecksum + 0] = static_cast<uint8_t>(sum >> 8);
-	mem_[wChecksum + 1] = static_cast<uint8_t>(sum);
+	mem_.checksum() = sum;
 	return sum;
 }
 
 void SaveScreen::write_sum(uint16_t dest, uint16_t sum)
 {
-	mem_[dest] = static_cast<uint8_t>(sum >> 8);
-	mem_[static_cast<uint16_t>(dest + 1)] = static_cast<uint8_t>(sum);
+	mem_.word_be(dest) = sum;
 }
 
 // the checksum's two echoes, each after its step marker
@@ -251,15 +248,15 @@ void SaveScreen::save()
 	mark(0x20);
 	save_game_data(sBackupCheckVals);
 	mark(0x21);
-	sum = static_cast<uint16_t>(mem_[wChecksum + 0] << 8 | mem_[wChecksum + 1]);
+	sum = static_cast<uint16_t>(mem_.checksum());
 	write_sum(sBackupGameDataChecksum, sum);
 	write_echoes(0x22, sBackupGameDataChecksumEcho1, sBackupGameDataChecksumEcho2, sum);
 	mark(0);
 	switch_sram(sram_bank);
 
 	show_complete_box();
-	mem_[wTimer + 0] = 0;
-	mem_[wTimer + 1] = static_cast<uint8_t>(512 >> 8);
+	mem_.timer_word().lo() = 0;
+	mem_.timer_word().hi() = static_cast<uint8_t>(512 >> 8);
 	mem_[rLCDC] = LCDC_DEFAULT;
 	++wram_.sub_state();
 }
@@ -306,8 +303,8 @@ void SaveScreen::save_level()
 
 	show_complete_box();
 	mem_[rLCDC] = LCDC_DEFAULT;
-	mem_[wTimer + 0] = 0;
-	mem_[wTimer + 1] = 2;
+	mem_.timer_word().lo() = 0;
+	mem_.timer_word().hi() = 2;
 	++wram_.sub_state();
 }
 

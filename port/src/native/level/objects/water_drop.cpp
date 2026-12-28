@@ -70,16 +70,13 @@ void WaterDrop::fall()
 			set_frameset(ADDR_Frameset_69772);
 		return;
 	}
-	mem_.y_pos_lo() = mem_.cur_obj_y().lo();
-	mem_.y_pos_hi() = mem_.cur_obj_y().hi();
-	mem_.x_pos_lo() = mem_.cur_obj_x().lo();
-	mem_.x_pos_hi() = mem_.cur_obj_x().hi();
+	mem_.pos_y() = mem_.cur_obj_y();
+	mem_.pos_x() = mem_.cur_obj_x();
 	if (!hpos_block_unk1() && !mem_.is_in_water_or_sand()) {
 		apply_y_movement(ADDR_FallingYVel_Light);
 		return;
 	}
-	mem_.cur_obj_y().lo() = mem_.y_pos_lo();
-	mem_.cur_obj_y().hi() = mem_.y_pos_hi();
+	mem_.cur_obj_y() = mem_.pos_y();
 	splash();
 }
 

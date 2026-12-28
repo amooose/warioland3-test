@@ -154,16 +154,13 @@ bool MadScienstein::turned(uint8_t turn)
 
 int MadScienstein::walk(uint16_t move_left, uint16_t move_right)
 {
-	mem_.y_pos_lo() = mem_.cur_obj_y().lo();
-	mem_.y_pos_hi() = mem_.cur_obj_y().hi();
-	mem_.x_pos_lo() = mem_.cur_obj_x().lo();
-	mem_.x_pos_hi() = mem_.cur_obj_x().hi();
+	mem_.pos_y() = mem_.cur_obj_y();
+	mem_.pos_x() = mem_.cur_obj_x();
 	if (!hpos_block_down()) {
 		state() = 0x11;
 		return 0;
 	}
-	mem_.cur_obj_y().lo() = mem_.y_pos_lo();
-	mem_.cur_obj_y().hi() = mem_.y_pos_hi();
+	mem_.cur_obj_y() = mem_.pos_y();
 	bool right = facing_right();
 	uint8_t in_block = mem_.cur_obj_x().lo() & 0x0f;
 	if (right ? in_block + 6 >= 0x10 : in_block < 7) {
@@ -172,10 +169,8 @@ int MadScienstein::walk(uint16_t move_left, uint16_t move_right)
 	}
 	uint16_t y_pos = static_cast<uint16_t>(y() - 4);
 	uint16_t x_pos = static_cast<uint16_t>(right ? x() + 6 : x() - 7);
-	mem_.y_pos_lo() = static_cast<uint8_t>(y_pos);
-	mem_.y_pos_hi() = static_cast<uint8_t>(y_pos >> 8);
-	mem_.x_pos_lo() = static_cast<uint8_t>(x_pos);
-	mem_.x_pos_hi() = static_cast<uint8_t>(x_pos >> 8);
+	mem_.pos_y() = y_pos;
+	mem_.pos_x() = x_pos;
 	if (hpos_block_unk4())
 		return right ? 2 : 1;
 	call_home(right ? move_right : move_left);
@@ -508,7 +503,7 @@ void MadScienstein::run(uint16_t handler)
 
 void Potion::fly(uint16_t page)
 {
-	mem_[static_cast<uint16_t>(page | OBJ_FLAGS)] |= OBJFLAG_NO_COLLISION;
+	mem_.object(page).flags() |= OBJFLAG_NO_COLLISION;
 	if (state() == 0x18) {
 		destroy();
 		return;
@@ -518,14 +513,11 @@ void Potion::fly(uint16_t page)
 
 void Potion::land()
 {
-	mem_.y_pos_lo() = mem_.cur_obj_y().lo();
-	mem_.y_pos_hi() = mem_.cur_obj_y().hi();
-	mem_.x_pos_lo() = mem_.cur_obj_x().lo();
-	mem_.x_pos_hi() = mem_.cur_obj_x().hi();
+	mem_.pos_y() = mem_.cur_obj_y();
+	mem_.pos_x() = mem_.cur_obj_x();
 	if (!hpos_block_unk1())
 		return;
-	mem_.cur_obj_y().lo() = mem_.y_pos_lo();
-	mem_.cur_obj_y().hi() = mem_.y_pos_hi();
+	mem_.cur_obj_y() = mem_.pos_y();
 	destroy();
 }
 

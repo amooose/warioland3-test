@@ -30,20 +30,6 @@ constexpr uint16_t PLATFORM_UPDATE = ADDR_YellowBellyPlatformFunc + 0x27; // .Fu
 constexpr uint16_t PUMP_FALLING = ADDR_PumpFunc + 0x0f; // .Func_518c6
 constexpr uint16_t PUMP_LANDED = ADDR_PumpFunc + 0x90; // .Func_51947
 
-// an active object with that id: its address, else 0
-uint16_t find_active(Memory mem, uint8_t id)
-{
-	for (uint8_t obj = static_cast<uint8_t>(wObj1);; obj = static_cast<uint8_t>(obj + OBJ_STRUCT_LENGTH)) {
-		uint16_t base = static_cast<uint16_t>((wObj1 & 0xff00) | obj);
-		if (mem[base + OBJ_ID] == id && (mem[base + OBJ_FLAGS] & 1))
-			return base;
-		if (obj == static_cast<uint8_t>(wObj8))
-			return 0;
-	}
-}
-
-uint16_t word_at(Memory mem, uint16_t addr) { return static_cast<uint16_t>(mem[addr] | mem[static_cast<uint16_t>(addr + 1)] << 8); }
-
 class YellowBelly : public Object {
 public:
 	explicit YellowBelly(GB *gb) : Object(gb, BANK_YellowBellyBodyFunc) {}
@@ -181,15 +167,14 @@ void YellowBelly::frameset_62(uint16_t frameset)
 // faces Wario to shoot (VDIR: facing right)
 void YellowBelly::aim(uint16_t page)
 {
-	mem_[page | (OBJ_UPDATE_FUNCTION + 1)] = static_cast<uint8_t>(SHOOTING >> 8);
-	mem_[page | OBJ_UPDATE_FUNCTION] = static_cast<uint8_t>(SHOOTING);
-	bool vdir = mem_[page | OBJ_SUBSTATE] & OBJSUBFLAG_VDIR;
+	mem_.object(page).set_update_function(SHOOTING);
+	bool vdir = mem_.object(page).sub_state() & OBJSUBFLAG_VDIR;
 	if (mem_.doll_boy_hammer_range()) {
 		var1() = 0;
 		frameset_62(vdir ? ADDR_Frameset_697a1 : ADDR_Frameset_69792);
 		return;
 	}
-	uint16_t own = word_at(mem_, page | OBJ_X_POS);
+	uint16_t own = mem_.object(page).x();
 	uint16_t wario = mem_.wario_x();
 	if (wario >= own) {
 		if (vdir)
@@ -257,9 +242,8 @@ void YellowBelly::stranded_start(uint16_t page)
 {
 	stop_sfx(mem_);
 	mem_.doll_boy_hammer_range() = 0x01;
-	mem_[page | (OBJ_UPDATE_FUNCTION + 1)] = static_cast<uint8_t>(STRANDED >> 8);
-	mem_[page | OBJ_UPDATE_FUNCTION] = static_cast<uint8_t>(STRANDED);
-	mem_[page | OBJ_FLAGS] &= ~(1 << OBJFLAG_PRIORITY_F);
+	mem_.object(page).set_update_function(STRANDED);
+	mem_.object(page).flags() &= ~(1 << OBJFLAG_PRIORITY_F);
 	var1() = 0xa6;
 	set_frameset(ADDR_Frameset_697c6);
 }
@@ -312,11 +296,11 @@ void YellowBelly::to_pump()
 		swim_on();
 		return;
 	}
-	uint16_t pump_obj = find_active(mem_, PUMP);
+	ObjectSlot pump_obj = mem_.active_object(PUMP);
 	if (!pump_obj)
 		return;
-	uint16_t pump_x = word_at(mem_, pump_obj + OBJ_X_POS) & 0xfffe;
-	uint16_t at = word_at(mem_, wCurObjXPos) & 0xfffe;
+	uint16_t pump_x = pump_obj.x() & 0xfffe;
+	uint16_t at = x() & 0xfffe;
 	at = static_cast<uint16_t>(facing_right() ? at + 0x38 : at - 0x38);
 	if (pump_x == at) {
 		aim(wCurObjSubState & 0xff00);
@@ -385,10 +369,8 @@ void YellowBelly::swim()
 	bool right = substate() & 0x80;
 	uint16_t y_pos = static_cast<uint16_t>(y() - 0x04);
 	uint16_t x_pos = static_cast<uint16_t>(right ? x() + 0x18 : x() - 0x18);
-	mem_.y_pos_lo() = static_cast<uint8_t>(y_pos);
-	mem_.y_pos_hi() = static_cast<uint8_t>(y_pos >> 8);
-	mem_.x_pos_lo() = static_cast<uint8_t>(x_pos);
-	mem_.x_pos_hi() = static_cast<uint8_t>(x_pos >> 8);
+	mem_.pos_y() = y_pos;
+	mem_.pos_x() = x_pos;
 	if (!hpos_block_unk4()) {
 		if (right)
 			move_right_by_var2();
@@ -467,8 +449,7 @@ void YellowBelly::hurt()
 		oam = ADDR_OAM_191f04;
 	else
 		return;
-	mem_[wCurObjOAMPtr + 0] = static_cast<uint8_t>(oam);
-	mem_[wCurObjOAMPtr + 1] = static_cast<uint8_t>(oam >> 8);
+	mem_.current_object().oam_ptr() = oam;
 }
 
 // flashing, then gone, and the platform comes
@@ -487,10 +468,10 @@ void YellowBelly::defeated()
 	if (mem_.cur_obj_frameset_offset() != 0x20 || frame_duration())
 		return;
 	flags() = 0;
-	uint16_t platform = find_active(mem_, YELLOW_BELLY_PLATFORM);
+	ObjectSlot platform = mem_.active_object(YELLOW_BELLY_PLATFORM);
 	if (!platform)
 		return;
-	mem_[platform + OBJ_STATE] = 0x2f;
+	platform.state() = 0x2f;
 	YellowBellyHelper(gb_).platform_done();
 }
 
@@ -584,13 +565,13 @@ void YellowBellyHelper::head_update()
 	}
 	if (state_duration() && !--state_duration())
 		mem_.doll_boy_active_barrels() = 0;
-	uint16_t body = find_active(mem_, YELLOW_BELLY_BODY);
+	ObjectSlot body = mem_.active_object(YELLOW_BELLY_BODY);
 	if (!body)
 		return;
-	uint16_t y_pos = static_cast<uint16_t>(word_at(mem_, body + OBJ_Y_POS) + 0x10);
+	uint16_t y_pos = static_cast<uint16_t>(body.y() + 0x10);
 	mem_.cur_obj_y() = y_pos;
-	uint16_t body_x = word_at(mem_, body + OBJ_X_POS);
-	uint8_t body_var1 = mem_[body + OBJ_VAR_1];
+	uint16_t body_x = body.x();
+	uint8_t body_var1 = body.var1();
 	if (body_var1) {
 		if (body_var1 == 0xff) {
 			flags() = 0;
@@ -598,7 +579,7 @@ void YellowBellyHelper::head_update()
 		}
 		no_actions();
 	}
-	uint16_t x_pos = static_cast<uint16_t>((mem_[body + OBJ_SUBSTATE] & OBJSUBFLAG_VDIR) ? body_x + 0x08 : body_x - 0x08);
+	uint16_t x_pos = static_cast<uint16_t>((body.sub_state() & OBJSUBFLAG_VDIR) ? body_x + 0x08 : body_x - 0x08);
 	mem_.cur_obj_x() = x_pos;
 }
 
@@ -654,13 +635,10 @@ void YellowBellyHelper::pump_falling()
 	if (state_duration()) {
 		--state_duration();
 	} else {
-		mem_.y_pos_lo() = mem_.cur_obj_y().lo();
-		mem_.y_pos_hi() = mem_.cur_obj_y().hi();
-		mem_.x_pos_lo() = mem_.cur_obj_x().lo();
-		mem_.x_pos_hi() = mem_.cur_obj_x().hi();
+		mem_.pos_y() = mem_.cur_obj_y();
+		mem_.pos_x() = mem_.cur_obj_x();
 		if (hpos_block_unk1()) {
-			mem_.cur_obj_y().lo() = mem_.y_pos_lo();
-			mem_.cur_obj_y().hi() = mem_.y_pos_hi();
+			mem_.cur_obj_y() = mem_.pos_y();
 			set_frameset(ADDR_Frameset_6987f);
 			set_update(PUMP_LANDED);
 			state() = 0;
@@ -671,10 +649,8 @@ void YellowBellyHelper::pump_falling()
 	bool right = var1() & 1;
 	uint16_t y_pos = static_cast<uint16_t>(y() - 0x04);
 	uint16_t x_pos = static_cast<uint16_t>(right ? x() + 0x05 : x() - 0x06);
-	mem_.y_pos_lo() = static_cast<uint8_t>(y_pos);
-	mem_.y_pos_hi() = static_cast<uint8_t>(y_pos >> 8);
-	mem_.x_pos_lo() = static_cast<uint8_t>(x_pos);
-	mem_.x_pos_hi() = static_cast<uint8_t>(x_pos >> 8);
+	mem_.pos_y() = y_pos;
+	mem_.pos_x() = x_pos;
 	if (hpos_block_unk4())
 		return;
 	call_home(right ? ADDR_MoveObjectRight_Slow : ADDR_MoveObjectLeft_Slow);
@@ -693,10 +669,8 @@ void YellowBellyHelper::pump_landed()
 		bool right = substate() & 0x80;
 		uint16_t y_pos = static_cast<uint16_t>(y() - 0x04);
 		uint16_t x_pos = static_cast<uint16_t>(right ? x() + 0x05 : x() - 0x06);
-		mem_.y_pos_lo() = static_cast<uint8_t>(y_pos);
-		mem_.y_pos_hi() = static_cast<uint8_t>(y_pos >> 8);
-		mem_.x_pos_lo() = static_cast<uint8_t>(x_pos);
-		mem_.x_pos_hi() = static_cast<uint8_t>(x_pos >> 8);
+		mem_.pos_y() = y_pos;
+		mem_.pos_x() = x_pos;
 		bool blocked = hpos_block_unk4();
 		if (blocked) {
 			if (right)
@@ -756,13 +730,12 @@ void YellowBellyHelper::pump_carried()
 		flags() = 0;
 		return;
 	}
-	uint16_t arrow = find_active(mem_, YELLOW_BELLY_ARROW_LEFT);
+	ObjectSlot arrow = mem_.active_object(YELLOW_BELLY_ARROW_LEFT);
 	if (!arrow)
 		return;
-	uint16_t y_pos = static_cast<uint16_t>(word_at(mem_, arrow + OBJ_Y_POS) + 0x08);
+	uint16_t y_pos = static_cast<uint16_t>(arrow.y() + 0x08);
 	mem_.cur_obj_y() = y_pos;
-	mem_.cur_obj_x().lo() = mem_[arrow + OBJ_X_POS];
-	mem_.cur_obj_x().hi() = mem_[arrow + OBJ_X_POS + 1];
+	mem_.cur_obj_x() = arrow.x();
 }
 
 } // namespace wl3::level

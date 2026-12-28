@@ -24,10 +24,10 @@ auto in_bank(GB *gb, uint8_t bank, uint16_t routine, F fn)
 // scroll for a position on the BG map
 void set_cur_sprite(Memory mem, uint16_t obj, uint8_t scy, uint8_t scx)
 {
-	mem.cur_sprite_y_coord() = static_cast<uint8_t>(mem[obj] - scy + 0x10);
-	mem.cur_sprite_x_coord() = static_cast<uint8_t>(mem[static_cast<uint16_t>(obj + 1)] - scx + 0x08);
-	mem.cur_sprite_frame() = mem[static_cast<uint16_t>(obj + 2)];
-	mem.cur_sprite_attributes() = mem[static_cast<uint16_t>(obj + 3)];
+	mem.cur_sprite_y_coord() = static_cast<uint8_t>(mem.sprite(obj).y() - scy + 0x10);
+	mem.cur_sprite_x_coord() = static_cast<uint8_t>(mem.sprite(obj).x() - scx + 0x08);
+	mem.cur_sprite_frame() = mem.sprite(obj).frame();
+	mem.cur_sprite_attributes() = mem.sprite(obj).attributes();
 }
 
 // where UpdateOWAnimation writes a new frame: two bytes before the
@@ -128,8 +128,8 @@ void play_overworld_music(GB *gb)
 {
 	Memory mem(gb);
 	uint16_t music = mem.unk_2d011() ? MUSIC_OVERWORLD_NIGHT : MUSIC_OVERWORLD_DAY;
-	mem[hMusicIDBackup + 0] = mem.music().hi() = static_cast<uint8_t>(music >> 8);
-	mem[hMusicIDBackup + 1] = mem.music().lo() = static_cast<uint8_t>(music);
+	mem.music_id_backup().hi() = mem.music().hi() = static_cast<uint8_t>(music >> 8);
+	mem.music_id_backup().lo() = mem.music().lo() = static_cast<uint8_t>(music);
 }
 
 uint16_t ow_anim_object(uint16_t duration, int frame)
@@ -252,7 +252,7 @@ PORT_EX(LoadOWSprite, 0, 0)
 	wl3::Memory mem(gb);
 	uint16_t obj = REG_HL(gb);
 	uint8_t bank = mem.rom_bank();
-	uint8_t f = flags::add(mem[static_cast<uint16_t>(obj + 1)], 0x08);
+	uint8_t f = flags::add(mem.sprite(obj).x(), 0x08);
 	ow_sprite_regs(gb, bank, f, load_ow_sprite(gb, gb->cpu.b, REG_DE(gb), obj));
 }
 
@@ -261,7 +261,7 @@ PORT_EX(LoadOWSpriteWithScroll, 0, 0)
 	wl3::Memory mem(gb);
 	uint16_t obj = REG_HL(gb);
 	uint8_t bank = mem.rom_bank();
-	uint8_t f = flags::add(static_cast<uint8_t>(mem[static_cast<uint16_t>(obj + 1)] - mem.scx()), 0x08);
+	uint8_t f = flags::add(static_cast<uint8_t>(mem.sprite(obj).x() - mem.scx()), 0x08);
 	ow_sprite_regs(gb, bank, f, load_ow_sprite_with_scroll(gb, gb->cpu.b, REG_DE(gb), obj));
 }
 

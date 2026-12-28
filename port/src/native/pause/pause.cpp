@@ -349,8 +349,7 @@ void PauseMenu::draw_maps()
 	if (!ta)
 		return;
 	uint16_t best = static_cast<uint16_t>(wLevelTimeAttackScores + (wram_.level() >> 3) * 2);
-	mem_[w3d511 + 0] = mem_[best];
-	mem_[w3d511 + 1] = mem_[static_cast<uint16_t>(best + 1)];
+	mem_.word_be(w3d511) = mem_.word_be(best);
 	draw_time(v1BGMap1 + 2 * TILEMAP_WIDTH + 4, w3d511);
 	draw_time(v1BGMap1 + 2 * TILEMAP_WIDTH + 11, wLevelTime);
 }

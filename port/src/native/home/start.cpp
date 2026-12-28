@@ -27,7 +27,7 @@ public:
 		if (cpu_.a)
 			return;
 		cpu_.f = FLAG_Z; // xor a
-		wr8(hSFXID + 0, 0);
+		mem_.sfx().hi() = 0;
 		mem_.sfx().lo() = 0;
 		CALL(TurnMusicOff);
 		SET_BC(gb_, SOUND_OFF);
@@ -47,10 +47,10 @@ public:
 		cpu_.a = 0;
 		cpu_.f = FLAG_Z; // xor a
 		mem_.sound_muted() = 0;
-		wr8(hSFXID + 0, 0);
+		mem_.sfx().hi() = 0;
 		mem_.sfx().lo() = 0;
-		cpu_.b = rd8(hMusicIDBackup + 0);
-		cpu_.c = cpu_.a = rd8(hMusicIDBackup + 1);
+		cpu_.b = mem_.music_id_backup().hi();
+		cpu_.c = cpu_.a = mem_.music_id_backup().lo();
 		CALL(PlayNewMusic_SetNoise);
 	}
 

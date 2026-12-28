@@ -16,9 +16,17 @@ public:
 
 #define WRAM(name, label) Byte name() const { return Byte(gb_, label); }
 #define HRAM(name, label)
+#define WRAM_BE(name, label) WordBE name() const { return WordBE(gb_, label); }
+#define WRAM_LE(name, label) Word name() const { return Word(gb_, label); }
+#define HRAM_BE(name, label)
+#define HRAM_LE(name, label)
 #include "ram_fields.h"
 #undef WRAM
 #undef HRAM
+#undef WRAM_BE
+#undef WRAM_LE
+#undef HRAM_BE
+#undef HRAM_LE
 
 private:
 	GB *gb_;
@@ -30,9 +38,17 @@ public:
 
 #define WRAM(name, label)
 #define HRAM(name, label) Byte name() const { return Byte(gb_, label); }
+#define WRAM_BE(name, label)
+#define WRAM_LE(name, label)
+#define HRAM_BE(name, label) WordBE name() const { return WordBE(gb_, label); }
+#define HRAM_LE(name, label) Word name() const { return Word(gb_, label); }
 #include "ram_fields.h"
 #undef WRAM
 #undef HRAM
+#undef WRAM_BE
+#undef WRAM_LE
+#undef HRAM_BE
+#undef HRAM_LE
 
 private:
 	GB *gb_;

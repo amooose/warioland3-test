@@ -49,8 +49,7 @@ void Demo::flash(MenuObject obj, uint16_t off, uint16_t on)
 
 void Demo::set_wario_oam(uint16_t oam)
 {
-	mem_[wActionHelpWarioOAMPtr + 0] = static_cast<uint8_t>(oam >> 8);
-	mem_[wActionHelpWarioOAMPtr + 1] = static_cast<uint8_t>(oam);
+	mem_.action_help_wario_oam_ptr() = oam;
 }
 
 void Demo::set_wario_oam(uint16_t oam, uint8_t bank)
@@ -257,14 +256,14 @@ void Demo::load_wario_sprite()
 	wario().set_cur_sprite();
 	routines_.in_bank(0x05, ADDR_LoadSprite, [&] {
 		home::load_sprite(gb_, RomPtr(gb_, 0x05,
-			static_cast<uint16_t>(mem_.action_help_wario_oam_ptr() << 8 | mem_[wActionHelpWarioOAMPtr + 1])));
+			static_cast<uint16_t>(mem_.action_help_wario_oam_ptr())));
 	});
 }
 
 void SpecialDemo::load_wario_sprite_from_bank()
 {
 	wario().set_cur_sprite();
-	auto oam = static_cast<uint16_t>(mem_.action_help_wario_oam_ptr() << 8 | mem_[wActionHelpWarioOAMPtr + 1]);
+	auto oam = static_cast<uint16_t>(mem_.action_help_wario_oam_ptr());
 	uint8_t bank = wram_.action_help_wario_oam_bank();
 	wram_.temp_bank() = bank;
 	home::farcall(gb_, bank, ADDR_LoadSprite, [&] { home::load_sprite(gb_, RomPtr(gb_, bank, oam)); });

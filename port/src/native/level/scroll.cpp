@@ -42,14 +42,8 @@ private:
 		mem_.sram_bank() = bank;
 		mem_[rRAMB + 0x100] = bank;
 	}
-	uint16_t be(uint16_t var) { return static_cast<uint16_t>(mem_[var] << 8 | mem_[var + 1]); }
-	void set_be(uint16_t var, uint16_t v)
-	{
-		mem_[var + 0] = static_cast<uint8_t>(v >> 8);
-		mem_[var + 1] = static_cast<uint8_t>(v);
-	}
 	// the camera's position at a whole tile
-	uint16_t tile_pos(uint16_t cam) { return static_cast<uint16_t>(be(cam) & 0xfff8); }
+	uint16_t tile_pos(uint16_t cam) { return static_cast<uint16_t>(mem_.word_be(cam) & 0xfff8); }
 	uint16_t step(uint16_t map, uint16_t base, uint16_t ptr_var, int incs, Step kind, bool row);
 	void queue_row(uint16_t map, uint16_t queue, uint16_t ptr_var, uint16_t base, bool bottom, bool wram);
 	void start_queue(uint16_t queue, uint16_t ptr_var);
@@ -74,12 +68,12 @@ uint16_t EdgeQueue::step(uint16_t map, uint16_t base, uint16_t ptr_var, int incs
 	// second sla's carry reaches d (bit 7 is lost)
 	uint16_t entry = static_cast<uint16_t>(base + ((block * 4) & 0x1ff));
 	entry = static_cast<uint16_t>((entry & 0xff00) | static_cast<uint8_t>(entry + incs)); // inc l
-	uint8_t hi = mem_[ptr_var + 0];
-	uint8_t lo = mem_[ptr_var + 1];
+	uint8_t hi = mem_.word_be(ptr_var).hi();
+	uint8_t lo = mem_.word_be(ptr_var).lo();
 	if (kind == Step::FULL)
-		mem_[ptr_var + 1] = static_cast<uint8_t>(lo + 2);
+		mem_.word_be(ptr_var).lo() = static_cast<uint8_t>(lo + 2);
 	else if (kind == Step::FIRST)
-		mem_[ptr_var + 1] = static_cast<uint8_t>(lo + 1);
+		mem_.word_be(ptr_var).lo() = static_cast<uint8_t>(lo + 1);
 	auto queue_at = [&](uint8_t e) { return static_cast<uint16_t>(hi << 8 | e); };
 	if (kind == Step::FIRST || kind == Step::LAST_HALF) {
 		mem_[queue_at(lo)] = mem_[entry];
@@ -102,8 +96,8 @@ uint16_t EdgeQueue::step(uint16_t map, uint16_t base, uint16_t ptr_var, int incs
 // the queue pointer at ptr_var = the queue + wBGMapTileQueueSize
 void EdgeQueue::start_queue(uint16_t queue, uint16_t ptr_var)
 {
-	mem_[ptr_var + 0] = static_cast<uint8_t>(queue >> 8);
-	mem_[ptr_var + 1] = static_cast<uint8_t>(queue + mem_.bg_map_tile_queue_size());
+	mem_.word_be(ptr_var).hi() = static_cast<uint8_t>(queue >> 8);
+	mem_.word_be(ptr_var).lo() = static_cast<uint8_t>(queue + mem_.bg_map_tile_queue_size());
 }
 
 // the 12 blocks' tiles (or attributes, in GFX RAM) of a column of the level
@@ -261,12 +255,12 @@ void EdgeQueue::update()
 		return;
 	if (edges & (LEVEL_EDGE_UPDATE_RIGHT | LEVEL_EDGE_UPDATE_LEFT)) {
 		bool right = edges & LEVEL_EDGE_UPDATE_RIGHT;
-		set_be(wBlockYPos, column_y());
+		mem_.block_y() = column_y();
 		if (right) { // .Func_8fec: the column right of the screen
 			uint16_t x = static_cast<uint16_t>(tile_pos(wCameraSCX) + 0xb0);
-			set_be(wBlockXPos, x >> 8 >= 0x0a ? 0x9f8 : x);
+			mem_.block_x() = x >> 8 >= 0x0a ? 0x9f8 : x;
 		} else { // .Func_9039: the column left of it
-			set_be(wBlockXPos, left_x());
+			mem_.block_x() = left_x();
 		}
 		queue_column_at_block();
 		mem_.level_edge_update_flags() &= ~(right ? LEVEL_EDGE_UPDATE_RIGHT : LEVEL_EDGE_UPDATE_LEFT);
@@ -279,12 +273,12 @@ void EdgeQueue::update()
 		return;
 	if (up) { // .Func_8fb3: the row above the screen
 		uint16_t y = static_cast<uint16_t>(tile_pos(wCameraSCY) - 0x10);
-		set_be(wBlockYPos, (y & 0x8000) ? 0 : y);
+		mem_.block_y() = (y & 0x8000) ? 0 : y;
 	} else { // .Func_8f79: the row below it
 		uint16_t y = static_cast<uint16_t>(tile_pos(wCameraSCY) + 0xa0);
-		set_be(wBlockYPos, y >> 8 >= 0x03 ? 0x2f8 : y);
+		mem_.block_y() = y >> 8 >= 0x03 ? 0x2f8 : y;
 	}
-	set_be(wBlockXPos, left_x());
+	mem_.block_x() = left_x();
 	queue_edge_row();
 	mem_.level_edge_update_flags() &= ~(up ? LEVEL_EDGE_UPDATE_UP : LEVEL_EDGE_UPDATE_DOWN);
 	routines_.in_bank(BANK_SpawnColEdgeObjects, ADDR_SpawnColEdgeObjects, [&] { spawn_col_edge_objects(gb_); });

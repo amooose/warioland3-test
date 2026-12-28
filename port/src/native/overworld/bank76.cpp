@@ -18,8 +18,8 @@ void update_ow_tilemap_vdma(GB *gb)
 	Memory mem(gb);
 	mem[rVBK] = 1; // BANK("VRAM1")
 	home::vram_dma(gb, TILEMAP_ROWS, 0x1700, 0x0b);
-	if (uint8_t hi = mem[w2d044 + 0]) // a source in this routine's bank
-		home::vram_dma(gb, RomPtr(gb, BANK_Func_1d8c2c, static_cast<uint16_t>(hi << 8 | mem[w2d044 + 1])), 0x0ec0, 0x13);
+	if (uint8_t hi = mem.unk_2d044().hi()) // a source in this routine's bank
+		home::vram_dma(gb, RomPtr(gb, BANK_Func_1d8c2c, static_cast<uint16_t>(hi << 8 | mem.unk_2d044().lo())), 0x0ec0, 0x13);
 	mem[rVBK] = 0;
 }
 

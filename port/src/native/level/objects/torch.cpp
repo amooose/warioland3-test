@@ -153,14 +153,11 @@ void Torch::ember()
 	apply_y_movement(ADDR_Data_60320);
 	flags() |= OBJFLAG_NO_COLLISION;
 	if (!state()) {
-		mem_.y_pos_lo() = mem_.cur_obj_y().lo();
-		mem_.y_pos_hi() = mem_.cur_obj_y().hi();
-		mem_.x_pos_lo() = mem_.cur_obj_x().lo();
-		mem_.x_pos_hi() = mem_.cur_obj_x().hi();
+		mem_.pos_y() = mem_.cur_obj_y();
+		mem_.pos_x() = mem_.cur_obj_x();
 		if (!hpos_block_unk1())
 			return;
-		mem_.cur_obj_y().lo() = mem_.y_pos_lo();
-		mem_.cur_obj_y().hi() = mem_.y_pos_hi();
+		mem_.cur_obj_y() = mem_.pos_y();
 	}
 	set_update(EMBER_OUT);
 	set_frameset(ADDR_Frameset_68359);

@@ -92,10 +92,10 @@ void Appleby::update()
 void Appleby::hidden(uint16_t page)
 {
 	no_actions();
-	if (!(mem_[static_cast<uint16_t>(page | OBJ_FLAGS)] & OBJFLAG_ON_SCREEN))
+	if (!(mem_.object(page).flags() & OBJFLAG_ON_SCREEN))
 		return;
 	// the decremented value as computed (page h may be ROM)
-	Byte duration = mem_[static_cast<uint16_t>(page | OBJ_STATE_DURATION)];
+	Byte duration = mem_.object(page).state_duration();
 	uint8_t left = static_cast<uint8_t>(duration - 1);
 	duration = left;
 	if (left)
@@ -154,8 +154,7 @@ void Appleby::hide(uint16_t state_addr)
 void Appleby::knocked(uint16_t page, uint16_t routine)
 {
 	// high byte first, as the asm (h may point at the MBC)
-	mem_[static_cast<uint16_t>(page | (OBJ_UPDATE_FUNCTION + 1))] = routine >> 8;
-	mem_[static_cast<uint16_t>(page | OBJ_UPDATE_FUNCTION)] = routine & 0xff;
+	mem_.object(page).set_update_function(routine);
 	set_frameset(ADDR_Frameset_68a63);
 	substate() &= OBJSUBFLAGS_MASK;
 	var3() = 0;

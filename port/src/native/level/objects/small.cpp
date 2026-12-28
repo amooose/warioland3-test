@@ -269,18 +269,12 @@ void Small::muddee_stinger_update()
 		flags() = 0;
 		return;
 	}
-	uint16_t muddee = 0;
-	for (uint16_t obj = wObj1; ; obj += OBJ_STRUCT_LENGTH) {
-		if (mem_[static_cast<uint16_t>(obj + OBJ_ID)] == MUDDEE && (mem_[static_cast<uint16_t>(obj + OBJ_FLAGS)] & 1)) {
-			muddee = obj;
-			break;
-		}
-		if (obj == wObj8)
-			return;
-	}
-	uint8_t frame = mem_[static_cast<uint16_t>(muddee + OBJ_FRAME)];
-	uint16_t muddee_y = mem_.word(static_cast<uint16_t>(muddee + OBJ_Y_POS));
-	uint16_t muddee_x = mem_.word(static_cast<uint16_t>(muddee + OBJ_X_POS));
+	ObjectSlot muddee = mem_.active_object(MUDDEE);
+	if (!muddee)
+		return;
+	uint8_t frame = muddee.frame();
+	uint16_t muddee_y = muddee.y();
+	uint16_t muddee_x = muddee.x();
 	if (frame >= 0x10) {
 		y() = muddee_y;
 		x() = muddee_x;

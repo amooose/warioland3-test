@@ -198,10 +198,8 @@ void Webber::move_vertically(bool up)
 
 bool Webber::landed()
 {
-	mem_.y_pos_lo() = mem_.cur_obj_y().lo();
-	mem_.y_pos_hi() = mem_.cur_obj_y().hi();
-	mem_.x_pos_lo() = mem_.cur_obj_x().lo();
-	mem_.x_pos_hi() = mem_.cur_obj_x().hi();
+	mem_.pos_y() = mem_.cur_obj_y();
+	mem_.pos_x() = mem_.cur_obj_x();
 	return hpos_block_unk1();
 }
 
@@ -212,8 +210,7 @@ void Webber::shaking()
 		apply_y_movement(ADDR_Data_604a0);
 		if (!landed())
 			return;
-		mem_.cur_obj_y().lo() = mem_.y_pos_lo();
-		mem_.cur_obj_y().hi() = mem_.y_pos_hi();
+		mem_.cur_obj_y() = mem_.pos_y();
 		substate() |= OBJSUBFLAG_HDIR;
 	}
 	if (!--state_duration()) {
@@ -271,8 +268,7 @@ void Webber::smashed()
 		call_home(ADDR_VanishObject);
 		return;
 	}
-	mem_.cur_obj_y().lo() = mem_.y_pos_lo();
-	mem_.cur_obj_y().hi() = mem_.y_pos_hi();
+	mem_.cur_obj_y() = mem_.pos_y();
 	substate() |= OBJSUBFLAG_HDIR;
 }
 
@@ -326,8 +322,7 @@ void Webber::web()
 	if (!state()) {
 		if (!landed())
 			return;
-		mem_.cur_obj_y().lo() = mem_.y_pos_lo();
-		mem_.cur_obj_y().hi() = mem_.y_pos_hi();
+		mem_.cur_obj_y() = mem_.pos_y();
 	}
 	set_update(WEB_GONE);
 	set_frameset(ADDR_Frameset_682db);

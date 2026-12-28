@@ -20,18 +20,6 @@ constexpr uint16_t PESCE_UPDATE = PE(0x5e28); // .Func_51e28
 constexpr uint16_t PESCE_BEATEN = PE(0x61d0); // .Func_521d0
 constexpr uint16_t FLY_UPDATE = ADDR_FlyFunc + 0x20; // .Func_52533
 
-// an active object with that id: its address, else 0
-uint16_t find_active(Memory mem, uint8_t id)
-{
-	for (uint8_t obj = static_cast<uint8_t>(wObj1);; obj = static_cast<uint8_t>(obj + OBJ_STRUCT_LENGTH)) {
-		uint16_t base = static_cast<uint16_t>((wObj1 & 0xff00) | obj);
-		if (mem[base + OBJ_ID] == id && (mem[base + OBJ_FLAGS] & 1))
-			return base;
-		if (obj == static_cast<uint8_t>(wObj8))
-			return 0;
-	}
-}
-
 class Pesce : public Object {
 public:
 	explicit Pesce(GB *gb) : Object(gb, BANK_PesceFunc) {}
@@ -174,10 +162,10 @@ void Pesce::swallow(uint16_t at)
 	play_sfx(SFX_FAT_WALK);
 	mem_[at] = 0;
 	uint16_t page = at & 0xff00;
-	uint16_t y_pos = static_cast<uint16_t>(mem_[page | OBJ_Y_POS] | mem_[page | (OBJ_Y_POS + 1)] << 8);
+	uint16_t y_pos = mem_.object(page).y();
 	y_pos = static_cast<uint16_t>(y_pos + 0x04);
 	mem_.wario_y() = y_pos;
-	uint16_t x_pos = static_cast<uint16_t>(mem_[page | OBJ_X_POS] | mem_[page | (OBJ_X_POS + 1)] << 8);
+	uint16_t x_pos = mem_.object(page).x();
 	if (facing_right()) {
 		mem_.wario_x() = x_pos;
 		set_frameset(ADDR_Frameset_69a15);
@@ -195,7 +183,7 @@ void Pesce::swallow(uint16_t at)
 
 void Pesce::spit_wait(uint16_t page)
 {
-	mem_[page | OBJ_FLAGS] |= OBJFLAG_GRABBED;
+	mem_.object(page).flags() |= OBJFLAG_GRABBED;
 	if (dec_at(page | OBJ_STATE_DURATION)) {
 		swim();
 		return;
@@ -209,7 +197,7 @@ void Pesce::spit(uint16_t page)
 {
 	if (dec_at(page | OBJ_STATE_DURATION))
 		return;
-	uint16_t x_pos = static_cast<uint16_t>(mem_[page | OBJ_X_POS] | mem_[page | (OBJ_X_POS + 1)] << 8);
+	uint16_t x_pos = mem_.object(page).x();
 	x_pos = static_cast<uint16_t>(x_pos - 0x14);
 	mem_.wario_x() = x_pos;
 	set_frameset(ADDR_Frameset_6992d);
@@ -223,7 +211,7 @@ void Pesce::sink_wario(uint16_t page)
 {
 	if (!(mem_.global_counter() & 0x5f))
 		play_sfx(SFX_WATER_SURFACE);
-	Byte duration = mem_[page | OBJ_STATE_DURATION];
+	Byte duration = mem_.object(page).state_duration();
 	if (duration) {
 		--duration;
 		return;
@@ -246,12 +234,10 @@ void Pesce::sink_wario(uint16_t page)
 
 void Pesce::hpos(uint16_t page, int dy, int dx)
 {
-	uint16_t y_pos = static_cast<uint16_t>((mem_[page | OBJ_Y_POS] | mem_[page | (OBJ_Y_POS + 1)] << 8) + dy);
-	uint16_t x_pos = static_cast<uint16_t>((mem_[page | OBJ_X_POS] | mem_[page | (OBJ_X_POS + 1)] << 8) + dx);
-	mem_.y_pos_lo() = static_cast<uint8_t>(y_pos);
-	mem_.y_pos_hi() = static_cast<uint8_t>(y_pos >> 8);
-	mem_.x_pos_lo() = static_cast<uint8_t>(x_pos);
-	mem_.x_pos_hi() = static_cast<uint8_t>(x_pos >> 8);
+	uint16_t y_pos = static_cast<uint16_t>(mem_.object(page).y() + dy);
+	uint16_t x_pos = static_cast<uint16_t>(mem_.object(page).x() + dx);
+	mem_.pos_y() = y_pos;
+	mem_.pos_x() = x_pos;
 }
 
 // up towards Wario's height
@@ -309,19 +295,10 @@ void Pesce::chase()
 			return;
 		}
 	}
-	uint16_t cheese = 0;
-	for (uint8_t obj = static_cast<uint8_t>(wObj1);; obj = static_cast<uint8_t>(obj + OBJ_STRUCT_LENGTH)) {
-		uint16_t base = static_cast<uint16_t>((wObj1 & 0xff00) | obj);
-		if (mem_[base + OBJ_ID] >= CHEESE && (mem_[base + OBJ_FLAGS] & 1)) {
-			cheese = base;
-			break;
-		}
-		if (obj == static_cast<uint8_t>(wObj8))
-			break;
-	}
+	ObjectSlot cheese = mem_.find_object([](ObjectSlot o) { return o.id() >= CHEESE && o.active(); });
 	if (cheese) {
-		uint8_t c_y = static_cast<uint8_t>(mem_[cheese + OBJ_SCREEN_Y_POS] + 0x2a);
-		uint8_t c_x = static_cast<uint8_t>(mem_[cheese + OBJ_SCREEN_X_POS] + 0x2a);
+		uint8_t c_y = static_cast<uint8_t>(cheese.screen_y() + 0x2a);
+		uint8_t c_x = static_cast<uint8_t>(cheese.screen_x() + 0x2a);
 		uint8_t own_y = static_cast<uint8_t>(screen_y() + 0x2a);
 		if (own_y >= c_y && static_cast<uint8_t>(own_y - c_y) < 0x18) {
 			uint8_t dx = right ? static_cast<uint8_t>(c_x - static_cast<uint8_t>(screen_x() + 0x4a))
@@ -363,8 +340,8 @@ void Pesce::turn(uint16_t page)
 		{ADDR_Frameset_699ab, ADDR_Frameset_699a4},
 	};
 	static const uint8_t DURATIONS[4] = {0x17, 0x1b, 0x1f, 0x25};
-	uint8_t sub = mem_[page | OBJ_SUBSTATE] ^ OBJSUBFLAG_HDIR;
-	mem_[page | OBJ_SUBSTATE] = sub;
+	uint8_t sub = mem_.object(page).sub_state() ^ OBJSUBFLAG_HDIR;
+	mem_.object(page).sub_state() = sub;
 	uint8_t knocks = mem_.unk_1d147();
 	uint8_t duration = DURATIONS[knocks >= 1 && knocks <= 3 ? knocks : 0];
 	set_frameset(pick(4, FRAMESETS, sub & 0x80));
@@ -500,7 +477,7 @@ void PesceHelper::dragonfly_spawning()
 		set_update(DS(0x6e));
 		return;
 	}
-	if (find_active(mem_, DRAGONFLY1))
+	if (mem_.active_object(DRAGONFLY1))
 		return;
 	create_object_at_offset(ADDR_ObjParams_Dragonfly1);
 }
@@ -660,7 +637,7 @@ void PesceHelper::fly_spawning()
 		flags() = 0;
 		return;
 	}
-	if (find_active(mem_, FLY))
+	if (mem_.active_object(FLY))
 		return;
 	create_object_at_offset(ADDR_ObjParams_Fly);
 }
@@ -739,10 +716,8 @@ void PesceHelper::cheese()
 		return;
 	}
 	if (barrels == 0x02) {
-		mem_.y_pos_lo() = mem_.cur_obj_y().lo();
-		mem_.y_pos_hi() = mem_.cur_obj_y().hi();
-		mem_.x_pos_lo() = mem_.cur_obj_x().lo();
-		mem_.x_pos_hi() = mem_.cur_obj_x().hi();
+		mem_.pos_y() = mem_.cur_obj_y();
+		mem_.pos_x() = mem_.cur_obj_x();
 		hpos_block_unk1();
 		if (mem_.is_in_water_or_sand()) {
 			no_actions();
@@ -768,13 +743,12 @@ void PesceHelper::cheese()
 	}
 	if (barrels == 0x03)
 		no_actions();
-	uint16_t fly_obj = find_active(mem_, FLY);
+	ObjectSlot fly_obj = mem_.active_object(FLY);
 	if (!fly_obj)
 		return;
-	uint16_t y_pos = static_cast<uint16_t>((mem_[fly_obj + OBJ_Y_POS] | mem_[fly_obj + OBJ_Y_POS + 1] << 8) + 0x0b);
+	uint16_t y_pos = static_cast<uint16_t>(fly_obj.y() + 0x0b);
 	mem_.cur_obj_y() = y_pos;
-	mem_.cur_obj_x().lo() = mem_[fly_obj + OBJ_X_POS];
-	mem_.cur_obj_x().hi() = mem_[fly_obj + OBJ_X_POS + 1];
+	mem_.cur_obj_x() = fly_obj.x();
 }
 
 } // namespace wl3::level

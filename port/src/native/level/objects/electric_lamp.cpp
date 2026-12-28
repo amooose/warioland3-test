@@ -61,10 +61,8 @@ void ElectricLamp::charging()
 
 void ElectricLamp::pos_to_hram()
 {
-	mem_.y_pos_lo() = mem_.cur_obj_y().lo();
-	mem_.y_pos_hi() = mem_.cur_obj_y().hi();
-	mem_.x_pos_lo() = mem_.cur_obj_x().lo();
-	mem_.x_pos_hi() = mem_.cur_obj_x().hi();
+	mem_.pos_y() = mem_.cur_obj_y();
+	mem_.pos_x() = mem_.cur_obj_x();
 }
 
 // down to the floor, then towards Wario
@@ -75,8 +73,7 @@ void ElectricLamp::spark()
 	pos_to_hram();
 	if (!hpos_block_unk1())
 		return;
-	mem_.cur_obj_y().lo() = mem_.y_pos_lo();
-	mem_.cur_obj_y().hi() = mem_.y_pos_hi();
+	mem_.cur_obj_y() = mem_.pos_y();
 	mem_.cur_obj_coll_box_top() = static_cast<uint8_t>(-6);
 	mem_.cur_obj_coll_box_bottom() = 5;
 	set_frameset(ADDR_Frameset_68ca0);
@@ -93,8 +90,7 @@ void ElectricLamp::spark_run(bool right)
 		pos_to_hram();
 		if (hpos_block_down()) {
 			uint16_t y_pos = static_cast<uint16_t>(y() - 4);
-			mem_.y_pos_lo() = static_cast<uint8_t>(y_pos);
-			mem_.y_pos_hi() = static_cast<uint8_t>(y_pos >> 8);
+			mem_.pos_y() = y_pos;
 			if (!hpos_block_unk4())
 				return;
 		}

@@ -49,12 +49,6 @@ public:
 	void set_break_flag() { mem_.block_func_break_flag() = TRUE; }
 
 private:
-	uint16_t pos(uint16_t addr) const { return static_cast<uint16_t>(mem_[addr] << 8 | mem_[addr + 1]); }
-	void set_pos(uint16_t addr, unsigned v)
-	{
-		mem_[addr] = static_cast<uint8_t>(v >> 8);
-		mem_[addr + 1] = static_cast<uint8_t>(v);
-	}
 	void set_hpos(int dy, int dx);
 	uint8_t edge_dx(bool right, uint8_t in);
 	void at_edge(bool right);
@@ -78,8 +72,8 @@ private:
 // hPos = Wario's position + (dy, dx)
 void Collisions::set_hpos(int dy, int dx)
 {
-	set_pos(hYPosHi, pos(wWarioYPos) + dy);
-	set_pos(hXPosHi, pos(wWarioXPos) + dx);
+	mem_.pos_y() = static_cast<uint16_t>(mem_.wario_y() + dy);
+	mem_.pos_x() = static_cast<uint16_t>(mem_.wario_x() + dx);
 }
 
 // how far the collision box's right (or left) edge is, less `in`, as the
@@ -163,7 +157,7 @@ uint8_t Collisions::centre()
 	uint8_t steppable = mem_.is_on_steppable_object();
 	if (!steppable)
 		return 0;
-	set_pos(hYPosHi, pos(wWarioYPos)); // get_pos_y
+	mem_.pos_y() = static_cast<uint16_t>(mem_.wario_y()); // get_pos_y
 	on_steppable_ = true;
 	return steppable;
 }
@@ -223,7 +217,7 @@ uint8_t Collisions::bottom(bool right)
 	uint8_t dy = static_cast<uint8_t>(-mem_.collision_box_bottom() + (flat ? 1 : 7));
 	cpu_.c = dy;
 	set_hpos(-dy, right ? dx : -dx);
-	mem_.unk_c0dc() = mem_.y_pos_lo() & 0xf0;
+	mem_.unk_c0dc() = mem_.pos_y().lo() & 0xf0;
 	uint8_t r = block(COLLISION_UNK4);
 	if (!(r & 0x0f))
 		return slide_under();

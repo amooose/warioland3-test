@@ -74,8 +74,8 @@ bool LevelLoader::maps(uint8_t &rom, uint16_t &header)
 uint16_t LevelLoader::read_block_map_header(uint16_t header)
 {
 	Memory rom = maps_rom();
-	mem_[wCompressedLevelBlockMapPtr + 1] = rom[header + 0];
-	mem_[wCompressedLevelBlockMapPtr + 0] = rom[header + 1];
+	mem_.compressed_level_block_map_ptr().lo() = rom[header + 0];
+	mem_.compressed_level_block_map_ptr().hi() = rom[header + 1];
 	mem_.temp_bank() = rom[header + 2];
 	return static_cast<uint16_t>(header + 2);
 }
@@ -89,8 +89,8 @@ void LevelLoader::load()
 	header = read_block_map_header(header);
 	Routines(gb_).call(ADDR_DecompressLevelBlockMap);
 	mem_.temp_bank() = maps_rom()[header + 0];
-	mem_[wCompressedLevelBlockMapPtr + 1] = maps_rom()[header + 1];
-	mem_[wCompressedLevelBlockMapPtr + 0] = maps_rom()[header + 2];
+	mem_.compressed_level_block_map_ptr().lo() = maps_rom()[header + 1];
+	mem_.compressed_level_block_map_ptr().hi() = maps_rom()[header + 2];
 	rom_switch(rom);
 	if (!(mem_.unk_ceef() & 0x3c))
 		Routines(gb_).call(ADDR_DecompressLevelObjectMap);
@@ -117,8 +117,7 @@ void LevelLoader::reload_objects_bits()
 	sram_switch(BANK_sLevelBlockObjectMap); // BANK("SRAM1")
 	uint8_t rom = mem_.rom_bank();
 	rom_switch(mem_.temp_bank());
-	or_objects_bits(RomPtr(gb_, mem_.temp_bank(), static_cast<uint16_t>(mem_[wCompressedLevelBlockMapPtr + 0] << 8
-		| mem_[wCompressedLevelBlockMapPtr + 1])));
+	or_objects_bits(RomPtr(gb_, mem_.temp_bank(), mem_.compressed_level_block_map_ptr()));
 	rom_switch(rom);
 	sram_switch(sram);
 }

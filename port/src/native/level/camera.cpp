@@ -39,20 +39,18 @@ private:
 	// the lowest y scroll, the bottom block row's
 	uint8_t lower_y_scroll() const { return config_bit(CAM_BORDER_DOWN_F) ? SCROLL_DOWN_MAX_BORDER : SCROLL_DOWN_MAX; }
 	uint8_t right_x_scroll() const { return config_bit(CAM_BORDER_RIGHT_F) ? SCROLL_RIGHT_MAX_BORDER : SCROLL_RIGHT_MAX; }
-	// the scroll (big-endian, high byte at addr) moved by v
-	void add_scroll(uint16_t addr, int v)
+	// the scroll moved by v
+	void add_scroll(WordBE scroll, int v)
 	{
-		uint16_t s = static_cast<uint16_t>((mem_[addr] << 8 | mem_[addr + 1]) + v);
-		mem_[addr + 0] = static_cast<uint8_t>(s >> 8);
-		mem_[addr + 1] = static_cast<uint8_t>(s);
+		scroll = static_cast<uint16_t>(scroll + v);
 	}
 	// the low byte 16 pixels on from the scroll, and whether its high byte's
 	// then at `limit` (the room's left or top), with the low byte under min,
 	// or under the limit
-	bool near_limit(uint16_t addr, uint8_t limit, uint8_t min) const
+	bool near_limit(WordBE scroll, uint8_t limit, uint8_t min) const
 	{
-		unsigned ahead = mem_[addr + 1] + 0x10;
-		uint8_t hi = static_cast<uint8_t>(mem_[addr + 0] + (ahead > 0xff));
+		unsigned ahead = scroll.lo() + 0x10;
+		uint8_t hi = static_cast<uint8_t>(scroll.hi() + (ahead > 0xff));
 		return hi < limit || (hi == limit && static_cast<uint8_t>(ahead) < min);
 	}
 	void scroll_and_flag(void (Camera::*scroll)(uint8_t), uint8_t by, uint16_t edge, int flag_bit, uint16_t delta);
@@ -65,10 +63,10 @@ void Camera::scroll_right(uint8_t by)
 {
 	mem_.scroll_right_edge() = 0;
 	uint8_t right = static_cast<uint8_t>(mem_.room_right_x_limit() - 1);
-	add_scroll(wCameraSCX, by);
+	add_scroll(mem_.camera_scx(), by);
 	uint8_t max = right_x_scroll();
-	if (mem_[wCameraSCX + 0] >= right && mem_[wCameraSCX + 1] >= max) { // at the most it scrolls
-		mem_[wCameraSCX + 1] = max;
+	if (mem_.camera_scx().hi() >= right && mem_.camera_scx().lo() >= max) { // at the most it scrolls
+		mem_.camera_scx().lo() = max;
 		mem_.scroll_right_edge() = 1;
 		return;
 	}
@@ -80,7 +78,7 @@ void Camera::scroll_right(uint8_t by)
 		c = static_cast<uint8_t>(c + CAMERA_BORDER_LEFT_W);
 	if (mem_.wario_x().lo() >= c)
 		return; // nothing to do
-	mem_[wCameraSCX + 1] = config_bit(CAM_BORDER_LEFT_F) ? CAMERA_BORDER_LEFT_W : 0;
+	mem_.camera_scx().lo() = config_bit(CAM_BORDER_LEFT_F) ? CAMERA_BORDER_LEFT_W : 0;
 	mem_.scroll_right_edge() = 2;
 }
 
@@ -88,15 +86,15 @@ void Camera::scroll_left(uint8_t by)
 {
 	mem_.scroll_left_edge() = 0;
 	uint8_t left = mem_.room_left_x_limit();
-	add_scroll(wCameraSCX, -by);
+	add_scroll(mem_.camera_scx(), -by);
 	uint8_t min = config_bit(CAM_BORDER_LEFT_F) ? CAMERA_BORDER_LEFT_W + 0x10 : 0x10;
 	// (16 pixels on, at the room's left: only the high byte's equality
 	// counts, as the asm's jr nz)
-	unsigned ahead = mem_[wCameraSCX + 1] + 0x10;
-	uint8_t hi = static_cast<uint8_t>(mem_[wCameraSCX + 0] + (ahead > 0xff));
+	unsigned ahead = mem_.camera_scx().lo() + 0x10;
+	uint8_t hi = static_cast<uint8_t>(mem_.camera_scx().hi() + (ahead > 0xff));
 	if (hi == left && static_cast<uint8_t>(ahead) < min) { // at the room's left
-		mem_[wCameraSCX + 0] = left;
-		mem_[wCameraSCX + 1] = static_cast<uint8_t>(min - 0x10);
+		mem_.camera_scx().hi() = left;
+		mem_.camera_scx().lo() = static_cast<uint8_t>(min - 0x10);
 		mem_.scroll_left_edge() = 1;
 		return;
 	}
@@ -110,17 +108,17 @@ void Camera::scroll_left(uint8_t by)
 	if (mem_.wario_x().lo() < c)
 		return; // nothing to do
 	mem_.scroll_left_edge() = 2;
-	mem_[wCameraSCX + 0] = right;
-	mem_[wCameraSCX + 1] = right_x_scroll();
+	mem_.camera_scx().hi() = right;
+	mem_.camera_scx().lo() = right_x_scroll();
 }
 
 void Camera::scroll_down(uint8_t by)
 {
 	uint8_t lower = static_cast<uint8_t>(mem_.room_lower_y_limit() - 1);
-	add_scroll(wCameraSCY, by);
+	add_scroll(mem_.camera_scy(), by);
 	uint8_t max = lower_y_scroll();
-	if (mem_[wCameraSCY + 0] >= lower && mem_[wCameraSCY + 1] >= max) { // at the most it scrolls
-		mem_[wCameraSCY + 1] = max;
+	if (mem_.camera_scy().hi() >= lower && mem_.camera_scy().lo() >= max) { // at the most it scrolls
+		mem_.camera_scy().lo() = max;
 		mem_.scroll_down_edge() = 1;
 		return;
 	}
@@ -137,19 +135,19 @@ void Camera::scroll_down(uint8_t by)
 		if (mem_.wario_y().lo() >= c)
 			return; // nothing to do
 	}
-	mem_[wCameraSCY + 1] = config_bit(CAM_BORDER_UP_F) ? CAMERA_BORDER_UPPER_H : 0;
-	mem_[wCameraSCY + 0] = upper;
+	mem_.camera_scy().lo() = config_bit(CAM_BORDER_UP_F) ? CAMERA_BORDER_UPPER_H : 0;
+	mem_.camera_scy().hi() = upper;
 	mem_.scroll_down_edge() = 2;
 }
 
 void Camera::scroll_up(uint8_t by)
 {
 	uint8_t upper = mem_.room_upper_y_limit();
-	add_scroll(wCameraSCY, -by);
+	add_scroll(mem_.camera_scy(), -by);
 	uint8_t min = config_bit(CAM_BORDER_UP_F) ? CAMERA_BORDER_UPPER_H + 0x10 : 0x10;
-	if (near_limit(wCameraSCY, upper, min)) { // at the room's top
-		mem_[wCameraSCY + 0] = upper;
-		mem_[wCameraSCY + 1] = static_cast<uint8_t>(min - 0x10);
+	if (near_limit(mem_.camera_scy(), upper, min)) { // at the room's top
+		mem_.camera_scy().hi() = upper;
+		mem_.camera_scy().lo() = static_cast<uint8_t>(min - 0x10);
 		mem_.scroll_up_edge() = 1;
 		return;
 	}
@@ -164,7 +162,7 @@ void Camera::scroll_up(uint8_t by)
 	if (mem_.wario_y().lo() < c)
 		return;
 	mem_.scroll_up_edge() = 2;
-	mem_[wCameraSCY + 1] = lower_y_scroll();
+	mem_.camera_scy().lo() = lower_y_scroll();
 }
 
 // Wario's position on the screen (the Hidden Figure's battle scrolls by

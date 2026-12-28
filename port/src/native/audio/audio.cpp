@@ -57,7 +57,7 @@ public:
 		}
 		if (!flags.bit(AUDIOENG_HAS_CALLBACK_F)) {
 			flags.set_bit(AUDIOENG_HAS_CALLBACK_F);
-			wram_.audio_bank_callback().word() = return_address();
+			wram_.audio_bank_callback() = return_address();
 		}
 		busy();
 		return false;
@@ -79,7 +79,7 @@ public:
 	{
 		Byte flags = wram_.audio_engine_flags();
 		while (flags.bit(AUDIOENG_HAS_CALLBACK_F)) {
-			uint16_t callback = wram_.audio_bank_callback().word();
+			uint16_t callback = wram_.audio_bank_callback();
 			flags.reset_bit(AUDIOENG_HAS_CALLBACK_F);
 			if (callback != UPDATE_AUDIO_CALLBACK) {
 				// the original returns to whatever the garbage address holds

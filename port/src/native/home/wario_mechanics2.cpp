@@ -21,7 +21,7 @@ void pos_at_box_edge(Memory mem, bool left)
 		x = static_cast<uint16_t>(x - static_cast<uint8_t>(-mem.collision_box_left() - 3));
 	else
 		x = static_cast<uint16_t>(x + static_cast<uint8_t>(mem.collision_box_right() - 3));
-	mem.x_pos_lo() = static_cast<uint8_t>(x);
+	mem.pos_x().lo() = static_cast<uint8_t>(x);
 	mem[hXPosLo - 1] = static_cast<uint8_t>(x >> 8);
 	mem[hXPosLo - 2] = mem.wario_y().lo();
 	mem[hXPosLo - 3] = mem.wario_y().hi();
@@ -51,7 +51,7 @@ void release_owl(GB *gb)
 {
 	Memory mem(gb);
 	// hPos = wWarioPos + (-$18, 0)
-	mem.x_pos_lo() = mem.wario_x().lo();
+	mem.pos_x().lo() = mem.wario_x().lo();
 	mem[hXPosLo - 1] = mem.wario_x().hi();
 	uint16_t y = static_cast<uint16_t>(mem.wario_y() - 0x18);
 	mem[hXPosLo - 2] = static_cast<uint8_t>(y);

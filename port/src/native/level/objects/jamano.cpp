@@ -206,20 +206,16 @@ void Jamano::fighting()
 uint8_t Jamano::wall_ahead(bool right)
 {
 	uint16_t x_pos = static_cast<uint16_t>(x() + (right ? 0x08 : -0x08));
-	mem_.y_pos_lo() = mem_.cur_obj_y().lo();
-	mem_.y_pos_hi() = mem_.cur_obj_y().hi();
-	mem_.x_pos_lo() = static_cast<uint8_t>(x_pos);
-	mem_.x_pos_hi() = static_cast<uint8_t>(x_pos >> 8);
+	mem_.pos_y() = mem_.cur_obj_y();
+	mem_.pos_x() = x_pos;
 	return hpos_block_unk4();
 }
 
 uint8_t Jamano::ground_below()
 {
 	uint16_t y_pos = static_cast<uint16_t>(y() + 0x0a);
-	mem_.y_pos_lo() = static_cast<uint8_t>(y_pos);
-	mem_.y_pos_hi() = static_cast<uint8_t>(y_pos >> 8);
-	mem_.x_pos_lo() = mem_.cur_obj_x().lo();
-	mem_.x_pos_hi() = mem_.cur_obj_x().hi();
+	mem_.pos_y() = y_pos;
+	mem_.pos_x() = mem_.cur_obj_x();
 	return hpos_block_unk1();
 }
 
@@ -386,17 +382,9 @@ void Jamano::find_jamano()
 {
 	if (mem_.unk_1d149())
 		return;
-	for (uint8_t obj = 0;; obj = static_cast<uint8_t>(obj + OBJ_STRUCT_LENGTH)) {
-		uint16_t base = static_cast<uint16_t>((wObj1 & 0xff00) | obj);
-		if (mem_[base + OBJ_ID] == JAMANO && (mem_[base + OBJ_FLAGS] & 1)) {
-			if (mem_[base + OBJ_STATE_DURATION])
-				return;
-			hammer_frame(static_cast<uint16_t>(base + OBJ_SUBSTATE), static_cast<uint8_t>(obj + OBJ_FRAMESET_PTR + 1));
-			return;
-		}
-		if (obj == static_cast<uint8_t>(wObj8))
-			return;
-	}
+	ObjectSlot jamano = mem_.active_object(JAMANO);
+	if (jamano && !jamano.state_duration())
+		hammer_frame(static_cast<uint16_t>(jamano.addr() + OBJ_SUBSTATE), static_cast<uint8_t>(jamano.addr() + OBJ_FRAMESET_PTR + 1));
 }
 
 void Jamano::range_changed(bool more, bool frame, uint16_t pals)

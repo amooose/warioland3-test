@@ -223,10 +223,8 @@ bool Anonster::wall_ahead(uint8_t right_offset, uint8_t left_offset)
 {
 	uint16_t y_pos = static_cast<uint16_t>(y() - 4);
 	uint16_t x_pos = facing_right() ? static_cast<uint16_t>(x() + right_offset) : static_cast<uint16_t>(x() - left_offset);
-	mem_.y_pos_lo() = static_cast<uint8_t>(y_pos);
-	mem_.y_pos_hi() = static_cast<uint8_t>(y_pos >> 8);
-	mem_.x_pos_lo() = static_cast<uint8_t>(x_pos);
-	mem_.x_pos_hi() = static_cast<uint8_t>(x_pos >> 8);
+	mem_.pos_y() = y_pos;
+	mem_.pos_x() = x_pos;
 	return hpos_block_unk4();
 }
 
@@ -383,18 +381,15 @@ void Anonster::drop()
 {
 	bool landed = false;
 	if (screen_y() >= 0x50) {
-		mem_.y_pos_lo() = mem_.cur_obj_y().lo();
-		mem_.y_pos_hi() = mem_.cur_obj_y().hi();
-		mem_.x_pos_lo() = mem_.cur_obj_x().lo();
-		mem_.x_pos_hi() = mem_.cur_obj_x().hi();
+		mem_.pos_y() = mem_.cur_obj_y();
+		mem_.pos_x() = mem_.cur_obj_x();
 		landed = hpos_block_unk1();
 	}
 	if (!landed) {
 		apply_y_movement(ADDR_Data_607f0);
 		return;
 	}
-	mem_.cur_obj_y().lo() = mem_.y_pos_lo();
-	mem_.cur_obj_y().hi() = mem_.y_pos_hi();
+	mem_.cur_obj_y() = mem_.pos_y();
 	set_update(LAND);
 	set_frameset(ADDR_Frameset_69450);
 	state_duration() = 0x20;
@@ -454,11 +449,9 @@ void Anonster::rush()
 		}
 		frameset = ADDR_Frameset_69573;
 	} else {
-		mem_.y_pos_lo() = mem_.cur_obj_y().lo();
-		mem_.y_pos_hi() = mem_.cur_obj_y().hi();
+		mem_.pos_y() = mem_.cur_obj_y();
 		uint16_t x_pos = static_cast<uint16_t>(x() + 0x17);
-		mem_.x_pos_lo() = static_cast<uint8_t>(x_pos);
-		mem_.x_pos_hi() = static_cast<uint8_t>(x_pos >> 8);
+		mem_.pos_x() = x_pos;
 		if (hpos_block_down()) {
 			move_right();
 			return;
@@ -765,10 +758,8 @@ void AnonsterHelper::sink()
 	if (mem_.global_counter() & 0x03)
 		return;
 	move_down();
-	mem_.y_pos_lo() = mem_.cur_obj_y().lo();
-	mem_.y_pos_hi() = mem_.cur_obj_y().hi();
-	mem_.x_pos_lo() = mem_.cur_obj_x().lo();
-	mem_.x_pos_hi() = mem_.cur_obj_x().hi();
+	mem_.pos_y() = mem_.cur_obj_y();
+	mem_.pos_x() = mem_.cur_obj_x();
 	if (!hpos_block_unk1())
 		return;
 	set_frameset(ADDR_Frameset_694f5);
@@ -785,14 +776,12 @@ void AnonsterHelper::drift()
 		return;
 	}
 	uint16_t y_pos = static_cast<uint16_t>(y() - 4);
-	mem_.y_pos_lo() = static_cast<uint8_t>(y_pos);
-	mem_.y_pos_hi() = static_cast<uint8_t>(y_pos >> 8);
+	mem_.pos_y() = y_pos;
 	bool right = facing_right();
 	apply_x_movement_loop(right ? ADDR_Data_60800 : ADDR_Data_60830);
 	uint16_t x_pos = x();
 	x_pos = right ? static_cast<uint16_t>(x_pos - 5) : static_cast<uint16_t>(x_pos + 4);
-	mem_.x_pos_lo() = static_cast<uint8_t>(x_pos);
-	mem_.x_pos_hi() = static_cast<uint8_t>(x_pos >> 8);
+	mem_.pos_x() = x_pos;
 	if (hpos_block_unk4())
 		substate() ^= OBJSUBFLAG_HDIR;
 	else if (var2() == 0x2e)
@@ -810,10 +799,8 @@ void AnonsterHelper::silk_float(bool right)
 	call_home(right ? ADDR_MoveObjectRight_Fast : ADDR_MoveObjectLeft_Fast);
 	uint16_t y_pos = static_cast<uint16_t>(y() - 4);
 	uint16_t x_pos = right ? static_cast<uint16_t>(x() + 4) : static_cast<uint16_t>(x() - 5);
-	mem_.y_pos_lo() = static_cast<uint8_t>(y_pos);
-	mem_.y_pos_hi() = static_cast<uint8_t>(y_pos >> 8);
-	mem_.x_pos_lo() = static_cast<uint8_t>(x_pos);
-	mem_.x_pos_hi() = static_cast<uint8_t>(x_pos >> 8);
+	mem_.pos_y() = y_pos;
+	mem_.pos_x() = x_pos;
 	if (hpos_block_unk4()) {
 		set_update(right ? FLOAT_LEFT : FLOAT_RIGHT);
 		if (right)

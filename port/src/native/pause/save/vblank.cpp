@@ -28,7 +28,7 @@ public:
 	void port_VBlank_SaveScreen__Func()
 	{
 		if (mem_.unk_cee4() & 0x80) {
-			uint16_t at = static_cast<uint16_t>(mem_.bg_map_tile_vram0_queue() << 8 | mem_[wBGMapTileVRAM0Queue + 1]);
+			uint16_t at = mem_.word_be(wBGMapTileVRAM0Queue);
 			mem_[rVBK] = 1; // BANK("VRAM1")
 			mem_[at] = 0x05; // pal
 			mem_[rVBK] = 0;

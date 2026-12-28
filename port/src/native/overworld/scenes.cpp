@@ -102,14 +102,14 @@ bool Scenes::read_params(uint16_t ptr)
 		return false;
 	wram_.ow_scene_map_side() = params[1];
 	wram_.ow_scene_action_param() = params[2];
-	wram_.ow_scene_params_ptr().word() = static_cast<uint16_t>(ptr + 3);
+	wram_.ow_scene_params_ptr() = static_cast<uint16_t>(ptr + 3);
 	return true;
 }
 
 // the next action (GetByteFromPointerInHL, GetOWSceneParams_GotPtr)
 bool Scenes::next_params()
 {
-	return read_params(wram_.ow_scene_params_ptr().word());
+	return read_params(wram_.ow_scene_params_ptr());
 }
 
 // ---------------------------------------------------------------------------
@@ -186,7 +186,7 @@ void Scenes::draw_unlocked_levels()
 		++wram_.unk_2d072();
 	} while (wram_.unk_2d074() != wram_.unk_2d072());
 	wram_.unk_2d072() = 0;
-	wram_.ow_tilemap_ptr().word() = 0;
+	wram_.ow_tilemap_ptr() = 0;
 	wram_.attr_to_place_in_ow() = 0;
 	wram_.tile_to_place_in_ow() = 0;
 	wram_.ow_path_shape() = 0;
@@ -251,7 +251,7 @@ void Scenes::get_unlocked_level_data()
 	wram_.level1() = mem_[connection];
 	wram_.level2() = mem_[static_cast<uint16_t>(connection + 1)];
 	uint16_t arrows = cth_word(ADDR_UnlockableLevelArrows, side, param);
-	wram_.unlocked_level_arrows_ptr().word() = mem_.word(arrows);
+	wram_.unlocked_level_arrows_ptr() = mem_.word(arrows);
 
 	uint16_t coords = map_level_coords(wram_.level1());
 	wram_.unk_2d069() = mem_[coords];
@@ -266,7 +266,7 @@ void Scenes::get_unlocked_level_data()
 // GetUnlockedLevelArrows: the path's arrows, by wOWPathShape
 void Scenes::get_unlocked_level_arrows()
 {
-	uint16_t arrows = add_offset(wram_.unlocked_level_arrows_ptr().word(), wram_.ow_path_shape());
+	uint16_t arrows = add_offset(wram_.unlocked_level_arrows_ptr(), wram_.ow_path_shape());
 	wram_.level_arrow_directions1() = mem_[arrows];
 	wram_.unk_2d074() = mem_[static_cast<uint16_t>(arrows + 1)];
 	uint8_t second = mem_[static_cast<uint16_t>(arrows + 2)];
@@ -290,7 +290,7 @@ void Scenes::move_to_arrow(uint8_t arrows)
 // GetConnectedLevel1CoordsInTilemap
 uint16_t Scenes::connected_level_tile()
 {
-	wram_.temp_ow_tilemap_ptr().word() = wram_.ow_tilemap_ptr().word();
+	wram_.temp_ow_tilemap_ptr() = wram_.ow_tilemap_ptr();
 	return coord_in_tilemap(wOWCoords1);
 }
 
@@ -325,7 +325,7 @@ void Scenes::apply_tile_pal()
 {
 	if (!wram_.unk_2d07f())
 		return;
-	uint8_t unused = mem_[wram_.ow_tilemap_ptr().word()]; // read, and never used
+	uint8_t unused = mem_[wram_.ow_tilemap_ptr()]; // read, and never used
 	(void)unused;
 	Byte attr = wram_.attr_to_place_in_ow();
 	attr = static_cast<uint8_t>((attr & ~BG_PALMASK) | 7 | BG_BANK1);

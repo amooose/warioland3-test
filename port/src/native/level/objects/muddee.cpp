@@ -241,10 +241,8 @@ void Muddee::hit()
 		mem_.muddee_ambush_state() = 2;
 		return;
 	}
-	mem_.y_pos_lo() = mem_.cur_obj_y().lo();
-	mem_.y_pos_hi() = mem_.cur_obj_y().hi();
-	mem_.x_pos_lo() = mem_.cur_obj_x().lo();
-	mem_.x_pos_hi() = mem_.cur_obj_x().hi();
+	mem_.pos_y() = mem_.cur_obj_y();
+	mem_.pos_x() = mem_.cur_obj_x();
 	hpos_block_unk1();
 	if (!mem_.is_in_water_or_sand()) {
 		apply_y_movement(ADDR_Data_60d40);
@@ -272,10 +270,8 @@ void Muddee::pos_to_h(int dy, int dx)
 {
 	uint16_t y_pos = static_cast<uint16_t>(y() + dy);
 	uint16_t x_pos = static_cast<uint16_t>(x() + dx);
-	mem_.y_pos_lo() = static_cast<uint8_t>(y_pos);
-	mem_.y_pos_hi() = static_cast<uint8_t>(y_pos >> 8);
-	mem_.x_pos_lo() = static_cast<uint8_t>(x_pos);
-	mem_.x_pos_hi() = static_cast<uint8_t>(x_pos >> 8);
+	mem_.pos_y() = y_pos;
+	mem_.pos_x() = x_pos;
 }
 
 // slow in the first round (substate 5)
@@ -384,8 +380,7 @@ void Muddee::follow()
 {
 	uint8_t lo = mem_.cur_obj_x().lo(), hi = mem_.cur_obj_x().hi();
 	uint16_t y_pos = static_cast<uint16_t>(y() - 0x40);
-	mem_.y_pos_lo() = static_cast<uint8_t>(y_pos);
-	mem_.y_pos_hi() = static_cast<uint8_t>(y_pos >> 8);
+	mem_.pos_y() = y_pos;
 	uint8_t w_hi = mem_.wario_x().hi(), w_lo = mem_.wario_x().lo();
 	int dir = w_hi < hi ? -1 : w_hi > hi ? 1 : w_lo < lo ? -1 : w_lo > lo ? 1 : 0;
 	if (!dir) {
@@ -396,8 +391,7 @@ void Muddee::follow()
 		return;
 	}
 	uint16_t x_pos = static_cast<uint16_t>(x() + (dir > 0 ? 0x08 : -0x08));
-	mem_.x_pos_lo() = static_cast<uint8_t>(x_pos);
-	mem_.x_pos_hi() = static_cast<uint8_t>(x_pos >> 8);
+	mem_.pos_x() = x_pos;
 	if (hpos_block_unk4())
 		return;
 	call_home(dir > 0 ? ADDR_MoveObjectRight_Slow : ADDR_MoveObjectLeft_Slow);
@@ -508,8 +502,7 @@ void Muddee::swim_sfx()
 
 void Muddee::set_frameset_raw(uint16_t frameset, uint8_t offset, uint8_t duration)
 {
-	mem_[wCurObjFramesetPtr + 0] = static_cast<uint8_t>(frameset);
-	mem_[wCurObjFramesetPtr + 1] = static_cast<uint8_t>(frameset >> 8);
+	mem_.current_object().frameset_ptr() = frameset;
 	frame_duration() = 0;
 	mem_.cur_obj_frameset_offset() = offset;
 	state_duration() = duration;
@@ -563,15 +556,8 @@ void Turtle::start2()
 	init_box();
 	var2() = 0x10;
 	move_up_by_var2();
-	for (uint8_t obj = static_cast<uint8_t>(wObj1);; obj = static_cast<uint8_t>(obj + OBJ_STRUCT_LENGTH)) {
-		uint16_t base = static_cast<uint16_t>((wObj1 & 0xff00) | obj);
-		if (mem_[base + OBJ_ID] == TURTLE1 && (mem_[base + OBJ_FLAGS] & 1)) {
-			flags() = 0;
-			return;
-		}
-		if (obj == static_cast<uint8_t>(wObj8))
-			return;
-	}
+	if (mem_.active_object(TURTLE1))
+		flags() = 0;
 }
 
 // once Wario stands on it
@@ -681,10 +667,8 @@ void Turtle::swimming()
 	if (!(mem_.global_counter() & 1))
 		return;
 	uint16_t x_pos = static_cast<uint16_t>(x() + 0x30);
-	mem_.y_pos_lo() = mem_.cur_obj_y().lo();
-	mem_.y_pos_hi() = mem_.cur_obj_y().hi();
-	mem_.x_pos_lo() = static_cast<uint8_t>(x_pos);
-	mem_.x_pos_hi() = static_cast<uint8_t>(x_pos >> 8);
+	mem_.pos_y() = mem_.cur_obj_y();
+	mem_.pos_x() = x_pos;
 	if (hpos_block_unk4()) {
 		set_update(TC_STOPPED);
 		return;

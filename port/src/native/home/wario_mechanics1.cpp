@@ -77,8 +77,7 @@ void trigger_floor_transition(GB *gb, bool update_y)
 {
 	Memory mem(gb);
 	if (update_y) { // update_pos_y
-		mem.wario_y().hi() = mem.y_pos_hi();
-		mem.wario_y().lo() = mem[hYPosHi + 1];
+		mem.wario_y() = mem.pos_y();
 	}
 	handle_floor_transition(gb);
 }

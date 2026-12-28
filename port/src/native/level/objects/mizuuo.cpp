@@ -120,11 +120,9 @@ void Mizuuo::set_splat()
 // rising (var1 0), then falling once its state duration's up
 void Mizuuo::spit(uint16_t page)
 {
-	mem_[static_cast<uint16_t>(page | OBJ_FLAGS)] |= OBJFLAG_NO_COLLISION;
-	mem_.y_pos_lo() = mem_.cur_obj_y().lo();
-	mem_.y_pos_hi() = mem_.cur_obj_y().hi();
-	mem_.x_pos_lo() = mem_.cur_obj_x().lo();
-	mem_.x_pos_hi() = mem_.cur_obj_x().hi();
+	mem_.object(page).flags() |= OBJFLAG_NO_COLLISION;
+	mem_.pos_y() = mem_.cur_obj_y();
+	mem_.pos_x() = mem_.cur_obj_x();
 	if (hpos_block_unk4()) {
 		set_splat();
 		return;

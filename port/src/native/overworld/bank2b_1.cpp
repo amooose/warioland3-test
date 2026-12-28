@@ -46,12 +46,12 @@ void prologue_epilogue_vblank(GB *gb)
 	mem[rSCY] = mem.scy();
 	mem[rSCX] = mem.scx();
 	hdma(gb, wHDMADestVRAMBank);
-	if (uint8_t lo = mem.pending_char_dest()) {
-		mem.pending_char_dest() = 0;
-		uint16_t dest = static_cast<uint16_t>(mem[wPendingCharDest + 1] << 8 | lo);
-		mem[dest] = mem[wPendingCharDest + 2]; // wPendingCharTile
+	if (uint8_t lo = mem.pending_char_dest().lo()) {
+		mem.pending_char_dest().lo() = 0;
+		uint16_t dest = static_cast<uint16_t>(mem.pending_char_dest().hi() << 8 | lo);
+		mem[dest] = mem.pal_fade7_colour3_green_sign(); // wPendingCharTile
 		mem[rVBK] = 0x01; // BANK("VRAM1")
-		mem[dest] = mem[wPendingCharDest + 3]; // wPendingCharAttr
+		mem[dest] = mem.pal_fade7_colour3_green_diff(); // wPendingCharAttr
 	}
 	mem[rVBK] = 0;
 	if (mem.pal_config1())

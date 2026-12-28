@@ -130,11 +130,9 @@ public:
 	void get_pos_with_offset(int dy, int dx)
 	{
 		uint16_t x = static_cast<uint16_t>(mem_.wario_x() + dx);
-		mem_.x_pos_lo() = static_cast<uint8_t>(x);
-		wr8(hXPosLo - 1, static_cast<uint8_t>(x >> 8));
+		mem_.pos_x() = x;
 		uint16_t y = static_cast<uint16_t>(mem_.wario_y() + dy);
-		wr8(hXPosLo - 2, static_cast<uint8_t>(y));
-		wr8(hXPosLo - 3, static_cast<uint8_t>(y >> 8));
+		mem_.pos_y() = y;
 	}
 
 	void port_SetState_Sliding()
@@ -341,7 +339,7 @@ public:
 	void particle_on_row(uint8_t id)
 	{
 		get_pos();
-		mem_.y_pos_lo() = mem_.y_pos_lo() & 0xf0;
+		mem_.pos_y().lo() = mem_.pos_y().lo() & 0xf0;
 		particle(id);
 	}
 
@@ -683,8 +681,7 @@ public:
 	{
 		reset_anim();
 		load_gfx(BANK_WarioAirborneGfx, ADDR_WarioAirborneGfx);
-		wr8(wWarioOAMPtr + 0, static_cast<uint8_t>(ADDR_OAM_15955 >> 8));
-		wr8(wWarioOAMPtr + 1, static_cast<uint8_t>(ADDR_OAM_15955));
+		mem_.wario_oam_ptr() = ADDR_OAM_15955;
 		frameset_by_dir(left, right);
 		anim(OAM1);
 	}
@@ -987,8 +984,8 @@ public:
 			if (still_in(WST_STUNG) || still_in(WST_STUNG_RECOVERY))
 				return;
 			mem_.invincible_counter() = 0x10;
-			if (rd8(wWarioPalsPtr + 0) == static_cast<uint8_t>(ADDR_WarioInvisiblePal >> 8) &&
-				rd8(wWarioPalsPtr + 1) == static_cast<uint8_t>(ADDR_WarioInvisiblePal))
+			if (mem_.wario_pals_ptr().hi() == static_cast<uint8_t>(ADDR_WarioInvisiblePal >> 8) &&
+				mem_.wario_pals_ptr().lo() == static_cast<uint8_t>(ADDR_WarioInvisiblePal))
 				set_pal(ADDR_WarioDefaultPal);
 			return;
 		}
@@ -1763,8 +1760,8 @@ public:
 	// update_pos: Wario's position from hPos
 	void update_pos()
 	{
-		for (int i = 0; i < 4; i++)
-			wr8(wWarioPos + i, rd8(hPos + i));
+		mem_.wario_y() = mem_.pos_y();
+		mem_.wario_x() = mem_.pos_x();
 	}
 
 	void port_UpdateState_Walking()
@@ -3006,10 +3003,8 @@ public:
 	{
 		auto x = static_cast<uint16_t>(mem_.wario_x() + dx);
 		auto y = static_cast<uint16_t>(mem_.wario_y() + dy);
-		mem_.x_pos_lo() = static_cast<uint8_t>(x);
-		wr8(hXPosLo - 1, static_cast<uint8_t>(x >> 8));
-		wr8(hXPosLo - 2, static_cast<uint8_t>(y));
-		wr8(hXPosLo - 3, static_cast<uint8_t>(y >> 8));
+		mem_.pos_x() = x;
+		mem_.pos_y() = y;
 	}
 
 	void port_SetState_Sliding()

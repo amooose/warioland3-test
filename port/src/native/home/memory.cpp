@@ -43,10 +43,8 @@ void vram_dma(GB *gb, uint16_t ram, uint16_t dest, uint8_t len)
 void vram_dma_from(GB *gb, uint8_t bank, uint16_t params)
 {
 	Memory mem(gb);
-	auto word = [&](int i) {
-		return static_cast<uint16_t>(mem[static_cast<uint16_t>(params + i)] << 8 | mem[static_cast<uint16_t>(params + i + 1)]);
-	};
-	vram_dma(gb, RomPtr(gb, bank, word(0)), word(2), mem[static_cast<uint16_t>(params + 4)]);
+	HdmaConfig dma = mem.hdma_config(params);
+	vram_dma(gb, RomPtr(gb, bank, dma.source()), dma.dest(), dma.mode());
 }
 
 void idle(GB *gb, int cycles)

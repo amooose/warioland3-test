@@ -143,16 +143,13 @@ bool Spearhead::shaken()
 
 bool Spearhead::on_floor()
 {
-	mem_.y_pos_lo() = mem_.cur_obj_y().lo();
-	mem_.y_pos_hi() = mem_.cur_obj_y().hi();
-	mem_.x_pos_lo() = mem_.cur_obj_x().lo();
-	mem_.x_pos_hi() = mem_.cur_obj_x().hi();
+	mem_.pos_y() = mem_.cur_obj_y();
+	mem_.pos_x() = mem_.cur_obj_x();
 	if (!hpos_block_down()) {
 		state() = OBJSTATE_STANDING_FALL_START;
 		return false;
 	}
-	mem_.cur_obj_y().lo() = mem_.y_pos_lo();
-	mem_.cur_obj_y().hi() = mem_.y_pos_hi();
+	mem_.cur_obj_y() = mem_.pos_y();
 	return true;
 }
 
@@ -332,10 +329,8 @@ void Spearhead::run(uint16_t handler)
 		}
 		uint16_t y_pos = static_cast<uint16_t>(y() - 4);
 		uint16_t x_pos = static_cast<uint16_t>(right ? x() + 9 : x() - 10);
-		mem_.y_pos_lo() = static_cast<uint8_t>(y_pos);
-		mem_.y_pos_hi() = static_cast<uint8_t>(y_pos >> 8);
-		mem_.x_pos_lo() = static_cast<uint8_t>(x_pos);
-		mem_.x_pos_hi() = static_cast<uint8_t>(x_pos >> 8);
+		mem_.pos_y() = y_pos;
+		mem_.pos_x() = x_pos;
 		if (hpos_block_unk4()) {
 			state() = OBJSTATE_TURN_AROUND_START;
 			return;

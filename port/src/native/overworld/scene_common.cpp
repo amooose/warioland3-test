@@ -103,8 +103,8 @@ void SceneCommon::init_text()
 	fill(wText, 4 * TEXT_LINE_LENGTH, NO_CHAR); // ClearText
 	routines_.copy(wTextBuffer, wTextLine1, TEXT_LINE_LENGTH);
 	fill(wTextPrintInfo, wTextPrintInfoEnd - wTextPrintInfo, 0);
-	mem_[wSceneObj1 + 0] = 0x8e;
-	mem_[wSceneObj1 + 1] = 0x98;
+	mem_.scene_obj1() = 0x8e;
+	mem_.scene_obj1_x_coord() = 0x98;
 	set_state(wSceneObj1State, 0);
 	next_step();
 }
@@ -190,7 +190,7 @@ void SceneCommon::next_line()
 // wPendingCharDest, every 4 frames (2 with A or down held)
 void SceneCommon::print(uint8_t line)
 {
-	if (mem_[wPendingCharDest + 0])
+	if (mem_.pending_char_dest().lo())
 		return;
 	uint8_t delay = (mem_.joypad_down() & (PAD_A | PAD_DOWN)) ? 2 : 4;
 	if (mem_.text_delay_counter() < delay)
@@ -208,7 +208,7 @@ void SceneCommon::print(uint8_t line)
 			if (!line) // the header starts 1 tile to the left
 				dest = static_cast<uint16_t>((dest & 0xff00) | static_cast<uint8_t>(dest - 1));
 			dest = static_cast<uint16_t>(dest + pos + static_cast<uint8_t>(row << 1));
-			mem_.word(wPendingCharDest) = dest;
+			mem_.pending_char_dest() = dest;
 			if (c != SPACE)
 				play_sfx(mem_, SFX_130);
 			if (++mem_.cur_text_line_pos() == TEXT_LINE_LENGTH)
@@ -227,14 +227,10 @@ void SceneCommon::print(uint8_t line)
 void SceneCommon::clear_textbox_at(uint8_t dest, uint8_t tiles)
 {
 	uint8_t dest_hi = mem_.bg_map_to_print_text() ? ((v0BGMap1 + 0x100) >> 8) - 0x80 : ((v0BGMap0 + 0x100) >> 8) - 0x80;
-	mem_[wHDMA + 0] = wClearedTextBuffer >> 8;
-	mem_[wHDMA + 1] = wClearedTextBuffer & 0xff;
-	mem_[wHDMA + 2] = dest_hi;
-	mem_[wHDMA + 3] = dest;
-	mem_[wHDMA + 4] = tiles;
+	mem_.hdma_config(wHDMA).set(wClearedTextBuffer, static_cast<uint16_t>(dest_hi << 8 | dest), tiles);
 	mem_.hdma_bank() = BANK_ClearTextboxAtCoord;
 	mem_.hdma_dest_vram_bank() = 0;
-	mem_[wPendingCharDest + 0] = 0;
+	mem_.pending_char_dest().lo() = 0;
 }
 
 // LoadNextObjectiveText: the header, and the next treasure's level's

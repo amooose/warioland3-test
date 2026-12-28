@@ -117,13 +117,6 @@ private:
 	bool cap_low(uint16_t scroll, uint16_t v, uint16_t limit, uint16_t limit_flag);
 	bool cap_high(uint16_t scroll, uint8_t span, uint8_t wide_span, int border, uint16_t limit, uint16_t limit_flag);
 	void set_scroll(uint16_t scroll, uint16_t reg, uint16_t wreg, uint8_t v, bool store);
-	// big-endian words (positions, scrolls)
-	uint16_t be(uint16_t addr) const { return static_cast<uint16_t>(mem_[addr] << 8 | mem_[addr + 1]); }
-	void set_be(uint16_t addr, uint16_t v)
-	{
-		mem_[addr] = static_cast<uint8_t>(v >> 8);
-		mem_[addr + 1] = static_cast<uint8_t>(v);
-	}
 	bool cam_border(int bit) const { return mem_.camera_config_flags() & (1 << bit); }
 	void draw_room_column(uint16_t queue);
 	void queue_row_tiles_and_attributes();
@@ -215,8 +208,8 @@ void RoomStart::next_obj_map_row(home::ObjMapBlock &block)
 // border bit (the asm's hl)
 uint16_t RoomStart::scroll_minus(uint16_t scroll, uint16_t pos, uint8_t offset, int border)
 {
-	uint16_t v = static_cast<uint16_t>(be(pos) - offset);
-	set_be(scroll, v);
+	uint16_t v = static_cast<uint16_t>(mem_.word_be(pos) - offset);
+	mem_.word_be(scroll) = v;
 	return cam_border(border) ? static_cast<uint16_t>(v - 0x20) : v;
 }
 
@@ -227,7 +220,7 @@ bool RoomStart::cap_low(uint16_t scroll, uint16_t v, uint16_t limit, uint16_t li
 	uint8_t lim = mem_[limit], hi = static_cast<uint8_t>(v >> 8);
 	if (!((hi & 0x80) || hi < lim || (hi == lim && !(v & 0xff))))
 		return false;
-	mem_[scroll + 0] = lim;
+	mem_.word_be(scroll).hi() = lim;
 	mem_[limit_flag] = 1;
 	return true;
 }
@@ -236,11 +229,11 @@ bool RoomStart::cap_low(uint16_t scroll, uint16_t v, uint16_t limit, uint16_t li
 // if it's at it
 bool RoomStart::cap_high(uint16_t scroll, uint8_t span, uint8_t wide_span, int border, uint16_t limit, uint16_t limit_flag)
 {
-	uint16_t v = static_cast<uint16_t>(be(scroll) + (cam_border(border) ? wide_span : span));
+	uint16_t v = static_cast<uint16_t>(mem_.word_be(scroll) + (cam_border(border) ? wide_span : span));
 	uint8_t lim = mem_[limit];
 	if ((v >> 8) < lim)
 		return false;
-	mem_[scroll + 0] = static_cast<uint8_t>(lim - 1);
+	mem_.word_be(scroll).hi() = static_cast<uint8_t>(lim - 1);
 	mem_[limit_flag] = 0xff;
 	return true;
 }
@@ -251,8 +244,8 @@ void RoomStart::set_initial_camera_scroll()
 	mem_.camera_room_x_scroll_limit() = 0;
 	uint8_t mode = mem_.camera_config_flags() & CAM_SCROLLING_MASK;
 	if (mode == (CAM_XSCROLL2 | CAM_TRANSITIONS) || mode == CAM_YSCROLL) { // the x scroll at Wario's
-		mem_[wCameraSCX + 0] = mem_.wario_x().hi();
-		mem_[wCameraSCX + 1] = 0x30;
+		mem_.camera_scx().hi() = mem_.wario_x().hi();
+		mem_.camera_scx().lo() = 0x30;
 	} else {
 		uint8_t spacing = static_cast<uint8_t>(mem_[mem_.direction() ? wCamRightSpacing : wCamLeftSpacing] - 8);
 		uint16_t v = scroll_minus(wCameraSCX, wWarioXPos, spacing, CAM_BORDER_LEFT_F);
@@ -277,22 +270,22 @@ void RoomStart::set_initial_camera_scroll()
 	if (mode < CAM_TRANSITIONS)
 		return;
 	if (mem_.wario_y().lo() >= 0x80) {
-		mem_[wCameraSCY + 1] = 0x68;
+		mem_.camera_scy().lo() = 0x68;
 		return;
 	}
 	uint8_t upper = mem_.room_upper_y_limit();
 	uint8_t hi = static_cast<uint8_t>(mem_.wario_y().hi() - 1);
-	mem_[wCameraSCY + 0] = hi;
+	mem_.camera_scy().hi() = hi;
 	if (hi < upper) { // .cap_up_side
-		mem_[wCameraSCY + 0] = upper;
+		mem_.camera_scy().hi() = upper;
 		mem_.camera_room_y_scroll_limit() = 1;
 		return;
 	}
 	if (!(hi & 0x80)) {
-		mem_[wCameraSCY + 1] = 0xe8;
+		mem_.camera_scy().lo() = 0xe8;
 		return;
 	}
-	mem_[wCameraSCY + 0] = 0;
+	mem_.camera_scy().hi() = 0;
 	mem_.camera_room_y_scroll_limit() = 1;
 }
 
@@ -300,7 +293,7 @@ void RoomStart::set_initial_camera_scroll()
 void RoomStart::set_scroll(uint16_t scroll, uint16_t reg, uint16_t wreg, uint8_t v, bool store)
 {
 	if (store)
-		mem_[scroll + 1] = v;
+		mem_.word_be(scroll).lo() = v;
 	mem_[reg] = v;
 	mem_[wreg] = v;
 }
@@ -309,39 +302,39 @@ void RoomStart::set_scroll(uint16_t scroll, uint16_t reg, uint16_t wreg, uint8_t
 // wBlockPos at the BG map's top left
 void RoomStart::apply_initial_camera_scroll()
 {
-	uint16_t scy = be(wCameraSCY);
+	uint16_t scy = mem_.camera_scy();
 	uint8_t limit = mem_.camera_room_y_scroll_limit();
 	if (limit == 1) { // .on_upper_edge
 		uint8_t v = cam_border(CAM_BORDER_UP_F) ? 0x20 : 0x00;
 		set_scroll(wCameraSCY, rSCY, wSCY, v, true);
-		set_be(wBlockYPos, static_cast<uint16_t>((scy & 0xff00) | v));
+		mem_.block_y() = static_cast<uint16_t>((scy & 0xff00) | v);
 	} else if (limit == 0xff) { // .on_lower_edge
 		uint8_t v = cam_border(CAM_BORDER_DOWN_F) ? 0x48 : 0x68;
 		set_scroll(wCameraSCY, rSCY, wSCY, v, true);
-		set_be(wBlockYPos, static_cast<uint16_t>((scy & 0xff00) | static_cast<uint8_t>(v - 0x20)));
+		mem_.block_y() = static_cast<uint16_t>((scy & 0xff00) | static_cast<uint8_t>(v - 0x20));
 	} else {
 		set_scroll(wCameraSCY, rSCY, wSCY, static_cast<uint8_t>(scy), false);
-		set_be(wBlockYPos, static_cast<uint16_t>(scy - 0x18));
+		mem_.block_y() = static_cast<uint16_t>(scy - 0x18);
 	}
 
 	// .cam_x_scroll
-	uint16_t scx = be(wCameraSCX);
+	uint16_t scx = mem_.camera_scx();
 	limit = mem_.camera_room_x_scroll_limit();
 	if (limit == 1) { // .on_left_edge
 		uint8_t v = cam_border(CAM_BORDER_LEFT_F) ? 0x20 : 0x00;
 		set_scroll(wCameraSCX, rSCX, wSCX, v, true);
-		set_be(wBlockXPos, static_cast<uint16_t>((scx & 0xff00) | v));
+		mem_.block_x() = static_cast<uint16_t>((scx & 0xff00) | v);
 		return;
 	}
 	if (limit == 0xff) { // .on_right_edge
 		uint8_t v = cam_border(CAM_BORDER_RIGHT_F) ? 0x40 : 0x60;
 		set_scroll(wCameraSCX, rSCX, wSCX, v, true);
-		set_be(wBlockXPos, static_cast<uint16_t>((scx & 0xff00) | static_cast<uint8_t>(v - 0x28)));
+		mem_.block_x() = static_cast<uint16_t>((scx & 0xff00) | static_cast<uint8_t>(v - 0x28));
 		return;
 	}
 	set_scroll(wCameraSCX, rSCX, wSCX, static_cast<uint8_t>(scx), false);
 	uint16_t x = static_cast<uint16_t>(scx - 0x10);
-	set_be(wBlockXPos, (x & 0x8000) ? 0 : x);
+	mem_.block_x() = (x & 0x8000) ? 0 : x;
 }
 
 // hPos (and wWarioPos) at the block of wWarioSpawnPos, then exactly at the
@@ -349,10 +342,10 @@ void RoomStart::apply_initial_camera_scroll()
 void RoomStart::set_wario_position_to_spawn()
 {
 	uint8_t spawn = mem_.wario_spawn_pos();
-	mem_.x_pos_lo() = 0;
-	mem_.x_pos_hi() = spawn & 0x0f;
-	mem_.y_pos_lo() = 0;
-	mem_.y_pos_hi() = spawn >> 4;
+	mem_.pos_x().lo() = 0;
+	mem_.pos_x().hi() = spawn & 0x0f;
+	mem_.pos_y().lo() = 0;
+	mem_.pos_y().hi() = spawn >> 4;
 	home::ObjMapBlock block = obj_map_at_hpos();
 	// the spawn block's nybble ($f), on from the parity Func_cc0 gave
 	for (;; next_obj_map_row(block)) {
@@ -377,8 +370,8 @@ void RoomStart::set_wario_position_to_spawn()
 
 	// .found_spawn_block
 	home::obj_map_block_to_hpos(gb_, block);
-	for (int i = 0; i < 4; i++) // update_pos
-		mem_[wWarioPos + i] = mem_[hPos + i];
+	mem_.wario_y() = mem_.pos_y(); // update_pos
+	mem_.wario_x() = mem_.pos_x();
 	if ((mem_.camera_config_flags() & CAM_SCROLLING_MASK) < CAM_TRANSITIONS || (mem_.unk_ceef() & 0x3c))
 		return;
 	home::update_floor(gb_);
@@ -388,7 +381,7 @@ void RoomStart::set_wario_position_to_spawn()
 // TILEMAP_HEIGHT tiles: ld a, [hli] / ld [de], a
 void RoomStart::draw_room_column(uint16_t queue)
 {
-	uint16_t dest = be(wBGPtr);
+	uint16_t dest = mem_.bg_pointer();
 	for (int i = 0; i < TILEMAP_HEIGHT; i++) {
 		mem_[dest] = mem_[queue++];
 		dest = static_cast<uint16_t>(dest + TILEMAP_WIDTH);
@@ -440,7 +433,7 @@ void RoomStart::draw_room()
 		mem_[rVBK] = 0;
 		mem_.bg_map_address_queue_size() = 0;
 		mem_.bg_map_tile_queue_size() = 0;
-		set_be(wBlockXPos, static_cast<uint16_t>(be(wBlockXPos) + 0x08));
+		mem_.block_x() = static_cast<uint16_t>(mem_.block_x() + 0x08);
 		mem_.draw_room_width_loop_var() = static_cast<uint8_t>(mem_.draw_room_width_loop_var() - 1);
 	} while (mem_.draw_room_width_loop_var());
 	for (int i = 0; i < 4; i++)
@@ -560,12 +553,12 @@ void RoomStart::from_transition()
 		mem_.wario_x().hi() = 0;
 	}
 	// .not_teleport: up a block
-	set_be(wWarioYPos, static_cast<uint16_t>(be(wWarioYPos) - 0x10));
+	mem_.wario_y() = static_cast<uint16_t>(mem_.wario_y() - 0x10);
 	uint8_t y_hi = mem_.wario_y().hi();
 	mem_.unused_ca6c() = static_cast<uint8_t>(mem_.wario_x().hi() | (y_hi << 4 | y_hi >> 4));
 
 	// the next room's ID from Wario's position
-	mem_.level_room_id() = static_cast<uint8_t>(mem_[wWarioPos + 2] + 10 * mem_.wario_pos()); // GetNextLevelRoomID
+	mem_.level_room_id() = static_cast<uint8_t>(mem_.wario_x().hi() + 10 * mem_.wario_pos()); // GetNextLevelRoomID
 
 	clear({wFloorTransitionDir, wFloorTransitionTimer, wCameraYDelta, wCameraXDelta, wScrollUpEdge,
 		wScrollDownEdge, wGroundShakeCounter, wSCYShake});
@@ -595,8 +588,7 @@ void RoomStart::from_transition()
 	if (mem_.wario_state() == WST_ENTERING_DOOR) {
 		mem_.frame_duration() = 0;
 		mem_.animation_frame() = 0;
-		mem_[wWarioFramesetPtr + 0] = ADDR_Frameset_14d18 >> 8;
-		mem_[wWarioFramesetPtr + 1] = static_cast<uint8_t>(ADDR_Frameset_14d18);
+		mem_.wario_frameset_ptr() = ADDR_Frameset_14d18;
 		home::farcall(gb_, OAM1, ADDR_UpdateWarioAnimation, [&] { home::update_wario_animation_regs(gb_, OAM1); });
 	}
 
@@ -660,12 +652,12 @@ void RoomStart::from_level_start()
 		routines_.call_in(BANK_SetWarioPositionToSpawn, ADDR_SetWarioPositionToSpawn);
 		mem_.direction() = DIRECTION_RIGHT;
 		routines_.farcall(BANK_SetState_Idling, ADDR_SetState_Idling);
-		set_be(wWarioPalsPtr, ADDR_WarioDefaultPal);
+		mem_.wario_pals_ptr() = ADDR_WarioDefaultPal;
 		// CopyHLToDE_Short takes hl, de and b
 		routines_.in_bank(BANK_WarioDefaultPal, ADDR_CopyHLToDE_Short, [&] { home::copy_short(gb_, ROM(gb_, WarioDefaultPal), wTempPals2, 2 * PAL_SIZE); });
 	} else {
 		// .asm_883a
-		routines_.in_bank(BANK_WarioDefaultPal, ADDR_CopyHLToDE_Short, [&] { home::copy_short(gb_, RomPtr(gb_, BANK_WarioDefaultPal, be(wWarioPalsPtr)), wTempPals2, 2 * PAL_SIZE); });
+		routines_.in_bank(BANK_WarioDefaultPal, ADDR_CopyHLToDE_Short, [&] { home::copy_short(gb_, RomPtr(gb_, BANK_WarioDefaultPal, mem_.wario_pals_ptr()), wTempPals2, 2 * PAL_SIZE); });
 
 		home::copy(gb_, wcaa1, wTempPals2 + 4 * PAL_SIZE, 4 * PAL_SIZE);
 	}
@@ -683,10 +675,10 @@ void RoomStart::from_level_start()
 
 	// .asm_88b7
 	if (mem_.level() == THE_TEMPLE) {
-		uint8_t scy = mem_[wCameraSCY + 1];
+		uint8_t scy = mem_.camera_scy().lo();
 		for (uint16_t addr : std::initializer_list<uint16_t>{wc08a, wHiddenFigureSCYShake, wSCY, rSCY})
 			mem_[addr] = scy;
-		uint8_t scx = mem_[wCameraSCX + 1];
+		uint8_t scx = mem_.camera_scx().lo();
 		for (uint16_t addr : std::initializer_list<uint16_t>{wc08c, wc08b, wSCX, rSCX})
 			mem_[addr] = scx;
 	}

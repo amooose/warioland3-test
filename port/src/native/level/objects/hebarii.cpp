@@ -178,15 +178,12 @@ void Hebarii::crawl()
 	bool right = facing_right();
 	uint16_t y_pos = static_cast<uint16_t>(y() - 18);
 	uint16_t x_pos = right ? static_cast<uint16_t>(x() + 9) : static_cast<uint16_t>(x() - 11);
-	mem_.y_pos_lo() = static_cast<uint8_t>(y_pos);
-	mem_.y_pos_hi() = static_cast<uint8_t>(y_pos >> 8);
-	mem_.x_pos_lo() = static_cast<uint8_t>(x_pos);
-	mem_.x_pos_hi() = static_cast<uint8_t>(x_pos >> 8);
+	mem_.pos_y() = y_pos;
+	mem_.pos_x() = x_pos;
 	bool turn = !hpos_block_unk4(); // no ceiling ahead
 	if (!turn) {
 		y_pos = static_cast<uint16_t>(y() - 8);
-		mem_.y_pos_lo() = static_cast<uint8_t>(y_pos);
-		mem_.y_pos_hi() = static_cast<uint8_t>(y_pos >> 8);
+		mem_.pos_y() = y_pos;
 		turn = hpos_block_unk4(); // a wall
 	}
 	if (turn)
@@ -263,10 +260,8 @@ void Hebarii::run(uint16_t handler)
 	switch (handler) {
 	case VANISH: call_home(ADDR_VanishObject2); return;
 	case FALL: // until it lands (lost in water)
-		mem_.y_pos_lo() = mem_.cur_obj_y().lo();
-		mem_.y_pos_hi() = mem_.cur_obj_y().hi();
-		mem_.x_pos_lo() = mem_.cur_obj_x().lo();
-		mem_.x_pos_hi() = mem_.cur_obj_x().hi();
+		mem_.pos_y() = mem_.cur_obj_y();
+		mem_.pos_x() = mem_.cur_obj_x();
 		if (!hpos_block_unk1()) {
 			if (mem_.is_in_water_or_sand()) {
 				call_home(ADDR_VanishObject2);
@@ -275,8 +270,7 @@ void Hebarii::run(uint16_t handler)
 			apply_y_movement(ADDR_FallingYVel_Light);
 			return;
 		}
-		mem_.cur_obj_y().lo() = mem_.y_pos_lo();
-		mem_.cur_obj_y().hi() = mem_.y_pos_hi();
+		mem_.cur_obj_y() = mem_.pos_y();
 		state() = OBJSTATE_WALK;
 		set_frameset(ADDR_Frameset_683fb);
 		state_duration() = 160;
@@ -390,14 +384,11 @@ void Hebarii::spike_fall(bool lateral)
 		call_home(facing_right() ? ADDR_MoveObjectRight_Slow : ADDR_MoveObjectLeft_Slow);
 	call_home(ADDR_MoveObjectDown_Slow);
 	if (--state_duration() && !state()) {
-		mem_.y_pos_lo() = mem_.cur_obj_y().lo();
-		mem_.y_pos_hi() = mem_.cur_obj_y().hi();
-		mem_.x_pos_lo() = mem_.cur_obj_x().lo();
-		mem_.x_pos_hi() = mem_.cur_obj_x().hi();
+		mem_.pos_y() = mem_.cur_obj_y();
+		mem_.pos_x() = mem_.cur_obj_x();
 		if (!hpos_block_unk1())
 			return;
-		mem_.cur_obj_y().lo() = mem_.y_pos_lo();
-		mem_.cur_obj_y().hi() = mem_.y_pos_hi();
+		mem_.cur_obj_y() = mem_.pos_y();
 	}
 	set_update(SPIKE_GONE);
 	set_frameset(ADDR_Frameset_6840d);

@@ -495,13 +495,12 @@ void SaveData::clear_save(uint8_t step, uint16_t addr)
 
 uint16_t SaveData::read_sum(uint16_t addr) const
 {
-	return static_cast<uint16_t>(mem_[addr] << 8 | mem_[static_cast<uint16_t>(addr + 1)]);
+	return mem_.word_be(addr);
 }
 
 void SaveData::write_sum(uint16_t addr, uint16_t sum)
 {
-	mem_[addr] = static_cast<uint8_t>(sum >> 8);
-	mem_[static_cast<uint16_t>(addr + 1)] = static_cast<uint8_t>(sum);
+	mem_.word_be(addr) = sum;
 }
 
 // the checksum (its step already marked) and its two echoes, each after

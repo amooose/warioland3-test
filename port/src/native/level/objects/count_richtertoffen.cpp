@@ -152,10 +152,8 @@ void Count::hop_along()
 	bool right = facing_right();
 	uint16_t y_pos = static_cast<uint16_t>(y() - 10);
 	uint16_t x_pos = right ? static_cast<uint16_t>(x() + 7) : static_cast<uint16_t>(x() - 8);
-	mem_.y_pos_lo() = static_cast<uint8_t>(y_pos);
-	mem_.y_pos_hi() = static_cast<uint8_t>(y_pos >> 8);
-	mem_.x_pos_lo() = static_cast<uint8_t>(x_pos);
-	mem_.x_pos_hi() = static_cast<uint8_t>(x_pos >> 8);
+	mem_.pos_y() = y_pos;
+	mem_.pos_x() = x_pos;
 	if (!(hpos_block_unk4() & 0x0f)) {
 		right ? move_right() : move_left();
 		return;
@@ -290,16 +288,13 @@ void Count::run(uint16_t handler)
 			start_jump();
 			return;
 		}
-		mem_.y_pos_lo() = mem_.cur_obj_y().lo();
-		mem_.y_pos_hi() = mem_.cur_obj_y().hi();
-		mem_.x_pos_lo() = mem_.cur_obj_x().lo();
-		mem_.x_pos_hi() = mem_.cur_obj_x().hi();
+		mem_.pos_y() = mem_.cur_obj_y();
+		mem_.pos_x() = mem_.cur_obj_x();
 		if (!hpos_block_down()) {
 			state() = OBJSTATE_STANDING_FALL_START;
 			return;
 		}
-		mem_.cur_obj_y().lo() = mem_.y_pos_lo();
-		mem_.cur_obj_y().hi() = mem_.y_pos_hi();
+		mem_.cur_obj_y() = mem_.pos_y();
 		return;
 	case BUMP: { // hops away from Wario
 		state() = OBJSTATE_SPECIAL_1;
@@ -314,10 +309,8 @@ void Count::run(uint16_t handler)
 		}
 		{
 			uint16_t y_pos = static_cast<uint16_t>(y() - 18);
-			mem_.y_pos_lo() = static_cast<uint8_t>(y_pos);
-			mem_.y_pos_hi() = static_cast<uint8_t>(y_pos >> 8);
-			mem_.x_pos_lo() = mem_.cur_obj_x().lo();
-			mem_.x_pos_hi() = mem_.cur_obj_x().hi();
+			mem_.pos_y() = y_pos;
+			mem_.pos_x() = mem_.cur_obj_x();
 		}
 		if (hpos_block_unk3() & 0x0f) { // the ceiling: turns and falls
 			var2() = 0x01;
@@ -329,13 +322,10 @@ void Count::run(uint16_t handler)
 		hop_along();
 		return;
 	case JUMP_FALL: // lands with a ground shake (lost in water)
-		mem_.y_pos_lo() = mem_.cur_obj_y().lo();
-		mem_.y_pos_hi() = mem_.cur_obj_y().hi();
-		mem_.x_pos_lo() = mem_.cur_obj_x().lo();
-		mem_.x_pos_hi() = mem_.cur_obj_x().hi();
+		mem_.pos_y() = mem_.cur_obj_y();
+		mem_.pos_x() = mem_.cur_obj_x();
 		if (hpos_block_unk1()) {
-			mem_.cur_obj_y().lo() = mem_.y_pos_lo();
-			mem_.cur_obj_y().hi() = mem_.y_pos_hi();
+			mem_.cur_obj_y() = mem_.pos_y();
 			state() = OBJSTATE_SPECIAL_3;
 			var3() = 0;
 			set_frameset(ADDR_Frameset_683d4);

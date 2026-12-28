@@ -173,7 +173,7 @@ void LevelState::tick_time()
 	}
 	if (!tick(wLevelTime + 0))
 		return;
-	mem_[wLevelTime + 0] = 0x59;
+	mem_.level_time() = 0x59;
 	mem_[wLevelTime + 1] = 0x59;
 	gb_->cpu.a = 0x59;
 }

@@ -336,9 +336,9 @@ void MapFunctions::move_leaf(uint16_t flag, uint16_t leaf, uint16_t twin, uint16
 		set_state(static_cast<uint16_t>(leaf + 6), 0x15);
 		set_state(static_cast<uint16_t>(twin + 6), 0x15);
 		mem_[twin_flag] = 0x01;
-		mem_[static_cast<uint16_t>(leaf + 1)] -= 2;
-		mem_[twin] = mem_[leaf];
-		mem_[static_cast<uint16_t>(twin + 1)] = static_cast<uint8_t>(mem_[static_cast<uint16_t>(leaf + 1)] + 6);
+		mem_.scene_object(leaf).x() -= 2;
+		mem_.scene_object(twin).y() = mem_.scene_object(leaf).y();
+		mem_.scene_object(twin).x() = static_cast<uint8_t>(mem_.scene_object(leaf).x() + 6);
 		if (sfx)
 			play_sfx(mem_, SFX_08E);
 	} else if (phase == 2) { // .blow_away_leaf
@@ -948,11 +948,9 @@ void MapFunctions::west_summon_snake()
 // wPalConfig1/2: load the first palette from src (to rBGPI or rOBPI)
 void MapFunctions::pal_config(uint16_t config, uint8_t reg, uint16_t src)
 {
-	mem_[config] = reg;
-	mem_[config + 1] = BGPI_AUTOINC | 0;
-	mem_[config + 2] = PAL_SIZE;
-	mem_[config + 3] = static_cast<uint8_t>((src) >> 8);
-	mem_[config + 4] = static_cast<uint8_t>(src);
+	PalConfig pals = mem_.pal_config(config);
+	pals.reg() = reg;
+	pals.set(BGPI_AUTOINC | 0, PAL_SIZE, src);
 }
 
 // CopyFarBytes and wPalConfig1: BG palette pal from bank:pals (a table of
@@ -986,16 +984,16 @@ void MapFunctions::start_shaking(uint8_t script)
 	set_state(wSceneObj10State, 0x19);
 	mem_.unk_2d049() = 0x01;
 	mem_.unk_2d03e() = 0x03;
-	mem_[w2d03e + 1] = 0;
-	mem_[w2d03e + 2] = 0;
+	mem_.unk_2d03f() = 0;
+	mem_.unk_2d040() = 0;
 }
 
 void MapFunctions::stop_shaking()
 {
 	set_state(wSceneObj10State, 0x1a);
 	mem_.unk_2d03e() = 0x0e;
-	mem_[w2d03e + 1] = 0;
-	mem_[w2d03e + 2] = 0;
+	mem_.unk_2d03f() = 0;
+	mem_.unk_2d040() = 0;
 	mem_.unk_2d049() = 0;
 }
 
@@ -1028,15 +1026,15 @@ void MapFunctions::fly_rock(const Rock &rock)
 	}
 	if (!(i & 1)) { // place it
 		const Place &place = rock.places[i / 2];
-		mem_[rock.obj] = place.y;
-		mem_[rock.obj + 1] = place.x;
+		mem_.scene_object(rock.obj).y() = place.y;
+		mem_.scene_object(rock.obj).x() = place.x;
 		set_state(static_cast<uint16_t>(rock.obj + SCENE_OBJ_STATE_OFFSET), place.state);
 		mem_[rock.flag + 1] = 0;
 		++phase;
 		return;
 	}
-	Byte y = mem_[rock.obj];
-	Byte x = mem_[rock.obj + 1];
+	Byte y = mem_.scene_object(rock.obj).y();
+	Byte x = mem_.scene_object(rock.obj).x();
 	x += static_cast<uint8_t>(rock.dx);
 	y += (i & 2) ? 4 : 2;
 	if (y < 0x88)
@@ -1158,7 +1156,7 @@ void MapFunctions::west_volcano()
 	case 4: // .Func_b5dd7: the smoke, and palette 5's colour 0
 		set_state(wSceneObj11State, 0x1f);
 		mem_.scene_obj11() = 0x10;
-		mem_[wSceneObj11 + 1] = 0x52;
+		mem_.scene_obj11_x_coord() = 0x52;
 		mem_.pal_config1_index() = BGPI_AUTOINC | (5 * PAL_SIZE);
 		mem_.pal_config1_number() = 1;
 		mem_.pal_config1_source_hi() = 0xc1;
@@ -1191,7 +1189,7 @@ void MapFunctions::west_volcano()
 			return;
 		set_state(wSceneObj11State, 0x1b);
 		mem_.scene_obj11() = 0x10;
-		mem_[wSceneObj11 + 1] = 0x54;
+		mem_.scene_obj11_x_coord() = 0x54;
 		tile_update(ADDR_Data_85536);
 		pal_config(wPalConfig1, static_cast<uint8_t>(rBGPI), wTempPals1);
 		pal_config(wPalConfig2, static_cast<uint8_t>(rOBPI), wTempPals2);
@@ -1213,8 +1211,8 @@ void MapFunctions::west_volcano()
 		set_state(wSceneObj10State, 0x19);
 		mem_.unk_2d049() = 0x01;
 		mem_.unk_2d03e() = 0x03;
-		mem_[w2d03e + 1] = 0;
-		mem_[w2d03e + 2] = 0;
+		mem_.unk_2d03f() = 0;
+		mem_.unk_2d040() = 0;
 		next_step();
 		return;
 	case 18: // .Func_b5f33
@@ -1482,8 +1480,8 @@ void MapFunctions::canyon_bolts()
 	}
 	if (!(i & 1)) { // .asm_b68f6
 		const auto &b = BOLTS[i / 2];
-		mem_[b.obj] = b.y;
-		mem_[b.obj + 1] = b.x;
+		mem_.scene_object(b.obj).y() = b.y;
+		mem_.scene_object(b.obj).x() = b.x;
 		set_state(static_cast<uint16_t>(b.obj + SCENE_OBJ_STATE_OFFSET), b.state);
 		if (i != 8) {
 			wram_.pal_config1_total_steps() = 0x01;
@@ -1571,8 +1569,8 @@ bool MapFunctions::blow_gusts(uint16_t flag, uint16_t obj)
 		return true;
 	if (!(i & 1)) { // .Func_b6b08
 		set_state(static_cast<uint16_t>(obj + SCENE_OBJ_STATE_OFFSET), 0x18);
-		mem_[obj] = 0x5c;
-		mem_[obj + 1] = 0x82;
+		mem_.scene_object(obj).y() = 0x5c;
+		mem_.scene_object(obj).x() = 0x82;
 		++phase;
 		frames = 0;
 		return false;
@@ -1581,8 +1579,8 @@ bool MapFunctions::blow_gusts(uint16_t flag, uint16_t obj)
 	if (frames != 0x02)
 		return false;
 	frames = 0;
-	--mem_[obj];
-	Byte x = mem_[obj + 1];
+	--mem_.scene_object(obj).y();
+	Byte x = mem_.scene_object(obj).x();
 	++x;
 	if (x == 0x8c)
 		++phase;
@@ -1682,8 +1680,8 @@ void MapFunctions::fan()
 void MapFunctions::quake(bool on)
 {
 	mem_.unk_2d03e() = on ? 0x03 : 0x0e;
-	mem_[w2d03e + 1] = 0;
-	mem_[w2d03e + 2] = 0;
+	mem_.unk_2d03f() = 0;
+	mem_.unk_2d040() = 0;
 	mem_.unk_2d049() = on ? 0x01 : 0x00;
 }
 
@@ -1839,7 +1837,7 @@ void MapFunctions::full_moon()
 		if (wram_.global_counter() & 0x07)
 			return;
 		--mem_.scene_obj14();
-		Byte x = mem_[wSceneObj14 + 1];
+		Byte x = mem_.scene_obj14_x_coord();
 		++x;
 		if (x == 0x7b)
 			play_sfx(mem_, SFX_11A);

@@ -54,7 +54,7 @@ void Cutscenes::volcano()
 		place(wSceneObj3, 145, 68, 0x02);
 		place(wSceneObj4, 145, 96, 0x03);
 		mem_.cur_scene_obj() = 0xbc; // the shadow (Func_9fb87)
-		mem_[wCurSceneObj + 1] = 0x50;
+		mem_.cur_scene_obj_x_coord() = 0x50;
 		mem_.scene_obj1_y_coord() = 2;
 		set_bob_pointers({0x99, 0x6e, 0xe7, 0x6e, 0x33, 0x6f});
 		advance();
@@ -186,8 +186,8 @@ bool Cutscenes::bob_rocks()
 	auto step = [&](uint16_t ptr, uint16_t obj) {
 		uint16_t hi = static_cast<uint16_t>((ptr & 0xff00) | static_cast<uint8_t>(ptr + 1)); // inc c
 		uint16_t de = static_cast<uint16_t>(mem_[ptr] | mem_[hi] << 8);
-		mem_[obj] += mem_[de];
-		mem_[static_cast<uint16_t>(obj + 1)] += mem_[static_cast<uint16_t>(de + 1)];
+		mem_.scene_object(obj).y() += mem_[de];
+		mem_.scene_object(obj).x() += mem_[static_cast<uint16_t>(de + 1)];
 		de = static_cast<uint16_t>(de + 2);
 		bool round = mem_[de] == BOB_END;
 		if (round)

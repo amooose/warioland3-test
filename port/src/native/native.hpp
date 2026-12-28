@@ -212,9 +212,18 @@ public:
 	// -> foo_bar()): the byte at the label, as operator[] gives it
 #define WRAM(name, label) Byte name() const { return Byte(gb_, label); }
 #define HRAM(name, label) Byte name() const { return Byte(gb_, label); }
+	// (the 16-bit fields native code uses whole: words of their byte order)
+#define WRAM_BE(name, label) WordBE name() const { return WordBE(gb_, label); }
+#define HRAM_BE(name, label) WordBE name() const { return WordBE(gb_, label); }
+#define WRAM_LE(name, label) Word name() const { return Word(gb_, label); }
+#define HRAM_LE(name, label) Word name() const { return Word(gb_, label); }
 #include "ram_fields.h"
 #undef WRAM
 #undef HRAM
+#undef WRAM_BE
+#undef HRAM_BE
+#undef WRAM_LE
+#undef HRAM_LE
 
 	// The 16-bit fields, as words of their byte order
 	WordBE wario_x() const { return WordBE(gb_, wWarioXPos); }
@@ -225,6 +234,25 @@ public:
 	WordBE bg_pointer() const { return WordBE(gb_, wBGPtr); }
 	WordBE sfx() const { return WordBE(gb_, hSFXID); }
 	WordBE music() const { return WordBE(gb_, hMusicID); }
+	WordBE pos_y() const { return WordBE(gb_, hYPosHi); } // hPos
+	WordBE pos_x() const { return WordBE(gb_, hXPosHi); }
+	Word timer_word() const { return Word(gb_, wTimer); } // wTimer where it counts in 16 bits
+	// The structs (structs.hpp): the object at base, in slot n (0 to 7), the
+	// current one
+	class ObjectSlot object(uint16_t base) const;
+	// a big-endian word at addr
+	WordBE word_be(uint16_t addr) const { return WordBE(gb_, addr); }
+	class SpriteOam sprite(uint16_t base) const;
+	class SceneObject scene_object(uint16_t base) const;
+	class HdmaConfig hdma_config(uint16_t base) const; // wHDMA or w2d0b5
+	class PalConfig pal_config(uint16_t base) const; // wPalConfig1 or 2
+	class ObjectSlot object_slot(int n) const;
+	class ObjectSlot current_object() const;
+	// The first slot's object wanted() is true of, the first active one with
+	// the id; false (as a bool) if none
+	template <class F>
+	class ObjectSlot find_object(F wanted) const;
+	class ObjectSlot active_object(uint8_t id) const;
 	Word cur_obj_y() const { return Word(gb_, wCurObjYPos); }
 	Word cur_obj_x() const { return Word(gb_, wCurObjXPos); }
 
@@ -284,3 +312,5 @@ inline void trace_entry(GB *gb, uint8_t bank, uint16_t addr)
 // callers are all in the module): marks it ported for the progress report.
 // Use as PORT_COVERED(Label);
 #define PORT_COVERED(name) extern int port_covered_##name
+
+#include "structs.hpp"

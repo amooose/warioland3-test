@@ -121,6 +121,76 @@ static int snake_name(const char *label, char *out, size_t size)
 	return valid_c_ident(out);
 }
 
+// The 16-bit fields native code uses whole, by the byte order the game keeps
+// each in (BE: its high byte first): words, WRAM_BE(foo, wFoo) and so on
+static const char *const be_words[] = {
+	"wCameraSCY",
+	"wCameraSCX",
+	"wTransformationDuration",
+	"wActionHelpWarioOAMPtr",
+	"wWarioOAMPtr",
+	"wWarioFramesetPtr",
+	"wDMASourcePtr",
+	"wPendingDMASourcePtr",
+	"wPendingDMADestinationPtr",
+	"wCompressedLevelBlockMapPtr",
+	"wObjPtr",
+	"hMusicIDBackup",
+	"wGolfOAMPtr",
+	"wWarioPalsPtr",
+	"wGolfWarioTilesPtr",
+	"wRoomPalCyclePtr",
+	"wNumCoins",
+	"wGolfNumCoins",
+	"wNumCollectedTreasures",
+	"w2d044",
+	"wCreditsMusicBoxOAMPtr",
+	"wChecksum",
+};
+static const char *const le_words[] = {
+	"wPendingCharDest",
+	"wGolfXScroll",
+	"wTempGolfXScroll",
+	"wGolfParaGoomXPos",
+	"wLastGolfParaGoomXPos",
+	"wGolfHoleHoleXPos",
+	"wShotYVel",
+	"wCurSoundID",
+	"hCallFuncPointer",
+	"wDoorTransitionEffectBGPtr",
+	"wWarioTileBGPtr",
+	"hPickedUpObjPos",
+	"w1dc3e",
+	"w2d107",
+	"w2d109",
+	"wAudioBankCallback",
+	"wAudioCmdPtr",
+	"wCurChannelPtr",
+	"wCurSceneObjPtr",
+	"wCurTrackPtr",
+	"wGolfParaGoomYPos",
+	"wGolfWarioTargetXPos",
+	"wGolfWarioXPos",
+	"wLastGolfParaGoomYPos",
+	"wLoadedMusic",
+	"wOWSceneParamsPtr",
+	"wOWTilemapPtr",
+	"wSceneWarioOAMPtr",
+	"wTempOWTilemapPtr",
+	"wUnlockedLevelArrowsPtr",
+	"wTempOWSceneParamsPtr",
+};
+static const char *word_order(const char *label)
+{
+	for (size_t i = 0; i < sizeof(be_words) / sizeof(be_words[0]); i++)
+		if (!strcmp(be_words[i], label))
+			return "_BE";
+	for (size_t i = 0; i < sizeof(le_words) / sizeof(le_words[0]); i++)
+		if (!strcmp(le_words[i], label))
+			return "_LE";
+	return "";
+}
+
 static int gen_ram(const char *in, const char *out)
 {
 	FILE *f = fopen(in, "r");
@@ -154,7 +224,7 @@ static int gen_ram(const char *in, const char *out)
 			snprintf(name + strlen(name), 8, "_%04x", addr);
 		if (nseen < 8192)
 			snprintf(seen[nseen++], sizeof(seen[0]), "%s", name);
-		fprintf(o, "%s(%s, %s)\n", label[0] == 'w' ? "WRAM" : "HRAM", name, label);
+		fprintf(o, "%s%s(%s, %s)\n", label[0] == 'w' ? "WRAM" : "HRAM", word_order(label), name, label);
 	}
 	fclose(f);
 	return fclose(o) != 0;

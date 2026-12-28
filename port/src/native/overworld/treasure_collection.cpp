@@ -298,7 +298,7 @@ void TreasureCollection::handle_input()
 	for (int n = 2; n <= 8; n++)
 		mem_[scene_obj_state(n)] = 0;
 	wram_.collection_link_state() = 0;
-	mem_[wCollectionLinkState + 1] = 0;
+	mem_.collection_link_state_counter() = 0;
 	move_cursor();
 }
 

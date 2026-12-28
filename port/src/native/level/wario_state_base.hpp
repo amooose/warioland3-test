@@ -46,8 +46,7 @@ protected:
 
 	void play_sfx(uint16_t sfx)
 	{
-		wr8(hSFXID + 0, static_cast<uint8_t>(sfx >> 8));
-		mem_.sfx().lo() = static_cast<uint8_t>(sfx);
+		mem_.sfx() = sfx;
 	}
 
 	// Wario's collision checks (farcalled): the result the asm leaves in b
@@ -78,20 +77,17 @@ protected:
 	void load_gfx(uint8_t bank, uint16_t ptr)
 	{
 		mem_.dma_source_bank() = bank;
-		wr8(wDMASourcePtr + 0, static_cast<uint8_t>(ptr >> 8));
-		wr8(wDMASourcePtr + 1, static_cast<uint8_t>(ptr));
+		mem_.dma_source_ptr() = ptr;
 		home::load_wario_gfx(gb_);
 	}
 	void set_oam(uint8_t bank, uint16_t ptr)
 	{
 		mem_.wario_oam_bank() = bank;
-		wr8(wWarioOAMPtr + 0, static_cast<uint8_t>(ptr >> 8));
-		wr8(wWarioOAMPtr + 1, static_cast<uint8_t>(ptr));
+		mem_.wario_oam_ptr() = ptr;
 	}
 	void set_frameset(uint16_t ptr)
 	{
-		wr8(wWarioFramesetPtr + 0, static_cast<uint8_t>(ptr >> 8));
-		wr8(wWarioFramesetPtr + 1, static_cast<uint8_t>(ptr));
+		mem_.wario_frameset_ptr() = ptr;
 	}
 	void frameset_by_dir(uint16_t left, uint16_t right) { set_frameset(facing_right() ? right : left); }
 	// ld a, BANK("Wario OAM n") / ldh [hCallFuncBank], a / hcall UpdateWarioAnimation
@@ -113,14 +109,13 @@ protected:
 	// Wario's y from hYPos (where the last check left the point)
 	void update_pos_y()
 	{
-		wr8(wWarioYPos + 0, mem_.y_pos_hi());
-		mem_.wario_y().lo() = rd8(hYPosHi + 1);
+		mem_.wario_y() = mem_.pos_y();
 	}
 	// hPos = Wario's position
 	void get_pos()
 	{
-		for (int i = 0; i < 4; i++)
-			wr8(hPos + i, rd8(wWarioPos + i));
+		mem_.pos_y() = mem_.wario_y();
+		mem_.pos_x() = mem_.wario_x();
 	}
 	// a particle at hPos (CreateParticle takes it in b)
 	void particle(uint8_t id)

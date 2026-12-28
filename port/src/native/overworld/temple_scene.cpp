@@ -262,11 +262,7 @@ void TempleScene::hdma(uint8_t vram_bank, uint16_t src, uint8_t dest_hi)
 {
 	mem_.hdma_dest_vram_bank() = vram_bank;
 	mem_.hdma_bank() = BANK_HiddenFigure1Gfx;
-	mem_[wHDMA + 0] = static_cast<uint8_t>(src >> 8);
-	mem_[wHDMA + 1] = static_cast<uint8_t>(src);
-	mem_[wHDMA + 2] = dest_hi;
-	mem_[wHDMA + 3] = 0;
-	mem_[wHDMA + 4] = 0x80 - 1;
+	mem_.hdma_config(wHDMA).set(src, static_cast<uint16_t>(dest_hi << 8), 0x80 - 1);
 	panic_then_next();
 }
 
@@ -364,11 +360,11 @@ void TempleScene::reveal()
 		set_state(wSceneObj3State, 0x11);
 		set_state(wSceneObj4State, 0x12);
 		mem_.scene_obj7() = 0x38;
-		mem_[wSceneObj7 + 1] = 0x50;
+		mem_.scene_obj7_x_coord() = 0x50;
 		mem_.scene_obj3() = 0x58;
-		mem_[wSceneObj3 + 1] = 0x20;
+		mem_.scene_obj3_x_coord() = 0x20;
 		mem_.scene_obj4() = 0x58;
-		mem_[wSceneObj4 + 1] = 0x80;
+		mem_.scene_obj4_x_coord() = 0x80;
 		mem_.unk_2d8da() = 0x01;
 		mem_.unk_2d8dc() = 0x01;
 		fade(0x04);
@@ -464,7 +460,7 @@ void TempleScene::reveal()
 // line 2 (by page and language)
 void TempleScene::close_mouth()
 {
-	if (!mem_.pending_char_dest() || mem_.cur_text_buffer_line() == 1)
+	if (!mem_.pending_char_dest().lo() || mem_.cur_text_buffer_line() == 1)
 		return;
 	static constexpr uint8_t JAPANESE_POS[] = {1, 8, 8, 12, 1}; // pages 5 to 9
 	static constexpr uint8_t ENGLISH_POS[] = {10, 12, 5, 11, 12};
@@ -544,7 +540,7 @@ void TempleScene::enter_with_music_boxes()
 			return;
 		wario_state(SCENEWARIO_BOW);
 		mem_.scene_obj1() = 0x8e;
-		mem_[wSceneObj1 + 1] = 0x98;
+		mem_.scene_obj1_x_coord() = 0x98;
 		set_state(wSceneObj1State, 0x01);
 		next_sub();
 		return;
@@ -676,14 +672,14 @@ void TempleScene::music_box_hover(int index)
 	switch (mem_[box.action]) {
 	case 0: return;
 	case 1: // .Init
-		mem_[box.obj] = 0x50;
-		mem_[box.obj + 1] = 0x4e;
+		mem_.scene_object(box.obj).y() = 0x50;
+		mem_.scene_object(box.obj).x() = 0x4e;
 		set_state(static_cast<uint16_t>(box.obj + 6), box.state);
 		next();
 		return;
 	case 2: { // .MoveUpLeft, to 0x2c
-		--mem_[box.obj + 1];
-		Byte y = mem_[box.obj];
+		--mem_.scene_object(box.obj).x();
+		Byte y = mem_.scene_object(box.obj).y();
 		y -= 2;
 		if (y != 0x2c)
 			return;
@@ -727,9 +723,9 @@ void TempleScene::music_boxes()
 	if (s >= 8 && s <= 12) { // .DeinitYellowMusicBox and the like: once it
 		// has circled 16 times
 		const MusicBox &box = MUSIC_BOXES[s - 8];
-		if (mem_[box.obj + 7] != 16)
+		if (mem_.scene_object(box.obj).unk7() != 16)
 			return;
-		mem_[box.obj + 6] = 0;
+		mem_.scene_object(box.obj).state() = 0;
 		mem_[box.action] = 0;
 		next();
 		return;
@@ -789,7 +785,7 @@ void TempleScene::shake_scene()
 		if (frames < 60)
 			return;
 		mem_.cur_scene_obj() = static_cast<uint8_t>(mem_.scene_wario_y_coord() - 0x1c);
-		mem_[wCurSceneObj + 1] = mem_.scene_wario_x_coord();
+		mem_.cur_scene_obj_x_coord() = mem_.scene_wario_x_coord();
 		set_state(wCurSceneObjState, 0x02);
 		play_sfx(mem_, SFX_106);
 		next_sub();

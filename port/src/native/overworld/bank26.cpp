@@ -80,8 +80,8 @@ public:
 		if (!home::level_musical_coins_collected(gb_))
 			return;
 		mem.bottom_bar_flags() |= 1 << 6;
-		mem[wCompassObjState + 0] = 0;
-		mem[wCompassObjState + 1] = 0;
+		mem.compass_obj_state() = 0;
+		mem.compass_obj_unk7() = 0;
 	}
 
 	// for each treasure not yet collected in the level: TREASURE_NONE

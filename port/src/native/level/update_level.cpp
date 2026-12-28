@@ -51,8 +51,8 @@ private:
 	void wario_flag(bool on) { mem_.block_func_wario_flag() = on ? TRUE : FALSE; }
 	void scroll_from_camera()
 	{
-		mem_.scy() = mem_[wCameraSCY + 1];
-		mem_.scx() = mem_[wCameraSCX + 1];
+		mem_.scy() = mem_.camera_scy().lo();
+		mem_.scx() = mem_.camera_scx().lo();
 	}
 	void cam_path(const CamPath &p);
 	void process_blocks(); // .asm_8229
@@ -109,7 +109,7 @@ void LevelFrame::end_level()
 	if (end == LVLEND_GAME_OVER) {
 		mem_.transition_param() = TRANSITION_GAME_OVER;
 	} else {
-		if (mem_.num_collected_treasures() == 1) {
+		if (mem_.num_collected_treasures().hi() == 1) {
 			mem_.transition_param() = TRANSITION_EPILOGUE_PERFECT;
 			modes |= 1 << MODE_TIME_ATTACK_F;
 		} else {

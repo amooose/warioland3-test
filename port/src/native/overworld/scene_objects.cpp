@@ -260,7 +260,7 @@ void SceneObjects::update_after()
 void SceneObjects::run(uint8_t side, uint16_t state)
 {
 	// wCurSceneObjPtr: the object (ld a, c / and $f8)
-	wram_.cur_scene_obj_ptr().word() = static_cast<uint16_t>(state & 0xfff8);
+	wram_.cur_scene_obj_ptr() = static_cast<uint16_t>(state & 0xfff8);
 	run_state(side, state, mem_[state]);
 }
 
@@ -291,10 +291,7 @@ void SceneObjects::run_state(uint8_t side, uint16_t state, uint8_t s)
 			play_sfx(mem_, SFX_12F); // Func_b4dd4
 		if (anim.next != NO_NEXT && finished) {
 			// Func_b4a0d: the next state, from its first frame
-			uint16_t duration = static_cast<uint16_t>(obj | 1 << 2);
-			mem_[duration] = 0;
-			mem_[static_cast<uint16_t>(duration + 1)] = 0;
-			mem_[static_cast<uint16_t>(duration + 2)] = anim.next;
+			mem_.scene_object(obj).start(anim.next);
 			if (anim.special == Special::None) {
 				s = anim.next;
 				continue;
@@ -305,9 +302,9 @@ void SceneObjects::run_state(uint8_t side, uint16_t state, uint8_t s)
 		}
 		// LoadCurSceneObjSprite(WithScroll)
 		if (anim.scroll)
-			home::load_ow_sprite_with_scroll(gb_, OW_OBJ_BANK, anim.oam, wram_.cur_scene_obj_ptr().word());
+			home::load_ow_sprite_with_scroll(gb_, OW_OBJ_BANK, anim.oam, wram_.cur_scene_obj_ptr());
 		else
-			home::load_ow_sprite(gb_, OW_OBJ_BANK, anim.oam, wram_.cur_scene_obj_ptr().word());
+			home::load_ow_sprite(gb_, OW_OBJ_BANK, anim.oam, wram_.cur_scene_obj_ptr());
 		after(static_cast<uint8_t>(anim.special));
 		return;
 	}

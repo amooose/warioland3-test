@@ -100,13 +100,13 @@ void CommonAnimations::update()
 	update_small_clouds(w2d041);
 
 	// the cliffs: a frame number for the V-Blank DMA (w2d044, 0 for none)
-	mem_[w2d044 + 0] = 0;
+	mem_.unk_2d044().hi() = 0;
 	if (!tick(w2d046))
 		return;
 	Byte frame = wram_.unk_2d048();
 	frame = frame == 3 ? 0 : static_cast<uint8_t>(frame + 1);
-	mem_[w2d044 + 0] = static_cast<uint8_t>(frame + (ADDR_OverworldCliffs1Gfx >> 8));
-	mem_[w2d044 + 1] = static_cast<uint8_t>(frame >> 2 | frame << 6);
+	mem_.unk_2d044().hi() = static_cast<uint8_t>(frame + (ADDR_OverworldCliffs1Gfx >> 8));
+	mem_.unk_2d044().lo() = static_cast<uint8_t>(frame >> 2 | frame << 6);
 }
 
 // The clouds of the map's type and the sea, to VRAM and wTilemap.

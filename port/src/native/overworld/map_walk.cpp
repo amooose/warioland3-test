@@ -690,10 +690,8 @@ void MapWalk::set_wario_oam(uint8_t oam)
 		return;
 	uint16_t sprites = oam < 0x05 ? ADDR_OAM_aa329 : ADDR_OAM_aa0cf;
 	uint16_t frameset = mem_.word(static_cast<uint16_t>(FRAMESETS + static_cast<uint8_t>((oam - 1) * 2)));
-	mem_.unk_2d109() = static_cast<uint8_t>(frameset);
-	mem_[w2d109 + 1] = static_cast<uint8_t>(frameset >> 8);
-	mem_.unk_2d107() = static_cast<uint8_t>(sprites);
-	mem_[w2d107 + 1] = static_cast<uint8_t>(sprites >> 8);
+	mem_.unk_2d109() = frameset;
+	mem_.unk_2d107() = sprites;
 	mem_.unk_2d104() = 0;
 	mem_[w2d104 + 1] = 0;
 }
@@ -703,8 +701,8 @@ void MapWalk::draw_wario()
 {
 	if (!wram_.unk_2d106())
 		return;
-	home::update_ow_animation(gb_, OW_ANIMATION_BANK, w2d104, mem_.word(w2d109));
-	home::load_ow_sprite_with_scroll(gb_, OW_ANIMATION_BANK, mem_.word(w2d107), w2d100);
+	home::update_ow_animation(gb_, OW_ANIMATION_BANK, w2d104, mem_.unk_2d109());
+	home::load_ow_sprite_with_scroll(gb_, OW_ANIMATION_BANK, mem_.unk_2d107(), w2d100);
 }
 
 } // namespace wl3::overworld

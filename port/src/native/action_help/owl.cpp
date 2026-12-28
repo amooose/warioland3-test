@@ -58,8 +58,7 @@ void OwlDemo::start()
 	w.init(0x38, 0xc0, ADDR_Frameset_1fed7c);
 	w.var() = 0;
 	wram_.sfx_timer() = 0;
-	mem_[wActionHelpWarioOAMPtr + 0] = static_cast<uint8_t>(ADDR_OAM_1fddb4 >> 8);
-	mem_[wActionHelpWarioOAMPtr + 1] = static_cast<uint8_t>(ADDR_OAM_1fddb4);
+	mem_.action_help_wario_oam_ptr() = ADDR_OAM_1fddb4;
 	wram_.action_help_wario_oam_bank() = BANK_OAM_1fddb4;
 	hide_block_debris_far(enemy());
 	action_help::load_pals_without_water(gb_); // a call, not a farcall

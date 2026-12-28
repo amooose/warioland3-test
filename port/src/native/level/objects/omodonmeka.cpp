@@ -77,7 +77,7 @@ private:
 	void swallow(); // .Func_42559
 	void omodon_land(); // .asm_4283c
 	void above_wario();
-	int find(uint8_t mask, uint8_t want) const;
+	ObjectSlot find(uint8_t mask, uint8_t want) const;
 };
 
 } // namespace
@@ -229,10 +229,8 @@ void Omodonmeka::run(uint16_t handler)
 		if (auto_move_over())
 			return;
 		uint16_t y_pos = static_cast<uint16_t>(y() - 0x1d);
-		mem_.y_pos_lo() = static_cast<uint8_t>(y_pos);
-		mem_.y_pos_hi() = static_cast<uint8_t>(y_pos >> 8);
-		mem_.x_pos_lo() = mem_.cur_obj_x().lo();
-		mem_.x_pos_hi() = mem_.cur_obj_x().hi();
+		mem_.pos_y() = y_pos;
+		mem_.pos_x() = mem_.cur_obj_x();
 		bool stop = hpos_block_unk3() & 0x0f;
 		if (!stop)
 			stop = y() == static_cast<uint16_t>((var1() | var2() << 8) - 0x40);
@@ -299,14 +297,11 @@ void Omodonmeka::run(uint16_t handler)
 	}
 	case FALL_BACK: // falls back to the ground
 		apply_y_movement(ADDR_Data_60500);
-		mem_.y_pos_lo() = mem_.cur_obj_y().lo();
-		mem_.y_pos_hi() = mem_.cur_obj_y().hi();
-		mem_.x_pos_lo() = mem_.cur_obj_x().lo();
-		mem_.x_pos_hi() = mem_.cur_obj_x().hi();
+		mem_.pos_y() = mem_.cur_obj_y();
+		mem_.pos_x() = mem_.cur_obj_x();
 		if (!hpos_block_unk1())
 			return;
-		mem_.cur_obj_y().lo() = mem_.y_pos_lo();
-		mem_.cur_obj_y().hi() = mem_.y_pos_hi();
+		mem_.cur_obj_y() = mem_.pos_y();
 		set_interaction(OBJ_INTERACTION_01);
 		mem_.cur_obj_coll_box_bottom() = 0xf9;
 		set_frameset(ADDR_Frameset_68f14);
@@ -393,16 +388,11 @@ void Omodonmeka::swallow()
 }
 
 // the active object (flags & mask == want) whose OBJ_UNK_01/02 match its
-// own (the one that spawned it); the slot's offset, or -1
-int Omodonmeka::find(uint8_t mask, uint8_t want) const
+// own (the one that spawned it), if any
+ObjectSlot Omodonmeka::find(uint8_t mask, uint8_t want) const
 {
 	uint8_t lo = mem_.cur_obj_unk01(), hi = mem_.cur_obj_unk02();
-	for (int base = 0; base < 0x100; base += 0x20) {
-		uint16_t at = static_cast<uint16_t>((wObj1 & 0xff00) | base);
-		if ((mem_[at] & mask) == want && mem_[at + 1] == lo && mem_[at + 2] == hi)
-			return base;
-	}
-	return -1;
+	return mem_.find_object([&](ObjectSlot o) { return (o.flags() & mask) == want && o.unk01() == lo && o.unk02() == hi; });
 }
 
 void Omodonmeka::run_owo(uint16_t handler)
@@ -428,10 +418,10 @@ void Omodonmeka::run_owo(uint16_t handler)
 		return;
 	case HAND_OVER: { // lines up with its Omodon, then hands Wario to it
 		if (state_duration() == 0x28) {
-			int base = find(0x41, 0x41);
-			if (base < 0)
+			ObjectSlot omodon = find(0x41, 0x41);
+			if (!omodon)
 				return;
-			uint8_t sy = mem_[(wObj1 & 0xff00) | (base + OBJ_SCREEN_Y_POS)];
+			uint8_t sy = omodon.screen_y();
 			if (static_cast<uint8_t>(sy - 0x10) != screen_y() && static_cast<uint8_t>(sy - 0x0f) != screen_y()) {
 				move_down();
 				return;
@@ -442,19 +432,17 @@ void Omodonmeka::run_owo(uint16_t handler)
 		set_substate(0xf0, 0x04);
 		set_frameset(ADDR_Frameset_68f14);
 		state_duration() = 0x32;
-		int base = find(0x41, 0x41);
-		if (base < 0)
+		ObjectSlot omodon = find(0x41, 0x41);
+		if (!omodon)
 			return;
-		uint16_t omodon = static_cast<uint16_t>((wObj1 & 0xff00) | base);
-		mem_[omodon + OBJ_STATE] = 0x2d;
-		mem_[omodon + OBJ_STATE_DURATION] = 0x33;
-		mem_[omodon + OBJ_FRAMESET_OFFSET] = 0;
-		mem_[omodon + OBJ_FRAME_DURATION] = 0;
-		mem_[omodon + OBJ_FRAMESET_PTR + 1] = 0x4f;
-		mem_[omodon + OBJ_FRAMESET_PTR + 0] = 0x42;
-		mem_[omodon + OBJ_COLLBOX_BOTTOM] = 0x10;
-		--mem_[omodon + OBJ_COLLBOX_LEFT];
-		++mem_[omodon + OBJ_COLLBOX_RIGHT];
+		omodon.state() = 0x2d;
+		omodon.state_duration() = 0x33;
+		omodon.frameset_offset() = 0;
+		omodon.frame_duration() = 0;
+		omodon.frameset_ptr() = 0x4f42;
+		omodon.coll_box_bottom() = 0x10;
+		--omodon.coll_box_left();
+		++omodon.coll_box_right();
 		return;
 	}
 	case RISE: { // rises, carrying Wario if he's on it
@@ -559,13 +547,11 @@ void Omodonmeka::omodon()
 	case 0x2e: { // falls, and shakes the ground when it lands
 		apply_y_movement(ADDR_Data_605e0);
 		uint16_t y_pos = static_cast<uint16_t>(y() + 0x0f);
-		mem_.y_pos_lo() = static_cast<uint8_t>(y_pos);
-		mem_.y_pos_hi() = static_cast<uint8_t>(y_pos >> 8);
-		mem_.x_pos_lo() = mem_.cur_obj_x().lo();
-		mem_.x_pos_hi() = mem_.cur_obj_x().hi();
+		mem_.pos_y() = y_pos;
+		mem_.pos_x() = mem_.cur_obj_x();
 		if (!hpos_block_unk1())
 			return;
-		y() = static_cast<uint16_t>((mem_.y_pos_lo() | mem_.y_pos_hi() << 8) - 0x0f);
+		y() = static_cast<uint16_t>(mem_.pos_y() - 0x0f);
 		play_sfx(SFX_063);
 		ground_shake(0x18);
 		set_frameset(ADDR_Frameset_68f45);
@@ -627,12 +613,11 @@ void Omodonmeka::omodon_fall()
 // knocked
 void Omodonmeka::owner_stepped()
 {
-	int base = find(0x43, 0x03);
-	if (base < 0)
+	ObjectSlot owner = find(0x43, 0x03);
+	if (!owner)
 		return;
-	uint16_t owner = static_cast<uint16_t>((wObj1 & 0xff00) | base);
-	mem_[owner] = (mem_[owner] & ~OBJFLAG_STEPPED) | (flags() & OBJFLAG_STEPPED);
-	if (mem_[owner + OBJ_STATE] != 0x3a)
+	owner.flags() = (owner.flags() & ~OBJFLAG_STEPPED) | (flags() & OBJFLAG_STEPPED);
+	if (owner.state() != 0x3a)
 		return;
 	omodon_fall();
 }
@@ -640,7 +625,7 @@ void Omodonmeka::owner_stepped()
 // substate $10 while the Omodonmeka it rides is about, else 0
 void Omodonmeka::find_owner_state()
 {
-	substate() = find(0x41, 0x01) < 0 ? 0 : 0x10;
+	substate() = find(0x41, 0x01) ? 0x10 : 0;
 }
 
 } // namespace wl3::level

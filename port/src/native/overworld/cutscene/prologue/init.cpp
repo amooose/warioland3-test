@@ -59,8 +59,8 @@ void init_prologue(GB *gb)
 	home::fill(gb, wTempPals2, 0, 8 * PAL_SIZE);
 
 	// the scene's Wario
-	mem[wSceneWarioYCoord + 0] = 96; // y
-	mem[wSceneWarioYCoord + 1] = 96; // x
+	mem.scene_wario_y_coord() = 96; // y
+	mem.owui_obj1_x_coord() = 96; // x
 	mem.scene_wario_state_group() = SCENEWARIO_GROUP_NONE;
 	overworld::SceneWario(gb).set_state(SCENEWARIO_NONE);
 

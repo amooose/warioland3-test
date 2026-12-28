@@ -466,8 +466,7 @@ void HiddenFigure::set_pals()
 void HiddenFigure::face_laugh_start(uint16_t page)
 {
 	state_duration() = 0x3c;
-	mem_[page | (OBJ_UPDATE_FUNCTION + 1)] = static_cast<uint8_t>(FACE_LAUGH >> 8);
-	mem_[page | OBJ_UPDATE_FUNCTION] = static_cast<uint8_t>(FACE_LAUGH);
+	mem_.object(page).set_update_function(FACE_LAUGH);
 }
 
 // the frameset by Wario's screen x: < $38, < $78, or further right
@@ -586,8 +585,8 @@ void HiddenFigure::hand_start(bool right)
 {
 	set_update(right ? R_REST : L_REST);
 	uint16_t start = right ? w1d156 : w1d152;
-	for (int i = 0; i < 4; i++)
-		mem_[start + i] = mem_[wCurObjYPos + i];
+	mem_.word(start) = mem_.cur_obj_y();
+	mem_.word(start + 2) = mem_.cur_obj_x();
 }
 
 // waits for the body's attack (w1d14b)
@@ -947,7 +946,7 @@ void HiddenFigure::run_hand(uint16_t handler)
 		uint16_t page = wCurObjYPos & 0xff00;
 		if (mem_.cur_obj_y().lo() != e || mem_.cur_obj_y().hi() != d)
 			move_up();
-		uint8_t hi = mem_[page | (OBJ_X_POS + 1)], lo = mem_[page | OBJ_X_POS];
+		uint8_t hi = mem_.object(page).x().hi(), lo = mem_.object(page).x().lo();
 		if (hi != b || lo != c) {
 			if (hi != b ? hi < b : lo < c)
 				move_right();

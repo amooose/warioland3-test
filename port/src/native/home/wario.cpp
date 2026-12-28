@@ -13,10 +13,7 @@ namespace {
 // a big-endian 16-bit position, moved by delta
 void move_pos(Memory mem, uint16_t pos, int delta)
 {
-	uint16_t v = static_cast<uint16_t>(mem[pos] << 8 | mem[static_cast<uint16_t>(pos + 1)]);
-	v = static_cast<uint16_t>(v + delta);
-	mem[static_cast<uint16_t>(pos + 1)] = static_cast<uint8_t>(v);
-	mem[pos] = static_cast<uint8_t>(v >> 8);
+	mem.word_be(pos) = static_cast<uint16_t>(mem.word_be(pos) + delta);
 }
 
 } // namespace
@@ -135,7 +132,7 @@ void moved_regs(GB *gb, uint16_t pos, uint8_t hi, uint8_t lo, bool down)
 void move_hook(GB *gb, uint16_t pos, bool add, bool camera)
 {
 	wl3::Memory mem(gb);
-	uint8_t hi = mem[pos], lo = mem[static_cast<uint16_t>(pos + 1)];
+	uint8_t hi = mem.word_be(pos).hi(), lo = mem.word_be(pos).lo();
 	int delta = add ? gb->cpu.b : -gb->cpu.b;
 	if (pos == wWarioXPos)
 		move_wario_x(gb, delta);

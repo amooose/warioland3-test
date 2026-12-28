@@ -201,13 +201,9 @@ void Snake::breathing()
 		breath_sfx();
 		return;
 	}
-	for (uint16_t obj = wObj1; ; obj = static_cast<uint16_t>(obj + OBJ_STRUCT_LENGTH)) {
-		if (!(mem_[obj] & OBJFLAG_ACTIVE))
-			break;
-		if (obj == wObj8) {
-			set_close();
-			return;
-		}
+	if (!mem_.find_object([](ObjectSlot o) { return !o.active(); })) {
+		set_close();
+		return;
 	}
 	state_duration() = 0x93;
 	play_sfx(SFX_089);
@@ -315,21 +311,12 @@ void Snake::fire()
 void Snake::fire_update()
 {
 	uint8_t unk01 = mem_.cur_obj_unk01(), unk02 = mem_.cur_obj_unk02();
-	for (int n = 0; n < NUM_OBJECTS; n++) {
-		uint16_t obj = static_cast<uint16_t>(wObj1 + n * OBJ_STRUCT_LENGTH);
-		if (mem_[static_cast<uint16_t>(obj + OBJ_UNK_02)] != unk02)
-			continue;
-		if (mem_[static_cast<uint16_t>(obj + OBJ_UNK_01)] != unk01)
-			continue;
-		if ((mem_[obj] & (OBJFLAG_ACTIVE | OBJFLAG_TRANSIENT)) != OBJFLAG_ACTIVE)
-			continue;
-		if (mem_[static_cast<uint16_t>(obj + OBJ_ID)] != SNAKE_ID)
-			continue;
-		if ((mem_[static_cast<uint16_t>(obj + OBJ_SUBSTATE)] & 0x0f) == 6)
-			return;
-		break;
-	}
-	flags() = 0;
+	ObjectSlot snake = mem_.find_object([&](ObjectSlot o) {
+		return o.unk02() == unk02 && o.unk01() == unk01
+			&& (o.flags() & (OBJFLAG_ACTIVE | OBJFLAG_TRANSIENT)) == OBJFLAG_ACTIVE && o.id() == SNAKE_ID;
+	});
+	if (!snake || (snake.sub_state() & 0x0f) != 6)
+		flags() = 0;
 }
 
 } // namespace wl3::level

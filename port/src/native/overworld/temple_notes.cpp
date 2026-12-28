@@ -9,7 +9,6 @@ namespace {
 
 static_assert(wSceneObj1State == wSceneObj1 + 6 && wSceneObj9XCoord == wSceneObj9 + 1);
 
-constexpr uint16_t OBJ_X = 1;
 constexpr uint16_t OBJ_STATE_OFFSET = 6;
 
 // The notes' [action, counter] pairs. The asm's labels for the third and
@@ -105,7 +104,7 @@ void TempleNotes::staff()
 		return;
 	case 1:
 		mem_.scene_obj1() = 0x18;
-		mem_[wSceneObj1 + OBJ_X] = mem_.scene_obj9_x_coord();
+		mem_.scene_obj1_x_coord() = mem_.scene_obj9_x_coord();
 		set_scene_obj_state(wSceneObj1State, STAFF_STATE);
 		counter = 0;
 		++action;
@@ -162,8 +161,8 @@ void TempleNotes::note(uint16_t note, uint16_t obj, bool waits, uint8_t dy, uint
 		next();
 		return;
 	case 1:
-		mem_[obj] = static_cast<uint8_t>(mem_.scene_obj1() + dy);
-		mem_[static_cast<uint16_t>(obj + OBJ_X)] = static_cast<uint8_t>(mem_[wSceneObj1 + OBJ_X] + dx);
+		mem_.scene_object(obj).y() = static_cast<uint8_t>(mem_.scene_obj1() + dy);
+		mem_.scene_object(obj).x() = static_cast<uint8_t>(mem_.scene_obj1_x_coord() + dx);
 		set_scene_obj_state(state, NOTE_STATE);
 		next();
 		return;
@@ -178,10 +177,10 @@ void TempleNotes::note(uint16_t note, uint16_t obj, bool waits, uint8_t dy, uint
 				action = 0;
 			return;
 		}
-		Byte y = mem_[obj];
+		Byte y = mem_.scene_object(obj).y();
 		y += by;
 		if (x_step && (counter & 1)) {
-			Byte x = mem_[static_cast<uint16_t>(obj + OBJ_X)];
+			Byte x = mem_.scene_object(obj).x();
 			x += x_step;
 		}
 		if (counter == 3)
@@ -210,8 +209,8 @@ void TempleNotes::update_prologue_objects()
 		case Kind::Idle:
 			break;
 		case Kind::Appear: { // .Func_158869 and the like
-			mem_[o.obj] = s.y;
-			mem_[static_cast<uint16_t>(o.obj + 1)] = s.x;
+			mem_.scene_object(o.obj).y() = s.y;
+			mem_.scene_object(o.obj).x() = s.x;
 			// ld [hli], a / set 2, l: the state, 4 bytes on
 			uint16_t state = static_cast<uint16_t>(o.obj + 2);
 			state = static_cast<uint16_t>(state | 1 << 2);

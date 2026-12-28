@@ -153,16 +153,13 @@ bool Doughnuteer::turned()
 
 int Doughnuteer::walk(bool slow)
 {
-	mem_.y_pos_lo() = mem_.cur_obj_y().lo();
-	mem_.y_pos_hi() = mem_.cur_obj_y().hi();
-	mem_.x_pos_lo() = mem_.cur_obj_x().lo();
-	mem_.x_pos_hi() = mem_.cur_obj_x().hi();
+	mem_.pos_y() = mem_.cur_obj_y();
+	mem_.pos_x() = mem_.cur_obj_x();
 	if (!hpos_block_down()) {
 		state() = 0x11;
 		return 0;
 	}
-	mem_.cur_obj_y().lo() = mem_.y_pos_lo();
-	mem_.cur_obj_y().hi() = mem_.y_pos_hi();
+	mem_.cur_obj_y() = mem_.pos_y();
 	bool right = facing_right();
 	uint8_t in_block = mem_.cur_obj_x().lo() & 0x0f;
 	if (right ? in_block + 5 >= 0x10 : in_block < 6) {
@@ -171,10 +168,8 @@ int Doughnuteer::walk(bool slow)
 	}
 	uint16_t y_pos = static_cast<uint16_t>(y() - 4);
 	uint16_t x_pos = static_cast<uint16_t>(right ? x() + 5 : x() - 6);
-	mem_.y_pos_lo() = static_cast<uint8_t>(y_pos);
-	mem_.y_pos_hi() = static_cast<uint8_t>(y_pos >> 8);
-	mem_.x_pos_lo() = static_cast<uint8_t>(x_pos);
-	mem_.x_pos_hi() = static_cast<uint8_t>(x_pos >> 8);
+	mem_.pos_y() = y_pos;
+	mem_.pos_x() = x_pos;
 	if (hpos_block_unk4())
 		return right ? 2 : 1;
 	if (slow)
@@ -501,7 +496,7 @@ void Doughnut::aim()
 
 void Doughnut::fly(uint16_t page)
 {
-	mem_[static_cast<uint16_t>(page | OBJ_FLAGS)] |= OBJFLAG_NO_COLLISION;
+	mem_.object(page).flags() |= OBJFLAG_NO_COLLISION;
 	moving(ADDR_Data_60510);
 }
 

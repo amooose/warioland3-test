@@ -97,8 +97,8 @@ void RoomGfx::init_animated_pals()
 	Memory rom(gb_, BANK_LoadRoomGfx); // the cycles, in bank $30
 	uint16_t entry = table_entry(ADDR_RoomPalCycles, mem_.room_pal_cycle());
 	uint8_t lo = rom[entry], hi = rom[entry + 1];
-	mem_[wRoomPalCyclePtr + 1] = lo;
-	mem_[wRoomPalCyclePtr + 0] = hi;
+	mem_.room_pal_cycle_ptr().lo() = lo;
+	mem_.room_pal_cycle_ptr().hi() = hi;
 	uint16_t cycle = static_cast<uint16_t>((rom[entry] | hi << 8) + ROOM_PALCYCLE_LENGTH);
 	uint8_t duration = rom[cycle];
 	mem_.room_pal_cycle_duration() = duration;

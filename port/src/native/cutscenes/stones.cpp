@@ -103,10 +103,10 @@ void Cutscenes::init_snake_door(uint16_t pals1, uint16_t pals2)
 	// Func_9da0e
 	set_state(wSceneObj4, 0x05);
 	mem_.scene_obj4() = 96;
-	mem_[wSceneObj4 + 1] = 80;
+	mem_.scene_obj4_x_coord() = 80;
 	set_state(wSceneObj5, 0x06);
 	mem_.scene_obj5() = 96;
-	mem_[wSceneObj5 + 1] = 80;
+	mem_.scene_obj5_x_coord() = 80;
 	draw_snake_door();
 }
 

@@ -57,7 +57,7 @@ public:
 		if (gb_switches_banks(gb_))
 			mem[rROMB0] = bank;
 		home::vram_dma(gb_, RomPtr(gb_, bank,
-			static_cast<uint16_t>(mem[wGolfWarioTilesPtr + 0] << 8 | mem[wGolfWarioTilesPtr + 1])), 0, len);
+			static_cast<uint16_t>(mem.golf_wario_tiles_ptr())), 0, len);
 	}
 
 	void port_VBlank_1c9d1d__Func()
@@ -117,9 +117,9 @@ public:
 		Memory mem(gb_);
 		golf_wbk();
 		mem[rVBK] = 0;
-		coin_digit(mem[wGolfNumCoins + 0], 6);
-		coin_digit(mem[wGolfNumCoins + 1] >> 4, 7);
-		coin_digit(mem[wGolfNumCoins + 1] & 0x0f, 8);
+		coin_digit(mem.golf_num_coins().hi(), 6);
+		coin_digit(mem.golf_num_coins().lo() >> 4, 7);
+		coin_digit(mem.golf_num_coins().lo() & 0x0f, 8);
 		transfer_oam();
 	}
 

@@ -122,22 +122,17 @@ void SceneWario::set_state(uint8_t state)
 		mem_.scene_wario_state_group() = group;
 		gb_->cpu.c = static_cast<uint8_t>(group * 2);
 		uint16_t entry = static_cast<uint16_t>(SPRITE_POINTERS + static_cast<uint8_t>(group * 6));
-		mem_.scene_wario_oam_ptr() = mem_[entry]; // dab: the sprites
-		mem_[wSceneWarioOAMPtr + 1] = mem_[entry + 1];
+		mem_.scene_wario_oam_ptr() = mem_.word(entry); // dab: the sprites
 		mem_.scene_wario_oam_bank() = mem_[entry + 2];
 		mem_.hdma_bank() = mem_[entry + 3]; // dba: the tiles
 		uint8_t lo = mem_[entry + 4];
-		mem_[wHDMA + 0] = mem_[entry + 5];
-		mem_[wHDMA + 1] = lo;
-		mem_[wHDMA + 2] = 0;
-		mem_[wHDMA + 3] = 0;
-		mem_[wHDMA + 4] = 0x80 - 1; // $80 dma_tiles
+		mem_.hdma_config(wHDMA).set(mem_.word(static_cast<uint16_t>(entry + 4)), 0, 0x80 - 1); // $80 dma_tiles
 		mem_.hdma_dest_vram_bank() = 0;
 		gb_->cpu.b = lo;
 		SET_DE(gb_, static_cast<uint16_t>(entry + 5));
 	}
 	mem_.scene_wario_duration() = 0;
-	mem_[wSceneWarioDuration + 1] = 0;
+	mem_.owui_obj1_frameset_offset() = 0;
 	mem_.unk_2d14c() = 0;
 	SET_HL(gb_, static_cast<uint16_t>(wSceneWarioDuration + 1));
 	gb_->cpu.a = 0;
@@ -160,7 +155,7 @@ void SceneWario::update()
 	}
 	bool scroll = !mem_.scene_wario_ignore_scroll();
 	uint8_t oam_bank = mem_.scene_wario_oam_bank();
-	uint16_t oam = mem_.word(wSceneWarioOAMPtr);
+	uint16_t oam = mem_.scene_wario_oam_ptr();
 	if (scroll)
 		home::load_ow_sprite_with_scroll(gb_, oam_bank, oam, wSceneWario);
 	else

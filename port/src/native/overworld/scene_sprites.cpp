@@ -228,8 +228,8 @@ void SceneSprites::carry(uint16_t obj, uint16_t phase_addr)
 		if (frame != HANDS[i].frame)
 			return;
 		phase = i == 2 ? 0x80 : static_cast<uint8_t>(p + 1);
-		mem_[obj] = static_cast<uint8_t>(mem_.scene_wario_y_coord() + HANDS[i].dy);
-		mem_[obj + 1] = static_cast<uint8_t>(mem_.scene_wario_x_coord() + HANDS[i].dx);
+		mem_.scene_object(obj).y() = static_cast<uint8_t>(mem_.scene_wario_y_coord() + HANDS[i].dy);
+		mem_.scene_object(obj).x() = static_cast<uint8_t>(mem_.scene_wario_x_coord() + HANDS[i].dx);
 		return;
 	}
 	default:

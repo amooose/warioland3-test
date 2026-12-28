@@ -74,10 +74,10 @@ void Hand::init()
 // Wario at the hand's position (in page's object), dy above it
 void Hand::apply_offset(uint16_t page, uint8_t dy)
 {
-	uint16_t y_pos = static_cast<uint16_t>(mem_.word(static_cast<uint16_t>(page | OBJ_Y_POS)) - dy);
+	uint16_t y_pos = static_cast<uint16_t>(mem_.object(page).y() - dy);
 	mem_.wario_y() = y_pos;
-	mem_.wario_x().lo() = mem_[static_cast<uint16_t>(page | OBJ_X_POS)];
-	mem_.wario_x().hi() = mem_[static_cast<uint16_t>(page | (OBJ_X_POS + 1))];
+	mem_.wario_x().lo() = mem_.object(page).x().lo();
+	mem_.wario_x().hi() = mem_.object(page).x().hi();
 }
 
 void Hand::update()

@@ -22,7 +22,7 @@ void move_object_y(GB *gb, int dy)
 void set_object_frameset_ptr(GB *gb, uint16_t frameset)
 {
 	Memory mem(gb);
-	mem.word(wCurObjFramesetPtr) = frameset;
+	mem.current_object().frameset_ptr() = frameset;
 	mem.cur_obj_frame_duration() = 0;
 	mem.cur_obj_frameset_offset() = 0;
 }
@@ -64,7 +64,7 @@ void update_object_animation(GB *gb)
 		return;
 	uint8_t bank = mem.rom_bank();
 	bankswitch(gb, BANK_Frameset_68000, ADDR_UpdateObjectAnimation);
-	RomPtr frameset(gb, BANK_Frameset_68000, mem.word(wCurObjFramesetPtr));
+	RomPtr frameset(gb, BANK_Frameset_68000, mem.current_object().frameset_ptr());
 	RomPtr entry = frameset + mem.cur_obj_frameset_offset();
 	if (*entry != 0xff) {
 		mem.cur_obj_frame() = *entry;
@@ -85,7 +85,7 @@ void update_object_frame(GB *gb)
 		return;
 	uint8_t bank = mem.rom_bank();
 	bankswitch(gb, BANK_Frameset_68000, ADDR_UpdateObjectFrame);
-	RomPtr frameset(gb, BANK_Frameset_68000, mem.word(wCurObjFramesetPtr));
+	RomPtr frameset(gb, BANK_Frameset_68000, mem.current_object().frameset_ptr());
 	uint8_t frame = frameset[mem.cur_obj_frameset_offset()];
 	mem.cur_obj_frame() = frame == 0xff ? frameset[0] : frame;
 	bankswitch(gb, bank, ADDR_HomeJumpRet);

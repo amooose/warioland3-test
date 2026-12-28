@@ -20,9 +20,9 @@ uint16_t ow_coord_in_tilemap(GB *gb, uint16_t pos)
 	x = static_cast<uint8_t>(x << 1 | x >> 7); // rlca
 	x = static_cast<uint8_t>(x << 4 | x >> 4); // swap: x / 8
 	uint8_t lo = static_cast<uint8_t>(x + (rows & 0xf0));
-	mem[wOWTilemapPtr + 0] = lo;
+	mem.ow_tilemap_ptr().lo() = lo;
 	uint8_t hi = static_cast<uint8_t>((rows & 0x0f) + (wTilemap >> 8));
-	mem[wOWTilemapPtr + 1] = hi;
+	mem.ow_tilemap_ptr().hi() = hi;
 	return static_cast<uint16_t>(hi << 8 | lo);
 }
 
@@ -62,12 +62,13 @@ void load_far_bg_map(GB *gb, uint8_t bank, uint16_t src)
 PalConfigEnd apply_pal_config(GB *gb, uint16_t config)
 {
 	Memory mem(gb);
-	uint8_t reg = mem[config];
-	mem[config] = 0;
-	mem[static_cast<uint16_t>(0xff00 | reg)] = mem[config + 1];
+	PalConfig pals = mem.pal_config(config);
+	uint8_t reg = pals.reg();
+	pals.reg() = 0;
+	mem[static_cast<uint16_t>(0xff00 | reg)] = pals.index();
 	uint8_t data = static_cast<uint8_t>(reg + 1);
-	int blocks = mem[config + 2] ? mem[config + 2] : 256;
-	uint16_t src = static_cast<uint16_t>(mem[config + 3] << 8 | mem[config + 4]);
+	int blocks = pals.number() ? pals.number() : 256;
+	uint16_t src = pals.source();
 	uint8_t last = 0;
 	for (int i = 0; i < blocks * 8; i++)
 		mem[static_cast<uint16_t>(0xff00 | data)] = last = mem[src++];

@@ -200,7 +200,7 @@ SaveReason save_reason(Memory mem)
 		return SaveReason::TRANSITION;
 	if (!(mem.game_mode_flags() & MODE_GAME_CLEARED))
 		return SaveReason::NOT_CLEARED;
-	return mem.num_collected_treasures() == 1 ? SaveReason::PERFECT : SaveReason::TREASURES;
+	return mem.num_collected_treasures().hi() == 1 ? SaveReason::PERFECT : SaveReason::TREASURES;
 }
 
 } // namespace
@@ -407,7 +407,7 @@ PORT_EX(SaveGameOrEnterPerfectScreen, 0, 0)
 	SaveReason reason = save_reason(mem);
 	uint8_t carry = gb->cpu.f & FLAG_C;
 	uint8_t transition = mem.transition_param();
-	uint8_t treasures = mem.num_collected_treasures();
+	uint8_t treasures = mem.num_collected_treasures().hi();
 	save_game_or_enter_perfect_screen(gb);
 	if (reason == SaveReason::PERFECT) {
 		SET_HL(gb, wState);

@@ -113,8 +113,8 @@ void Coin::spin()
 		uint8_t age = ++var1();
 		ticks = age >= 100 ? 3 : age >= 50 ? 2 : 1;
 	}
-	Byte tick = mem_[wCurObjFramesetPtr + 0];
-	Byte frames = mem_[wCurObjFramesetPtr + 1];
+	Byte tick = mem_.current_object().frameset_ptr().lo();
+	Byte frames = mem_.current_object().frameset_ptr().hi();
 	if (--tick)
 		return;
 	tick = ticks;
@@ -181,10 +181,8 @@ void Coin::pos_to_hram(int dy, int dx)
 {
 	uint16_t y_pos = static_cast<uint16_t>(y() + dy);
 	uint16_t x_pos = static_cast<uint16_t>(x() + dx);
-	mem_.y_pos_lo() = static_cast<uint8_t>(y_pos);
-	mem_.y_pos_hi() = static_cast<uint8_t>(y_pos >> 8);
-	mem_.x_pos_lo() = static_cast<uint8_t>(x_pos);
-	mem_.x_pos_hi() = static_cast<uint8_t>(x_pos >> 8);
+	mem_.pos_y() = y_pos;
+	mem_.pos_x() = x_pos;
 }
 
 // an arc for its frames, then falling; a wall turns it back
@@ -230,8 +228,7 @@ void Coin::fall(bool right, bool start)
 			state() = right ? 0x0c : 0x0d;
 		return;
 	}
-	mem_.cur_obj_y().lo() = mem_.y_pos_lo();
-	mem_.cur_obj_y().hi() = mem_.y_pos_hi();
+	mem_.cur_obj_y() = mem_.pos_y();
 	if (var2())
 		--var2();
 	uint8_t speed = mem_.unk_ffa0();
@@ -264,14 +261,12 @@ void Coin::slide(bool right)
 	right ? move_right_by_var2() : move_left_by_var2();
 	pos_to_hram(0, 0);
 	bool on_floor = hpos_block_down() == 0x10;
-	mem_.cur_obj_y().lo() = mem_.y_pos_lo();
-	mem_.cur_obj_y().hi() = mem_.y_pos_hi();
+	mem_.cur_obj_y() = mem_.pos_y();
 	if (on_floor)
 		return;
 	for (int dx : {right ? 3 : -4, right ? -4 : 3}) {
 		uint16_t x_pos = static_cast<uint16_t>(x() + dx);
-		mem_.x_pos_lo() = static_cast<uint8_t>(x_pos);
-		mem_.x_pos_hi() = static_cast<uint8_t>(x_pos >> 8);
+		mem_.pos_x() = x_pos;
 		if (hpos_block_unk2())
 			return;
 	}
@@ -321,8 +316,7 @@ void Coin::bounce(bool start)
 	velocity(0x4040);
 	pos_to_hram(0, 0);
 	if (hpos_block_unk1()) {
-		mem_.cur_obj_y().lo() = mem_.y_pos_lo();
-		mem_.cur_obj_y().hi() = mem_.y_pos_hi();
+		mem_.cur_obj_y() = mem_.pos_y();
 		state() = 0x12;
 	}
 	in_water();

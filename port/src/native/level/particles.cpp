@@ -34,6 +34,35 @@ struct ParticleFunc {
 
 const ParticleFunc *particle_func(uint8_t id);
 
+// particle_struct, in one of wParticle0 to wParticle3. The asm steps through
+// the fields with inc c, so they stay in the struct's page.
+class Particle {
+public:
+	Particle(Memory mem, uint16_t base) : mem_(mem), base_(base) {}
+	Byte id() const { return byte(0); }
+	Byte initialised() const { return byte(PARTICLE_STRUCT_INITIALISED); }
+	Byte y_hi() const { return byte(2); }
+	Byte y_lo() const { return byte(3); }
+	Byte x_hi() const { return byte(4); }
+	Byte x_lo() const { return byte(5); }
+	Byte duration() const { return byte(PARTICLE_STRUCT_DURATION); }
+	Byte frameset_offset() const { return byte(PARTICLE_STRUCT_DURATION + 1); }
+
+	void move_to(uint16_t y, uint16_t x) const
+	{
+		y_hi() = static_cast<uint8_t>(y >> 8);
+		y_lo() = static_cast<uint8_t>(y);
+		x_hi() = static_cast<uint8_t>(x >> 8);
+		x_lo() = static_cast<uint8_t>(x);
+	}
+
+private:
+	Byte byte(int n) const { return mem_[static_cast<uint16_t>((base_ & 0xff00) | static_cast<uint8_t>(base_ + n))]; }
+
+	Memory mem_;
+	uint16_t base_;
+};
+
 class Particles {
 public:
 	explicit Particles(GB *gb) : gb_(gb), cpu_(gb->cpu), mem_(gb, BANK_CreateParticle), routines_(gb, BANK_CreateParticle) {}
@@ -94,14 +123,11 @@ void Particles::run(const ParticleFunc &f, uint16_t particle)
 		deinit(particle);
 		return;
 	}
-	// the particle's fields (the asm steps through them with inc c, in its
-	// page)
-	auto field = [particle](int n) { return static_cast<uint16_t>((particle & 0xff00) | static_cast<uint8_t>(particle + n)); };
-	uint16_t init = field(PARTICLE_STRUCT_INITIALISED);
-	if (!mem_[init]) {
-		mem_[init] = 1;
-		mem_[field(PARTICLE_STRUCT_DURATION)] = 0;
-		mem_[field(PARTICLE_STRUCT_DURATION + 1)] = 0; // PARTICLE_STRUCT_FRAMESET_OFFSET
+	Particle p(mem_, particle);
+	if (!p.initialised()) {
+		p.initialised() = 1;
+		p.duration() = 0;
+		p.frameset_offset() = 0;
 		if (f.sfx)
 			play_sfx(mem_, f.sfx);
 	} else {
@@ -109,10 +135,9 @@ void Particles::run(const ParticleFunc &f, uint16_t particle)
 		case Init::IN_PLACE:
 			break;
 		case Init::WARIO_POS:
-			for (int i = 0; i < 4; i++)
-				mem_[hYPosHi + i] = mem_[wWarioPos + i];
-			for (int i = 0; i < 4; i++)
-				mem_[field(2 + i)] = mem_[hYPosHi + i];
+			mem_.pos_y() = mem_.wario_y();
+			mem_.pos_x() = mem_.wario_x();
+			p.move_to(mem_.pos_y(), mem_.pos_x());
 			break;
 		case Init::SLIDE_RIGHT:
 		case Init::SLIDE_LEFT: {
@@ -121,23 +146,20 @@ void Particles::run(const ParticleFunc &f, uint16_t particle)
 			uint16_t x = mem_.wario_x();
 			x = static_cast<uint16_t>(right ? x - 0x0c : x + 0x0c);
 			uint16_t y = static_cast<uint16_t>(mem_.wario_y() - 0x0c);
-			mem_.y_pos_hi() = static_cast<uint8_t>(y >> 8);
-			mem_.y_pos_lo() = static_cast<uint8_t>(y);
-			mem_.x_pos_hi() = static_cast<uint8_t>(x >> 8);
-			mem_.x_pos_lo() = static_cast<uint8_t>(x);
-			for (int i = 0; i < 4; i++)
-				mem_[field(2 + i)] = mem_[hYPosHi + i];
+			mem_.pos_y() = y;
+			mem_.pos_x() = x;
+			p.move_to(mem_.pos_y(), mem_.pos_x());
 			break;
 		}
 		case Init::DRIFT_UP: { // drifts up 2 pixels
-			uint16_t y = static_cast<uint16_t>((mem_[field(2)] << 8 | mem_[field(3)]) - 2);
-			mem_[field(3)] = static_cast<uint8_t>(y);
-			mem_[field(2)] = static_cast<uint8_t>(y >> 8);
+			uint16_t y = static_cast<uint16_t>((p.y_hi() << 8 | p.y_lo()) - 2);
+			p.y_lo() = static_cast<uint8_t>(y);
+			p.y_hi() = static_cast<uint8_t>(y >> 8);
 			break;
 		}
 		}
 	}
-	animate(f.anim, field(PARTICLE_STRUCT_DURATION));
+	animate(f.anim, p.duration().addr());
 	switch (f.end) {
 	case End::NEVER:
 		return;
@@ -278,10 +300,10 @@ uint16_t create_particle(GB *gb, uint8_t id)
 	mem[slot] = id; // PARTICLE_STRUCT_ID
 	uint16_t at = static_cast<uint16_t>((slot & 0xff00) | static_cast<uint8_t>(slot + 1)); // inc l
 	mem[at++] = FALSE; // PARTICLE_STRUCT_INITIALISED
-	mem[at++] = mem.y_pos_hi();
-	mem[at++] = mem.y_pos_lo();
-	mem[at++] = mem.x_pos_hi();
-	mem[at++] = mem.x_pos_lo();
+	mem[at++] = mem.pos_y().hi();
+	mem[at++] = mem.pos_y().lo();
+	mem[at++] = mem.pos_x().hi();
+	mem[at++] = mem.pos_x().lo();
 	return at;
 }
 
@@ -291,11 +313,11 @@ void block_to_hpos(GB *gb, uint16_t block)
 	uint8_t row = static_cast<uint8_t>((block >> 8) - 0xa0), column = static_cast<uint8_t>(block);
 	uint8_t y_hi = static_cast<uint8_t>((mem.block_ptr_bank() - 1) * 2 + (row >> 4));
 	unsigned y_lo = ((row & 0x0f) << 4) + 0x10;
-	mem.y_pos_lo() = static_cast<uint8_t>(y_lo);
-	mem.y_pos_hi() = static_cast<uint8_t>(y_hi + (y_lo > 0xff));
+	mem.pos_y().lo() = static_cast<uint8_t>(y_lo);
+	mem.pos_y().hi() = static_cast<uint8_t>(y_hi + (y_lo > 0xff));
 	unsigned x_lo = ((column & 0x0f) << 4) + 0x08;
-	mem.x_pos_lo() = static_cast<uint8_t>(x_lo);
-	mem.x_pos_hi() = static_cast<uint8_t>((column >> 4) + (x_lo > 0xff));
+	mem.pos_x().lo() = static_cast<uint8_t>(x_lo);
+	mem.pos_x().hi() = static_cast<uint8_t>((column >> 4) + (x_lo > 0xff));
 }
 
 void create_particle_in_block(GB *gb, uint16_t block, uint8_t id)

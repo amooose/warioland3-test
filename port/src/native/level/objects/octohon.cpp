@@ -77,11 +77,9 @@ void Octohon::step(bool right)
 
 bool Octohon::wall_at(int dx)
 {
-	mem_.y_pos_lo() = mem_.cur_obj_y().lo();
-	mem_.y_pos_hi() = mem_.cur_obj_y().hi();
+	mem_.pos_y() = mem_.cur_obj_y();
 	uint16_t x_pos = static_cast<uint16_t>(x() + dx);
-	mem_.x_pos_lo() = static_cast<uint8_t>(x_pos);
-	mem_.x_pos_hi() = static_cast<uint8_t>(x_pos >> 8);
+	mem_.pos_x() = x_pos;
 	return hpos_block_unk4();
 }
 

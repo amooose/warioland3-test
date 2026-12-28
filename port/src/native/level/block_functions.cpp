@@ -156,13 +156,6 @@ private:
 		a_ = mem_[addr] & mask;
 		return a_;
 	}
-	// big-endian words (hPos, wWarioXPos, wBlockPtr)
-	uint16_t word_be(uint16_t addr) const { return static_cast<uint16_t>(mem_[addr] << 8 | mem_[addr + 1]); }
-	void set_word_be(uint16_t addr, uint16_t v)
-	{
-		mem_[addr] = static_cast<uint8_t>(v >> 8);
-		mem_[addr + 1] = static_cast<uint8_t>(v);
-	}
 	bool wario_flag() const { return mem_.block_func_wario_flag(); }
 	bool coll_bit(int n) const { return mem_.collision_points() & (1 << n); }
 	void sfx(uint16_t id) { play_sfx(mem_, id); }
@@ -573,7 +566,7 @@ void BlockFuncs::solid()
 		return;
 	}
 	// .snap_y_pos
-	mem_.y_pos_lo() = mem_.y_pos_lo() & 0xf0;
+	mem_.pos_y().lo() = mem_.pos_y().lo() & 0xf0;
 	a_ = 1;
 	mem_.unused_c18d() = 1;
 }
@@ -604,7 +597,7 @@ void BlockFuncs::floor()
 	if (!(points & (COLLISION_DOWN | COLLISION_UNK2))) {
 		if (points & (COLLISION_UNK3 | COLLISION_UNK4 | COLLISION_UNK5 | COLLISION_UNK7))
 			GOTO(FREE);
-		if ((mem_.y_pos_lo() & 0x0f) >= 0x05)
+		if ((mem_.pos_y().lo() & 0x0f) >= 0x05)
 			GOTO(FREE);
 	}
 	// .asm_18228
@@ -669,7 +662,7 @@ void BlockFuncs::slope_above(uint16_t collision)
 		GOTO(SOLID);
 	if (!(mem_.collision_points() & (COLLISION_DOWN | COLLISION_UNK1)))
 		GOTO(FREE);
-	set_word_be(hYPosHi, static_cast<uint16_t>(word_be(hYPosHi) - 0x10));
+	mem_.pos_y() = static_cast<uint16_t>(mem_.pos_y() - 0x10);
 	GOTO(collision);
 }
 
@@ -678,7 +671,7 @@ void BlockFuncs::slope_below(uint16_t collision)
 {
 	if (!coll_bit(COLLISION_DOWN_F))
 		GOTO(FREE);
-	set_word_be(hYPosHi, static_cast<uint16_t>(word_be(hYPosHi) + 0x10));
+	mem_.pos_y() = static_cast<uint16_t>(mem_.pos_y() + 0x10);
 	GOTO(collision);
 }
 
@@ -691,12 +684,12 @@ void BlockFuncs::set_slope_interaction(uint8_t slope)
 // hYPos = the block's top + c
 void BlockFuncs::hypos_top_plus_c(uint8_t c)
 {
-	set_word_be(hYPosHi, static_cast<uint16_t>((word_be(hYPosHi) & 0xfff0) + c));
+	mem_.pos_y() = static_cast<uint16_t>((mem_.pos_y() & 0xfff0) + c);
 }
 
 void BlockFuncs::right_slope_collision()
 {
-	uint8_t x = mem_.x_pos_lo() & 0x0f;
+	uint8_t x = mem_.pos_x().lo() & 0x0f;
 	hypos_top_plus_c(static_cast<uint8_t>(0x10 - x));
 	if ((mem_.collision_points() & (COLLISION_DOWN | COLLISION_UNK1)))
 		set_slope_interaction(RIGHT_SLOPE);
@@ -706,7 +699,7 @@ void BlockFuncs::right_slope_collision()
 void BlockFuncs::left_slope_collision()
 {
 	if (mem_.collision_points() & (COLLISION_DOWN | COLLISION_UNK1)) {
-		hypos_top_plus_c(static_cast<uint8_t>((mem_.x_pos_lo() & 0x0f) + 2));
+		hypos_top_plus_c(static_cast<uint8_t>((mem_.pos_x().lo() & 0x0f) + 2));
 		set_slope_interaction(LEFT_SLOPE);
 	}
 	GOTO(ADDR_Func_18064);
@@ -719,7 +712,7 @@ void BlockFuncs::right_slope()
 		GOTO(FREE);
 	if (!(points & COLLISION_UNK1))
 		GOTO(ADDR_RightSlopeCollision);
-	GOTO((mem_.x_pos_lo() & 0x0f) + (mem_.y_pos_lo() & 0x0f) < 0x10 ? FREE : ADDR_RightSlopeCollision);
+	GOTO((mem_.pos_x().lo() & 0x0f) + (mem_.pos_y().lo() & 0x0f) < 0x10 ? FREE : ADDR_RightSlopeCollision);
 }
 
 void BlockFuncs::left_slope()
@@ -729,14 +722,14 @@ void BlockFuncs::left_slope()
 		GOTO(FREE);
 	if (!(points & COLLISION_UNK1))
 		GOTO(ADDR_LeftSlopeCollision);
-	GOTO((mem_.x_pos_lo() & 0x0f) < (mem_.y_pos_lo() & 0x0f) ? ADDR_LeftSlopeCollision : FREE);
+	GOTO((mem_.pos_x().lo() & 0x0f) < (mem_.pos_y().lo() & 0x0f) ? ADDR_LeftSlopeCollision : FREE);
 }
 
 void BlockFuncs::water_surface()
 {
 	if (coll_bit(COLLISION_UNK1_F))
 		GOTO(FLOOR);
-	if ((mem_.y_pos_lo() & (0x0e)))
+	if ((mem_.pos_y().lo() & (0x0e)))
 		GOTO(WATER);
 	if (!(mem_.collision_points() & (COLLISION_DOWN | COLLISION_UNK2)))
 		GOTO(WATER);
@@ -755,7 +748,7 @@ void BlockFuncs::object_floor()
 		GOTO(SOLID);
 	if (points & (COLLISION_UNK3 | COLLISION_UNK4 | COLLISION_UNK5 | COLLISION_UNK7))
 		GOTO(FREE);
-	GOTO((mem_.y_pos_lo() & 0x0f) < 0x05 ? SOLID : FREE);
+	GOTO((mem_.pos_y().lo() & 0x0f) < 0x05 ? SOLID : FREE);
 }
 
 void BlockFuncs::ladder()
@@ -971,8 +964,8 @@ void BlockFuncs::fire()
 	st(wTouchState, TOUCH_BUMP);
 	st(wStingTouchState, TOUCH_BUMP);
 	st(wca94, 0x02);
-	st(wTransformationDuration + 0, static_cast<uint8_t>(HOT_WARIO_DURATION >> 8));
-	st(wTransformationDuration + 1, static_cast<uint8_t>(HOT_WARIO_DURATION));
+	mem_.transformation_duration() = HOT_WARIO_DURATION;
+	a_ = static_cast<uint8_t>(HOT_WARIO_DURATION);
 	home::update_level_music(gb_);
 	routines_.farcall(BANK_SetState_OnFire_ResetStateCounter, ADDR_SetState_OnFire_ResetStateCounter);
 	// ret
@@ -1056,10 +1049,10 @@ void BlockFuncs::switch_block()
 // time in 4 for BreakBlock, unless on cooldown), keeping hPos and wCurObj
 void BlockFuncs::break_block(bool chance, uint16_t params)
 {
-	mem_.y_pos_hi_backup() = mem_.y_pos_hi();
-	mem_.y_pos_lo_backup() = mem_.y_pos_lo();
-	mem_.x_pos_hi_backup() = mem_.x_pos_hi();
-	mem_.x_pos_lo_backup() = mem_.x_pos_lo();
+	mem_.y_pos_hi_backup() = mem_.pos_y().hi();
+	mem_.y_pos_lo_backup() = mem_.pos_y().lo();
+	mem_.x_pos_hi_backup() = mem_.pos_x().hi();
+	mem_.x_pos_lo_backup() = mem_.pos_x().lo();
 
 	routines_.in_bank(BANK_CreateParticleInBlock, ADDR_CreateParticleInBlock,
 		[&] { create_particle_in_block(gb_, hl_, PARTICLE_DEBRIS); });
@@ -1079,12 +1072,10 @@ void BlockFuncs::break_block(bool chance, uint16_t params)
 		// wCurObj kept
 		home::copy(gb_, wCurObjUnk01, hCurObjBackup, OBJ_ID - OBJ_UNK_01);
 
-		mem_[wCurObjUnk01 + 0] = 0;
-		mem_[wCurObjUnk01 + 1] = 0;
-		mem_[wCurObjUnk01 + 2] = mem_.y_pos_lo();
-		mem_[wCurObjUnk01 + 3] = mem_.y_pos_hi();
-		mem_[wCurObjUnk01 + 4] = mem_.x_pos_lo();
-		mem_[wCurObjUnk01 + 5] = mem_.x_pos_hi();
+		mem_.cur_obj_unk01() = 0;
+		mem_.cur_obj_unk02() = 0;
+		mem_.cur_obj_y() = mem_.pos_y();
+		mem_.cur_obj_x() = mem_.pos_x();
 		routines_.in_bank(BANK__CreateObjectFromCurObjPos, ADDR__CreateObjectFromCurObjPos,
 			[&] { create_object_from_cur_obj_pos(gb_, params); });
 
@@ -1092,10 +1083,10 @@ void BlockFuncs::break_block(bool chance, uint16_t params)
 		mem_[rWBK] = wbk;
 	}
 
-	mem_.y_pos_hi() = mem_.y_pos_hi_backup();
-	mem_.y_pos_lo() = mem_.y_pos_lo_backup();
-	mem_.x_pos_hi() = mem_.x_pos_hi_backup();
-	mem_.x_pos_lo() = mem_.x_pos_lo_backup();
+	mem_.pos_y().hi() = mem_.y_pos_hi_backup();
+	mem_.pos_y().lo() = mem_.y_pos_lo_backup();
+	mem_.pos_x().hi() = mem_.x_pos_hi_backup();
+	mem_.pos_x().lo() = mem_.x_pos_lo_backup();
 }
 
 // wcedb / wcedc / wcedf = the SRAM bank, pointer and value of the block at

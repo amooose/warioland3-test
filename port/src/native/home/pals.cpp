@@ -148,8 +148,7 @@ void load_obj_pals(GB *gb, RomPtr pals)
 void set_wario_pal(GB *gb, uint16_t pals)
 {
 	Memory mem(gb);
-	mem[wWarioPalsPtr + 0] = static_cast<uint8_t>(pals >> 8);
-	mem[wWarioPalsPtr + 1] = static_cast<uint8_t>(pals);
+	mem.wario_pals_ptr() = pals;
 	uint8_t bank = mem.rom_bank();
 	bankswitch(gb, BANK_WarioDefaultPal, ADDR_SetWarioPal); // BANK("Wario Palettes")
 	mem.call_func_bank() = BANK_WarioDefaultPal;

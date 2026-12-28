@@ -75,8 +75,7 @@ void GolfScreen::unrealistic()
 // wGolfOAMPtr is stored high byte first
 void GolfScreen::set_oam_pointer(uint16_t oam)
 {
-	ram(wGolfOAMPtr + 0) = static_cast<uint8_t>(oam >> 8);
-	ram(wGolfOAMPtr + 1) = static_cast<uint8_t>(oam);
+	mem_.golf_oam_ptr() = oam;
 }
 
 void GolfScreen::update_object(GolfObject obj, uint8_t y, uint8_t x, uint16_t frameset)
@@ -126,20 +125,19 @@ void Golf::init_lobby()
 	if (!wram_.golf_menu_option()) {
 		wram_.golf_wario_state() = GOLF_WARIO_WAITING;
 		wram_.golf_wario_y_pos() = SCREEN_HEIGHT_PX;
-		wram_.golf_wario_x_pos() = 0x38;
+		wram_.golf_wario_x_pos().lo() = 0x38;
 	} else {
 		// back from a hole: coming out of the pipe
 		wram_.golf_wario_state() = GOLF_WARIO_GOING_IN_PIPE;
 		wram_.golf_wario_y_pos() = 0xa0;
-		wram_.golf_wario_x_pos() = 0x80;
+		wram_.golf_wario_x_pos().lo() = 0x80;
 		wram_.golf_lobby_state() = GOLFLOBBYSTATE_EXIT_PIPE;
 	}
 	handle_lobby_wario_sprite();
 
 	wram_.golf_menu_option() = 0;
-	ram(wGolfNumCoins + 0) = ram(wNumCoins + 0);
-	ram(wGolfNumCoins + 1) = ram(wNumCoins + 1);
-	if (!ram(wNumCoins + 0) && ram(wNumCoins + 1) < wram_.golf_price())
+	mem_.golf_num_coins() = mem_.num_coins();
+	if (!mem_.num_coins().hi() && mem_.num_coins().lo() < wram_.golf_price())
 		object(wGolfObj4).state() = COININFO_NOT_ENOUGH_COINS;
 
 	wram_.golf_vblank_mode() = 0x01;
@@ -161,9 +159,9 @@ void Golf::load_lobby_gfx()
 	ram(rVBK) = 0;
 	routines_.far_decompress(BANK_GolfLobbyGfx, ADDR_GolfLobbyTilemap, v0BGMap0);
 
-	uint8_t treasures = ram(wNumCollectedTreasures + 1); // BCD
+	uint8_t treasures = mem_.num_collected_treasures().lo(); // BCD
 	uint8_t price_tiles; // the first of the price's 4 tiles
-	if (ram(wNumCollectedTreasures + 0) || treasures >= GOLF_TREASURES_TIER_3) {
+	if (mem_.num_collected_treasures().hi() || treasures >= GOLF_TREASURES_TIER_3) {
 		wram_.golf_price() = GOLF_PRICE_TIER_3;
 		price_tiles = 0xfc;
 	} else if (treasures >= GOLF_TREASURES_TIER_2) {
@@ -235,10 +233,10 @@ void Golf::lobby_waiting_input()
 		}
 		play_sfx(mem_, SFX_PIPE_ENTER);
 		bool borrow;
-		ram(wNumCoins + 1) = bcd_sub(ram(wNumCoins + 1), wram_.golf_price(), borrow);
-		ram(wNumCoins + 0) = static_cast<uint8_t>(ram(wNumCoins + 0) - borrow);
+		mem_.num_coins().lo() = bcd_sub(mem_.num_coins().lo(), wram_.golf_price(), borrow);
+		mem_.num_coins().hi() = static_cast<uint8_t>(mem_.num_coins().hi() - borrow);
 		set_wario_state(GOLF_WARIO_GOING_IN_PIPE);
-		wram_.golf_wario_x_pos() = 0x80;
+		wram_.golf_wario_x_pos().lo() = 0x80;
 		wram_.golf_counter() = 0;
 		wram_.golf_wario_duration() = 0;
 		wram_.golf_wario_frameset_offset() = 0;
@@ -296,7 +294,7 @@ void Golf::lobby_walking_right()
 {
 	if (!lobby_turning(true))
 		return;
-	if (wram_.golf_wario_x_pos() >= 0x58) {
+	if (wram_.golf_wario_x_pos().lo() >= 0x58) {
 		uint8_t y_vel = wram_.golf_wario_y_vel();
 		uint8_t counter = static_cast<uint8_t>(wram_.golf_counter() + 1);
 		wram_.golf_counter() = counter;
@@ -306,13 +304,13 @@ void Golf::lobby_walking_right()
 		if (y_vel >= static_cast<uint8_t>(-16) && wram_.golf_wario_y_pos() >= 0x80)
 			wram_.golf_wario_y_pos() = 0x80; // landed
 	}
-	if (wram_.golf_wario_x_pos() < 0x78) {
-		++wram_.golf_wario_x_pos();
+	if (wram_.golf_wario_x_pos().lo() < 0x78) {
+		++wram_.golf_wario_x_pos().lo();
 		return;
 	}
 	// reached the pipe
 	wram_.golf_wario_y_pos() = 0x80;
-	wram_.golf_wario_x_pos() = 0x78;
+	wram_.golf_wario_x_pos().lo() = 0x78;
 	set_wario_state(GOLF_WARIO_WAITING);
 	lobby_wait_input();
 }
@@ -322,15 +320,15 @@ void Golf::lobby_walking_left()
 {
 	if (!lobby_turning(false))
 		return;
-	if (wram_.golf_wario_y_pos() < SCREEN_HEIGHT_PX && wram_.golf_wario_x_pos() < 0x64)
+	if (wram_.golf_wario_y_pos() < SCREEN_HEIGHT_PX && wram_.golf_wario_x_pos().lo() < 0x64)
 		wram_.golf_wario_y_pos() = static_cast<uint8_t>(wram_.golf_wario_y_pos() + 2);
-	if (wram_.golf_wario_x_pos() != 0x38) {
-		--wram_.golf_wario_x_pos();
+	if (wram_.golf_wario_x_pos().lo() != 0x38) {
+		--wram_.golf_wario_x_pos().lo();
 		return;
 	}
 	// reached the door
 	wram_.golf_wario_y_pos() = SCREEN_HEIGHT_PX;
-	wram_.golf_wario_x_pos() = 0x38;
+	wram_.golf_wario_x_pos().lo() = 0x38;
 	set_wario_state(GOLF_WARIO_WAITING);
 	lobby_wait_input();
 }
@@ -339,8 +337,7 @@ void Golf::lobby_entering_pipe()
 {
 	if (!wram_.golf_counter()) {
 		++wram_.golf_counter();
-		ram(wGolfNumCoins + 1) = ram(wNumCoins + 1);
-		ram(wGolfNumCoins + 0) = ram(wNumCoins + 0);
+		mem_.golf_num_coins() = mem_.num_coins();
 	}
 	if (wram_.golf_wario_y_pos() < 0xb0) {
 		++wram_.golf_wario_y_pos();
@@ -381,7 +378,7 @@ void Golf::lobby_exiting_pipe()
 		return;
 	}
 	wram_.golf_wario_state() = GOLF_WARIO_WAITING;
-	wram_.golf_wario_x_pos() = 0x78;
+	wram_.golf_wario_x_pos().lo() = 0x78;
 	wram_.golf_vblank_mode() = 0x01;
 	lobby_wait_input();
 }
@@ -411,7 +408,7 @@ void Golf::update_lobby_animations()
 void Golf::handle_lobby_wario_sprite()
 {
 	wram_.golf_wario_y_coord() = wram_.golf_wario_y_pos();
-	wram_.golf_wario_x_coord() = wram_.golf_wario_x_pos();
+	wram_.golf_wario_x_coord() = wram_.golf_wario_x_pos().lo();
 	routines_.update_golf_wario_animation();
 	GolfHole(gb_).load_wario_state_gfx();
 	// a step sound at the start of each walk cycle
@@ -505,8 +502,7 @@ void Golf::init_building()
 	draw_course_menu();
 	routines_.load_pals_to_temp_pals1(w1db00);
 	routines_.load_pals_to_temp_pals2(ROM(gb_, Pals_1ca34f));
-	ram(wGolfNumCoins + 0) = ram(wNumCoins + 0);
-	ram(wGolfNumCoins + 1) = ram(wNumCoins + 1);
+	mem_.golf_num_coins() = mem_.num_coins();
 	update_building_animations();
 	GolfHole(gb_).set_building_vblank();
 	routines_.play_new_music(MUSIC_GOLF_LOBBY);
@@ -620,13 +616,13 @@ void Golf::handle_course_menu()
 {
 	uint8_t pressed = wram_.joypad_pressed();
 	if (pressed & PAD_A) {
-		if (!ram(wNumCoins + 0) && ram(wNumCoins + 1) < GOLF_BUILDING_PRICE) {
+		if (!mem_.num_coins().hi() && mem_.num_coins().lo() < GOLF_BUILDING_PRICE) {
 			play_sfx(mem_, SFX_0E5);
 			return;
 		}
 		bool borrow;
-		ram(wNumCoins + 1) = bcd_sub(ram(wNumCoins + 1), GOLF_BUILDING_PRICE, borrow);
-		ram(wNumCoins + 0) = static_cast<uint8_t>(ram(wNumCoins + 0) - borrow);
+		mem_.num_coins().lo() = bcd_sub(mem_.num_coins().lo(), GOLF_BUILDING_PRICE, borrow);
+		mem_.num_coins().hi() = static_cast<uint8_t>(mem_.num_coins().hi() - borrow);
 		wram_.unk_1dc00() = 0x03;
 		return;
 	}
@@ -691,8 +687,8 @@ void Golf::pay_for_course()
 		if (!(counter & 0x03))
 			play_sfx(mem_, SFX_12B);
 		bool borrow;
-		ram(wGolfNumCoins + 1) = bcd_sub(ram(wGolfNumCoins + 1), 1, borrow);
-		ram(wGolfNumCoins + 0) = static_cast<uint8_t>(ram(wGolfNumCoins + 0) - borrow);
+		mem_.golf_num_coins().lo() = bcd_sub(mem_.golf_num_coins().lo(), 1, borrow);
+		mem_.golf_num_coins().hi() = static_cast<uint8_t>(mem_.golf_num_coins().hi() - borrow);
 		return;
 	}
 	play_sfx(mem_, SFX_SELECTION);

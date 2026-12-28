@@ -379,8 +379,7 @@ void Shoot::still_more_goals_needed()
 bool Shoot::ground_below(uint8_t offset)
 {
 	uint16_t y_pos = static_cast<uint16_t>(y() + offset);
-	mem_.y_pos_lo() = static_cast<uint8_t>(y_pos);
-	mem_.y_pos_hi() = static_cast<uint8_t>(y_pos >> 8);
+	mem_.pos_y() = y_pos;
 	return hpos_block_unk1();
 }
 
@@ -404,13 +403,10 @@ void Shoot::run(uint16_t handler)
 	case JUMPING_DOWN: {
 		apply_y_movement(ADDR_Data_603e0);
 		move_left_or_right();
-		mem_.y_pos_lo() = mem_.cur_obj_y().lo();
-		mem_.y_pos_hi() = mem_.cur_obj_y().hi();
-		mem_.x_pos_lo() = mem_.cur_obj_x().lo();
-		mem_.x_pos_hi() = mem_.cur_obj_x().hi();
+		mem_.pos_y() = mem_.cur_obj_y();
+		mem_.pos_x() = mem_.cur_obj_x();
 		if (hpos_block_unk1()) { // grounded
-			mem_.cur_obj_y().lo() = mem_.y_pos_lo();
-			mem_.cur_obj_y().hi() = mem_.y_pos_hi();
+			mem_.cur_obj_y() = mem_.pos_y();
 			still_more_goals_needed();
 			return;
 		}
@@ -957,30 +953,16 @@ void GKTortoise::catch_ball()
 // (the last object's id, or its flags + 1 if that's an inactive Shoot)
 uint16_t GKTortoise::shoot_pos()
 {
-	uint16_t page = wObj1 & 0xff00;
-	for (uint8_t b = wObj1 & 0xff;; b += OBJ_STRUCT_LENGTH) {
-		uint16_t obj = page | b;
-		bool is_shoot = mem_[obj + OBJ_ID] == SHOOT;
-		if (is_shoot && (mem_[obj + OBJ_FLAGS] & OBJFLAG_ACTIVE))
-			return obj + OBJ_Y_POS;
-		if (b == (wObj8 & 0xff))
-			return is_shoot ? obj + OBJ_FLAGS + 1 : obj + OBJ_ID;
-	}
+	if (ObjectSlot shoot = mem_.active_object(SHOOT))
+		return shoot.addr() + OBJ_Y_POS;
+	return mem_.object_slot(NUM_OBJECTS - 1).id() == SHOOT ? wObj8 + OBJ_FLAGS + 1 : wObj8 + OBJ_ID;
 }
 
 // stops the first active Shoot's actions for 8 frames
 void GKTortoise::stop_shoot()
 {
-	uint16_t page = wObj1 & 0xff00;
-	for (uint8_t b = wObj1 & 0xff;; b += OBJ_STRUCT_LENGTH) {
-		uint16_t obj = page | b;
-		if (mem_[obj + OBJ_ID] == SHOOT && (mem_[obj + OBJ_FLAGS] & OBJFLAG_ACTIVE)) {
-			mem_[obj + OBJ_ACTION] = (1 << NO_ACTIONS_F) | 8;
-			return;
-		}
-		if (b == (wObj8 & 0xff))
-			return;
-	}
+	if (ObjectSlot shoot = mem_.active_object(SHOOT))
+		shoot.action() = (1 << NO_ACTIONS_F) | 8;
 }
 
 // Shoot's position: GK Tortoise's, offset
@@ -989,10 +971,8 @@ void GKTortoise::shoot_to(int dy, int dx)
 	uint16_t at = shoot_pos();
 	uint16_t y_pos = static_cast<uint16_t>(y() + dy);
 	uint16_t x_pos = static_cast<uint16_t>(x() + dx);
-	mem_[at + 0] = static_cast<uint8_t>(y_pos);
-	mem_[at + 1] = static_cast<uint8_t>(y_pos >> 8);
-	mem_[at + 2] = static_cast<uint8_t>(x_pos);
-	mem_[at + 3] = static_cast<uint8_t>(x_pos >> 8);
+	mem_.word(at) = y_pos;
+	mem_.word(at + 2) = x_pos;
 }
 
 // Wario's position: GK Tortoise's, offset

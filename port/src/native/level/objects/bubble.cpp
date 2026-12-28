@@ -108,10 +108,8 @@ void Bubble::burst()
 bool Bubble::in_water_at(uint8_t dy)
 {
 	uint16_t y_pos = static_cast<uint16_t>(y() - dy);
-	mem_.y_pos_lo() = static_cast<uint8_t>(y_pos);
-	mem_.y_pos_hi() = static_cast<uint8_t>(y_pos >> 8);
-	mem_.x_pos_lo() = mem_.cur_obj_x().lo();
-	mem_.x_pos_hi() = mem_.cur_obj_x().hi();
+	mem_.pos_y() = y_pos;
+	mem_.pos_x() = mem_.cur_obj_x();
 	return hpos_block_unk3();
 }
 
@@ -148,15 +146,12 @@ bool Bubble::blocked(bool right)
 {
 	uint16_t y_pos = static_cast<uint16_t>(y() - 0x18);
 	uint16_t x_pos = right ? static_cast<uint16_t>(x() + 0x0b) : static_cast<uint16_t>(x() - 0x0c);
-	mem_.y_pos_lo() = static_cast<uint8_t>(y_pos);
-	mem_.y_pos_hi() = static_cast<uint8_t>(y_pos >> 8);
-	mem_.x_pos_lo() = static_cast<uint8_t>(x_pos);
-	mem_.x_pos_hi() = static_cast<uint8_t>(x_pos >> 8);
+	mem_.pos_y() = y_pos;
+	mem_.pos_x() = x_pos;
 	if (hpos_block_unk4() & 0x0f)
 		return true;
 	y_pos = static_cast<uint16_t>(y() - 7);
-	mem_.y_pos_lo() = static_cast<uint8_t>(y_pos);
-	mem_.y_pos_hi() = static_cast<uint8_t>(y_pos >> 8);
+	mem_.pos_y() = y_pos;
 	return hpos_block_unk4() & 0x0f;
 }
 

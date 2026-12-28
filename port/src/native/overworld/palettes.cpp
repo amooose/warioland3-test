@@ -10,6 +10,19 @@ namespace {
 
 constexpr uint8_t FADE_BASE = 0, FADE_TARGET = 1, FADE_SIGN = 2, FADE_DIFF = 3,
 	FADE_ACCUMULATOR = 4, FADE_CURRENT = 5, FADE_LENGTH = 8;
+
+// colour_fade_struct: a component (red, green or blue) of a colour, on its
+// way from base to target
+class ColourFade : public Struct {
+public:
+	using Struct::Struct;
+	Byte base() const { return byte(FADE_BASE); }
+	Byte target() const { return byte(FADE_TARGET); }
+	Byte sign() const { return byte(FADE_SIGN); } // 1 up, 2 down
+	Byte diff() const { return byte(FADE_DIFF); }
+	Byte accumulator() const { return byte(FADE_ACCUMULATOR); }
+	Byte current() const { return byte(FADE_CURRENT); }
+};
 constexpr uint8_t FADE_COLOURS = 8 * 4; // 8 palettes of 4
 constexpr uint8_t TRANSITION_STEPS = 32; // DAYNIGHT_TRANSITION_STEPS
 
@@ -39,10 +52,10 @@ bool Palettes::fade_pal_config(uint16_t steps)
 	Byte total = mem_.cur_pal_total_steps();
 	total = mem_[steps];
 	do {
-		uint16_t config = mem_.pal_config_to_fade() ? wPalConfig2Number : wPalConfig1Number;
-		uint8_t colours = rotate_left(mem_[config], 2); // palettes * 4
-		uint8_t hi = mem_[config + 1];
-		uint8_t e = mem_[config + 2];
+		PalConfig config = mem_.pal_config(mem_.pal_config_to_fade() ? wPalConfig2 : wPalConfig1);
+		uint8_t colours = rotate_left(config.number(), 2); // palettes * 4
+		uint8_t hi = config.source().hi();
+		uint8_t e = config.source().lo();
 		uint8_t target_hi = static_cast<uint8_t>(hi - 1);
 		auto at = [](uint8_t h, uint8_t l) { return static_cast<uint16_t>(h << 8 | l); };
 		// each colour's bytes are read and written in the asm's order (a
@@ -68,11 +81,11 @@ bool Palettes::fade_pal_config(uint16_t steps)
 			toward(wTargetRGB + 5, wTargetRGB + 2);
 			toward(wTargetRGB + 4, wTargetRGB + 1);
 			toward(wTargetRGB + 3, wTargetRGB + 0);
-			uint8_t r = mem_[wTargetRGB + 3];
-			mem_[at(HIGH_TEMP_BG_PALS, e)] = static_cast<uint8_t>((mem_[wTargetRGB + 4] & 0x07) << 5 | r);
-			uint8_t g = (mem_[wTargetRGB + 4] & 0x18) >> 3;
+			uint8_t r = mem_.cur_rgb();
+			mem_[at(HIGH_TEMP_BG_PALS, e)] = static_cast<uint8_t>((mem_.cur_green() & 0x07) << 5 | r);
+			uint8_t g = (mem_.cur_green() & 0x18) >> 3;
 			mem_[at(HIGH_TEMP_BG_PALS, static_cast<uint8_t>(e + 1))] =
-				static_cast<uint8_t>(rotate_left(mem_[wTargetRGB + 5], 2) | g);
+				static_cast<uint8_t>(rotate_left(mem_.cur_blue(), 2) | g);
 			gb_->cpu.c = g;
 			e = static_cast<uint8_t>(e + 2);
 			gb_->cpu.e = e;
@@ -127,10 +140,7 @@ bool Palettes::fade_ob_slow()
 // The configs' sources: pals palettes from first (BG or OB)
 void Palettes::config(uint16_t config, uint16_t src, uint8_t index, uint8_t count)
 {
-	mem_[config + 1] = index; // index
-	mem_[config + 2] = count; // number
-	mem_[config + 3] = static_cast<uint8_t>(src >> 8);
-	mem_[config + 4] = static_cast<uint8_t>(src);
+	mem_.pal_config(config).set(index, count, src);
 }
 
 // FadeInLevelName: the level name's palette (7) fading in, blue for
@@ -337,8 +347,8 @@ void Palettes::init_fade_structs()
 	count = FADE_COLOURS * 3;
 	uint16_t s = wFadePals;
 	do {
-		uint8_t base = mem_[s + FADE_BASE];
-		uint8_t target = mem_[s + FADE_TARGET];
+		uint8_t base = ColourFade(mem_, s).base();
+		uint8_t target = ColourFade(mem_, s).target();
 		uint8_t sign = 0, diff = 0;
 		if (target > base) {
 			sign = 1; // increase
@@ -347,10 +357,10 @@ void Palettes::init_fade_structs()
 			sign = 2; // decrease
 			diff = static_cast<uint8_t>(base - target);
 		}
-		mem_[s + FADE_SIGN] = sign;
-		mem_[s + FADE_DIFF] = diff;
-		mem_[s + FADE_ACCUMULATOR] = diff;
-		mem_[s + FADE_CURRENT] = base;
+		ColourFade(mem_, s).sign() = sign;
+		ColourFade(mem_, s).diff() = diff;
+		ColourFade(mem_, s).accumulator() = diff;
+		ColourFade(mem_, s).current() = base;
 		s += FADE_LENGTH;
 		--count;
 	} while (count);
@@ -455,20 +465,20 @@ void Palettes::fade_colours()
 	count = FADE_COLOURS * 3;
 	uint16_t s = wFadePals;
 	do {
-		uint8_t sign = mem_[s + FADE_SIGN];
+		uint8_t sign = ColourFade(mem_, s).sign();
 		if (sign) {
 			uint8_t step = sign == 1 ? 1 : 0xff;
 			mem_.colour_fade_step() = step;
-			uint8_t diff = mem_[s + FADE_DIFF];
+			uint8_t diff = ColourFade(mem_, s).diff();
 			mem_.colour_fade_diff() = diff;
-			uint8_t accumulated = mem_[s + FADE_ACCUMULATOR];
+			uint8_t accumulated = ColourFade(mem_, s).accumulator();
 			mem_.colour_fade_accumulator() = accumulated;
 			uint8_t sum = static_cast<uint8_t>(accumulated + diff);
 			if (sum >= TRANSITION_STEPS) {
-				mem_[s + FADE_ACCUMULATOR] = static_cast<uint8_t>(sum - TRANSITION_STEPS);
-				mem_[s + FADE_CURRENT] += step;
+				ColourFade(mem_, s).accumulator() = static_cast<uint8_t>(sum - TRANSITION_STEPS);
+				ColourFade(mem_, s).current() += step;
 			} else {
-				mem_[s + FADE_ACCUMULATOR] = sum;
+				ColourFade(mem_, s).accumulator() = sum;
 			}
 		}
 		s += FADE_LENGTH;
@@ -749,8 +759,7 @@ void Palettes::freeze_column(uint16_t base)
 			return;
 		for (uint16_t field : {static_cast<uint16_t>(base + 1), static_cast<uint16_t>(base + 3)}) { // Func_85a91
 			uint16_t row = static_cast<uint16_t>(mem_.word(field) + TILEMAP_WIDTH);
-			mem_[field] = static_cast<uint8_t>(row);
-			mem_[field + 1] = static_cast<uint8_t>(row >> 8);
+			mem_.word(field) = row;
 		}
 	}
 }

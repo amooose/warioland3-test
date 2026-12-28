@@ -105,10 +105,9 @@ void UnusedFlower::set_destroy()
 void UnusedFlower::pos_to_hram(uint16_t pos, uint8_t dy)
 {
 	uint16_t y_pos = static_cast<uint16_t>(mem_.word(pos) - dy);
-	mem_.y_pos_lo() = static_cast<uint8_t>(y_pos);
-	mem_.y_pos_hi() = static_cast<uint8_t>(y_pos >> 8);
-	mem_.x_pos_lo() = mem_[static_cast<uint16_t>(pos + 2)];
-	mem_.x_pos_hi() = mem_[static_cast<uint16_t>(pos + 3)];
+	mem_.pos_y() = y_pos;
+	mem_.pos_x().lo() = mem_[static_cast<uint16_t>(pos + 2)];
+	mem_.pos_x().hi() = mem_[static_cast<uint16_t>(pos + 3)];
 }
 
 // thrown (state 0) and falling, rolling (1) until it reaches a wall
@@ -138,8 +137,7 @@ void UnusedFlower::projectile(uint16_t page)
 	pos_to_hram(wCurObjYPos, 0);
 	if (!hpos_block_unk1())
 		return;
-	mem_.cur_obj_y().lo() = mem_.y_pos_lo();
-	mem_.cur_obj_y().hi() = mem_.y_pos_hi();
+	mem_.cur_obj_y() = mem_.pos_y();
 	state() = OBJSTATE_SPECIAL_1;
 }
 

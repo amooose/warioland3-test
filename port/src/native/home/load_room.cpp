@@ -124,7 +124,7 @@ void RoomLoader::update_animated_pals()
 	if (count < duration)
 		return;
 	mem_.room_pal_cycle_counter() = 0;
-	uint16_t cycle = static_cast<uint16_t>(mem_[wRoomPalCyclePtr + 0] << 8 | mem_[wRoomPalCyclePtr + 1]);
+	uint16_t cycle = mem_.room_pal_cycle_ptr();
 	uint8_t index = static_cast<uint8_t>(mem_.room_pal_cycle_index() + 1);
 	if (index >= ROOM_PALCYCLE_LENGTH)
 		index = 0;

@@ -8,13 +8,6 @@ namespace {
 
 constexpr uint8_t SRAM_HI = 0xa0; // HIGH(STARTOF(SRAM))
 
-// a 16-bit big-endian value in two bytes
-void set_be(Memory mem, uint16_t addr, unsigned v)
-{
-	mem[addr] = static_cast<uint8_t>(v >> 8);
-	mem[addr + 1] = static_cast<uint8_t>(v);
-}
-
 } // namespace
 
 ObjMapBlock obj_map_block(GB *gb, uint16_t pos)
@@ -36,17 +29,17 @@ void obj_map_block_to_hpos(GB *gb, ObjMapBlock block)
 {
 	Memory mem(gb);
 	uint8_t y = static_cast<uint8_t>(block.row - SRAM_HI);
-	set_be(mem, hYPosHi, static_cast<uint8_t>((mem.unk_ccec() - 1) * 2 + (y >> 4)) * 0x100u + ((y & 0x0f) << 4) + 0x10);
+	mem.pos_y() = static_cast<uint16_t>(static_cast<uint8_t>((mem.unk_ccec() - 1) * 2 + (y >> 4)) * 0x100u + ((y & 0x0f) << 4) + 0x10);
 	uint8_t x = static_cast<uint8_t>((block.col - 0xb0) * 2);
-	set_be(mem, hXPosHi, (x >> 4) * 0x100u + ((x & 0x0f) << 4) + static_cast<uint8_t>((block.parity ^ 1) * 16 + 8));
+	mem.pos_x() = static_cast<uint16_t>((x >> 4) * 0x100u + ((x & 0x0f) << 4) + static_cast<uint8_t>((block.parity ^ 1) * 16 + 8));
 }
 
 uint8_t level_block_to_hpos(GB *gb, uint8_t h, uint8_t l)
 {
 	Memory mem(gb);
 	uint8_t y = static_cast<uint8_t>(h - SRAM_HI);
-	set_be(mem, hYPosHi, static_cast<uint8_t>((mem.block_ptr_bank() - 1) * 2 + (y >> 4)) * 0x100u + ((y & 0x0f) << 4) + 0x10);
-	set_be(mem, hXPosHi, (l >> 4) * 0x100u + ((l & 0x0f) << 4) + 0x08);
+	mem.pos_y() = static_cast<uint16_t>(static_cast<uint8_t>((mem.block_ptr_bank() - 1) * 2 + (y >> 4)) * 0x100u + ((y & 0x0f) << 4) + 0x10);
+	mem.pos_x() = static_cast<uint16_t>((l >> 4) * 0x100u + ((l & 0x0f) << 4) + 0x08);
 	uint8_t parity = (l & 1) ^ 1;
 	mem.unused_object_parity() = parity;
 	return parity;

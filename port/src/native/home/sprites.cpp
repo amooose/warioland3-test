@@ -42,7 +42,7 @@ bool draw_wario(GB *gb, SpriteEnd *end)
 	mem.temp_bank() = mem.wario_oam_bank();
 	uint8_t bank = mem.rom_bank();
 	bankswitch(gb, mem.temp_bank(), ADDR_DrawWario);
-	uint16_t table = static_cast<uint16_t>(mem[wWarioOAMPtr + 0] << 8 | mem[wWarioOAMPtr + 1]);
+	uint16_t table = mem.wario_oam_ptr();
 	mem.cur_sprite_y_coord() = mem.wario_screen_y_pos();
 	mem.cur_sprite_x_coord() = mem.wario_screen_x_pos();
 	mem.cur_sprite_frame() = mem.wario_frame();
@@ -108,7 +108,7 @@ AnimBytes obj_anim_bytes(GB *gb, uint16_t frameset_hi)
 AnimBytes wario_anim_bytes(GB *gb)
 {
 	Memory mem(gb);
-	uint16_t frameset = static_cast<uint16_t>(mem[wWarioFramesetPtr + 0] << 8 | mem[wWarioFramesetPtr + 1]);
+	uint16_t frameset = mem.wario_frameset_ptr();
 	return {frameset, wFrameDuration, wAnimationFrame, wWarioFrame, wAnimationFrame, wFrameDuration,
 		wWarioAnimationEnded};
 }
@@ -141,10 +141,10 @@ namespace {
 // wCurSprite* from a sprite's 4 bytes, its position on screen made OAM's
 void set_cur_sprite(Memory mem, uint16_t obj)
 {
-	mem.cur_sprite_y_coord() = static_cast<uint8_t>(mem[obj] + OAM_Y_OFS);
-	mem.cur_sprite_x_coord() = static_cast<uint8_t>(mem[static_cast<uint16_t>(obj + 1)] + OAM_X_OFS);
-	mem.cur_sprite_frame() = mem[static_cast<uint16_t>(obj + 2)];
-	mem.cur_sprite_attributes() = mem[static_cast<uint16_t>(obj + 3)];
+	mem.cur_sprite_y_coord() = static_cast<uint8_t>(mem.sprite(obj).y() + OAM_Y_OFS);
+	mem.cur_sprite_x_coord() = static_cast<uint8_t>(mem.sprite(obj).x() + OAM_X_OFS);
+	mem.cur_sprite_frame() = mem.sprite(obj).frame();
+	mem.cur_sprite_attributes() = mem.sprite(obj).attributes();
 }
 
 SpriteEnd load_sprite_in(GB *gb, uint8_t bank, uint16_t table, uint16_t routine)
@@ -169,7 +169,7 @@ SpriteEnd load_credits_music_box_sprite(GB *gb, uint16_t obj)
 	Memory mem(gb);
 	set_cur_sprite(mem, obj);
 	mem.temp_bank() = mem.credits_music_box_oam_bank();
-	uint16_t table = static_cast<uint16_t>(mem[wCreditsMusicBoxOAMPtr + 0] << 8 | mem[wCreditsMusicBoxOAMPtr + 1]);
+	uint16_t table = mem.credits_music_box_oam_ptr();
 	return load_sprite_in(gb, mem.temp_bank(), table, ADDR_LoadCreditsMusicBoxSprite);
 }
 
@@ -208,11 +208,11 @@ bool update_golf_object_animation(GB *gb, uint16_t frameset, uint16_t duration, 
 SpriteEnd load_golf_sprite(GB *gb, uint16_t obj, uint8_t bank)
 {
 	Memory mem(gb);
-	mem.cur_sprite_y_coord() = mem[obj];
-	mem.cur_sprite_x_coord() = mem[static_cast<uint16_t>(obj + 1)];
-	mem.cur_sprite_frame() = mem[static_cast<uint16_t>(obj + 2)];
-	mem.cur_sprite_attributes() = mem[static_cast<uint16_t>(obj + 3)];
-	return load_sprite(gb, RomPtr(gb, bank, static_cast<uint16_t>(mem[wGolfOAMPtr + 0] << 8 | mem[wGolfOAMPtr + 1])));
+	mem.cur_sprite_y_coord() = mem.sprite(obj).y();
+	mem.cur_sprite_x_coord() = mem.sprite(obj).x();
+	mem.cur_sprite_frame() = mem.sprite(obj).frame();
+	mem.cur_sprite_attributes() = mem.sprite(obj).attributes();
+	return load_sprite(gb, RomPtr(gb, bank, mem.golf_oam_ptr()));
 }
 
 void pending_vram_dma(GB *gb)
@@ -221,19 +221,16 @@ void pending_vram_dma(GB *gb)
 	uint8_t bank = mem.pending_dma_source_bank();
 	if (gb_switches_banks(gb))
 		mem[rROMB0 + 0x100] = bank; // straight to the MBC
-	auto word = [&](uint16_t at) { return static_cast<uint16_t>(mem[at] << 8 | mem[static_cast<uint16_t>(at + 1)]); };
 	mem[rVBK] = mem.pending_dma_destination_bank();
-	vram_dma(gb, RomPtr(gb, bank, word(wPendingDMASourcePtr)), word(wPendingDMADestinationPtr), mem.pending_dma_length());
+	vram_dma(gb, RomPtr(gb, bank, mem.pending_dma_source_ptr()), mem.pending_dma_destination_ptr(), mem.pending_dma_length());
 }
 
 void load_wario_gfx(GB *gb)
 {
 	Memory mem(gb);
 	mem.pending_dma_source_bank() = mem.dma_source_bank();
-	mem[wPendingDMASourcePtr + 0] = mem[wDMASourcePtr + 0];
-	mem[wPendingDMASourcePtr + 1] = mem[wDMASourcePtr + 1];
-	mem[wPendingDMADestinationPtr + 0] = static_cast<uint8_t>(v0Tiles0 >> 8);
-	mem[wPendingDMADestinationPtr + 1] = static_cast<uint8_t>(v0Tiles0);
+	mem.pending_dma_source_ptr() = mem.dma_source_ptr();
+	mem.pending_dma_destination_ptr() = v0Tiles0;
 	mem.pending_dma_destination_bank() = BANK_v0Tiles0;
 	mem.pending_dma_length() = 127;
 	mem.is_dma_transfer_pending() = TRUE;
@@ -341,8 +338,8 @@ namespace wl3::home {
 void update_wario_animation_regs(GB *gb, int bank)
 {
 	wl3::Memory mem(gb);
-	gb->cpu.d = mem[wWarioFramesetPtr + 0];
-	gb->cpu.e = mem[wWarioFramesetPtr + 1];
+	gb->cpu.d = mem.wario_frameset_ptr().hi();
+	gb->cpu.e = mem.wario_frameset_ptr().lo();
 	anim_regs(gb, update_wario_animation(gb, bank), wAnimationFrame, wFrameDuration, wFrameDuration, bank);
 }
 

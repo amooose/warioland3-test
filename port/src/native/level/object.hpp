@@ -98,7 +98,7 @@ protected:
 	bool facing_right() const { return substate() & OBJSUBFLAG_HDIR; }
 	void set_update(uint16_t f) // high byte first, as the asm
 	{
-		mem_[wCurObjUpdateFunction + 1] = f >> 8;
+		mem_.current_object().update_function().hi() = f >> 8;
 		mem_.cur_obj_update_function() = f & 0xff;
 	}
 	// the collision box's top, bottom, left and right

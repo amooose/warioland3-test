@@ -87,10 +87,8 @@ bool Demo::wait_then_every(uint8_t mask)
 void Demo::queue_wario_gfx(uint8_t bank, uint16_t gfx)
 {
 	wram_.pending_dma_source_bank() = bank;
-	mem_[wPendingDMASourcePtr + 0] = static_cast<uint8_t>(gfx >> 8);
-	mem_[wPendingDMASourcePtr + 1] = static_cast<uint8_t>(gfx);
-	mem_[wPendingDMADestinationPtr + 0] = static_cast<uint8_t>(v0Tiles0 >> 8);
-	mem_[wPendingDMADestinationPtr + 1] = static_cast<uint8_t>(v0Tiles0);
+	mem_.pending_dma_source_ptr() = gfx;
+	mem_.pending_dma_destination_ptr() = v0Tiles0;
 	wram_.pending_dma_destination_bank() = BANK_v0Tiles0;
 	wram_.pending_dma_length() = 0x80 - 1;
 	wram_.is_dma_transfer_pending() = TRUE;

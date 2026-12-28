@@ -42,8 +42,7 @@ void SmallLeaf::init()
 void SmallLeaf::reset(uint16_t page)
 {
 	// high byte first, as the asm (h may point at the MBC's registers)
-	mem_[static_cast<uint16_t>(page | (OBJ_UPDATE_FUNCTION + 1))] = IDLE >> 8;
-	mem_[static_cast<uint16_t>(page | OBJ_UPDATE_FUNCTION)] = IDLE & 0xff;
+	mem_.object(page).set_update_function(IDLE);
 	set_frameset(ADDR_Frameset_68a9f);
 }
 

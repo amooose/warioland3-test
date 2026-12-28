@@ -27,7 +27,7 @@ public:
 			return false;
 		}
 		if (v < t3) {
-			if (rd8(wGlobalCounter) & 1)
+			if (mem_.global_counter() & 1)
 				move_by_dir(1);
 			return false;
 		}
@@ -38,7 +38,7 @@ public:
 	// wWarioState - $30, as the asm's jumptable
 	void port_UpdateWarioStates_Group2()
 	{
-		switch (static_cast<uint8_t>(rd8(wWarioState) - 0x30)) {
+		switch (static_cast<uint8_t>(mem_.wario_state() - 0x30)) {
 		case 0x00: port_UpdateState_Slipping(); return;
 		case 0x01: port_UpdateState_CrouchSlipping(); return;
 		case 0x02: port_UpdateState_DraggedDown(); return;
@@ -85,13 +85,13 @@ public:
 
 	void port_SetState_Slipping()
 	{
-		wr8(wWarioState, WST_SLIPPING);
+		mem_.wario_state() = WST_SLIPPING;
 		clear({wSFXLoopCounter, wWarioStateCounter, wAttackCounter});
 		load_gfx(BANK_WarioIdleGfx, ADDR_WarioIdleGfx);
 		set_oam(BANK_OAM_14000, ADDR_OAM_14000);
 		reset_anim();
-		uint8_t dir = rd8(wDirection);
-		wr8(wWarioStateCycles, dir);
+		uint8_t dir = mem_.direction();
+		mem_.wario_state_cycles() = dir;
 		set_frameset(dir ? ADDR_Frameset_1425f : ADDR_Frameset_14252);
 		anim(OAM1);
 	}
@@ -104,19 +104,19 @@ public:
 			return;
 		}
 
-		uint8_t cycles = rd8(wWarioStateCycles);
+		uint8_t cycles = mem_.wario_state_cycles();
 		if (cycles >= 0x04)
 			goto anim_and_input;
 		if (cycles >= 0x02)
 			goto walk_turn;
 		{
-			uint8_t joy = rd8(wJoypadDown) & (PAD_RIGHT | PAD_LEFT);
+			uint8_t joy = mem_.joypad_down() & (PAD_RIGHT | PAD_LEFT);
 			if (!joy)
 				goto anim_and_input;
 			uint8_t left = (joy & PAD_LEFT) ? 1 : 0; // rlca x3 / and $01
 			if (left != cycles)
 				goto anim_and_input;
-			wr8(wWarioStateCycles, static_cast<uint8_t>((left ^ 1) + 2));
+			mem_.wario_state_cycles() = static_cast<uint8_t>((left ^ 1) + 2);
 		}
 		load_gfx(BANK_WarioIdleGfx, ADDR_WarioIdleGfx);
 		set_oam(BANK_OAM_14a82, ADDR_OAM_14a82);
@@ -126,7 +126,7 @@ public:
 	walk_turn:
 		if (!anim_ended())
 			goto anim_and_input;
-		wr8(wWarioStateCycles, static_cast<uint8_t>(cycles + 0x02));
+		mem_.wario_state_cycles() = static_cast<uint8_t>(cycles + 0x02);
 		load_gfx(BANK_WarioWalkGfx, ADDR_WarioWalkGfx);
 		set_oam(BANK_OAM_1426c, ADDR_OAM_1426c);
 		set_frameset(ld_mask(wWarioStateCycles, 0x01) ? ADDR_Frameset_149c5 : ADDR_Frameset_149b4);
@@ -147,7 +147,7 @@ public:
 
 		{
 			uint8_t hit = centre_collision();
-			if (rd8(wWarioState) != WST_SLIPPING)
+			if (mem_.wario_state() != WST_SLIPPING)
 				return;
 			if (!hit) {
 				FARCALL(StartFall);
@@ -158,7 +158,7 @@ public:
 		update_pos_y();
 		{
 			uint8_t hit = front_collision();
-			if (rd8(wWarioState) != WST_SLIPPING)
+			if (mem_.wario_state() != WST_SLIPPING)
 				return;
 			if (hit)
 				goto stop;
@@ -170,26 +170,26 @@ public:
 		return;
 
 	stop:
-		wr8(wDirection, rd8(wWarioStateCycles) & 0x01);
+		mem_.direction() = mem_.wario_state_cycles() & 0x01;
 		FARCALL(SetState_Idling);
 	}
 
 	void port_SetState_CrouchSlipping()
 	{
-		wr8(wWarioStateCounter, 0);
-		wr8(wWarioStateCycles, rd8(wDirection));
+		mem_.wario_state_counter() = 0;
+		mem_.wario_state_cycles() = mem_.direction();
 		port_Func_19e89();
 	}
 
 	void port_Func_19e89()
 	{
-		wr8(wWarioState, WST_CROUCH_SLIPPING);
+		mem_.wario_state() = WST_CROUCH_SLIPPING;
 		clear({wSFXLoopCounter, wAttackCounter, wGrabState});
-		wr8(wIsCrouching, TRUE);
+		mem_.is_crouching() = TRUE;
 		load_gfx(BANK_WarioWalkGfx, ADDR_WarioWalkGfx);
 		set_oam(BANK_OAM_1426c, ADDR_OAM_1426c);
 		reset_anim();
-		set_frameset(rd8(wWarioStateCycles) == 0x01 ? ADDR_Frameset_14a3b : ADDR_Frameset_14a38);
+		set_frameset(mem_.wario_state_cycles() == 0x01 ? ADDR_Frameset_14a3b : ADDR_Frameset_14a38);
 		anim(OAM1);
 	}
 
@@ -207,7 +207,7 @@ public:
 
 		{
 			uint8_t hit = centre_collision();
-			if (rd8(wWarioState) != WST_CROUCH_SLIPPING)
+			if (mem_.wario_state() != WST_CROUCH_SLIPPING)
 				return;
 			if (!hit) {
 				FARCALL(StartCrouchFall);
@@ -218,7 +218,7 @@ public:
 		update_pos_y();
 		{
 			uint8_t hit = front_collision();
-			if (rd8(wWarioState) != WST_CROUCH_SLIPPING)
+			if (mem_.wario_state() != WST_CROUCH_SLIPPING)
 				return;
 			if (hit)
 				goto stop;
@@ -230,16 +230,16 @@ public:
 		return;
 
 	stop:
-		wr8(wDirection, rd8(wWarioStateCycles) & 0x01);
+		mem_.direction() = mem_.wario_state_cycles() & 0x01;
 		FARCALL(CrouchOrSlide);
 	}
 
 	void port_SetState_DraggedDown()
 	{
-		wr8(wWarioState, WST_DRAGGED_DOWN);
+		mem_.wario_state() = WST_DRAGGED_DOWN;
 		clear({wSFXLoopCounter, wWarioStateCounter, wWarioStateCycles, wAttackCounter, wGrabState, wJumpVelTable,
 			wJumpVelIndex, wIsSmashAttacking, wIsCrouching, wIsRolling});
-		wr8(wAutoMoveState, 1);
+		mem_.auto_move_state() = 1;
 		coll_box_blrt();
 		load_gfx(BANK_WarioAirborneGfx, ADDR_WarioAirborneGfx);
 		set_oam(BANK_OAM_15955, ADDR_OAM_15955);
@@ -251,10 +251,10 @@ public:
 	void port_UpdateState_DraggedDown()
 	{
 		anim(OAM1);
-		if (rd8(wAutoMoveState))
+		if (mem_.auto_move_state())
 			return;
-		if (rd8(wLevel) == THE_TEMPLE) {
-			wr8(wLevelEndScreen, LVLEND_GAME_OVER);
+		if (mem_.level() == THE_TEMPLE) {
+			mem_.level_end_screen() = LVLEND_GAME_OVER;
 			return;
 		}
 		FARCALL(StartFall);
@@ -262,7 +262,7 @@ public:
 
 	void teleporting(uint8_t sfx_frame, uint8_t next_state)
 	{
-		wr8(wIsIntangible, TRUE);
+		mem_.is_intangible() = TRUE;
 		anim(OAM1);
 		uint8_t v = inc_counter();
 		if (v == sfx_frame) {
@@ -271,10 +271,10 @@ public:
 		}
 		if (v < 0xb4)
 			return;
-		wr8(wWarioStateCounter, 0x00);
-		wr8(wWarioState, next_state);
-		wr8(wInvincibleCounter, 0x01);
-		wr8(wRoomTransitionParam, rd8(wRoomTransitionParam) & static_cast<uint8_t>(~(1 << ROOMTRANSITIONF_DELAY_F)));
+		mem_.wario_state_counter() = 0x00;
+		mem_.wario_state() = next_state;
+		mem_.invincible_counter() = 0x01;
+		mem_.room_transition_param() = mem_.room_transition_param() & static_cast<uint8_t>(~(1 << ROOMTRANSITIONF_DELAY_F));
 		home::trigger_room_transition(gb_);
 	}
 
@@ -286,8 +286,8 @@ public:
 
 	void port_SetState_SandFalling()
 	{
-		wr8(wGrabState, 0);
-		wr8(wWarioState, WST_SAND_FALLING);
+		mem_.grab_state() = 0;
+		mem_.wario_state() = WST_SAND_FALLING;
 		coll_box_btlr();
 		clear({wJumpVelIndex, wJumpVelTable, wWarioStateCounter, wWarioStateCycles, wIsSmashAttacking, wAttackCounter,
 			wIsRolling, wSwimVelIndex, wIsCrouching, wc0e0});
@@ -312,7 +312,7 @@ public:
 	void port_UpdateState_SandFalling()
 	{
 		port_Func_1b2c0();
-		if (rd8(wWarioState) != WST_SAND_FALLING)
+		if (mem_.wario_state() != WST_SAND_FALLING)
 			return;
 		if (!centre_collision())
 			return;
@@ -323,17 +323,17 @@ public:
 	void port_SetState_SandJumping()
 	{
 		play_sfx(SFX_JUMP);
-		wr8(wWarioState, WST_SAND_JUMPING);
+		mem_.wario_state() = WST_SAND_JUMPING;
 		clear({wJumpVelIndex, wWarioStateCounter, wWarioStateCycles});
-		wr8(wJumpVelTable, 1);
+		mem_.jump_vel_table() = 1;
 		port_Func_1a12a();
 	}
 
 	// ld a, [wWalkVelIndex] / cp $04 / jr c / ld a, $00 / ld [wWalkVelIndex], a
 	void clamp_walk_vel()
 	{
-		if (rd8(wWalkVelIndex) >= 0x04)
-			wr8(wWalkVelIndex, 0x00);
+		if (mem_.walk_vel_index() >= 0x04)
+			mem_.walk_vel_index() = 0x00;
 	}
 
 	void port_UpdateState_SandJumping()
@@ -349,15 +349,15 @@ public:
 		if (ld_and(wIsTurning))
 			port_Func_1a14b();
 
-		if (!ld_bit(wJoypadDown, B_PAD_A) || rd8(wJumpVelIndex) >= FALLING_JUMP_VEL_INDEX || up_collision())
+		if (!ld_bit(wJoypadDown, B_PAD_A) || mem_.jump_vel_index() >= FALLING_JUMP_VEL_INDEX || up_collision())
 			port_SetState_SandFalling();
 	}
 
 	void port_SetState_SandIdling()
 	{
-		wr8(wWarioState, WST_SAND_IDLING);
-		wr8(wJumpVelIndex, 0);
-		wr8(wJumpVelTable, 0);
+		mem_.wario_state() = WST_SAND_IDLING;
+		mem_.jump_vel_index() = 0;
+		mem_.jump_vel_table() = 0;
 		load_gfx(BANK_WarioIdleGfx, ADDR_WarioIdleGfx);
 		set_oam(BANK_OAM_14000, ADDR_OAM_14000);
 		reset_anim();
@@ -369,13 +369,13 @@ public:
 
 	void port_SetState_SandWalking()
 	{
-		wr8(wWalkVelIndex, 0);
-		wr8(wWarioState, WST_SAND_WALKING);
-		uint8_t joy = rd8(wJoypadDown);
+		mem_.walk_vel_index() = 0;
+		mem_.wario_state() = WST_SAND_WALKING;
+		uint8_t joy = mem_.joypad_down();
 		if (joy & PAD_RIGHT)
-			wr8(wDirection, DIRECTION_RIGHT);
+			mem_.direction() = DIRECTION_RIGHT;
 		else if (joy & PAD_LEFT)
-			wr8(wDirection, DIRECTION_LEFT);
+			mem_.direction() = DIRECTION_LEFT;
 		clear({wSFXLoopCounter, wJumpVelIndex, wJumpVelTable});
 		FARCALL(Func_1e6ea);
 	}
@@ -385,7 +385,7 @@ public:
 		sfx_loop(0x24, SFX_WALK);
 		anim(OAM1);
 		port_Func_1b333();
-		if (rd8(wWarioState) != WST_SAND_WALKING)
+		if (mem_.wario_state() != WST_SAND_WALKING)
 			return;
 		collision(BANK_Func_19b25, ADDR_Func_19b25, check_func_19b25);
 		if (room_transition()) {
@@ -398,10 +398,10 @@ public:
 
 	void port_SetState_SandTurning()
 	{
-		wr8(wWarioState, WST_SAND_TURNING);
+		mem_.wario_state() = WST_SAND_TURNING;
 		reset_anim();
-		wr8(wWarioStateCounter, 0);
-		wr8(wWarioStateCycles, 0);
+		mem_.wario_state_counter() = 0;
+		mem_.wario_state_cycles() = 0;
 		load_gfx(BANK_WarioIdleGfx, ADDR_WarioIdleGfx);
 		set_oam(BANK_OAM_14a82, ADDR_OAM_14a82);
 		set_frameset(flip_dir() ? ADDR_Frameset_14cc5 : ADDR_Frameset_14cbe);
@@ -425,7 +425,7 @@ public:
 
 	void port_SetState_LadderClimbing()
 	{
-		wr8(wWarioState, WST_LADDER_CLIMBING);
+		mem_.wario_state() = WST_LADDER_CLIMBING;
 		center_on_ladder();
 		clear({wSFXLoopCounter, wWarioStateCounter, wWarioStateCycles, wIsSmashAttacking, wJumpVelIndex, wJumpVelTable,
 			wIsGettingOffLadder});
@@ -453,7 +453,7 @@ public:
 
 	void port_SetState_LadderIdling()
 	{
-		wr8(wWarioState, WST_LADDER_IDLING);
+		mem_.wario_state() = WST_LADDER_IDLING;
 		reset_anim();
 		clear({wJumpVelIndex, wJumpVelTable, wWarioStateCounter, wWarioStateCycles, wIsSmashAttacking,
 			wIsGettingOffLadder});
@@ -500,17 +500,17 @@ public:
 		}
 		if (inc_counter() < 0x40)
 			return;
-		wr8(wWarioStateCounter, 0x00);
+		mem_.wario_state_counter() = 0x00;
 		port_SetState_LadderIdling();
 	}
 
 	void port_SetState_GettingOffLadder()
 	{
-		wr8(wWarioState, WST_GETTING_OFF_LADDER);
+		mem_.wario_state() = WST_GETTING_OFF_LADDER;
 		clear({wSFXLoopCounter, wWarioStateCounter, wWarioStateCycles});
-		wr8(wIsGettingOffLadder, TRUE);
-		wr8(wIsIntangible, TRUE);
-		wr8(wDirection, ld_bit(wJoypadDown, B_PAD_RIGHT) ? DIRECTION_RIGHT : DIRECTION_LEFT);
+		mem_.is_getting_off_ladder() = TRUE;
+		mem_.is_intangible() = TRUE;
+		mem_.direction() = ld_bit(wJoypadDown, B_PAD_RIGHT) ? DIRECTION_RIGHT : DIRECTION_LEFT;
 	}
 
 	void port_UpdateState_GettingOffLadder()
@@ -518,21 +518,21 @@ public:
 		sfx_loop(32, SFX_CLIMB);
 		move_by_dir(1);
 		collision(BANK_Func_19b25, ADDR_Func_19b25, check_func_19b25);
-		if (rd8(wLadderInteraction))
+		if (mem_.ladder_interaction())
 			return;
-		wr8(wIsGettingOffLadder, 0);
-		wr8(wIsIntangible, 0);
+		mem_.is_getting_off_ladder() = 0;
+		mem_.is_intangible() = 0;
 		FARCALL(StartFall);
 	}
 
 	void set_state_sliding(uint8_t state)
 	{
-		wr8(wWarioState, state);
+		mem_.wario_state() = state;
 		play_sfx(SFX_SLIDE);
 		clear({wSFXLoopCounter, wWarioStateCounter, wWarioStateCycles, wIsGettingOffLadder});
-		wr8(wJumpVelTable, 1);
-		if (rd8(wPowerUpLevel) >= LEAD_OVERALLS)
-			wr8(wIsSmashAttacking, TRUE);
+		mem_.jump_vel_table() = 1;
+		if (mem_.power_up_level() >= LEAD_OVERALLS)
+			mem_.is_smash_attacking() = TRUE;
 		reset_anim();
 		set_frameset(ADDR_Frameset_15945);
 		anim(OAM1);
@@ -549,7 +549,7 @@ public:
 			return;
 		}
 		if (!rd8(fence ? wIsNearFence : wLadderInteraction)) {
-			wr8(wIsSmashAttacking, FALSE);
+			mem_.is_smash_attacking() = FALSE;
 			FARCALL(StartFall);
 			return;
 		}
@@ -570,7 +570,7 @@ public:
 			FARCALL(SetState_Idling);
 			return;
 		}
-		if (rd8(wPowerUpLevel) < SUPER_JUMP_SLAM_OVERALLS)
+		if (mem_.power_up_level() < SUPER_JUMP_SLAM_OVERALLS)
 			FARCALL(DoGroundPound);
 		else
 			FARCALL(DoWarioGroundShake);
@@ -580,7 +580,7 @@ public:
 
 	void port_SetState_GrabSlipping()
 	{
-		wr8(wWarioState, WST_GRAB_SLIPPING);
+		mem_.wario_state() = WST_GRAB_SLIPPING;
 		clear({wSFXLoopCounter, wWarioStateCounter, wAttackCounter});
 		load_gfx(BANK_WarioWalkGfx, ADDR_WarioWalkGfx);
 		set_oam(BANK_OAM_1426c, ADDR_OAM_1426c);
@@ -606,7 +606,7 @@ public:
 		}
 		{
 			uint8_t hit = centre_collision();
-			if (rd8(wWarioState) != WST_GRAB_SLIPPING)
+			if (mem_.wario_state() != WST_GRAB_SLIPPING)
 				return;
 			if (!hit) {
 				FARCALL(Func_1edd3);
@@ -615,7 +615,7 @@ public:
 		}
 		{
 			uint8_t hit = front_collision();
-			if (rd8(wWarioState) != WST_GRAB_SLIPPING)
+			if (mem_.wario_state() != WST_GRAB_SLIPPING)
 				return;
 			if (hit)
 				goto stop;
@@ -637,21 +637,21 @@ public:
 			home::apply_jump_velocity(gb_);
 			if (!airborne_collision())
 				return;
-			wr8(wWarioPos + 0, rd8(hYPosHi));
-			wr8(wWarioPos + 1, rd8(hYPosHi + 1));
-			wr8(wJumpVelTable, 0);
-			wr8(wJumpVelIndex, 0);
+			mem_.wario_pos() = mem_.pos_y().hi();
+			mem_.wario_y().lo() = mem_.pos_y().lo();
+			mem_.jump_vel_table() = 0;
+			mem_.jump_vel_index() = 0;
 		}
 		if (inc_counter() < 48)
 			return;
-		wr8(wWarioStateCounter, 24);
+		mem_.wario_state_counter() = 24;
 		port_SetNextGetTreasureState(); // fallthrough
 	}
 
 	void port_SetNextGetTreasureState()
 	{
-		wr8(wWarioState, static_cast<uint8_t>(rd8(wWarioState) + 1));
-		wr8(wWarioStateCycles, 0);
+		mem_.wario_state() = static_cast<uint8_t>(mem_.wario_state() + 1);
+		mem_.wario_state_cycles() = 0;
 		FARCALL(Func_1e6ea);
 	}
 
@@ -660,13 +660,13 @@ public:
 		anim(OAM1);
 		move_by_dir(1);
 
-		uint8_t v = static_cast<uint8_t>(rd8(wWarioStateCounter) - 1);
-		wr8(wWarioStateCounter, v);
+		uint8_t v = static_cast<uint8_t>(mem_.wario_state_counter() - 1);
+		mem_.wario_state_counter() = v;
 		if (v)
 			return;
-		wr8(wWarioState, static_cast<uint8_t>(rd8(wWarioState) + 1)); // WST_GET_TREASURE_TURN_FRONT_1
+		mem_.wario_state() = static_cast<uint8_t>(mem_.wario_state() + 1); // WST_GET_TREASURE_TURN_FRONT_1
 		reset_anim();
-		wr8(wWarioStateCycles, 0);
+		mem_.wario_state_cycles() = 0;
 		load_gfx(BANK_WarioIdleGfx, ADDR_WarioIdleGfx);
 		set_oam(BANK_OAM_1fc31b, ADDR_OAM_1fc31b);
 		frameset_by_dir(ADDR_Frameset_1fc46a, ADDR_Frameset_1fc461);
@@ -678,14 +678,14 @@ public:
 		anim(OAM2);
 		if (!anim_ended())
 			return;
-		if (rd8(wWarioState) == WST_GET_TREASURE_TURN_FRONT_2) {
+		if (mem_.wario_state() == WST_GET_TREASURE_TURN_FRONT_2) {
 			port_SetState_GetTreasureLookFront();
 			return;
 		}
-		wr8(wWarioState, WST_GET_TREASURE_LAUGH);
+		mem_.wario_state() = WST_GET_TREASURE_LAUGH;
 		reset_anim();
-		wr8(wWarioStateCounter, 0);
-		wr8(wWarioStateCycles, 0);
+		mem_.wario_state_counter() = 0;
+		mem_.wario_state_cycles() = 0;
 		load_gfx(BANK_WarioClearGfx, ADDR_WarioClearGfx);
 		set_oam(BANK_OAM_1fc000, ADDR_OAM_1fc000);
 		set_frameset(ADDR_Frameset_1fc2ab);
@@ -697,10 +697,10 @@ public:
 		anim(OAM2);
 		if (!anim_ended())
 			return;
-		wr8(wWarioState, WST_GET_TREASURE_TURN_BACK);
+		mem_.wario_state() = WST_GET_TREASURE_TURN_BACK;
 		reset_anim();
-		wr8(wWarioStateCounter, 0);
-		wr8(wWarioStateCycles, 0);
+		mem_.wario_state_counter() = 0;
+		mem_.wario_state_cycles() = 0;
 		load_gfx(BANK_WarioIdleGfx, ADDR_WarioIdleGfx);
 		set_oam(BANK_OAM_1fc31b, ADDR_OAM_1fc31b);
 		frameset_by_dir(ADDR_Frameset_1fc446, ADDR_Frameset_1fc439);
@@ -712,7 +712,7 @@ public:
 		anim(OAM2);
 		if (!anim_ended())
 			return;
-		wr8(wWarioState, WST_GET_TREASURE_OPEN);
+		mem_.wario_state() = WST_GET_TREASURE_OPEN;
 		play_sfx(SFX_03E);
 		clear({wSFXLoopCounter, wWarioStateCounter, wWarioStateCycles});
 		load_gfx(BANK_WarioClearGfx, ADDR_WarioClearGfx);
@@ -727,11 +727,11 @@ public:
 		anim(OAM2);
 		if (!anim_ended())
 			return;
-		wr8(wWarioState, WST_GET_TREASURE_TURN_WALK);
+		mem_.wario_state() = WST_GET_TREASURE_TURN_WALK;
 		CALL(LoadCollectedTreasurePal_Level);
 		reset_anim();
-		wr8(wWarioStateCounter, 0);
-		wr8(wWarioStateCycles, 0);
+		mem_.wario_state_counter() = 0;
+		mem_.wario_state_cycles() = 0;
 		load_gfx(BANK_WarioIdleGfx, ADDR_WarioIdleGfx);
 		set_oam(BANK_OAM_1fc31b, ADDR_OAM_1fc31b);
 		set_frameset(flip_dir() ? ADDR_Frameset_1fc453 : ADDR_Frameset_1fc45a);
@@ -743,17 +743,17 @@ public:
 		anim(OAM2);
 		if (!anim_ended())
 			return;
-		wr8(wWarioStateCounter, 32);
-		wr8(wAutoMoveState, 0);
+		mem_.wario_state_counter() = 32;
+		mem_.auto_move_state() = 0;
 		port_SetNextGetTreasureState();
 	}
 
 	void port_SetState_GetTreasureLookFront()
 	{
-		wr8(wWarioState, WST_GET_TREASURE_LOOK_FRONT);
+		mem_.wario_state() = WST_GET_TREASURE_LOOK_FRONT;
 		reset_anim();
-		wr8(wWarioStateCounter, 0);
-		wr8(wWarioStateCycles, 0);
+		mem_.wario_state_counter() = 0;
+		mem_.wario_state_cycles() = 0;
 		load_gfx(BANK_WarioClearGfx, ADDR_WarioClearGfx);
 		set_oam(BANK_OAM_1fc000, ADDR_OAM_1fc000);
 		set_frameset(ADDR_Frameset_1fc30d);
@@ -765,25 +765,25 @@ public:
 		anim(OAM2);
 		if (!anim_ended())
 			return;
-		wr8(wWarioState, WST_GET_TREASURE_CLEAR);
+		mem_.wario_state() = WST_GET_TREASURE_CLEAR;
 		particle_at_wario(PARTICLE_TREASURE_GLOW);
-		wr8(wWarioStateCounter, 0);
-		wr8(wWarioStateCycles, 0);
+		mem_.wario_state_counter() = 0;
+		mem_.wario_state_cycles() = 0;
 	}
 
 	void port_UpdateState_GetTreasureClear()
 	{
 		if (!ld_bit(wJoypadDown, B_PAD_A) && inc_counter() < 180)
 			return;
-		if (!rd8(wCurParticleAnimEnded))
+		if (!mem_.cur_particle_anim_ended())
 			return;
-		wr8(wWarioStateCounter, 0);
-		wr8(wLevelEndScreen, rd8(wLevelEndScreen) & 0x7f);
+		mem_.wario_state_counter() = 0;
+		mem_.level_end_screen() = mem_.level_end_screen() & 0x7f;
 	}
 
 	void port_SetState_Sleeping()
 	{
-		wr8(wWarioState, WST_SLEEPING);
+		mem_.wario_state() = WST_SLEEPING;
 		clear({wSFXLoopCounter, wWarioStateCounter, wWarioStateCycles});
 		load_gfx(BANK_WarioIdleGfx, ADDR_WarioIdleGfx);
 		set_oam(BANK_OAM_14000, ADDR_OAM_14000);
@@ -795,11 +795,11 @@ public:
 	void port_UpdateState_Sleeping()
 	{
 		anim(OAM1);
-		switch (rd8(wWarioStateCounter)) {
+		switch (mem_.wario_state_counter()) {
 		case 1: // .asm_1acd0
 			if (anim_ended())
 				play_sfx(SFX_SLEEP);
-			if (!rd8(wJoypadDown))
+			if (!mem_.joypad_down())
 				return;
 			reset_anim();
 			inc_counter();
@@ -822,7 +822,7 @@ public:
 
 	void port_SetState_LadderScratching()
 	{
-		wr8(wWarioState, WST_LADDER_SCRATCHING);
+		mem_.wario_state() = WST_LADDER_SCRATCHING;
 		coll_box_btlr();
 		clear({wJumpVelIndex, wJumpVelTable, wWarioStateCounter, wWarioStateCycles, wIsGettingOffLadder});
 		reset_anim();
@@ -840,10 +840,10 @@ public:
 
 	void port_SetState_FenceShakeSliding()
 	{
-		wr8(wWarioState, WST_FENCE_SHAKE_SLIDING);
+		mem_.wario_state() = WST_FENCE_SHAKE_SLIDING;
 		reset_anim();
-		wr8(wWarioStateCounter, 0);
-		wr8(wAutoMoveState, 0x03);
+		mem_.wario_state_counter() = 0;
+		mem_.auto_move_state() = 0x03;
 		load_gfx(BANK_WarioIdleGfx, ADDR_WarioIdleGfx);
 		set_oam(BANK_OAM_14a82, ADDR_OAM_14a82);
 		frameset_by_dir(ADDR_Frameset_14d0b, ADDR_Frameset_14d10);
@@ -865,13 +865,13 @@ public:
 		if (!airborne_collision())
 			return;
 		update_pos_y();
-		wr8(wJumpVelTable, 0);
-		wr8(wJumpVelIndex, 0);
+		mem_.jump_vel_table() = 0;
+		mem_.jump_vel_index() = 0;
 	}
 
 	void port_SetState_FenceMovingVertical()
 	{
-		wr8(wWarioState, WST_FENCE_MOVING_VERTICAL);
+		mem_.wario_state() = WST_FENCE_MOVING_VERTICAL;
 		clear({wSFXLoopCounter, wWarioStateCounter, wWarioStateCycles, wIsSmashAttacking});
 		coll_box_blrt();
 		load_gfx(BANK_WarioLadderGfx, ADDR_WarioLadderGfx);
@@ -892,7 +892,7 @@ public:
 
 	void port_SetState_FenceIdling()
 	{
-		wr8(wWarioState, WST_FENCE_IDLING);
+		mem_.wario_state() = WST_FENCE_IDLING;
 		reset_anim();
 		clear({wWarioStateCounter, wWarioStateCycles, wIsSmashAttacking});
 		coll_box_blrt();
@@ -910,11 +910,11 @@ public:
 
 	void port_SetState_FenceMovingHorizontal()
 	{
-		wr8(wWarioState, WST_FENCE_MOVING_HORIZONTAL);
+		mem_.wario_state() = WST_FENCE_MOVING_HORIZONTAL;
 		clear({wSFXLoopCounter, wWarioStateCounter, wWarioStateCycles, wIsSmashAttacking});
 		coll_box_blrt();
 		reset_anim();
-		uint8_t joy = rd8(wJoypadDown);
+		uint8_t joy = mem_.joypad_down();
 		bool right;
 		if (joy & PAD_RIGHT)
 			right = true;
@@ -955,14 +955,14 @@ public:
 
 	void port_Func_1b168()
 	{
-		if ((rd8(wJoypadDown) & (PAD_B | PAD_DOWN)) == (PAD_B | PAD_DOWN)) {
+		if ((mem_.joypad_down() & (PAD_B | PAD_DOWN)) == (PAD_B | PAD_DOWN)) {
 			port_SetState_FenceSliding();
 			return;
 		}
 		if (fence_jump_input())
 			return;
 
-		uint8_t joy = rd8(wJoypadDown);
+		uint8_t joy = mem_.joypad_down();
 		if (joy & PAD_UP) {
 			collision(BANK_Func_19ae4, ADDR_Func_19ae4, check_func_19ae4);
 			if (ld_and(wIsNearFence))
@@ -1003,7 +1003,7 @@ public:
 	{
 		if (fence_jump_input())
 			return;
-		uint8_t joy = rd8(wJoypadDown);
+		uint8_t joy = mem_.joypad_down();
 		bool right;
 		if (joy & PAD_RIGHT) {
 			right = true;
@@ -1016,7 +1016,7 @@ public:
 				port_SetState_FenceIdling();
 			return;
 		}
-		wr8(wDirection, right ? DIRECTION_RIGHT : DIRECTION_LEFT);
+		mem_.direction() = right ? DIRECTION_RIGHT : DIRECTION_LEFT;
 		if (front_collision())
 			return;
 		move_x(right ? 1 : -1);
@@ -1060,7 +1060,7 @@ public:
 			port_SetState_SandJumping();
 			return;
 		}
-		uint8_t joy = rd8(wJoypadDown);
+		uint8_t joy = mem_.joypad_down();
 		bool right;
 		if (joy & PAD_RIGHT) {
 			right = true;
@@ -1076,7 +1076,7 @@ public:
 			port_SetState_SandTurning();
 			return;
 		}
-		wr8(wDirection, right ? DIRECTION_RIGHT : DIRECTION_LEFT);
+		mem_.direction() = right ? DIRECTION_RIGHT : DIRECTION_LEFT;
 		if (front_collision())
 			return;
 		walk_with_velocity(right);
@@ -1085,7 +1085,7 @@ public:
 
 	void port_HandleLadderInput()
 	{
-		uint8_t joy = rd8(wJoypadDown);
+		uint8_t joy = mem_.joypad_down();
 		if ((joy & (PAD_B | PAD_DOWN)) == (PAD_B | PAD_DOWN)) {
 			port_SetState_LadderSliding();
 			return;
@@ -1107,15 +1107,15 @@ public:
 		}
 		if (joy & PAD_DOWN) {
 			move_y(1);
-			if ((rd8(wCameraConfigFlags) & CAM_SCROLLING_MASK) >= CAM_TRANSITIONS) {
+			if ((mem_.camera_config_flags() & CAM_SCROLLING_MASK) >= CAM_TRANSITIONS) {
 				uint8_t floor = floor_for_y_pos();
-				if (rd8(wFloor) > floor) {
+				if (mem_.floor() > floor) {
 					home::start_floor_transition(gb_, floor, false);
 					return;
 				}
 			}
 			collision(BANK_Func_19b12, ADDR_Func_19b12, check_func_19b12);
-			if (rd8(wLadderInteraction)) {
+			if (mem_.ladder_interaction()) {
 				if (centre_collision())
 					center_on_ladder();
 				return;
@@ -1136,15 +1136,15 @@ public:
 			// .asm_1b4a7: the bottom collision a block to the side, result in b
 			uint8_t hit;
 			if (ld_bit(wJoypadDown, B_PAD_RIGHT)) {
-				wr8(wCollisionBoxRight, 16);
+				mem_.collision_box_right() = 16;
 				hit = collision(BANK_Func_19741, ADDR_Func_19741, check_func_19741);
 			} else {
-				wr8(wCollisionBoxLeft, static_cast<uint8_t>(-16));
+				mem_.collision_box_left() = static_cast<uint8_t>(-16);
 				hit = collision(BANK_Func_197b1, ADDR_Func_197b1, check_func_197b1);
 			}
 			bool ok = !hit;
-			wr8(wCollisionBoxLeft, static_cast<uint8_t>(-9));
-			wr8(wCollisionBoxRight, 9);
+			mem_.collision_box_left() = static_cast<uint8_t>(-9);
+			mem_.collision_box_right() = 9;
 			if (ok)
 				port_SetState_GettingOffLadder();
 			return;
@@ -1153,10 +1153,10 @@ public:
 			port_SetState_LadderClimbing();
 			return;
 		}
-		uint8_t lo = rd8(wWarioStateCounter);
-		wr8(wWarioStateCounter, static_cast<uint8_t>(lo + 1));
-		uint8_t hi = static_cast<uint8_t>(rd8(wWarioStateCounter + 1) + (lo == 0xff));
-		wr8(wWarioStateCounter + 1, hi);
+		uint8_t lo = mem_.wario_state_counter();
+		mem_.wario_state_counter() = static_cast<uint8_t>(lo + 1);
+		uint8_t hi = static_cast<uint8_t>(mem_.wario_state_cycles() + (lo == 0xff));
+		mem_.wario_state_cycles() = hi;
 		if (hi < 0x02)
 			return;
 		port_SetState_LadderScratching();

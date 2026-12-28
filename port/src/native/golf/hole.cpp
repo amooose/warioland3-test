@@ -103,8 +103,8 @@ void GolfHole::pick_and_load_hole()
 		hole = static_cast<uint8_t>(predetermined - 1);
 	} else {
 		wram_.golf_hole_tier() = GOLF_HOLE_TIER_3;
-		uint8_t treasures = ram(wNumCollectedTreasures + 1); // BCD
-		if (!ram(wNumCollectedTreasures + 0) && treasures < GOLF_TREASURES_TIER_3)
+		uint8_t treasures = mem_.num_collected_treasures().lo(); // BCD
+		if (!mem_.num_collected_treasures().hi() && treasures < GOLF_TREASURES_TIER_3)
 			wram_.golf_hole_tier() = treasures < GOLF_TREASURES_TIER_2 ? GOLF_HOLE_TIER_1 : GOLF_HOLE_TIER_2;
 		uint8_t tier = wram_.golf_hole_tier();
 		uint8_t div = ram(rDIV);
@@ -130,8 +130,8 @@ void GolfHole::pick_and_load_hole()
 	routines_.far_decompress(BANK_GolfGfx, pointer(1), 7 * TILEMAP_WIDTH + v0BGMap1);
 	routines_.far_decompress(BANK_GolfGfx, ADDR_GolfBackground2Tilemap, v0BGMap1);
 	routines_.far_copy(pointer(0), wGolfHoleData, wGolfHoleDataEnd - wGolfHoleData);
-	ram(wGolfHoleHoleXPos + 0) = ram(w1db82 + 0);
-	ram(wGolfHoleHoleXPos + 1) = ram(w1db82 + 1);
+	mem_.golf_hole_hole_x_pos().lo() = mem_.unk_1db82();
+	mem_.golf_hole_hole_x_pos().hi() = ram(w1db82 + 1);
 }
 
 // The flag's hole number, the par, the flag (outside the golf building)
@@ -252,7 +252,7 @@ void GolfHole::run_unreferenced_state()
 // Select pauses, A starts a shot, left and right look along the hole.
 void GolfHole::state_wait_input()
 {
-	uint16_t scroll = wram_.golf_x_scroll().word();
+	uint16_t scroll = wram_.golf_x_scroll();
 	uint8_t pressed = wram_.joypad_pressed();
 	if (pressed & PAD_SELECT) {
 		play_sfx(mem_, SFX_0E4);
@@ -286,8 +286,7 @@ void GolfHole::state_wait_input()
 		return;
 	}
 	wram_.golf_hole_scrolling_dir() = dir;
-	ram(wTempGolfXScroll + 0) = ram(wGolfXScroll + 0);
-	ram(wTempGolfXScroll + 1) = ram(wGolfXScroll + 1);
+	mem_.temp_golf_x_scroll() = mem_.golf_x_scroll();
 	wram_.golf_hole_state() = GOLFHOLESTATE_SCROLL;
 }
 
@@ -297,7 +296,7 @@ void GolfHole::state_scroll()
 {
 	scroll_by_input();
 
-	uint16_t x = static_cast<uint16_t>(wram_.golf_para_goom_x_pos().word() >> 2);
+	uint16_t x = static_cast<uint16_t>(wram_.golf_para_goom_x_pos() >> 2);
 	uint8_t terrain = wram_.golf_terrain();
 	uint8_t distance = terrain == GOLF_TERRAIN_ROUGH ? 0x80 : terrain == GOLF_TERRAIN_BUNKER ? 0x50 : 0xa0;
 	x = static_cast<uint16_t>(wram_.golf_hole_direction() ? x - distance : x + distance);
@@ -315,33 +314,32 @@ void GolfHole::state_scroll()
 void GolfHole::scroll_by_input()
 {
 	if (wram_.joypad_pressed() & (PAD_A | PAD_B)) {
-		ram(wGolfXScroll + 0) = ram(wTempGolfXScroll + 0);
-		ram(wGolfXScroll + 1) = ram(wTempGolfXScroll + 1);
+		mem_.golf_x_scroll() = mem_.temp_golf_x_scroll();
 		wram_.golf_hole_state() = GOLFHOLESTATE_WAIT_INPUT;
 		update_display_mode();
 		return;
 	}
-	uint16_t scroll = wram_.golf_x_scroll().word();
+	uint16_t scroll = wram_.golf_x_scroll();
 	bool left = wram_.golf_hole_scrolling_dir();
 	uint8_t down = wram_.joypad_down();
 	if (!left && (down & PAD_RIGHT)) {
 		if ((scroll >> 8) && static_cast<uint8_t>(scroll) >= static_cast<uint8_t>(MAX_GOLF_X_SCROLL))
 			return; // can't scroll further right
-		wram_.golf_x_scroll().word() = static_cast<uint16_t>(scroll + 1);
+		wram_.golf_x_scroll() = static_cast<uint16_t>(scroll + 1);
 		update_display_mode();
 		return;
 	}
 	if (left && (down & PAD_LEFT)) {
 		if (!scroll)
 			return; // can't scroll further left
-		wram_.golf_x_scroll().word() = static_cast<uint16_t>(scroll - 1);
+		wram_.golf_x_scroll() = static_cast<uint16_t>(scroll - 1);
 		update_display_mode();
 		return;
 	}
 	// scroll back
 	scroll = static_cast<uint16_t>(left ? scroll + 1 : scroll - 1);
-	wram_.golf_x_scroll().word() = scroll;
-	if (scroll == wram_.temp_golf_x_scroll().word())
+	wram_.golf_x_scroll() = scroll;
+	if (scroll == wram_.temp_golf_x_scroll())
 		wram_.golf_hole_state() = GOLFHOLESTATE_WAIT_INPUT;
 	update_display_mode();
 }
@@ -388,18 +386,18 @@ void GolfHole::state_select_shot_power()
 	wram_.shot_power_level() = levels[level];
 
 	uint16_t vels = static_cast<uint16_t>(SHOT_POWER_VELS + static_cast<uint8_t>(wram_.shot_power_level() << 1));
-	ram(wShotYVel + 0) = GOLF(vels)[0];
-	ram(wShotYVel + 1) = 0;
+	mem_.shot_y_vel().lo() = GOLF(vels)[0];
+	mem_.shot_y_vel().hi() = 0;
 	wram_.shot_x_vel() = GOLF(static_cast<uint16_t>(vels + 1))[0];
 
 	// a shot from the rough or a bunker goes less high
 	uint8_t terrain = wram_.golf_terrain();
-	uint8_t y_vel = wram_.shot_y_vel();
+	uint8_t y_vel = wram_.shot_y_vel().lo();
 	if (terrain == GOLF_TERRAIN_ROUGH) {
-		wram_.shot_y_vel() = static_cast<uint8_t>(static_cast<uint8_t>(y_vel * 3 + 3) >> 2);
+		wram_.shot_y_vel().lo() = static_cast<uint8_t>(static_cast<uint8_t>(y_vel * 3 + 3) >> 2);
 		wram_.shot_terrain_modifier() = SHOT_MODIFIER_ROUGH;
 	} else if (terrain == GOLF_TERRAIN_BUNKER) {
-		wram_.shot_y_vel() = static_cast<uint8_t>((static_cast<uint8_t>(y_vel + 1) >> 1) - 1);
+		wram_.shot_y_vel().lo() = static_cast<uint8_t>((static_cast<uint8_t>(y_vel + 1) >> 1) - 1);
 		wram_.shot_terrain_modifier() = SHOT_MODIFIER_BUNKER;
 	} else {
 		wram_.shot_terrain_modifier() = SHOT_MODIFIER_NONE;
@@ -514,16 +512,16 @@ void GolfHole::state_shot()
 	else if (spin != SHOT_NORMAL)
 		wram_.shot_direction() ^= 0x1; // backspin bounces back
 	uint16_t vels = static_cast<uint16_t>(table + static_cast<uint8_t>(wram_.shot_power_level() << 1));
-	ram(wShotYVel + 0) = GOLF(vels)[0];
-	ram(wShotYVel + 1) = 0;
+	mem_.shot_y_vel().lo() = GOLF(vels)[0];
+	mem_.shot_y_vel().hi() = 0;
 	wram_.shot_x_vel() = GOLF(static_cast<uint16_t>(vels + 1))[0];
 
 	uint8_t modifier = wram_.shot_terrain_modifier();
-	uint8_t y_vel = wram_.shot_y_vel();
+	uint8_t y_vel = wram_.shot_y_vel().lo();
 	if (modifier == SHOT_MODIFIER_ROUGH)
-		wram_.shot_y_vel() = static_cast<uint8_t>(static_cast<uint8_t>(y_vel * 3 + 3) >> 2);
+		wram_.shot_y_vel().lo() = static_cast<uint8_t>(static_cast<uint8_t>(y_vel * 3 + 3) >> 2);
 	else if (modifier == SHOT_MODIFIER_BUNKER)
-		wram_.shot_y_vel() = static_cast<uint8_t>(static_cast<uint8_t>(y_vel + 1) >> 1);
+		wram_.shot_y_vel().lo() = static_cast<uint8_t>(static_cast<uint8_t>(y_vel + 1) >> 1);
 }
 
 void GolfHole::state_bounce()
@@ -554,11 +552,11 @@ void GolfHole::state_special_terrain()
 			if (counter >= 0x18)
 				return; // a delay
 			// rolling into the hole
-			Word x = wram_.golf_para_goom_x_pos().word();
+			Word x = wram_.golf_para_goom_x_pos();
 			uint8_t offset = GOLF(static_cast<uint16_t>(HOLE_X_OFFSETS + counter))[0];
 			x = static_cast<uint16_t>(GOLF(static_cast<uint16_t>(HOLE_X_OFFSET_SIGNS + counter))[0] ? x - offset : x + offset);
-			wram_.golf_para_goom_y_pos() =
-				static_cast<uint8_t>(wram_.golf_para_goom_y_pos() + GOLF(static_cast<uint16_t>(HOLE_Y_OFFSETS + counter))[0]);
+			wram_.golf_para_goom_y_pos().lo() =
+				static_cast<uint8_t>(wram_.golf_para_goom_y_pos().lo() + GOLF(static_cast<uint16_t>(HOLE_Y_OFFSETS + counter))[0]);
 			return;
 		}
 		uint8_t stroke = wram_.golf_stroke(), par = wram_.golf_par();
@@ -597,9 +595,9 @@ void GolfHole::state_special_terrain()
 			break;
 		}
 		if (state == GOLF_PARAGOOM_6) {
-			uint8_t y = wram_.golf_para_goom_y_pos();
+			uint8_t y = wram_.golf_para_goom_y_pos().lo();
 			if (y < (water ? 0xc0 : 0xa0)) {
-				wram_.golf_para_goom_y_pos() = static_cast<uint8_t>(y + 4); // sinking
+				wram_.golf_para_goom_y_pos().lo() = static_cast<uint8_t>(y + 4); // sinking
 				return;
 			}
 			if (water) {
@@ -628,10 +626,9 @@ void GolfHole::state_special_terrain()
 		if (!animate_overlay_text_1cb016())
 			return;
 		// back where it was shot from
-		ram(wGolfParaGoomYPos + 0) = 0;
-		ram(wGolfParaGoomYPos + 1) = 0;
-		ram(wGolfParaGoomXPos + 0) = ram(wLastGolfParaGoomXPos + 0);
-		ram(wGolfParaGoomXPos + 1) = ram(wLastGolfParaGoomXPos + 1);
+		mem_.golf_para_goom_y_pos().lo() = 0;
+		mem_.golf_para_goom_y_pos().hi() = 0;
+		mem_.golf_para_goom_x_pos() = mem_.last_golf_para_goom_x_pos();
 		align_x_scroll();
 		update_display_mode();
 		update_hole_direction();
@@ -642,10 +639,10 @@ void GolfHole::state_special_terrain()
 	}
 
 	if (rise) {
-		if (!wram_.golf_para_goom_y_pos().word())
+		if (!wram_.golf_para_goom_y_pos())
 			play_sfx(mem_, SFX_0EE);
-		uint16_t last = wram_.last_golf_para_goom_y_pos().word();
-		Word y = wram_.golf_para_goom_y_pos().word();
+		uint16_t last = wram_.last_golf_para_goom_y_pos();
+		Word y = wram_.golf_para_goom_y_pos();
 		y = static_cast<uint16_t>(y + 2);
 		if (compare16(last, y) == 2)
 			return;
@@ -687,7 +684,7 @@ void GolfHole::state_walk()
 			return;
 		}
 		if (wram_.unk_1dc47() && wram_.golf_wario_y_pos() < 0x60) {
-			uint8_t ground = static_cast<uint8_t>(wram_.golf_para_goom_y_pos().word() >> 2);
+			uint8_t ground = static_cast<uint8_t>(wram_.golf_para_goom_y_pos() >> 2);
 			if (wram_.golf_wario_y_pos() < ground) {
 				// down from the tee box
 				uint8_t y = static_cast<uint8_t>(wram_.golf_wario_y_pos() + 2);
@@ -697,7 +694,7 @@ void GolfHole::state_walk()
 				return;
 			}
 		}
-		if (compare16(wram_.golf_wario_x_pos().word(), wram_.golf_wario_target_x_pos().word()) == 1) {
+		if (compare16(wram_.golf_wario_x_pos(), wram_.golf_wario_target_x_pos()) == 1) {
 			wram_.golf_counter() = 0;
 			wram_.golf_hole_state() = GOLFHOLESTATE_BETWEEN_SHOTS;
 			return;
@@ -711,8 +708,8 @@ void GolfHole::state_walk()
 	}
 
 	// walking
-	Word x = wram_.golf_wario_x_pos().word();
-	uint16_t target = wram_.golf_wario_target_x_pos().word();
+	Word x = wram_.golf_wario_x_pos();
+	uint16_t target = wram_.golf_wario_target_x_pos();
 	bool reached;
 	uint16_t next;
 	if (!wram_.golf_wario_dir()) {
@@ -928,7 +925,7 @@ void GolfHole::update_paragoom_x()
 	if (!(frames & 0x07))
 		--wram_.shot_x_vel();
 
-	Word x = wram_.golf_para_goom_x_pos().word();
+	Word x = wram_.golf_para_goom_x_pos();
 	bool out_of_bounds = false;
 	if (!wram_.shot_direction()) {
 		x = static_cast<uint16_t>(x + wram_.shot_x_vel());
@@ -936,14 +933,14 @@ void GolfHole::update_paragoom_x()
 		x = static_cast<uint16_t>(x - wram_.shot_x_vel());
 		if ((x >> 8) == 0xff) {
 			// off the left edge
-			ram(wGolfParaGoomXPos + 1) = 0x00;
+			mem_.golf_para_goom_x_pos().hi() = 0x00;
 			wram_.golf_terrain() = GOLF_TERRAIN_END;
 			out_of_bounds = true;
 		}
 	}
 	if (!out_of_bounds) {
 		uint16_t block = static_cast<uint16_t>(x >> 5);
-		wram_.unk_1dc3e().word() = block;
+		wram_.unk_1dc3e() = block;
 		uint8_t terrain = ram(static_cast<uint16_t>(wGolfTerrainBlocks + block));
 		wram_.golf_terrain() = terrain;
 		uint8_t kind = terrain & GOLF_TERRAIN_MASK;
@@ -979,9 +976,9 @@ void GolfHole::update_paragoom_x()
 // terrain's effect (penalty strokes for water and out of bounds).
 void GolfHole::update_paragoom_y()
 {
-	Word y_vel = wram_.shot_y_vel().word();
+	Word y_vel = wram_.shot_y_vel();
 	y_vel = static_cast<uint16_t>(y_vel - 1);
-	Word y = wram_.golf_para_goom_y_pos().word();
+	Word y = wram_.golf_para_goom_y_pos();
 	y = static_cast<uint16_t>(y - y_vel); // the y velocity points up
 	if ((y >> 8) != GROUND_HI)
 		return;
@@ -1044,13 +1041,13 @@ void GolfHole::update_paragoom_y()
 	// at the edge of a block: snaps to it
 	uint8_t block_lo;
 	if (terrain & (1 << GOLF_TERRAIN_EDGE_RIGHT_F))
-		block_lo = wram_.unk_1dc3e();
+		block_lo = wram_.unk_1dc3e().lo();
 	else if (terrain & (1 << GOLF_TERRAIN_EDGE_LEFT_F))
-		block_lo = static_cast<uint8_t>(wram_.unk_1dc3e() + 1);
+		block_lo = static_cast<uint8_t>(wram_.unk_1dc3e().lo() + 1);
 	else
 		return;
-	uint16_t block = static_cast<uint16_t>(ram(w1dc3e + 1) << 8 | block_lo);
-	wram_.golf_para_goom_x_pos().word() = static_cast<uint16_t>(block << 5);
+	uint16_t block = static_cast<uint16_t>(mem_.unk_1dc3e().hi() << 8 | block_lo);
+	wram_.golf_para_goom_x_pos() = static_cast<uint16_t>(block << 5);
 }
 
 void GolfHole::become_idle()
@@ -1070,10 +1067,10 @@ bool GolfHole::respawn_paragoom()
 {
 	uint8_t state = wram_.golf_para_goom_state();
 	if (state == GOLF_PARAGOOM_2) {
-		wram_.last_golf_para_goom_y_pos().word() = PARAGOOM_GROUND_LEVEL;
-		wram_.golf_para_goom_y_pos().word() = 0;
+		wram_.last_golf_para_goom_y_pos() = PARAGOOM_GROUND_LEVEL;
+		wram_.golf_para_goom_y_pos() = 0;
 		uint8_t block = wram_.golf_terrain() & GOLF_TERRAIN_2ND_WATER ? wram_.golf_water_spawn2() : wram_.golf_water_spawn1();
-		wram_.golf_para_goom_x_pos().word() = static_cast<uint16_t>(block * 32);
+		wram_.golf_para_goom_x_pos() = static_cast<uint16_t>(block * 32);
 		align_x_scroll();
 		update_display_mode();
 		wram_.golf_para_goom_frameset_offset() = 0;
@@ -1083,9 +1080,8 @@ bool GolfHole::respawn_paragoom()
 	}
 	if (state != GOLF_PARAGOOM_3)
 		return false;
-	wram_.golf_para_goom_y_pos().word() = 0;
-	ram(wGolfParaGoomXPos + 0) = ram(wLastGolfParaGoomXPos + 0);
-	ram(wGolfParaGoomXPos + 1) = ram(wLastGolfParaGoomXPos + 1);
+	wram_.golf_para_goom_y_pos() = 0;
+	mem_.golf_para_goom_x_pos() = mem_.last_golf_para_goom_x_pos();
 	wram_.golf_para_goom_state() = GOLF_PARAGOOM_8;
 	set_respawn_y_if_enough_strokes();
 	return true;
@@ -1096,7 +1092,7 @@ void GolfHole::set_respawn_y_if_enough_strokes()
 {
 	if (wram_.golf_stroke() < wram_.golf_max_strokes())
 		return;
-	wram_.golf_para_goom_y_pos().word() = PARAGOOM_GROUND_LEVEL;
+	wram_.golf_para_goom_y_pos() = PARAGOOM_GROUND_LEVEL;
 	wram_.unk_1dc20() = TRUE;
 }
 
@@ -1104,10 +1100,10 @@ void GolfHole::set_respawn_y_if_enough_strokes()
 // it (64 to its other side).
 void GolfHole::update_hole_direction()
 {
-	uint16_t x = wram_.golf_para_goom_x_pos().word();
+	uint16_t x = wram_.golf_para_goom_x_pos();
 	bool past_hole = compare16(x, ram_word(static_cast<uint16_t>(wGolfParaGoomXPos + 2))) >= 2;
 	wram_.golf_hole_direction() = past_hole ? 1 : 0;
-	wram_.golf_wario_target_x_pos().word() = static_cast<uint16_t>(past_hole ? x + 0x40 : x - 0x40);
+	wram_.golf_wario_target_x_pos() = static_cast<uint16_t>(past_hole ? x + 0x40 : x - 0x40);
 }
 
 // ---------------------------------------------------------------------------
@@ -1116,20 +1112,20 @@ void GolfHole::update_hole_direction()
 // The view follows the Para-Goom: 80 pixels from the left, within the hole.
 void GolfHole::align_x_scroll()
 {
-	int x = wram_.golf_para_goom_x_pos().word() >> 2;
+	int x = wram_.golf_para_goom_x_pos() >> 2;
 	int scroll = x - 0x50;
 	if (scroll < 0)
 		scroll = 0;
 	if (scroll > 0x160)
 		scroll = 0x160;
-	wram_.golf_x_scroll().word() = static_cast<uint16_t>(scroll);
+	wram_.golf_x_scroll() = static_cast<uint16_t>(scroll);
 }
 
 // The hole is 2 BG maps wide: the first, both (split with the window), or
 // the second.
 void GolfHole::update_display_mode()
 {
-	uint16_t scroll = wram_.golf_x_scroll().word();
+	uint16_t scroll = wram_.golf_x_scroll();
 	uint8_t lo = static_cast<uint8_t>(scroll);
 	wram_.scx() = lo;
 	if (scroll >> 8) {
@@ -1145,7 +1141,7 @@ void GolfHole::update_display_mode()
 // Func_1c8f56: whether x (a quarter of a position) is on screen.
 bool GolfHole::in_view(uint16_t x)
 {
-	uint16_t relative = static_cast<uint16_t>(x - wram_.golf_x_scroll().word());
+	uint16_t relative = static_cast<uint16_t>(x - wram_.golf_x_scroll());
 	uint8_t hi = static_cast<uint8_t>(relative >> 8), lo = static_cast<uint8_t>(relative);
 	if (hi == 0)
 		return lo < 0xb0;
@@ -1176,7 +1172,7 @@ void GolfHole::update_paragoom()
 		return;
 	if (wram_.golf_para_goom_state() >= GOLF_PARAGOOM_8)
 		return;
-	uint16_t x = static_cast<uint16_t>(wram_.golf_para_goom_x_pos().word() >> 2);
+	uint16_t x = static_cast<uint16_t>(wram_.golf_para_goom_x_pos() >> 2);
 	if (!in_view(x))
 		return;
 	GolfObject paragoom = object(wGolfParaGoom);
@@ -1185,7 +1181,7 @@ void GolfHole::update_paragoom()
 	if (state >= GOLF_PARAGOOM_8)
 		return;
 	uint8_t y_offset = state == GOLF_PARAGOOM_5 ? 0x13 : 0x12;
-	paragoom.y() = static_cast<uint8_t>(static_cast<uint8_t>(wram_.golf_para_goom_y_pos().word() >> 2) + y_offset);
+	paragoom.y() = static_cast<uint8_t>(static_cast<uint8_t>(wram_.golf_para_goom_y_pos() >> 2) + y_offset);
 
 	uint16_t frameset = GOLF(static_cast<uint16_t>(PARAGOOM_FRAMESETS + static_cast<uint8_t>(state << 1))).word();
 	if (routines_.update_golf_object_animation(frameset, paragoom.duration().addr()) && respawn_paragoom())
@@ -1202,14 +1198,14 @@ void GolfHole::update_paragoom()
 
 void GolfHole::update_wario()
 {
-	uint16_t x = static_cast<uint16_t>(wram_.golf_wario_x_pos().word() >> 2);
+	uint16_t x = static_cast<uint16_t>(wram_.golf_wario_x_pos() >> 2);
 	if (!in_view(x)) {
 		if (!wram_.unk_1dc21())
 			return;
 		// off screen after the view jumped: just outside it, on his side
 		wram_.unk_1dc21() = 0;
-		uint16_t scroll = static_cast<uint16_t>(wram_.golf_x_scroll().word() << 2);
-		wram_.golf_wario_x_pos().word() = static_cast<uint16_t>(wram_.golf_wario_dir() ? scroll + 680 : scroll - 40);
+		uint16_t scroll = static_cast<uint16_t>(wram_.golf_x_scroll() << 2);
+		wram_.golf_wario_x_pos() = static_cast<uint16_t>(wram_.golf_wario_dir() ? scroll + 680 : scroll - 40);
 		return;
 	}
 	wram_.unk_1dc21() = 0;
@@ -1272,8 +1268,8 @@ void GolfHole::load_wario_state_gfx()
 	wram_.golf_wario_tiles_bank() = GOLF(static_cast<uint16_t>(WARIO_GFX_BANKS + state))[0];
 	uint16_t pointer = static_cast<uint16_t>(WARIO_GFX_POINTERS + static_cast<uint8_t>(state << 1));
 	// stored high byte first
-	ram(wGolfWarioTilesPtr + 1) = GOLF(pointer)[0];
-	ram(wGolfWarioTilesPtr + 0) = GOLF(static_cast<uint16_t>(pointer + 1))[0];
+	mem_.golf_wario_tiles_ptr().lo() = GOLF(pointer)[0];
+	mem_.golf_wario_tiles_ptr().hi() = GOLF(static_cast<uint16_t>(pointer + 1))[0];
 }
 
 // ---------------------------------------------------------------------------
@@ -1352,7 +1348,7 @@ void GolfHole::set_lobby_vblank()
 // Func_1c9fbd: the coin count's digits (BCD) in the first 3 sprites
 void GolfHole::set_coin_sprites()
 {
-	uint8_t hundreds = ram(wGolfNumCoins + 0), tens_ones = ram(wGolfNumCoins + 1);
+	uint8_t hundreds = mem_.golf_num_coins().hi(), tens_ones = mem_.golf_num_coins().lo();
 	wram_.virtual_oam_sprite00_frame() = static_cast<uint8_t>(hundreds * 2 + 0xa0);
 	wram_.virtual_oam_sprite01_frame() = static_cast<uint8_t>((tens_ones >> 4) * 2 + 0xa0);
 	wram_.virtual_oam_sprite02_frame() = static_cast<uint8_t>((tens_ones & 0x0f) * 2 + 0xa0);

@@ -272,8 +272,8 @@ void ClearScreen::update_num_collected_treasures()
 {
 	uint8_t wram_bank = mem_[rWBK];
 	mem_[rWBK] = BANK_wTreasuresCollected;
-	Byte high = mem_[wNumCollectedTreasures + 0];
-	Byte low = mem_[wNumCollectedTreasures + 1];
+	Byte high = mem_.num_collected_treasures().hi();
+	Byte low = mem_.num_collected_treasures().lo();
 	low = 0;
 	high = 0;
 	for (uint8_t treasure = NUM_TREASURES - 1; treasure; treasure--) {
@@ -398,18 +398,13 @@ void ClearScreen::time_attack_result()
 	result = TIME_ATTACK_NOT_COMPLETED;
 	if ((wram_.key_and_treasure_flags() & KEYS_MASK) == (GREY_KEY | RED_KEY | GREEN_KEY | BLUE_KEY)) {
 		result = TIME_ATTACK_NO_HIGH_SCORE;
-		uint8_t time_hi = mem_[wLevelTime + 0];
-		uint8_t time_lo = mem_[wLevelTime + 1];
-		uint8_t best_hi = mem_[best];
-		uint8_t best_lo = mem_[static_cast<uint16_t>(best + 1)];
-		if (time_hi < best_hi || (time_hi == best_hi && time_lo < best_lo)) {
-			mem_[best] = time_hi;
-			mem_[static_cast<uint16_t>(best + 1)] = time_lo;
+		uint16_t time = mem_.word_be(wLevelTime);
+		if (time < mem_.word_be(best)) {
+			mem_.word_be(best) = time;
 			result = TIME_ATTACK_GOT_HIGH_SCORE;
 		}
 	}
-	mem_[w3d511 + 0] = mem_[best];
-	mem_[w3d511 + 1] = mem_[static_cast<uint16_t>(best + 1)];
+	mem_.word_be(w3d511) = mem_.word_be(best);
 	print_time(v0BGMap0 + 7 * TILEMAP_WIDTH + 10, w3d511);
 	if (result)
 		print_time(v0BGMap0 + 10 * TILEMAP_WIDTH + 10, wLevelTime);
@@ -531,11 +526,9 @@ void ClearScreen::count_coins()
 		// the count's digit, through the BG map tile queue
 		uint8_t tile = static_cast<uint8_t>(++shown * 2 + 0xa0);
 		uint16_t queue = wBGMapTileVRAM0Queue;
-		mem_[queue + 0] = static_cast<uint8_t>((v0BGMap0 + 0x8b) >> 8);
-		mem_[queue + 1] = static_cast<uint8_t>(v0BGMap0 + 0x8b);
+		mem_.word_be(queue) = v0BGMap0 + 0x8b;
 		mem_[queue + 2] = tile;
-		mem_[queue + 3] = 0x98;
-		mem_[queue + 4] = 0xab;
+		mem_.word_be(queue + 3) = v0BGMap0 + 0x8b + TILEMAP_WIDTH;
 		mem_[queue + 5] = static_cast<uint8_t>(tile + 1);
 		wram_.unk_cee4() = 0x80;
 		return;
@@ -553,8 +546,8 @@ void ClearScreen::count_coins()
 
 void ClearScreen::finish_soon()
 {
-	mem_[wTimer + 0] = 0;
-	mem_[wTimer + 1] = 2;
+	mem_.timer_word().lo() = 0;
+	mem_.timer_word().hi() = 2;
 	wram_.sub_state() = SST_CLEAR_EXIT;
 }
 
@@ -612,8 +605,7 @@ void ClearScreen::pencil_scribbles()
 	uint8_t column;
 	uint8_t row = level_row(level, column);
 	uint16_t addr = static_cast<uint16_t>(v0BGMap0 + (9 + row) * TILEMAP_WIDTH + 8 + column);
-	mem_[wBGMapTileVRAM0Queue + 0] = static_cast<uint8_t>(addr >> 8);
-	mem_[wBGMapTileVRAM0Queue + 1] = static_cast<uint8_t>(addr);
+	mem_.word_be(wBGMapTileVRAM0Queue) = addr;
 	mem_[wBGMapTileVRAM0Queue + 2] = pal;
 	wram_.unk_cee4() = 0x81;
 }
@@ -628,13 +620,13 @@ void ClearScreen::exit()
 {
 	update_coin_box();
 	if (!wram_.joypad_pressed().bit(B_PAD_A)) {
-		if (--mem_[wTimer + 0])
+		if (--mem_.timer_word().lo())
 			return;
-		if (--mem_[wTimer + 1])
+		if (--mem_.timer_word().hi())
 			return;
 	}
-	mem_[wTimer + 0] = 0;
-	mem_[wTimer + 1] = 0;
+	mem_.timer_word().lo() = 0;
+	mem_.timer_word().hi() = 0;
 	if (!wram_.game_mode_flags().bit(MODE_TIME_ATTACK_F) &&
 		(wram_.power_up_level() & ACTION_HELP_LEVEL_CLEAR)) {
 		routines_.call(ADDR_OpenActionHelp);

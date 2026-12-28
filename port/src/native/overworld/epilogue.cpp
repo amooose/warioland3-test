@@ -150,11 +150,7 @@ void Epilogue::hdma(uint8_t bank, uint8_t vram_bank, uint16_t src, uint8_t dest_
 {
 	mem_.hdma_dest_vram_bank() = vram_bank;
 	mem_.hdma_bank() = bank;
-	mem_[wHDMA + 0] = static_cast<uint8_t>(src >> 8);
-	mem_[wHDMA + 1] = static_cast<uint8_t>(src);
-	mem_[wHDMA + 2] = dest_hi;
-	mem_[wHDMA + 3] = 0;
-	mem_[wHDMA + 4] = mode;
+	mem_.hdma_config(wHDMA).set(src, static_cast<uint16_t>(dest_hi << 8), mode);
 	next_step();
 }
 
@@ -182,7 +178,7 @@ void Epilogue::step()
 	case 1: wait(0x3c); return; // .Func_af197
 	case 2: // .Func_af19c: the old man
 		mem_.scene_obj9() = 0x60;
-		mem_[wSceneObj9 + 1] = 0x50;
+		mem_.scene_obj9_x_coord() = 0x50;
 		set_state(wSceneObj9State, 0x18);
 		load_pals();
 		load_gift_pals();
@@ -225,7 +221,7 @@ void Epilogue::step()
 		return;
 	case 26: // .Func_af2f2: the castle
 		mem_.scene_obj9() = 0x3c;
-		mem_[wSceneObj9 + 1] = 0xb2;
+		mem_.scene_obj9_x_coord() = 0xb2;
 		set_state(wSceneObj9State, 0x13);
 		mem_.owui_obj1_y_coord() = 0x3c;
 		mem_.owui_obj1_x_coord() = 0xc8;
@@ -270,9 +266,9 @@ void Epilogue::crowd()
 		{wSceneObj13, 0x1c, 0x07}, // .Func_af902
 	};
 	for (const auto &w : WALKERS) {
-		if (mem_[w.obj + 6] != w.state || (wram_.global_counter() & w.mask))
+		if (mem_.scene_object(w.obj).state() != w.state || (wram_.global_counter() & w.mask))
 			continue;
-		++mem_[w.obj + 1];
+		++mem_.scene_object(w.obj).x();
 	}
 }
 
@@ -295,8 +291,8 @@ void Epilogue::crowd_start()
 		{wSceneObj12, 0x32, 0x70, 0x1b}, {wSceneObj13, 0x38, 0xc0, 0x1c},
 	};
 	for (const auto &e : ENEMIES) { // .Func_af2ab
-		mem_[e.obj] = e.y;
-		mem_[e.obj + 1] = e.x;
+		mem_.scene_object(e.obj).y() = e.y;
+		mem_.scene_object(e.obj).x() = e.x;
 		set_state(static_cast<uint16_t>(e.obj + 6), e.state);
 	}
 	far_pals(BANK_Pals_86add, ADDR_Pals_86add, wTempPals1);
@@ -312,7 +308,7 @@ void Epilogue::crowd_start()
 // line (by language), at each line's first character
 void Epilogue::old_man_talks()
 {
-	if (!mem_.pending_char_dest() || mem_.cur_text_line_pos() != 1)
+	if (!mem_.pending_char_dest().lo() || mem_.cur_text_line_pos() != 1)
 		return;
 	uint8_t page = mem_.pal_fade7_colour3_red_unk1();
 	uint8_t line = mem_.pal_fade7_colour3_red_sign();
@@ -434,7 +430,7 @@ void Epilogue::transformation()
 			return;
 		set_state(wSceneObj9State, 0x08);
 		mem_.scene_obj9() = 0x60;
-		mem_[wSceneObj9 + 1] = 0x80;
+		mem_.scene_obj9_x_coord() = 0x80;
 		next_sub();
 		return;
 	case 1: // .Func_af76c
@@ -504,7 +500,7 @@ void Epilogue::leave_on_gift()
 			return;
 		mem_.unk_2d150() = 0x80;
 		mem_.cur_scene_obj() = static_cast<uint8_t>(mem_.owui_obj1_y_coord() - 4);
-		mem_[wCurSceneObj + 1] = mem_.owui_obj1_x_coord();
+		mem_.cur_scene_obj_x_coord() = mem_.owui_obj1_x_coord();
 		set_state(wCurSceneObjState, 0x11);
 		next_sub();
 		return;
@@ -564,7 +560,7 @@ void Epilogue::thrown_out()
 	};
 	auto treasure_at = [this](uint8_t dy, uint8_t dx) { // .asm_af50a
 		mem_.scene_obj9() = static_cast<uint8_t>(mem_.owui_obj1_y_coord() + dy);
-		mem_[wSceneObj9 + 1] = static_cast<uint8_t>(mem_.owui_obj1_x_coord() + dx);
+		mem_.scene_obj9_x_coord() = static_cast<uint8_t>(mem_.owui_obj1_x_coord() + dx);
 	};
 	switch (s) {
 	case 0: // .Func_af466

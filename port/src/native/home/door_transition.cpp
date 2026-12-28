@@ -57,8 +57,8 @@ void DoorTransition::prepare_next_step()
 		return;
 	mem_.transition_effect_step() = static_cast<uint8_t>(mem_.transition_effect_step() + 2);
 	// wDoorTransitionEffectBGPtr (low byte first): one row below
-	Byte lo = mem_[wDoorTransitionEffectBGPtr + 0];
-	Byte hi = mem_[wDoorTransitionEffectBGPtr + 1];
+	Byte lo = mem_.door_transition_effect_bg_ptr().lo();
+	Byte hi = mem_.door_transition_effect_bg_ptr().hi();
 	unsigned below = lo + TILEMAP_WIDTH;
 	lo = static_cast<uint8_t>(below);
 	uint8_t row = static_cast<uint8_t>(hi + (below >> 8));
@@ -84,8 +84,7 @@ void DoorTransition::update()
 		mem_.door_transition_orientation() ^= 1;
 		mem_.transition_effect_step() = 1;
 		// starting with Wario's tile
-		mem_[wDoorTransitionEffectBGPtr + 0] = mem_[wWarioTileBGPtr + 0];
-		mem_[wDoorTransitionEffectBGPtr + 1] = mem_[wWarioTileBGPtr + 1];
+		mem_.door_transition_effect_bg_ptr() = mem_.wario_tile_bg_ptr();
 	} else if (mem_.door_transition_orientation() ^= 1) { // .already_started
 		prepare_next_step();
 	} else if (++mem_.door_transition_counter() >= 17) { // .skip_incr_step
@@ -144,7 +143,7 @@ void DoorTransition::effect()
 	uint8_t wbk = mem_[rWBK]; // push_wram $03
 	mem_[rWBK] = GFX_RAM;
 	uint8_t step = mem_.transition_effect_step();
-	uint16_t at = static_cast<uint16_t>(mem_[wDoorTransitionEffectBGPtr + 0] | mem_[wDoorTransitionEffectBGPtr + 1] << 8);
+	uint16_t at = mem_.door_transition_effect_bg_ptr();
 	if (mem_.door_transition_orientation()) {
 		at = fill_upwards(at, step);
 		fill_left(at, static_cast<uint8_t>(step + 1));

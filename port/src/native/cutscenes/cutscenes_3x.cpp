@@ -332,7 +332,7 @@ void Cutscenes::remove_warps()
 		uint16_t warp = WARPS[(step - 8) / 3];
 		switch ((step - 8) % 3) {
 		case 0:
-			if (mem_[static_cast<uint16_t>(warp + 2)] == 0x0a) // its Frame
+			if (mem_.scene_object(warp).frame() == 0x0a)
 				advance();
 			break;
 		case 1:
@@ -340,7 +340,7 @@ void Cutscenes::remove_warps()
 			advance();
 			break;
 		case 2:
-			if (!mem_[static_cast<uint16_t>(warp + 6)])
+			if (!mem_.scene_object(warp).state())
 				advance();
 			break;
 		}

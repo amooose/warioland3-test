@@ -73,8 +73,7 @@ void RailDemo::start()
 	w.init(0x38, 0x50, ADDR_Frameset_1feeb4);
 	w.var() = 0;
 	wram_.sfx_timer() = 0;
-	mem_[wActionHelpWarioOAMPtr + 0] = static_cast<uint8_t>(ADDR_OAM_1fee05 >> 8);
-	mem_[wActionHelpWarioOAMPtr + 1] = static_cast<uint8_t>(ADDR_OAM_1fee05);
+	mem_.action_help_wario_oam_ptr() = ADDR_OAM_1fee05;
 	wram_.action_help_wario_oam_bank() = BANK_OAM_1fee05;
 	init_object(enemy(), 0x20, 0x4c, ADDR_Frameset_1e6fc2, ADDR_OAM_1e6f86, BANK_OAM_1e6f86);
 	action_help::load_pals_without_water(gb_); // a call, not a farcall

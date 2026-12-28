@@ -148,8 +148,7 @@ void Wolfenboss::smoke_entrance()
 	if (--state_duration())
 		return;
 	set_update(EMERGE_FROM_SMOKE);
-	mem_[wCurObjFramesetPtr + 0] = static_cast<uint8_t>(ADDR_Frameset_69e0e);
-	mem_[wCurObjFramesetPtr + 1] = static_cast<uint8_t>(ADDR_Frameset_69e0e >> 8);
+	mem_.current_object().frameset_ptr() = ADDR_Frameset_69e0e;
 	frame_duration() = 0;
 	mem_.cur_obj_frameset_offset() = 2;
 	set_coll_box(static_cast<uint8_t>(-8), 12, static_cast<uint8_t>(-8), 7);
@@ -355,7 +354,7 @@ void Wolfenboss::main()
 	case 4: { // after hurt: rises; beaten on the last hit
 		call_home(ADDR_MoveObjectUp_Slow);
 		uint16_t page = wCurObjFlags & 0xff00; // the asm's hl is in wCurObj either way
-		if (mem_[page | OBJ_FRAMESET_OFFSET] == 0x4 && !mem_[page | OBJ_FRAME_DURATION] && (substate() & 0x0f) == 1) {
+		if (mem_.object(page).frameset_offset() == 0x4 && !mem_.object(page).frame_duration() && (substate() & 0x0f) == 1) {
 			defeated();
 			return;
 		}
@@ -381,15 +380,8 @@ void Wolfenboss::defeat_fall()
 	home::update_level_music(gb_);
 	mem_.is_boss_battle() = 0;
 	call_home(ADDR_Func_56326);
-	for (uint8_t obj = static_cast<uint8_t>(wObj1);; obj = static_cast<uint8_t>(obj + OBJ_STRUCT_LENGTH)) {
-		uint16_t base = static_cast<uint16_t>((wObj1 & 0xff00) | obj);
-		if (mem_[base + OBJ_ID] == WOLFENBOSS_PLATFORM && (mem_[base + OBJ_FLAGS] & 1)) {
-			mem_[base + OBJ_STATE] = 0x2f;
-			return;
-		}
-		if (obj == static_cast<uint8_t>(wObj8))
-			return;
-	}
+	if (ObjectSlot platform = mem_.active_object(WOLFENBOSS_PLATFORM))
+		platform.state() = 0x2f;
 }
 
 void WolfenbossHelper::spiral()
@@ -461,7 +453,7 @@ void WolfenbossHelper::spiral_move()
 			page = wCurObjFlags & 0xff00;
 		}
 	}
-	Byte sub = mem_[page | OBJ_SUBSTATE];
+	Byte sub = mem_.object(page).sub_state();
 	if (!(sub & OBJSUBFLAG_HDIR)) {
 		if (screen_x() >= 16) {
 			move_left();
@@ -536,14 +528,11 @@ void WolfenbossHelper::kuri()
 {
 	no_actions();
 	apply_y_movement(ADDR_Data_60d60);
-	mem_.y_pos_lo() = mem_.cur_obj_y().lo();
-	mem_.y_pos_hi() = mem_.cur_obj_y().hi();
-	mem_.x_pos_lo() = mem_.cur_obj_x().lo();
-	mem_.x_pos_hi() = mem_.cur_obj_x().hi();
+	mem_.pos_y() = mem_.cur_obj_y();
+	mem_.pos_x() = mem_.cur_obj_x();
 	if (!hpos_block_unk1())
 		return;
-	mem_.cur_obj_y().lo() = mem_.y_pos_lo();
-	mem_.cur_obj_y().hi() = mem_.y_pos_hi();
+	mem_.cur_obj_y() = mem_.pos_y();
 	set_update(KURI_LANDED);
 	if (static_cast<uint8_t>(screen_x() + 0x2a) < static_cast<uint8_t>(mem_.wario_screen_x_pos() + 0x2a))
 		substate() &= ~OBJSUBFLAG_HDIR;
@@ -698,14 +687,11 @@ void WolfenbossHelper::igaguri_skip_bounce()
 // on the floor: hYPos into the position
 bool WolfenbossHelper::landed()
 {
-	mem_.y_pos_lo() = mem_.cur_obj_y().lo();
-	mem_.y_pos_hi() = mem_.cur_obj_y().hi();
-	mem_.x_pos_lo() = mem_.cur_obj_x().lo();
-	mem_.x_pos_hi() = mem_.cur_obj_x().hi();
+	mem_.pos_y() = mem_.cur_obj_y();
+	mem_.pos_x() = mem_.cur_obj_x();
 	if (!hpos_block_unk1())
 		return false;
-	mem_.cur_obj_y().lo() = mem_.y_pos_lo();
-	mem_.cur_obj_y().hi() = mem_.y_pos_hi();
+	mem_.cur_obj_y() = mem_.pos_y();
 	return true;
 }
 

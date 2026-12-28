@@ -244,8 +244,9 @@ void Cutscenes::stop_sfx()
 // Func_9ccf9 (and the steps' own copies): the object at (x, y) in state
 void Cutscenes::place(uint16_t obj, uint8_t y, uint8_t x, uint8_t state)
 {
-	mem_[obj] = y;
-	mem_[static_cast<uint16_t>(obj + 1)] = x;
+	SceneObject object = mem_.scene_object(obj);
+	object.y() = y;
+	object.x() = x;
 	set_state(obj, state);
 }
 
@@ -339,10 +340,10 @@ void Cutscenes::load_pals2(uint8_t bank, uint16_t pals)
 
 void Cutscenes::rise(uint16_t obj, uint8_t sound_at, uint8_t stop_at, uint8_t dx)
 {
-	Byte at = mem_[obj];
+	Byte at = mem_.scene_object(obj).y();
 	--at;
 	if (dx)
-		mem_[static_cast<uint16_t>(obj + 1)] += dx;
+		mem_.scene_object(obj).x() += dx;
 	if (at == sound_at) {
 		play_sfx(mem_, SFX_112); // Func_9ce1f
 		return;
@@ -374,10 +375,7 @@ bool Cutscenes::next_state_when_done(uint16_t obj, uint8_t next)
 {
 	if (wram_.ow_animation_finished() != 0xff)
 		return false;
-	uint16_t duration = static_cast<uint16_t>(obj | 1 << 2);
-	mem_[duration] = 0;
-	mem_[static_cast<uint16_t>(duration + 1)] = 0; // frameset offset
-	mem_[static_cast<uint16_t>(duration + 2)] = next; // state
+	mem_.scene_object(obj).start(next);
 	return true;
 }
 
@@ -395,8 +393,8 @@ void Cutscenes::draw_shadow(uint16_t obj, uint16_t dest, uint8_t y_check, uint8_
 		return;
 	mem_[dest] = mem_[obj];
 	mem_[static_cast<uint16_t>(dest + 1)] = mem_[static_cast<uint16_t>((obj & 0xff00) | static_cast<uint8_t>(obj + 1))];
-	mem_[static_cast<uint16_t>(dest + 2)] = frame;
-	mem_[static_cast<uint16_t>(dest + 3)] = 0; // attributes
+	mem_.sprite(dest).frame() = frame;
+	mem_.sprite(dest).attributes() = 0;
 	draw(static_cast<uint16_t>(dest & 0xfffc), ADDR_OAM_bc000); // Func_9fb61
 }
 

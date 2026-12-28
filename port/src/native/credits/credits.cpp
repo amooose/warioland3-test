@@ -23,7 +23,7 @@ public:
 		mem_[rSCX] = mem_.scx();
 		uint8_t step = mem_.unk_cee4();
 		if (step & 0x80) {
-			uint16_t bg_map = static_cast<uint16_t>(mem_.credits_bg_map_ptr() << 8 | mem_[wCreditsBGMapPtr + 1]);
+			uint16_t bg_map = static_cast<uint16_t>(mem_.credits_bg_map_ptr() << 8 | mem_.bg_pointer().lo());
 			switch (step & 0x7f) {
 			case 1: // .write_text, to the '\n' (the e of de wraps in its page)
 				for (uint16_t src = wCreditsTextBuffer;; src++) {

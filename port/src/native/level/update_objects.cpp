@@ -22,18 +22,15 @@ class ObjectEngine : public AsmModule {
 public:
 	explicit ObjectEngine(GB *gb) : AsmModule(gb, BANK_UpdateObjects) {} // all in bank $18
 
-	#define OBJ_STRUCT_SIZE (wObj2Flags - wObj1Flags)
-
 	// Draws every active, on-screen, visible object whose flags (masked as
 	// below) match.
 	void draw_objects(uint8_t match)
 	{
 		for (int n = 0; n < NUM_OBJECTS; n++) {
-			uint16_t obj = static_cast<uint16_t>(wObj1Flags + n * OBJ_STRUCT_SIZE);
-			uint8_t flags = rd8(obj) & (OBJFLAG_ACTIVE | OBJFLAG_ON_SCREEN | OBJFLAG_INVISIBLE | OBJFLAG_PRIORITY);
+			ObjectSlot obj = mem_.object_slot(n);
+			uint8_t flags = obj.flags() & (OBJFLAG_ACTIVE | OBJFLAG_ON_SCREEN | OBJFLAG_INVISIBLE | OBJFLAG_PRIORITY);
 			if (flags == match)
-				home::update_obj_sprite(gb_, static_cast<uint16_t>(wObj1Id + n * OBJ_STRUCT_SIZE),
-					static_cast<uint16_t>(wObj1ScreenYPos + n * OBJ_STRUCT_SIZE));
+				home::update_obj_sprite(gb_, obj.id().addr(), obj.screen_y().addr());
 		}
 	}
 
@@ -69,8 +66,6 @@ public:
 		return static_cast<uint16_t>(p - sub) < static_cast<uint16_t>(cam + span);
 	}
 
-	// the camera positions are big-endian
-	uint16_t camera(uint16_t addr) const { return static_cast<uint16_t>(rd8(addr) << 8 | rd8(addr + 1)); }
 
 	// seems to be a function to load/unload objects
 	// that are inside and outside the screen
@@ -78,9 +73,9 @@ public:
 	{
 		uint16_t y = mem_.cur_obj_y();
 		uint16_t x = mem_.cur_obj_x();
-		uint16_t cam_y = camera(wCameraSCY);
+		uint16_t cam_y = mem_.camera_scy();
 		if (in_range(y, cam_y, 24, SCREEN_HEIGHT_PX, 56, false)) {
-			if (in_range(x, camera(wCameraSCX), 24, SCREEN_WIDTH_PX, 0x30, true))
+			if (in_range(x, mem_.camera_scx(), 24, SCREEN_WIDTH_PX, 0x30, true))
 				mem_.cur_obj_flags() = mem_.cur_obj_flags() | OBJFLAG_ON_SCREEN;
 			else
 				mem_.cur_obj_flags() = mem_.cur_obj_flags() & ~OBJFLAG_ON_SCREEN;
@@ -91,7 +86,7 @@ public:
 		// whether the object is far enough outside the screen to unload
 		// (a negative position always is)
 		if (!(x & 0x8000) && !(y & 0x8000) && in_range(y, cam_y, 92, 0x90, 0xcb, true)
-			&& in_range(x, camera(wCameraSCX), 0x6f, SCREEN_WIDTH_PX, 0xde, true))
+			&& in_range(x, mem_.camera_scx(), 0x6f, SCREEN_WIDTH_PX, 0xde, true))
 			return;
 
 		uint8_t sub = mem_.cur_obj_sub_state() & (0xf | OBJSUBFLAG_UNK_4);
@@ -133,9 +128,9 @@ public:
 	uint16_t obj_x() const { return mem_.cur_obj_x(); }
 	void set_obj_y(uint16_t v) { mem_.cur_obj_y() = v; }
 	void set_obj_x(uint16_t v) { mem_.cur_obj_x() = v; }
-	void set_hpos_y(uint16_t v) { mem_.y_pos_lo() = static_cast<uint8_t>(v); mem_.y_pos_hi() = static_cast<uint8_t>(v >> 8); }
-	void set_hpos_x(uint16_t v) { mem_.x_pos_lo() = static_cast<uint8_t>(v); mem_.x_pos_hi() = static_cast<uint8_t>(v >> 8); }
-	uint16_t hpos_y() const { return static_cast<uint16_t>(mem_.y_pos_hi() << 8 | mem_.y_pos_lo()); }
+	void set_hpos_y(uint16_t v) { mem_.pos_y().lo() = static_cast<uint8_t>(v); mem_.pos_y().hi() = static_cast<uint8_t>(v >> 8); }
+	void set_hpos_x(uint16_t v) { mem_.pos_x().lo() = static_cast<uint8_t>(v); mem_.pos_x().hi() = static_cast<uint8_t>(v >> 8); }
+	uint16_t hpos_y() const { return static_cast<uint16_t>(mem_.pos_y()); }
 	// hPos = the object's position
 	void hpos_at_obj() { set_hpos_y(obj_y()); set_hpos_x(obj_x()); }
 	// the x of its left edge (the box's left is negative) and right edge
@@ -217,8 +212,7 @@ public:
 	// state by its y velocity.
 	void land_by_slope(bool left)
 	{
-		wr8(wCurObjYPos + 0, mem_.y_pos_lo());
-		mem_.cur_obj_y().hi() = mem_.y_pos_hi();
+		mem_.cur_obj_y() = mem_.pos_y();
 		uint8_t slope = mem_.obj_slope_interaction() & 0x0f;
 		if (slope != (left ? RIGHT_SLOPE : LEFT_SLOPE)) {
 			if (slope == (left ? 0x02 : 0x01))
@@ -306,7 +300,7 @@ public:
 	{
 		uint8_t n = 0;
 		for (int i = 0; i < NUM_OBJECTS; i++)
-			if ((rd8(static_cast<uint16_t>(wObj1Flags + i * OBJ_STRUCT_SIZE)) & (OBJFLAG_ACTIVE | OBJFLAG_TRANSIENT))
+			if ((mem_.object_slot(i).flags() & (OBJFLAG_ACTIVE | OBJFLAG_TRANSIENT))
 				== (OBJFLAG_ACTIVE | OBJFLAG_TRANSIENT))
 				n++;
 		return n;
@@ -412,8 +406,7 @@ public:
 			home_jump_ret();
 			return;
 		}
-		wr8(wCurObjYPos + 0, mem_.y_pos_lo());
-		mem_.cur_obj_y().hi() = mem_.y_pos_hi();
+		mem_.cur_obj_y() = mem_.pos_y();
 		uint8_t slope = mem_.obj_slope_interaction();
 		if (!slope) {
 			mem_.cur_obj_state() = land_state;
@@ -528,8 +521,7 @@ public:
 			hpos_at_obj();
 			mem_.obj_slope_interaction() = 0;
 			uint8_t floor = block(ADDR_Func_3543);
-			wr8(wCurObjYPos + 0, mem_.y_pos_lo());
-			mem_.cur_obj_y().hi() = mem_.y_pos_hi();
+			mem_.cur_obj_y() = mem_.pos_y();
 			if (floor == 0x10) {
 				// on a slope: down it, or stunned against it
 				res_flag(OBJFLAG_GRABBED_F);
@@ -627,8 +619,8 @@ public:
 	{
 		// (BANK(StarsFunc) - BANK("Object Functions 1")) << 4
 		mem_.cur_obj_id() = 0x30;
-		mem_.word(wCurObjOAMPtr) = ADDR_OAM_18c000;
-		mem_.word(wCurObjFramesetPtr) = ADDR_Frameset_680c5;
+		mem_.current_object().oam_ptr() = ADDR_OAM_18c000;
+		mem_.current_object().frameset_ptr() = ADDR_Frameset_680c5;
 		mem_.cur_obj_frame_duration() = 0;
 		mem_.cur_obj_frameset_offset() = 0;
 		mem_.cur_obj_state_duration() = 33;
@@ -642,8 +634,7 @@ public:
 	{
 		if (sfx)
 			play_sfx(SFX_VANISH);
-		wr8(wCurObjUpdateFunction + 1, static_cast<uint8_t>(ADDR_StarsFunc >> 8));
-		wr8(wCurObjUpdateFunction + 0, static_cast<uint8_t>(ADDR_StarsFunc));
+		mem_.current_object().update_function() = ADDR_StarsFunc;
 		mem_.cur_obj_sub_state() = mem_.cur_obj_sub_state() & OBJSUBFLAGS_MASK;
 		stars();
 	}
@@ -780,9 +771,9 @@ public:
 	{
 		uint8_t n = 0;
 		for (int i = 0; i < NUM_OBJECTS; i++) {
-			uint16_t obj = static_cast<uint16_t>((wObj1 & 0xff00) | (i * 0x20));
-			if ((rd8(obj) & (OBJFLAG_ACTIVE | OBJFLAG_TRANSIENT)) == (OBJFLAG_ACTIVE | OBJFLAG_TRANSIENT)
-				&& rd8(obj + 1) == mem_.cur_obj_unk01() && rd8(obj + 2) == rd8(wCurObjUnk01 + 1))
+			ObjectSlot obj = mem_.object_slot(i);
+			if ((obj.flags() & (OBJFLAG_ACTIVE | OBJFLAG_TRANSIENT)) == (OBJFLAG_ACTIVE | OBJFLAG_TRANSIENT)
+				&& obj.unk01() == mem_.cur_obj_unk01() && obj.unk02() == mem_.cur_obj_unk02())
 				n++;
 		}
 		return n;
@@ -793,34 +784,31 @@ public:
 
 	// --- thrown objects hitting other objects ---
 
-	#define OBJ_N(addr, n) ((uint16_t)((addr) + (n) * OBJ_STRUCT_SIZE))
-
 	// A grabbed (thrown) object that touches another active, on-screen,
 	// visible object with collision: the states each goes to, by their
 	// weights and the throw's direction, the grab let go of if either was
 	// held, and SFX_016.
 	void handle_grabbed_object_collisions()
 	{
-		int g;
-		for (g = 0; g < NUM_OBJECTS; g++)
-			if ((rd8(OBJ_N(wObj1Flags, g)) & (OBJFLAG_ACTIVE | OBJFLAG_GRABBED)) == (OBJFLAG_ACTIVE | OBJFLAG_GRABBED))
-				break;
-		if (g == NUM_OBJECTS)
+		ObjectSlot thrown = mem_.find_object([](ObjectSlot o) {
+			return (o.flags() & (OBJFLAG_ACTIVE | OBJFLAG_GRABBED)) == (OBJFLAG_ACTIVE | OBJFLAG_GRABBED);
+		});
+		if (!thrown)
 			return;
 
 		// the thrown object's box on screen (+$2a, so that it stays positive)
-		uint8_t type = rd8(OBJ_N(wObj1InteractionType, g));
+		uint8_t type = thrown.interaction_type();
 		mem_.thrown_obj_interaction_type() = type;
-		uint8_t sy = static_cast<uint8_t>(rd8(OBJ_N(wObj1ScreenYPos, g)) + 0x2a);
-		uint8_t sx = static_cast<uint8_t>(rd8(OBJ_N(wObj1ScreenXPos, g)) + 0x2a);
-		uint8_t top = static_cast<uint8_t>(sy + rd8(OBJ_N(wObj1CollBoxTop, g)));
-		uint8_t bottom = static_cast<uint8_t>(sy + rd8(OBJ_N(wObj1CollBoxBottom, g)));
-		uint8_t left = static_cast<uint8_t>(sx + rd8(OBJ_N(wObj1CollBoxLeft, g)));
-		uint8_t right = static_cast<uint8_t>(sx + rd8(OBJ_N(wObj1CollBoxRight, g)));
+		uint8_t sy = static_cast<uint8_t>(thrown.screen_y() + 0x2a);
+		uint8_t sx = static_cast<uint8_t>(thrown.screen_x() + 0x2a);
+		uint8_t top = static_cast<uint8_t>(sy + thrown.coll_box_top());
+		uint8_t bottom = static_cast<uint8_t>(sy + thrown.coll_box_bottom());
+		uint8_t left = static_cast<uint8_t>(sx + thrown.coll_box_left());
+		uint8_t right = static_cast<uint8_t>(sx + thrown.coll_box_right());
 
 		// the states for the thrown object and the one it hits (light and
 		// heavy, then the same for the other)
-		uint8_t state = rd8(OBJ_N(wObj1State, g));
+		uint8_t state = thrown.state();
 		bool to_right = state & 1;
 		if (state >= OBJSTATE_FULL_THROW_LEFT_START || state < OBJSTATE_48) {
 			static const uint8_t states[4][4] = {
@@ -843,39 +831,37 @@ public:
 		}
 
 		for (int n = 0; n < NUM_OBJECTS; n++) {
-			if ((rd8(OBJ_N(wObj1Flags, n)) & (OBJFLAG_ACTIVE | OBJFLAG_ON_SCREEN | OBJFLAG_GRABBED
+			ObjectSlot other = mem_.object_slot(n);
+			if ((other.flags() & (OBJFLAG_ACTIVE | OBJFLAG_ON_SCREEN | OBJFLAG_GRABBED
 				| OBJFLAG_NO_COLLISION | OBJFLAG_INVISIBLE)) != (OBJFLAG_ACTIVE | OBJFLAG_ON_SCREEN))
 				continue;
 			// the boxes overlap (8-bit, as the asm)
-			uint8_t oy = static_cast<uint8_t>(rd8(OBJ_N(wObj1ScreenYPos, n)) + 0x2a);
-			uint8_t ox = static_cast<uint8_t>(rd8(OBJ_N(wObj1ScreenXPos, n)) + 0x2a);
-			if (static_cast<uint8_t>(rd8(OBJ_N(wObj1CollBoxBottom, n)) + oy) < top
-				|| static_cast<uint8_t>(rd8(OBJ_N(wObj1CollBoxTop, n)) + oy) >= bottom
-				|| static_cast<uint8_t>(rd8(OBJ_N(wObj1CollBoxRight, n)) + ox) < left
-				|| static_cast<uint8_t>(rd8(OBJ_N(wObj1CollBoxLeft, n)) + ox) >= right)
+			uint8_t oy = static_cast<uint8_t>(other.screen_y() + 0x2a);
+			uint8_t ox = static_cast<uint8_t>(other.screen_x() + 0x2a);
+			if (static_cast<uint8_t>(other.coll_box_bottom() + oy) < top
+				|| static_cast<uint8_t>(other.coll_box_top() + oy) >= bottom
+				|| static_cast<uint8_t>(other.coll_box_right() + ox) < left
+				|| static_cast<uint8_t>(other.coll_box_left() + ox) >= right)
 				continue;
 
-			uint16_t thrown = OBJ_N(wObj1Flags, g);
-			wr8(thrown, rd8(thrown) & ~(1 << OBJFLAG_GRABBED_F));
-			uint16_t thrown_state = OBJ_N(wObj1State, g);
-			uint16_t other_state = OBJ_N(wObj1State, n);
-			uint8_t s = rd8(thrown_state) & 0xfe;
+			thrown.flags() &= ~(1 << OBJFLAG_GRABBED_F);
+			uint8_t s = thrown.state() & 0xfe;
 			uint16_t collided;
 			if (s == OBJSTATE_4A || s == OBJSTATE_48) {
 				// .CollideWithObject
 				mem_.grab_state() = 0;
-				wr8(thrown_state, mem_.thrown_obj_state_light());
+				thrown.state() = mem_.thrown_obj_state_light();
 				collided = hCollidedObjState_Light;
 			} else {
-				bool heavy_other = rd8(OBJ_N(wObj1InteractionType, n)) & HEAVY_OBJ;
-				wr8(thrown_state, rd8(heavy_other ? hThrownObjState_Heavy : hThrownObjState_Light));
-				uint8_t o = rd8(other_state) & 0xfe;
+				bool heavy_other = other.interaction_type() & HEAVY_OBJ;
+				thrown.state() = rd8(heavy_other ? hThrownObjState_Heavy : hThrownObjState_Light);
+				uint8_t o = other.state() & 0xfe;
 				if (o == OBJSTATE_PICKED_UP_LEFT || o == OBJSTATE_48)
 					mem_.grab_state() = 0;
 				collided = heavy_other ? hCollidedObjState_Heavy : hCollidedObjState_Light;
 			}
-			wr8(other_state, rd8(collided));
-			wr8(OBJ_N(wObj1Flags, n), rd8(OBJ_N(wObj1Flags, n)) | (1 << OBJFLAG_NO_COLLISION_F));
+			other.state() = rd8(collided);
+			other.flags() |= 1 << OBJFLAG_NO_COLLISION_F;
 			play_sfx(SFX_016);
 			return;
 		}
@@ -996,8 +982,7 @@ public:
 	void port_Func_62e57()
 	{
 		play_sfx(SFX_VANISH);
-		wr8(wCurObjUpdateFunction + 1, static_cast<uint8_t>(ADDR_Func_4c860 >> 8));
-		wr8(wCurObjUpdateFunction + 0, static_cast<uint8_t>(ADDR_Func_4c860));
+		mem_.current_object().update_function() = ADDR_Func_4c860;
 		stars();
 		home_jump_ret();
 	}
@@ -1103,22 +1088,22 @@ public:
 	}
 
 	// Wario's position (big-endian)
-	uint16_t wario_y() const { return static_cast<uint16_t>(rd8(wWarioYPos + 0) << 8 | mem_.wario_y().lo()); }
-	uint16_t wario_x() const { return static_cast<uint16_t>(rd8(wWarioXPos + 0) << 8 | mem_.wario_x().lo()); }
+	uint16_t wario_y() const { return static_cast<uint16_t>(mem_.wario_y()); }
+	uint16_t wario_x() const { return static_cast<uint16_t>(mem_.wario_x()); }
 
 	// hPickedUpObjPos (y, x, little-endian)
-	uint16_t picked_y() const { return mem_.word(hPickedUpObjPos); }
+	uint16_t picked_y() const { return mem_.picked_up_obj_pos(); }
 	uint16_t picked_x() const { return mem_.word(hPickedUpObjPos + 2); }
 	void set_picked(uint16_t y, uint16_t x)
 	{
-		mem_.word(hPickedUpObjPos) = y;
+		mem_.picked_up_obj_pos() = y;
 		mem_.word(hPickedUpObjPos + 2) = x;
 	}
 	// the object moves to hPickedUpObjPos
 	void obj_to_picked()
 	{
-		for (int i = 0; i < 4; i++)
-			wr8(static_cast<uint16_t>(wCurObjYPos + i), rd8(static_cast<uint16_t>(hPickedUpObjPos + i)));
+		mem_.cur_obj_y() = mem_.word(hPickedUpObjPos);
+		mem_.cur_obj_x() = mem_.word(hPickedUpObjPos + 2);
 	}
 
 	// the object at Wario's position, 30 (26 when smash attacking) up and 7
@@ -1311,19 +1296,19 @@ public:
 			cpu_.f = 0; // or BANK("Object Functions 1")
 		}
 		mem_.call_func_bank() = bank;
-		wr8(hCallFuncPointer + 0, rd8(wCurObjUpdateFunction + 0));
-		wr8(hCallFuncPointer + 1, rd8(wCurObjUpdateFunction + 1));
+		mem_.call_func_pointer().lo() = mem_.current_object().update_function().lo();
+		mem_.call_func_pointer().hi() = mem_.current_object().update_function().hi();
 		// Update functions read the a and f this leaves (and, as the
 		// asm's, any of the registers before)
-		cpu_.a = rd8(wCurObjUpdateFunction + 1);
+		cpu_.a = mem_.current_object().update_function().hi();
 		// Update functions all live in the Object Functions banks: a fuzzed
 		// pointer into home code (MoveWarioUp, reading the b the asm loop
 		// leaves) isn't comparable.
-		if (gb_->test.active && rd8(wCurObjUpdateFunction + 1) < 0x40)
+		if (gb_->test.active && mem_.current_object().update_function().hi() < 0x40)
 			gb_->test.unrealistic = true;
 		uint8_t entry_bank = mem_.rom_bank();
 		// hCallFunc (in play the update function runs straight from its bank)
-		port_hcall(gb_, static_cast<uint16_t>(rd8(wCurObjUpdateFunction + 0) | rd8(wCurObjUpdateFunction + 1) << 8));
+		port_hcall(gb_, static_cast<uint16_t>(mem_.current_object().update_function().lo() | mem_.current_object().update_function().hi() << 8));
 		if (gb_->test.active && gb_->rom_bank != entry_bank)
 			gb_->test.unrealistic = true;
 	}
@@ -1380,15 +1365,15 @@ public:
 		for (int n = OBJ_Y_POS; n <= OBJ_ACTION; n++)
 			wr8(dst++, rd8(static_cast<uint16_t>(wCurObj + n)));
 		dst = next_in_page(dst);
-		wr8(dst, rd8(wCurObjUpdateFunction + 0));
-		wr8(static_cast<uint16_t>(dst + 1), rd8(wCurObjUpdateFunction + 1));
+		wr8(dst, mem_.current_object().update_function().lo());
+		wr8(static_cast<uint16_t>(dst + 1), mem_.current_object().update_function().hi());
 	}
 
 	// Every active object (OBJFLAG_ACTIVE, bit 0) updated by kind
 	void update_all(int kind)
 	{
 		for (int n = 0; n < NUM_OBJECTS; n++) {
-			uint16_t obj = static_cast<uint16_t>(wObj1Flags + n * OBJ_STRUCT_SIZE);
+			uint16_t obj = mem_.object_slot(n).addr();
 			uint8_t flags = rd8(obj);
 			if (flags & OBJFLAG_ACTIVE)
 				update_object(kind, obj, flags);

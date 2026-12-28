@@ -268,10 +268,8 @@ void ParaGoom::run(uint16_t handler)
 			set_frameset(ADDR_Frameset_68442);
 			box(0x09, 0xf9);
 		}
-		mem_.y_pos_lo() = mem_.cur_obj_y().lo();
-		mem_.y_pos_hi() = mem_.cur_obj_y().hi();
-		mem_.x_pos_lo() = mem_.cur_obj_x().lo();
-		mem_.x_pos_hi() = mem_.cur_obj_x().hi();
+		mem_.pos_y() = mem_.cur_obj_y();
+		mem_.pos_x() = mem_.cur_obj_x();
 		if (hpos_block_unk1())
 			return;
 		state() = 0x41;
@@ -345,16 +343,13 @@ void ParaGoom::run(uint16_t handler)
 			box(0x05, 0xfa);
 			return;
 		}
-		mem_.y_pos_lo() = mem_.cur_obj_y().lo();
-		mem_.y_pos_hi() = mem_.cur_obj_y().hi();
-		mem_.x_pos_lo() = mem_.cur_obj_x().lo();
-		mem_.x_pos_hi() = mem_.cur_obj_x().hi();
+		mem_.pos_y() = mem_.cur_obj_y();
+		mem_.pos_x() = mem_.cur_obj_x();
 		if (!hpos_block_down()) {
 			state() = 0x11;
 			return;
 		}
-		mem_.cur_obj_y().lo() = mem_.y_pos_lo();
-		mem_.cur_obj_y().hi() = mem_.y_pos_hi();
+		mem_.cur_obj_y() = mem_.pos_y();
 		bool right = facing_right();
 		uint8_t in_block = mem_.cur_obj_x().lo() & 0x0f;
 		uint8_t edge = right ? static_cast<uint8_t>(mem_.cur_obj_coll_box_right())
@@ -368,10 +363,8 @@ void ParaGoom::run(uint16_t handler)
 		uint16_t y_pos = static_cast<uint16_t>(y() - 4);
 		edge = right ? static_cast<uint8_t>(mem_.cur_obj_coll_box_right()) : static_cast<uint8_t>(-static_cast<uint8_t>(mem_.cur_obj_coll_box_left()));
 		uint16_t x_pos = static_cast<uint16_t>(right ? x() + edge : x() - edge);
-		mem_.y_pos_lo() = static_cast<uint8_t>(y_pos);
-		mem_.y_pos_hi() = static_cast<uint8_t>(y_pos >> 8);
-		mem_.x_pos_lo() = static_cast<uint8_t>(x_pos);
-		mem_.x_pos_hi() = static_cast<uint8_t>(x_pos >> 8);
+		mem_.pos_y() = y_pos;
+		mem_.pos_x() = x_pos;
 		if (hpos_block_unk4()) {
 			state() = 0x13;
 			return;
@@ -427,10 +420,8 @@ void ParaGoom::run(uint16_t handler)
 	case STATE_40:
 		if (--state_duration()) {
 			uint16_t y_pos = static_cast<uint16_t>(y() - 8);
-			mem_.y_pos_lo() = static_cast<uint8_t>(y_pos);
-			mem_.y_pos_hi() = static_cast<uint8_t>(y_pos >> 8);
-			mem_.x_pos_lo() = mem_.cur_obj_x().lo();
-			mem_.x_pos_hi() = mem_.cur_obj_x().hi();
+			mem_.pos_y() = y_pos;
+			mem_.pos_x() = mem_.cur_obj_x();
 			if (!(hpos_block_unk3() & 0x0f)) {
 				apply_y_movement(ADDR_Data_60530);
 				return;
@@ -449,18 +440,15 @@ void ParaGoom::run(uint16_t handler)
 		return;
 	case DROPPING: // drifting down to a floor
 		call_home(ADDR_MoveObjectDown_Slow);
-		mem_.y_pos_lo() = mem_.cur_obj_y().lo();
-		mem_.y_pos_hi() = mem_.cur_obj_y().hi();
-		mem_.x_pos_lo() = mem_.cur_obj_x().lo();
-		mem_.x_pos_hi() = mem_.cur_obj_x().hi();
+		mem_.pos_y() = mem_.cur_obj_y();
+		mem_.pos_x() = mem_.cur_obj_x();
 		mem_.obj_slope_interaction() = 0;
 		if (!hpos_block_unk1()) {
 			if (mem_.is_in_water_or_sand())
 				state() = 0x0a;
 			return;
 		}
-		mem_.cur_obj_y().lo() = mem_.y_pos_lo();
-		mem_.cur_obj_y().hi() = mem_.y_pos_hi();
+		mem_.cur_obj_y() = mem_.pos_y();
 		state() = 0x5c;
 		set_frameset(ADDR_Frameset_6855f);
 		state_duration() = 0x0a;

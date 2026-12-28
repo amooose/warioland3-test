@@ -356,8 +356,7 @@ void WormwouldHelper::rock(uint16_t page)
 		return;
 	}
 	var3() = 0;
-	mem_[page | (OBJ_UPDATE_FUNCTION + 1)] = static_cast<uint8_t>(ROLLING_ROCK_HIT >> 8);
-	mem_[page | OBJ_UPDATE_FUNCTION] = static_cast<uint8_t>(ROLLING_ROCK_HIT);
+	mem_.object(page).set_update_function(ROLLING_ROCK_HIT);
 	play_sfx(SFX_016);
 }
 

@@ -123,22 +123,18 @@ void RoboMouse::hpos_offset(int16_t dy, int16_t dx)
 {
 	uint16_t y_pos = static_cast<uint16_t>(y() + dy);
 	uint16_t x_pos = static_cast<uint16_t>(x() + dx);
-	mem_.y_pos_lo() = static_cast<uint8_t>(y_pos);
-	mem_.y_pos_hi() = static_cast<uint8_t>(y_pos >> 8);
-	mem_.x_pos_lo() = static_cast<uint8_t>(x_pos);
-	mem_.x_pos_hi() = static_cast<uint8_t>(x_pos >> 8);
+	mem_.pos_y() = y_pos;
+	mem_.pos_x() = x_pos;
 }
 
 // the robo mouse blocks dx to its side, at 3 heights
 void RoboMouse::break_blocks(bool right, uint8_t dx)
 {
 	uint16_t x_pos = right ? static_cast<uint16_t>(x() + dx) : static_cast<uint16_t>(x() - dx);
-	mem_.x_pos_lo() = static_cast<uint8_t>(x_pos);
-	mem_.x_pos_hi() = static_cast<uint8_t>(x_pos >> 8);
+	mem_.pos_x() = x_pos;
 	for (uint8_t dy : {0x04, 0x14, 0x24}) {
 		uint16_t y_pos = static_cast<uint16_t>(y() - dy);
-		mem_.y_pos_lo() = static_cast<uint8_t>(y_pos);
-		mem_.y_pos_hi() = static_cast<uint8_t>(y_pos >> 8);
+		mem_.pos_y() = y_pos;
 		mem_.block_func_special_collision() = COLLISION_ROBO_MOUSE_BREAK;
 		hpos_block_unk4();
 	}
@@ -258,13 +254,11 @@ bool RoboMouse::walk_floor(bool right)
 		set_frameset(right ? ADDR_Frameset_691de : ADDR_Frameset_69220);
 		return false;
 	}
-	mem_.cur_obj_y().lo() = mem_.y_pos_lo();
-	mem_.cur_obj_y().hi() = mem_.y_pos_hi();
+	mem_.cur_obj_y() = mem_.pos_y();
 	if (floor == 0x10)
 		return false;
 	uint16_t x_pos = right ? static_cast<uint16_t>(x() + 7) : static_cast<uint16_t>(x() - 8);
-	mem_.x_pos_lo() = static_cast<uint8_t>(x_pos);
-	mem_.x_pos_hi() = static_cast<uint8_t>(x_pos >> 8);
+	mem_.pos_x() = x_pos;
 	if (!hpos_block_down()) {
 		state() = right ? 0x23 : 0x22;
 		return true;

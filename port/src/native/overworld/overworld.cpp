@@ -138,8 +138,8 @@ void Overworld::leave_temple_scene()
 void Overworld::set_compass()
 {
 	mem_.compass_obj() = 0x14; // .coords
-	mem_[wCompassObj + 1] = 0x14;
-	mem_[wCompassObj + 2] = wram_.cur_map_side();
+	mem_.compass_obj_x_coord() = 0x14;
+	mem_.compass_obj_frame() = wram_.cur_map_side();
 }
 
 // LoadCompassSprite
@@ -469,8 +469,7 @@ void Overworld::init_scene()
 	wram_.unk_2d018() = wram_.unk_2d015();
 	wram_.temp_unlockable_connection_id() = wram_.ow_scene_action_param();
 	wram_.temp_ow_scene_action() = wram_.ow_scene_action();
-	mem_[wTempOWSceneParamsPtr + 0] = mem_[wOWSceneParamsPtr + 0];
-	mem_[wTempOWSceneParamsPtr + 1] = mem_[wOWSceneParamsPtr + 1];
+	mem_.temp_ow_scene_params_ptr() = mem_.ow_scene_params_ptr();
 
 	uint8_t side = wram_.ow_scene_map_side();
 	wram_.cur_map_side() = side;
@@ -539,8 +538,7 @@ void Overworld::finish_scene_map_side()
 	wram_.ow_scene_action_param() = wram_.temp_unlockable_connection_id();
 	wram_.ow_scene_action() = wram_.temp_ow_scene_action();
 	wram_.ow_scene_map_side() = wram_.cur_map_side();
-	mem_[wOWSceneParamsPtr + 0] = mem_[wTempOWSceneParamsPtr + 0];
-	mem_[wOWSceneParamsPtr + 1] = mem_[wTempOWSceneParamsPtr + 1];
+	mem_.ow_scene_params_ptr() = mem_.temp_ow_scene_params_ptr();
 	routines_.farcall(BANK_Func_b4a37, ADDR_Func_b4a37);
 	routines_.farcall(BANK__LoadCloudAndSeaGfx, ADDR__LoadCloudAndSeaGfx);
 	clear_pal7_colours();
@@ -622,7 +620,7 @@ void Overworld::load_pals_for_scene()
 	wram_.ow_exit_unlocked() = 0;
 	if (wram_.ow_scene_action() == UNLOCK_LEVEL) {
 		uint16_t side = ROM(gb_, UnlockableConnections).word(wram_.ow_scene_map_side() * 2);
-		uint8_t action = mem_[wOWSceneMapSide + 1]; // wOWSceneActionParam
+		uint8_t action = mem_.ow_scene_action_param(); // wOWSceneActionParam
 		if (RomPtr(gb_, BANK_UnlockableConnections, static_cast<uint16_t>(side + action * 2))[0] >= OW_EXITS)
 			wram_.ow_exit_unlocked() = TRUE;
 	}
@@ -695,7 +693,7 @@ void Overworld::reset_clouds()
 		 w2d042, w2d034, w2d037, w2d03a, w2d03d, w2d040, w2d043})
 		mem_[addr] = 0;
 	wram_.unk_2d046() = 0x10;
-	wram_.unk_2d044() = 0;
+	wram_.unk_2d044().hi() = 0;
 	wram_.unk_2d047() = 0;
 	wram_.unk_2d048() = 0;
 	switch (wram_.cur_map_side()) {

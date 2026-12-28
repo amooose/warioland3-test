@@ -149,10 +149,10 @@ PORT_EX(Func_1e4b6d, 0, 0)
 {
 	wl3::Memory mem(gb);
 	uint16_t obj = REG_HL(gb);
-	mem.cur_sprite_y_coord() = static_cast<uint8_t>(mem[obj] - mem.scy() + OAM_Y_OFS);
-	mem.cur_sprite_x_coord() = static_cast<uint8_t>(mem[static_cast<uint16_t>(obj + 1)] + OAM_X_OFS);
-	mem.cur_sprite_frame() = mem[static_cast<uint16_t>(obj + 2)];
-	mem.cur_sprite_attributes() = mem[static_cast<uint16_t>(obj + 3)];
+	mem.cur_sprite_y_coord() = static_cast<uint8_t>(mem.sprite(obj).y() - mem.scy() + OAM_Y_OFS);
+	mem.cur_sprite_x_coord() = static_cast<uint8_t>(mem.sprite(obj).x() + OAM_X_OFS);
+	mem.cur_sprite_frame() = mem.sprite(obj).frame();
+	mem.cur_sprite_attributes() = mem.sprite(obj).attributes();
 	wl3::home::set_sprite_regs(gb, wl3::home::load_sprite(gb, ROM(gb, OAM_1e6bab)));
 }
 

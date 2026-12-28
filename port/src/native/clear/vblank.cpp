@@ -51,7 +51,7 @@ public:
 	// the queue's next (big-endian address, byte) entry at at
 	uint16_t write_queued(uint16_t at)
 	{
-		uint16_t dest = static_cast<uint16_t>(mem_[at] << 8 | mem_[at + 1]);
+		uint16_t dest = mem_.word_be(at);
 		mem_[dest] = mem_[at + 2];
 		return static_cast<uint16_t>(at + 3);
 	}

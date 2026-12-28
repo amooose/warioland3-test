@@ -31,7 +31,6 @@ public:
 	void load_hidden_figure_data(); // LoadHiddenFigureData
 
 private:
-	uint16_t slot(int n) const { return static_cast<uint16_t>(wObj1 + n * OBJ_STRUCT_LENGTH); }
 	int free_slot();
 	uint8_t relative(uint16_t pos, uint8_t offset, uint16_t &at);
 	RomPtr load_data_pointers(RomPtr from, uint8_t count);
@@ -45,7 +44,7 @@ private:
 int ObjectLoader::free_slot()
 {
 	for (int n = 0; n < NUM_OBJECTS; n++) {
-		if (!(mem_[slot(n)] & 1))
+		if (!mem_.object_slot(n).active())
 			return n;
 	}
 	return -1;
@@ -56,7 +55,7 @@ int ObjectLoader::free_slot()
 // in the first free slot, if it's on screen.
 void ObjectLoader::spawn(uint8_t index, uint16_t at)
 {
-	uint8_t x_hi = mem_.x_pos_hi();
+	uint8_t x_hi = mem_.pos_x().hi();
 	if (x_hi >= 0x0a)
 		return;
 	int n = free_slot();
@@ -69,30 +68,28 @@ void ObjectLoader::spawn(uint8_t index, uint16_t at)
 		return;
 	block = v & 0x7f; // spawned now
 
-	uint16_t obj = slot(n);
-	mem_[obj + OBJ_UNK_01] = static_cast<uint8_t>(at);
-	mem_[obj + OBJ_UNK_02] = static_cast<uint8_t>(((mem_.unk_ccec() - 1) << 5) + (at >> 8));
-	mem_[obj + OBJ_Y_POS + 0] = mem_.y_pos_lo();
-	mem_[obj + OBJ_Y_POS + 1] = mem_.y_pos_hi();
-	mem_[obj + OBJ_X_POS + 0] = mem_.x_pos_lo();
-	mem_[obj + OBJ_X_POS + 1] = x_hi;
+	ObjectSlot obj = mem_.object_slot(n);
+	obj.unk01() = static_cast<uint8_t>(at);
+	obj.unk02() = static_cast<uint8_t>(((mem_.unk_ccec() - 1) << 5) + (at >> 8));
+	obj.y().lo() = mem_.pos_y().lo();
+	obj.y().hi() = mem_.pos_y().hi();
+	obj.x().lo() = mem_.pos_x().lo();
+	obj.x().hi() = x_hi;
 
 	// the object data, in the object loader's bank (as is all the creation data)
 	RomPtr data(gb_, BANK_SpawnObject, Word(gb_, wObjDataPointers + static_cast<uint8_t>((index - 1) << 1)));
-	mem_[obj + OBJ_ID] = data[0];
-	mem_[obj + OBJ_INTERACTION_TYPE] = data[1];
-	mem_[obj + OBJ_COLLBOX_TOP] = data[2];
-	mem_[obj + OBJ_COLLBOX_BOTTOM] = 0;
-	mem_[obj + OBJ_FRAME] = 0;
-	mem_[obj + OBJ_OAM_PTR + 0] = data[3];
-	mem_[obj + OBJ_OAM_PTR + 1] = data[4];
-	mem_[obj + OBJ_FRAME_DURATION] = 0x7f;
-	mem_[obj + OBJ_SUBSTATE] = 0x1 | OBJSUBFLAG_UNINITIALISED;
-	mem_[obj + OBJ_STATE] = 0; // OBJSTATE_00
-	mem_[obj + OBJ_ACTION] = 2 | (1 << 7);
-	mem_[obj + OBJ_UPDATE_FUNCTION + 0] = data[5];
-	mem_[obj + OBJ_UPDATE_FUNCTION + 1] = data[6];
-	mem_[obj + OBJ_FLAGS] = data[7] | OBJFLAG_ACTIVE | OBJFLAG_INVISIBLE;
+	obj.id() = data[0];
+	obj.interaction_type() = data[1];
+	obj.coll_box_top() = data[2];
+	obj.coll_box_bottom() = 0;
+	obj.frame() = 0;
+	obj.oam_ptr() = data.word(3);
+	obj.frame_duration() = 0x7f;
+	obj.sub_state() = 0x1 | OBJSUBFLAG_UNINITIALISED;
+	obj.state() = 0; // OBJSTATE_00
+	obj.action() = 2 | (1 << 7);
+	obj.update_function() = data.word(5);
+	obj.flags() = data[7] | OBJFLAG_ACTIVE | OBJFLAG_INVISIBLE;
 }
 
 // The rest of an object made by another: x_hi to slot_pos (the slot's
@@ -132,14 +129,13 @@ void ObjectLoader::create_from_cur_obj_pos(uint16_t data)
 	int n = free_slot();
 	if (n < 0)
 		return;
-	uint16_t obj = slot(n);
-	mem_[obj + OBJ_FLAGS] = OBJFLAG_ACTIVE | OBJFLAG_TRANSIENT;
-	mem_[obj + OBJ_UNK_01] = mem_.cur_obj_unk01();
-	mem_[obj + OBJ_UNK_02] = mem_.cur_obj_unk02();
-	mem_[obj + OBJ_Y_POS + 0] = mem_.cur_obj_y().lo();
-	mem_[obj + OBJ_Y_POS + 1] = mem_.cur_obj_y().hi();
-	mem_[obj + OBJ_X_POS + 0] = mem_.cur_obj_x().lo();
-	create_got_pos(mem_.cur_obj_x().hi(), obj + OBJ_X_POS + 1, data);
+	ObjectSlot obj = mem_.object_slot(n);
+	obj.flags() = OBJFLAG_ACTIVE | OBJFLAG_TRANSIENT;
+	obj.unk01() = mem_.cur_obj_unk01();
+	obj.unk02() = mem_.cur_obj_unk02();
+	obj.y() = mem_.cur_obj_y();
+	obj.x().lo() = mem_.cur_obj_x().lo();
+	create_got_pos(mem_.cur_obj_x().hi(), obj.addr() + OBJ_X_POS + 1, data);
 }
 
 // pos + the signed offset: its low byte to `at`, the high byte returned
@@ -161,11 +157,11 @@ void ObjectLoader::create_at_relative_pos(uint16_t data)
 	int n = free_slot();
 	if (n < 0)
 		return;
-	uint16_t obj = slot(n);
-	mem_[obj + OBJ_FLAGS] = OBJFLAG_ACTIVE | OBJFLAG_TRANSIENT;
-	mem_[obj + OBJ_UNK_01] = mem_.cur_obj_unk01();
-	mem_[obj + OBJ_UNK_02] = mem_.cur_obj_unk02();
-	uint16_t at = obj + OBJ_Y_POS;
+	ObjectSlot obj = mem_.object_slot(n);
+	obj.flags() = OBJFLAG_ACTIVE | OBJFLAG_TRANSIENT;
+	obj.unk01() = mem_.cur_obj_unk01();
+	obj.unk02() = mem_.cur_obj_unk02();
+	uint16_t at = obj.addr() + OBJ_Y_POS;
 	uint8_t y_hi = relative(wCurObjYPos, RomPtr(gb_, BANK__CreateObjectAtRelativePos, data)[0], at);
 	mem_[at++] = y_hi;
 	uint8_t x_hi = relative(wCurObjXPos, RomPtr(gb_, BANK__CreateObjectAtRelativePos, data)[1], at);

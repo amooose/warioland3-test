@@ -53,8 +53,7 @@ void decompress_level_map(GB *gb, bool objmap, uint16_t routine)
 	uint8_t rom = mem.rom_bank();
 	rom_switch(gb, mem.temp_bank(), routine);
 
-	RomPtr src(gb, mem.temp_bank(), static_cast<uint16_t>(mem[wCompressedLevelBlockMapPtr + 0] << 8
-		| mem[wCompressedLevelBlockMapPtr + 1]));
+	RomPtr src(gb, mem.temp_bank(), mem.compressed_level_block_map_ptr());
 	auto next = [&] {
 		uint8_t v = *src;
 		++src;

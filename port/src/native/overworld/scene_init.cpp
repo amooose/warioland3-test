@@ -19,11 +19,10 @@ void SceneInit::unrealistic()
 // InitSceneObjParams: the scene object's place and state, from the start
 void SceneInit::place(uint16_t obj, Place place)
 {
-	mem_[obj] = place.y;
-	mem_[obj + 1] = place.x;
-	mem_[obj + 4] = 0; // duration
-	mem_[obj + 5] = 0; // frameset offset
-	mem_[obj + 6] = place.state;
+	SceneObject object = mem_.scene_object(obj);
+	object.y() = place.y;
+	object.x() = place.x;
+	object.start(place.state);
 }
 
 // Func_b586d: a block of the map's tiles (Func_854ee's data)

@@ -63,8 +63,7 @@ void WaterDemo::start()
 	MenuObject w = wario();
 	w.init(0x40, 0x18, ADDR_Frameset_1425f);
 	w.var() = 0;
-	mem_[wActionHelpWarioOAMPtr + 0] = static_cast<uint8_t>(ADDR_OAM_14000 >> 8);
-	mem_[wActionHelpWarioOAMPtr + 1] = static_cast<uint8_t>(ADDR_OAM_14000);
+	mem_.action_help_wario_oam_ptr() = ADDR_OAM_14000;
 	wram_.animated_tiles_frame_duration() = 6;
 	wram_.animated_tiles_gfx() = ANIMATED_TILES_GFX_02;
 	wram_.room_animated_tiles_enabled() = TRUE;

@@ -94,10 +94,8 @@ bool Zombie::blocked(bool right)
 	}
 	uint16_t y_pos = static_cast<uint16_t>(y() - 4);
 	uint16_t x_pos = right ? static_cast<uint16_t>(x() + 3) : static_cast<uint16_t>(x() - 4);
-	mem_.y_pos_lo() = static_cast<uint8_t>(y_pos);
-	mem_.y_pos_hi() = static_cast<uint8_t>(y_pos >> 8);
-	mem_.x_pos_lo() = static_cast<uint8_t>(x_pos);
-	mem_.x_pos_hi() = static_cast<uint8_t>(x_pos >> 8);
+	mem_.pos_y() = y_pos;
+	mem_.pos_x() = x_pos;
 	return hpos_block_unk4();
 }
 
@@ -107,10 +105,8 @@ void Zombie::underground()
 {
 	no_actions();
 	frame_duration() = 2;
-	mem_.y_pos_lo() = mem_.cur_obj_y().lo();
-	mem_.y_pos_hi() = mem_.cur_obj_y().hi();
-	mem_.x_pos_lo() = mem_.cur_obj_x().lo();
-	mem_.x_pos_hi() = mem_.cur_obj_x().hi();
+	mem_.pos_y() = mem_.cur_obj_y();
+	mem_.pos_x() = mem_.cur_obj_x();
 	if (!hpos_block_down()) {
 		flags() = 0;
 		return;
@@ -216,15 +212,14 @@ void Zombie::on_surface()
 
 void Zombie::knocked(uint16_t page)
 {
-	Byte sub = mem_[static_cast<uint16_t>(page | OBJ_SUBSTATE)];
+	Byte sub = mem_.object(page).sub_state();
 	sub = sub & OBJSUBFLAGS_MASK;
-	mem_[static_cast<uint16_t>(page | OBJ_VAR_3)] = 0;
-	mem_[static_cast<uint16_t>(page | OBJ_VAR_2)] = 0x02;
+	mem_.object(page).var3() = 0;
+	mem_.object(page).var2() = 0x02;
 	play_sfx(SFX_017);
 	uint16_t routine = wario_to_right() ? ADDR_Func_33f8 : ADDR_Func_3407;
 	// high byte first, as the asm (h may point at the MBC)
-	mem_[static_cast<uint16_t>(page | (OBJ_UPDATE_FUNCTION + 1))] = routine >> 8;
-	mem_[static_cast<uint16_t>(page | OBJ_UPDATE_FUNCTION)] = routine & 0xff;
+	mem_.object(page).set_update_function(routine);
 }
 
 void Zombie::set_turn(uint16_t frameset)
@@ -270,17 +265,14 @@ void Zombie::walking()
 // fast along the floor; off an edge, it goes headless (and under)
 void Zombie::walk_on()
 {
-	mem_.y_pos_lo() = mem_.cur_obj_y().lo();
-	mem_.y_pos_hi() = mem_.cur_obj_y().hi();
-	mem_.x_pos_lo() = mem_.cur_obj_x().lo();
-	mem_.x_pos_hi() = mem_.cur_obj_x().hi();
+	mem_.pos_y() = mem_.cur_obj_y();
+	mem_.pos_x() = mem_.cur_obj_x();
 	if (!hpos_block_down()) {
 		state_duration() = 0x30;
 		set_update(HEADLESS);
 		return;
 	}
-	mem_.cur_obj_y().lo() = mem_.y_pos_lo();
-	mem_.cur_obj_y().hi() = mem_.y_pos_hi();
+	mem_.cur_obj_y() = mem_.pos_y();
 	bool right = facing_right();
 	if (blocked(right)) {
 		set_turn(right ? ADDR_Frameset_68d2b : ADDR_Frameset_68d24);

@@ -51,8 +51,7 @@ template <class F>
 void hcall(GB *gb, uint16_t addr, F fn)
 {
 	Memory mem(gb);
-	mem[hCallFuncPointer + 0] = static_cast<uint8_t>(addr);
-	mem[hCallFuncPointer + 1] = static_cast<uint8_t>(addr >> 8);
+	mem.call_func_pointer() = addr;
 	uint8_t bank = mem.rom_bank();
 	bankswitch(gb, mem.call_func_bank(), hCallFunc);
 	fn();
