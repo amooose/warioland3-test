@@ -5,7 +5,7 @@
 //     refer to labels from the disassembly by name:
 //       RAM labels:  #define wROMBank 0xc5ff / #define BANK_wROMBank 0x00
 //       ROM labels:  #define ADDR_Foo 0x4a12 / #define BANK_Foo 0x05
-//     and the SHA-1 of the ROM they belong to, WL3_ROM_SHA1.
+//     and what identifies the ROM they belong to, WL3_ROM_SHA1 etc.
 //
 //   gen consts <state.asm> <out.h>
 //     Turns an rgbasm state dump (rgbasm -s equ:state.asm) of the
@@ -52,8 +52,25 @@ static int valid_c_ident(const char *s)
 	return 1;
 }
 
-// The SHA-1 of a file, as hex; false if it can't be read
-static int file_sha1(const char *rom, char sha1[41])
+typedef struct {
+	char sha1[41];
+	uint32_t crc32;
+	long size;
+} Identity;
+
+static uint32_t crc32_of(const uint8_t *data, size_t size)
+{
+	uint32_t c = 0xffffffffu;
+	for (size_t i = 0; i < size; i++) {
+		c ^= data[i];
+		for (int k = 0; k < 8; k++)
+			c = (c & 1) ? 0xedb88320u ^ (c >> 1) : c >> 1;
+	}
+	return ~c;
+}
+
+// What identifies a ROM; false if it can't be read
+static int identify(const char *rom, Identity *id)
 {
 	FILE *r = fopen(rom, "rb");
 	if (!r) {
@@ -69,15 +86,17 @@ static int file_sha1(const char *rom, char sha1[41])
 		return 0;
 	}
 	fclose(r);
-	sha1_hex(data, (size_t)size, sha1);
+	sha1_hex(data, (size_t)size, id->sha1);
+	id->crc32 = crc32_of(data, (size_t)size);
+	id->size = size;
 	free(data);
 	return 1;
 }
 
 static int gen_syms(const char *in, const char *rom, const char *out)
 {
-	char sha1[41];
-	if (!file_sha1(rom, sha1))
+	Identity id;
+	if (!identify(rom, &id))
 		return 1;
 	FILE *f = fopen(in, "r");
 	if (!f) {
@@ -91,7 +110,8 @@ static int gen_syms(const char *in, const char *rom, const char *out)
 	}
 	fprintf(o, "// Generated from %s by port/tools/gen.c. Do not edit.\n", base_name(in));
 	fprintf(o, "#ifndef WL3_SYMS_H\n#define WL3_SYMS_H\n\n");
-	fprintf(o, "// The ROM these labels are of\n#define WL3_ROM_SHA1 \"%s\"\n\n", sha1);
+	fprintf(o, "// The ROM these labels are of\n#define WL3_ROM_SHA1 \"%s\"\n", id.sha1);
+	fprintf(o, "#define WL3_ROM_CRC32 0x%08xu\n#define WL3_ROM_SIZE 0x%lx\n\n", (unsigned)id.crc32, id.size);
 	char line[512];
 	while (fgets(line, sizeof(line), f)) {
 		unsigned bank, addr;

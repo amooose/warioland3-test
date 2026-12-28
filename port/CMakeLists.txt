@@ -60,7 +60,7 @@ file(MAKE_DIRECTORY ${GEN_DIR})
 # What the port takes from the disassembly: its labels (syms.h, sym_table.c)
 # and constants (constants.h).
 set(COMMITTED_GEN_DIR ${CMAKE_CURRENT_SOURCE_DIR}/generated)
-set(DISASM_GENERATED syms.h sym_table.c constants.h ram_fields.h)
+set(DISASM_GENERATED syms.h sym_table.c constants.h ram_fields.h asset_catalog.cpp)
 if(WL3_BUILD_ROM)
 	set(DISASM_GEN_DIR ${GEN_DIR})
 	add_custom_command(
@@ -102,6 +102,7 @@ if(WL3_BUILD_ROM)
 	endforeach()
 	add_custom_target(update_generated ${UPDATE_COMMANDS}
 		DEPENDS ${GEN_DIR}/syms.h ${GEN_DIR}/sym_table.c ${GEN_DIR}/constants.h ${GEN_DIR}/ram_fields.h
+			${GEN_DIR}/asset_catalog.cpp
 		COMMENT "Copying the generated headers to port/generated")
 else()
 	set(DISASM_GEN_DIR ${COMMITTED_GEN_DIR})
@@ -131,6 +132,16 @@ add_custom_command(
 	DEPENDS ${GEN_CMD} ${HOOK_SOURCES}
 	COMMENT "Generating the ported routine table")
 
+# What the ROM's data is, for the assets' files (src/assets/catalog.hpp)
+if(WL3_BUILD_ROM)
+	add_executable(wl3_catalog tools/catalog.cpp)
+	add_custom_command(
+		OUTPUT ${GEN_DIR}/asset_catalog.cpp
+		COMMAND wl3_catalog ${REPO_ROOT} ${SYM} ${REPO_ROOT}/warioland3.map ${ROM} ${GEN_DIR}/asset_catalog.cpp
+		DEPENDS wl3_catalog ${SYM} ${ROM}
+		COMMENT "Generating the catalogue of the ROM's data")
+endif()
+
 add_executable(wl3_progress tools/progress.c)
 file(GLOB_RECURSE ASM_SOURCES CONFIGURE_DEPENDS ${REPO_ROOT}/src/*.asm)
 list(JOIN ASM_SOURCES "\n" ASM_SOURCE_LIST)
@@ -158,6 +169,10 @@ add_executable(wl3
 	src/ppu.c
 	src/savestate.c
 	src/sha1.c
+	src/assets/files.cpp
+	src/assets/picture.cpp
+	src/assets/store.cpp
+	${DISASM_GEN_DIR}/asset_catalog.cpp
 	${PORT_SOURCES}
 	${DISASM_GEN_DIR}/syms.h
 	${DISASM_GEN_DIR}/constants.h
@@ -222,6 +237,18 @@ else()
 	endif()
 	set(TEST_INPUTS)
 endif()
+# The assets extracted from the ROM and loaded again are what it has. The
+# assets_* tests below play from them.
+if(ROM AND WL3_INTERPRETER)
+	add_executable(wl3_assets_test tests/assets_test.cpp src/assets/files.cpp src/assets/picture.cpp src/assets/store.cpp
+		${DISASM_GEN_DIR}/asset_catalog.cpp)
+	target_include_directories(wl3_assets_test PRIVATE src)
+	target_compile_definitions(wl3_assets_test PRIVATE WL3_INTERPRETER=1)
+	set(TEST_ASSETS ${CMAKE_CURRENT_BINARY_DIR}/assets)
+	add_test(NAME assets COMMAND wl3_assets_test ${ROM} ${TEST_ASSETS})
+	set_tests_properties(assets PROPERTIES LABELS quick FIXTURES_SETUP assets)
+endif()
+
 set(COVERAGE_COMMANDS)
 set(COVERAGE_ARGS)
 foreach(input ${TEST_INPUTS})
@@ -232,7 +259,12 @@ foreach(input ${TEST_INPUTS})
 	add_test(NAME trace_${name} COMMAND ${CMAKE_COMMAND} -DWL3=$<TARGET_FILE:wl3> -DINPUT=${input}
 		-DTRACE=${CMAKE_CURRENT_BINARY_DIR}/traces/${name}.trace -P ${CMAKE_CURRENT_SOURCE_DIR}/tools/trace_test.cmake)
 	# The quick tier (ctest -L quick, a few minutes): run before every commit.
-	set_tests_properties(difftest_${name} trace_${name} PROPERTIES LABELS quick)
+	# The same without the original's code: only the game and its assets.
+	add_test(NAME assets_${name} COMMAND ${CMAKE_COMMAND} -DWL3=$<TARGET_FILE:wl3> -DINPUT=${input} -DASSETS=${TEST_ASSETS}
+		-DTRACE=${CMAKE_CURRENT_BINARY_DIR}/traces/${name}.trace -P ${CMAKE_CURRENT_SOURCE_DIR}/tools/trace_test.cmake)
+	set_tests_properties(assets_${name} PROPERTIES DEPENDS trace_${name} FIXTURES_REQUIRED "assets;trace_${name}")
+	set_tests_properties(trace_${name} PROPERTIES FIXTURES_SETUP trace_${name})
+	set_tests_properties(difftest_${name} trace_${name} assets_${name} PROPERTIES LABELS quick)
 	# The fuzz run of one input takes far longer than its replay, so it is
 	# split into shards that ctest -j can run side by side. The whole fuzz
 	# tier (ctest -L fuzz, about an hour) is for when something looks wrong;

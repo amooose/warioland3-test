@@ -136,14 +136,17 @@ typedef struct {
 	int buffer_len; // in stereo frames
 } APU;
 
+typedef struct Assets Assets;
+
 typedef struct GB {
 	CPU cpu;
 	PPU ppu;
 	APU apu;
 
-	uint8_t *rom;
+	uint8_t *rom; // or, played from the assets, what of it is data
 	size_t rom_size;
 	int rom_banks;
+	Assets *assets; // what was packed in the ROM (assets.h), or NULL
 	int rom_bank;    // currently mapped ROMX bank
 	int sram_bank;
 	bool sram_enabled;
@@ -266,6 +269,7 @@ static inline void set_pair(uint8_t *hi, uint8_t *lo, uint16_t v)
 #define SET_HL(gb, v) set_pair(&(gb)->cpu.h, &(gb)->cpu.l, (uint16_t)(v))
 
 // gb.c
+// rom_path NULL: a blank ROM, for the assets (assets.h) to go in
 bool gb_init(GB *gb, const char *rom_path);
 void gb_free(GB *gb);
 void gb_reset(GB *gb);

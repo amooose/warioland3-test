@@ -10,6 +10,8 @@
 // them match anyway. For the same reason a trace check feeds the buttons per
 // game frame, as the asm run saw them, not per video frame.
 #include "trace.h"
+#include "assets.h"
+#include "game.h"
 
 #include "png.h"
 #include "hooks.h"
@@ -827,6 +829,7 @@ bool trace_check(GB *gb, const InputScript *input, const char *path, const char 
 	// The starting state, to rerun the asm from for the details of a mismatch.
 	GB *start = malloc(sizeof(GB));
 	*start = *gb;
+	assets_put_back_rom(start);
 	if (profile_path)
 		gb->asm_profile = calloc(gb->rom_size + 0x10000, sizeof(uint64_t));
 
@@ -852,6 +855,8 @@ bool trace_check(GB *gb, const InputScript *input, const char *path, const char 
 		static jmp_buf reset;
 		gb->reset_unwind = &reset;
 		setjmp(reset);
+		if (gb->assets) // without the original's code
+			game_play(gb);
 		for (;;)
 			gb_tick(gb, cpu_step(gb));
 	}

@@ -1,34 +1,33 @@
 # Wario Land 3 for PC
 
-A native PC port of Wario Land 3, built on top of this disassembly. It is in
-progress: the goal is a full hand port to C, done one routine at a time, with
-the game fully playable at every step along the way.
+Wario Land 3 as a native PC game, in modern C++, made from this
+disassembly. It plays exactly like the original, checked against it frame
+by frame, without its slowdown and torn frames.
+
+No ROM or game data is distributed with this project: you need your own ROM
+of the game. The first time it runs, the game extracts its graphics, maps,
+text, music and tables from the ROM into files, and plays from those.
 
 ## How it works
 
-The game is a mix of native C and the original code:
+- **The game** (`src/native/`): a class for each part of it, from Wario's
+  states to the credits.
+- **Its data** (`src/assets/`): files the game extracts from the ROM and
+  loads.
+- **The machine under it** (`src/ppu.c`, `src/apu.c`, `src/mem.c`,
+  `src/main.c`): video memory, sound, memory and save RAM, presented through
+  SDL2.
+- **The tests** (development builds only): an interpreter runs the
+  original's code beside the game's, from the same state, and everything in
+  memory has to match.
 
-- **Native hardware layer** (`src/ppu.c`, `src/apu.c`, `src/mem.c`, `src/main.c`):
-  the Game Boy Color's screen, sound, memory map, input and save RAM, presented
-  through SDL2.
-- **Ported routines** (`src/ported/`): hand-written C replacements for every
-  asm routine, registered by their label from the disassembly. The CPU loop
-  (`src/cpu.c`) runs the native routine at each address the game reaches.
-- **SM83 interpreter** (`src/interp.c`, development builds only): runs the
-  original code, for the tools below to compare against.
-- **Differential tester** (`src/difftest.c`): plays the game and, every time a
-  ported routine is called, runs both the original asm and the C version from
-  the same state and compares the entire machine state afterwards. Porting
-  mistakes show up immediately, on the exact call where they happen.
-
-Every routine is now native: the game runs without the interpreter (see
-"Building just the game" below), which stays in development builds for the
-tests. See [docs/ROADMAP.md](docs/ROADMAP.md) for
-the plan and [docs/PORTING.md](docs/PORTING.md) for how to port routines.
+See [docs/PORTING.md](docs/PORTING.md) for how the code is written and
+checked, [docs/HANDOFF.md](docs/HANDOFF.md) for where things are, and
+[docs/ROADMAP.md](docs/ROADMAP.md) for what could come next.
 
 ## Building
 
-You need CMake (3.16+), a C compiler, SDL2 development files, GNU make and
+You need CMake (3.16+), a C and C++20 compiler, SDL2 development files, GNU make and
 [RGBDS 1.0+](https://github.com/gbdev/rgbds/releases) (to build the ROM from
 the disassembly).
 
@@ -82,43 +81,43 @@ development options run the development build, so build that too
 runs from Explorer too.
 
 The build compiles `warioland3.gbc` from the disassembly first, and then
-generates C constants for every label in it (`build/generated/syms.h`), so
-ported code always matches the current state of the asm.
+generates from it the constants for every label and the list of its data
+(`build/generated/`), so the game always matches the disassembly.
 
 ### With your own ROM, without the disassembly
 
-The port runs on the original Wario Land 3 ROM, which the disassembly
-rebuilds byte for byte. To build just the port, without RGBDS or make:
+The disassembly rebuilds the original ROM byte for byte, so your own works
+as well. To build just the game, without RGBDS, make or the interpreter:
 
 ```sh
-cmake -B port/build -S port -DWL3_BUILD_ROM=OFF
-cmake --build port/build
+cmake -B port/build-game -S port -DWL3_BUILD_ROM=OFF -DWL3_INTERPRETER=OFF
+cmake --build port/build-game
 ```
 
-This uses the label and constant headers committed in `port/generated/`.
-Put your ROM next to `wl3` as `warioland3.gbc`, or pass `--rom PATH`. The
-port checks its SHA-1 (`bb7877309834441fd03adb7fa65738e5d5b2d7ba`, the
-worldwide Game Boy Color release) and refuses any other. Add
-`-DWL3_ROM=/path/to/your.gbc` to run the tests too.
+This uses the generated files committed in `port/generated/`. Put your ROM
+next to `wl3` as `warioland3.gbc`, or pass `--rom PATH`, the first time. The
+game checks its SHA-1 (`bb7877309834441fd03adb7fa65738e5d5b2d7ba`, the
+worldwide Game Boy Color release) and refuses any other. Without
+`-DWL3_INTERPRETER=OFF` you get the development build; add
+`-DWL3_ROM=/path/to/your.gbc` to run its tests.
 
-After changing labels or constants in the asm, refresh the committed copies
+After changing labels, constants or data in the disassembly, refresh the committed copies
 with `cmake --build port/build --target update_generated` (a quick-tier
 test fails until they match).
 
-### Building just the game
+### The game's data
 
-`-DWL3_INTERPRETER=OFF` leaves out the interpreter and everything that uses
-it (the difftest, fuzzer and traces):
+The files are in `assets`, next to `wl3` (or `--assets DIR`). They can be
+edited, and the game uses the change the next time it starts:
 
-```sh
-cmake -B port/build -S port -DWL3_BUILD_ROM=OFF -DWL3_INTERPRETER=OFF
-cmake --build port/build
-```
+- `gfx/`: pictures, as PNGs in four shades of grey. The colours come from
+  the palettes in `gfx/pals/` (red, green and blue, 0 to 31).
+- `text/`: the texts, 16 characters to a line.
+- `data/`, `engine/`, `audio/`...: maps as binary files, and tables as text
+  files of numbers under `[their name in the disassembly]`.
 
-Recordings made with it use the native routines' timing; replay them in a
-development build with `--hooks --input`.
-
-No ROM is distributed with this project.
+Everything has to keep its size. To get the originals back, delete the
+folder and start the game with the ROM.
 
 ## Playing
 
@@ -135,7 +134,7 @@ No ROM is distributed with this project.
 | Esc | Quit |
 
 Game controllers are supported through SDL. The game saves to
-`warioland3.sav` next to the ROM, in the same format as emulator saves. F5
+`warioland3.sav` next to the ROM (without one, next to the assets), in the same format as emulator saves. F5
 saves a snapshot of the exact moment to `warioland3.state`, and F7 loads it.
 
 ## Recording
@@ -149,12 +148,9 @@ Records everything you press, until you quit, to `my_run.input`, plus
 Replay it with `--input my_run.input`; replays are exact, on any platform.
 Recordings are how the port gets tested: see [tests/README.md](tests/README.md).
 
-Recording and replaying use the original game's timing, with the ported
-routines switched off (it plays the same). Ported routines take no emulated
-time, so normally the game has less slowdown and shorter loads than the
-original, which would shift when recorded button presses land. On the
-original's timing, a recording stays valid however much of the game gets
-ported.
+Recording needs the development build: it plays the original's code, whose
+timing a recording keeps (the game has less slowdown and shorter loads, so
+the button presses would land elsewhere).
 
 ## Command line
 
@@ -169,13 +165,14 @@ Run `wl3 --help` for the full list. The main ones:
   --frames N            stop after running N frames
   --screenshot N:PATH   write a PNG of frame N
   --wav PATH            record the audio output
-  --difftest            check every ported routine against the original asm
-  --no-hooks            run everything in the interpreter
+  --assets DIR          the folder of the game's data
+  --difftest            check the game's routines against the original's
+  --no-hooks            play the original's code
   --trace               print CPU state every frame
   --break LABEL         print recent instructions whenever LABEL is reached
   --watch LABEL         print the byte at LABEL every frame
-  --coverage PATH       write how often each routine runs during an --input
-  --fuzz                fuzz every ported routine (seeded from --input)
+  --coverage PATH       write how often each routine runs (with --input)
+  --fuzz                fuzz every routine (seeded from --input)
   --fuzz-routine LABEL  fuzz only this routine
   --fuzz-verbose        list the asm instructions fuzzing never executed
 ```
@@ -184,30 +181,14 @@ Headless runs don't read or write the battery save unless `--sav` is given.
 
 ## Testing
 
-```sh
-ctest --test-dir port/build --output-on-failure
-```
-
-For every input script in `tests/inputs/`, this runs:
-
-- the **difftest**, which replays it and checks each ported routine against
-  the original asm on the calls that happen;
-- the **fuzzer**, which takes calls from the replay (or synthetic calls for
-  routines it never reaches) and checks hundreds of variations of each, with
-  random registers and mutated values in the memory the routine reads. It
-  also reports how many instructions of each original routine the checks
-  executed.
-
-Either fails if any ported routine behaves differently from the original.
-To fuzz one routine while porting it:
+In the development build:
 
 ```sh
-./port/build/wl3 --fuzz --input port/tests/inputs/boot_through_n1.input --fuzz-routine Label --fuzz-verbose
+ctest --test-dir port/build -L quick -j6
 ```
 
-```sh
-cmake --build port/build --target progress
-```
-
-prints how much is ported and which routines are ready to port next
-(full report in `port/build/progress.md`).
+For every recording in `tests/inputs/`, this checks the game's routines one
+by one against the original's (the difftest), and then the whole game, frame
+by frame, playing from the ROM and from the assets. `-L fuzz` (about an hour)
+also runs every routine on hundreds of variations of the states in the
+recordings.

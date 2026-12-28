@@ -1,4 +1,5 @@
 // Wario Land 3 PC port: SDL2 frontend and command line.
+#include "assets.h"
 #include "game.h"
 #include "gb.h"
 #include "input.h"
@@ -386,8 +387,17 @@ static void usage(const char *argv0)
 		"usage: %s [options]\n"
 		"  --rom PATH            your Wario Land 3 ROM (default: " WL3_DEFAULT_ROM ",\n"
 		"                        else warioland3.gbc next to the executable)\n"
-		"  --sav PATH            battery save file (default: ROM path with .sav;\n"
-		"                        headless runs only use one if this is given)\n"
+#if WL3_INTERPRETER
+		"  --assets DIR          play from the game's data in this folder, extracted\n"
+		"                        from the ROM first if it isn't there\n"
+#else
+		"                        only needed once, to extract the game's data\n"
+		"  --assets DIR          the folder of the game's data (default: assets next\n"
+		"                        to the executable)\n"
+#endif
+		"  --sav PATH            battery save file (default: warioland3.sav next to\n"
+		"                        the ROM, or without one, the assets; headless\n"
+		"                        runs only use one if this is given)\n"
 		"  --scale N             window scale (default 4)\n"
 		"\n"
 		"  --record PATH         record your input to an input script (plus PATH.state)\n"
@@ -460,18 +470,22 @@ static bool file_exists(const char *path)
 	return f != NULL;
 }
 
+static const char *beside_executable(const char *name)
+{
+	char *base = SDL_GetBasePath();
+	char *path = malloc((base ? strlen(base) : 0) + strlen(name) + 1);
+	strcpy(path, base ? base : "");
+	strcat(path, name);
+	SDL_free(base);
+	return path;
+}
+
 // The default ROM, else warioland3.gbc next to the executable.
 static const char *default_rom(void)
 {
 	if (file_exists(WL3_DEFAULT_ROM))
 		return WL3_DEFAULT_ROM;
-	char *base = SDL_GetBasePath();
-	if (!base)
-		return WL3_DEFAULT_ROM;
-	char *path = malloc(strlen(base) + sizeof("warioland3.gbc"));
-	strcpy(path, base);
-	strcat(path, "warioland3.gbc");
-	SDL_free(base);
+	const char *path = beside_executable("warioland3.gbc");
 	return file_exists(path) ? path : WL3_DEFAULT_ROM;
 }
 
@@ -490,6 +504,54 @@ static bool check_rom(const GB *gb, const char *path)
 		"(Wario Land 3 for the Game Boy Color, worldwide release)\n",
 		path, sha1, WL3_ROM_SHA1);
 	return false;
+}
+
+// Playing from the assets' files, extracted from the ROM the first time
+static bool load_assets(GB *gb, const char *rom_path, const char *folder)
+{
+	if (!assets_exist(folder)) {
+		if (!file_exists(rom_path)) {
+			fprintf(stderr,
+				"The game's data isn't in %s yet, and there's no ROM to extract it from:\n"
+				"put your Wario Land 3 ROM at %s, or give it with --rom PATH\n", folder, rom_path);
+			return false;
+		}
+		bool ok = gb_init(gb, rom_path) && check_rom(gb, rom_path);
+		if (ok) {
+			fprintf(stderr, "extracting the game's data from %s to %s\n", rom_path, folder);
+			ok = assets_extract(gb->rom, gb->rom_size, folder);
+		}
+		gb_free(gb);
+		if (!ok)
+			return false;
+	}
+	if (!gb_init(gb, NULL) || !assets_load(gb, folder))
+		return false;
+#if WL3_INTERPRETER
+	static GB original;
+	if (file_exists(rom_path) && gb_init(&original, rom_path) && check_rom(&original, rom_path))
+		assets_compare_with(gb, original.rom);
+#endif
+	return true;
+}
+
+// The player's save or quick save state: next to the ROM (where it stays if
+// the ROM goes), or without one, next to the assets
+static const char *player_file(const char *rom_path, const char *assets_path, const char *ext)
+{
+	const char *by_rom = replace_ext(rom_path, ext);
+	if (!assets_path || file_exists(by_rom) || file_exists(rom_path))
+		return by_rom;
+	size_t n = strlen(assets_path);
+	while (n && (assets_path[n - 1] == '/' || assets_path[n - 1] == '\\'))
+		n--;
+	while (n && assets_path[n - 1] != '/' && assets_path[n - 1] != '\\')
+		n--;
+	char *path = malloc(n + sizeof("warioland3") + strlen(ext));
+	memcpy(path, assets_path, n);
+	strcpy(path + n, "warioland3");
+	strcat(path, ext);
+	return path;
 }
 
 #if WL3_INTERPRETER
@@ -517,7 +579,7 @@ static bool parse_frame_file(char *spec, FrameFile *out)
 
 int main(int argc, char **argv)
 {
-	const char *rom_path = NULL;
+	const char *rom_path = NULL, *assets_path = NULL;
 	const char *sav_path = NULL, *input_path = NULL, *load_state = NULL;
 	int scale = 4, run_frames = 0;
 #if WL3_INTERPRETER
@@ -539,6 +601,7 @@ int main(int argc, char **argv)
 			return 0;
 		}
 		else if (!strcmp(a, "--rom") && next) rom_path = argv[++i];
+		else if (!strcmp(a, "--assets") && next) assets_path = argv[++i];
 		else if (!strcmp(a, "--sav") && next) sav_path = argv[++i];
 		else if (!strcmp(a, "--scale") && next) scale = atoi(argv[++i]);
 		else if (!strcmp(a, "--input") && next) input_path = argv[++i];
@@ -598,7 +661,11 @@ int main(int argc, char **argv)
 	static GB gb;
 	if (!rom_path)
 		rom_path = default_rom();
-	if (!gb_init(&gb, rom_path) || !check_rom(&gb, rom_path))
+#if !WL3_INTERPRETER
+	if (!assets_path)
+		assets_path = beside_executable("assets");
+#endif
+	if (assets_path ? !load_assets(&gb, rom_path, assets_path) : !gb_init(&gb, rom_path) || !check_rom(&gb, rom_path))
 		return 1;
 #if WL3_INTERPRETER
 	if (break_sym) {
@@ -677,11 +744,11 @@ int main(int argc, char **argv)
 
 	// Headless runs are tests and tools: they leave the player's save alone
 	// unless asked otherwise.
-	fe.sav_path = sav_path ? sav_path : (fe.headless ? NULL : replace_ext(rom_path, ".sav"));
+	fe.sav_path = sav_path ? sav_path : (fe.headless ? NULL : player_file(rom_path, assets_path, ".sav"));
 	if (fe.sav_path)
 		gb_load_sram(&gb, fe.sav_path);
 	fe.frames_since_sram_write = -1;
-	fe.state_path = replace_ext(rom_path, ".state");
+	fe.state_path = player_file(rom_path, assets_path, ".state");
 
 	if (load_state && !load_state_file(&gb, load_state))
 		return 1;

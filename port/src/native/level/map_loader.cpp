@@ -1,6 +1,7 @@
 // Loading a level's block and object maps (home/load_level.asm,
 // home/decompress_level_data.asm). See map_loader.hpp.
 #include "map_loader.hpp"
+#include "assets/store.hpp"
 
 namespace wl3::level {
 
@@ -28,6 +29,11 @@ void MapLoader::decompress(uint8_t mask, uint8_t first_column, uint8_t columns, 
 		}
 	};
 	in_sram(BANK_sLevelBlockObjectMap, [&] {
+		if (const auto *map = assets::unpacked(gb_, src.bank(), src.addr())) {
+			for (uint8_t value : *map)
+				put_next(value & mask);
+			return;
+		}
 		while (uint8_t count = next()) {
 			if (count & 0x80) {
 				for (int n = count & 0x7f ? count & 0x7f : 256; n; n--)

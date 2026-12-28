@@ -4,6 +4,8 @@
 
 // The ROM these labels are of
 #define WL3_ROM_SHA1 "bb7877309834441fd03adb7fa65738e5d5b2d7ba"
+#define WL3_ROM_CRC32 0x480d0259u
+#define WL3_ROM_SIZE 0x200000
 
 #define ADDR_JumpTable 0x0028
 #define BANK_JumpTable 0x00

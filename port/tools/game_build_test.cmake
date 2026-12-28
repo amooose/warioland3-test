@@ -1,5 +1,5 @@
 # Builds the game without the interpreter and plays a recording on it: its
-# pictures must be the development build's (with the native routines), and
+# pictures, drawn from the assets it extracts from the ROM, must be the development build's (with the native routines), and
 # not all the same one.
 #   cmake -DWL3=<wl3> -DROM=<rom> -DSOURCE=<port> -DBUILD=<dir> -DGENERATOR=<g> -DINPUT=<x.input> -P game_build_test.cmake
 function(run)
@@ -13,6 +13,7 @@ run(${CMAKE_COMMAND} -S ${SOURCE} -B ${BUILD} -G ${GENERATOR} -DWL3_BUILD_ROM=OF
 run(${CMAKE_COMMAND} --build ${BUILD} --target wl3 --parallel 4)
 find_program(GAME wl3 PATHS ${BUILD} NO_DEFAULT_PATH REQUIRED)
 
+file(REMOVE_RECURSE ${BUILD}/assets)
 set(frames 1000 3000 5000 8000)
 foreach(which GAME WL3)
 	set(shots)

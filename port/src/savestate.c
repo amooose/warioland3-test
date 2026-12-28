@@ -1,4 +1,5 @@
 #include "savestate.h"
+#include "syms.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -159,22 +160,11 @@ static void sync_gb(Ser *s, GB *gb)
 	SYNC_INT(s, gb->frame_count);
 }
 
-static uint32_t rom_crc(const GB *gb)
-{
-	uint32_t c = 0xffffffffu;
-	for (size_t i = 0; i < gb->rom_size; i++) {
-		c ^= gb->rom[i];
-		for (int k = 0; k < 8; k++)
-			c = (c & 1) ? 0xedb88320u ^ (c >> 1) : c >> 1;
-	}
-	return c ^ 0xffffffffu;
-}
-
 uint8_t *savestate_save(GB *gb, size_t *len)
 {
 	Ser s = {0};
 	bytes(&s, MAGIC, 8);
-	uint64_t version = VERSION, crc = rom_crc(gb);
+	uint64_t version = VERSION, crc = WL3_ROM_CRC32;
 	u64(&s, &version);
 	u64(&s, &crc);
 	sync_gb(&s, gb);
@@ -199,7 +189,7 @@ bool savestate_load(GB *gb, const uint8_t *data, size_t len)
 			(unsigned long long)version, VERSION);
 		return false;
 	}
-	if (crc != rom_crc(gb)) {
+	if (crc != WL3_ROM_CRC32) {
 		fprintf(stderr, "savestate: made with a different build of the ROM\n");
 		return false;
 	}

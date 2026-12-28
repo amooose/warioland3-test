@@ -1,6 +1,7 @@
 // Machine setup, timing and save data.
 #include "gb.h"
 #include "hooks.h"
+#include "syms.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -27,7 +28,14 @@ static uint8_t *read_file(const char *path, size_t *size)
 bool gb_init(GB *gb, const char *rom_path)
 {
 	memset(gb, 0, sizeof(*gb));
-	gb->rom = read_file(rom_path, &gb->rom_size);
+	if (rom_path) {
+		gb->rom = read_file(rom_path, &gb->rom_size);
+	} else {
+		// $ff, as where the ROM has nothing: some of the game's tables are
+		// read past their end (no music there, a white palette)
+		gb->rom = malloc(gb->rom_size = WL3_ROM_SIZE);
+		memset(gb->rom, 0xff, gb->rom_size);
+	}
 	if (!gb->rom) {
 		fprintf(stderr, "can't read ROM %s\n", rom_path);
 		return false;

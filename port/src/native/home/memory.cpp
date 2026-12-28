@@ -1,5 +1,6 @@
 // Home's memory routines; see memory.hpp.
 #include "memory.hpp"
+#include "assets/store.hpp"
 
 namespace wl3::home {
 
@@ -83,6 +84,13 @@ DecompressEnd decompress(GB *gb, RomPtr src, Place dest)
 {
 	DecompressEnd end = {0, 0, false, -1};
 	uint32_t at = 0;
+	if (const auto *data = assets::unpacked(gb, src.bank(), src.addr())) {
+		for (uint8_t v : *data)
+			dest.write(gb, at++, v);
+		end.any = at != 0;
+		end.size = static_cast<uint16_t>(at);
+		return end;
+	}
 	auto next = [&] {
 		uint8_t v = *src;
 		++src;

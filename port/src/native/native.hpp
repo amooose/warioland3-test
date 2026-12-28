@@ -8,6 +8,7 @@
 // (tests/hooks).
 #pragma once
 
+#include "assets.h"
 #include "constants.h"
 #include "gb.h"
 #include "syms.h"
@@ -236,6 +237,7 @@ private:
 			gb_->romx_reads[off]++;
 			gb_->romx_reader[off] = static_cast<uint32_t>(gb_->cpu.pc < 0x4000 ? 0 : gb_->rom_bank) << 16 | gb_->cpu.pc;
 		}
+		assets_check_read(gb_, off);
 		return gb_->rom[off];
 	}
 	GB *gb_;
