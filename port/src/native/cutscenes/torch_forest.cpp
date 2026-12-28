@@ -44,7 +44,7 @@ void TorchForest::play()
 		end(100);
 		break;
 	default:
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 	// Func_9f508

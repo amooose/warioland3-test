@@ -98,8 +98,7 @@ void Particles::update()
 		const Particle particle = mem_.particle(n);
 		const uint8_t id = particle.id();
 		if (id >= NUM_PARTICLES) { // never: the asm would jump past its table
-			if (gb_->test.active)
-				gb_->test.unrealistic = true;
+			impossible(gb_);
 			return;
 		}
 		if (id)

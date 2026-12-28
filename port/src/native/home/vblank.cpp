@@ -1,4 +1,5 @@
 // The V-Blank interrupt and its functions. See vblank.hpp.
+#include "../platform/machine.hpp"
 #include "vblank_routines.hpp"
 #include "memory.hpp"
 
@@ -71,19 +72,14 @@ void put_back_vblank(GB *gb)
 
 void transfer_sprites(GB *gb)
 {
-	Memory mem(gb);
-	mem[rDMA] = static_cast<uint8_t>(wVirtualOAM >> 8);
-	idle(gb, 8 + 40 * 16); // the original waits for it
+	Machine(gb).copy_sprites(static_cast<uint8_t>(wVirtualOAM >> 8));
 }
 
 void run_vblank_function(GB *gb)
 {
 	const VBlankRoutine *routine = VBlankRoutine::installed(gb);
 	if (!routine) {
-		if (gb->test.active)
-			gb->test.unrealistic = true;
-		else
-			std::fprintf(stderr, "home: an unknown V-Blank function\n");
+		impossible(gb);
 		return;
 	}
 	routine->run(gb);
@@ -97,12 +93,11 @@ void vblank_interrupt(GB *gb)
 	if (!mem.enable_vblank_func())
 		return;
 	const uint8_t sram_bank = mem.sram_bank();
-	const uint8_t wram_bank = mem[rWBK], vram_bank = mem[rVBK];
+	const uint8_t wram_bank = mapped_wram(gb), vram_bank = Display(gb).vram_in_use();
 	run_vblank_function(gb);
-	mem[rVBK] = vram_bank;
+	Display(gb).use_vram(vram_bank);
 	map_wram(gb, wram_bank);
-	mem.sram_bank() = sram_bank;
-	mem[rRAMB + 0x100] = sram_bank;
+	use_sram(gb, sram_bank);
 	mem.vblank_func_executed() = TRUE;
 }
 

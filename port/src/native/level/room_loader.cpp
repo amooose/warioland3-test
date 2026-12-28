@@ -128,9 +128,9 @@ void RoomLoader::load_main_tiles()
 
 void RoomLoader::load_special_tiles()
 {
-	mem_[rVBK] = 1;
+	display_.use_vram(1);
 	copy_from(mem_.room_special_tiles_bank(), pointer(ADDR_SpecialTilesPointers, mem_.room_special_tiles()), v0Tiles2, 0x800);
-	mem_[rVBK] = 0;
+	display_.use_vram(0);
 }
 
 void RoomLoader::load_palettes()

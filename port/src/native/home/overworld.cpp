@@ -37,7 +37,7 @@ uint16_t load_level_name(GB *gb, uint8_t side, uint8_t index)
 void start_hdma(GB *gb, uint8_t bank)
 {
 	Memory mem(gb);
-	mem[rVBK] = BANK_v1Tiles0; // BANK("VRAM1")
+	Display(gb).use_vram(BANK_v1Tiles0); // BANK("VRAM1")
 	vram_dma_from(gb, bank, mem.name_hdma());
 	mem.hdma_bank() = 0;
 }
@@ -50,8 +50,8 @@ void load_far_bg_map(GB *gb, uint8_t bank, uint16_t src)
 PalConfigEnd apply_pal_config(GB *gb, const PalConfig &pals)
 {
 	Memory mem(gb);
-	uint8_t reg = pals.reg();
-	pals.reg() = 0;
+	uint8_t reg = pals.which();
+	pals.which() = 0;
 	mem[static_cast<uint16_t>(0xff00 | reg)] = pals.index();
 	uint8_t data = static_cast<uint8_t>(reg + 1);
 	int blocks = pals.number() ? pals.number() : 256;

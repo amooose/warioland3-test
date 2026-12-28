@@ -12,6 +12,7 @@
 // (wCurChannelPtr, wNumAudioChannels, wCurTrackPtr...). See native.hpp.
 #pragma once
 
+#include "chip.hpp"
 #include "../native.hpp"
 
 namespace wl3::audio {
@@ -79,7 +80,6 @@ public:
 private:
 	using CommandFn = bool (Engine::*)(uint16_t &);
 
-	Byte ram(uint16_t addr) const { return mem_[addr]; }
 	Channel channel(int n) const { return Channel(gb_, static_cast<uint16_t>(wChannels + n * CHANNEL_STRUCT_LENGTH)); } // the SFX's, then the music's
 	Track track(int n) const { return Track(gb_, static_cast<uint16_t>(wTracks + n * TRACK_STRUCT_LENGTH)); } // one per sound generator
 	Tempo tempo(bool sfx) const
@@ -170,6 +170,7 @@ private:
 
 	GB *gb_;
 	Memory mem_;
+	SoundChip chip_{gb_};
 };
 
 } // namespace wl3::audio

@@ -83,7 +83,7 @@ void SuperGrabGlovesDemo::run_state()
 	case 22: hit_wall(); break;
 	case 23: enemy_gone(); break;
 	case 24: walk_off([this] { start(); }); break;
-	default: unrealistic(); break;
+	default: impossible(gb_); break;
 	}
 }
 

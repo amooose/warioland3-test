@@ -6,12 +6,6 @@ namespace wl3::action_help {
 
 static_assert(wActionHelpWarioXCoord == wActionHelpWario + 1);
 
-void Demo::unrealistic()
-{
-	if (gb_->test.active)
-		gb_->test.unrealistic = true;
-}
-
 void Demo::dec_twice_odd(Byte value)
 {
 	--value;

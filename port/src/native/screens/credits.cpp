@@ -28,7 +28,7 @@ void Credits::run_state()
 	case 9: case 10: case 11: case 12: case 13: case 14: case 15: case 16: case 17:
 		home::debug_reset(gb_);
 		break;
-	default: unrealistic(); break;
+	default: impossible(gb_); break;
 	}
 }
 
@@ -40,20 +40,17 @@ void Credits::init()
 	routines_.load_bg_pals(ROM(gb_, Pals_1604cc));
 	routines_.load_ob_pals(ROM(gb_, Pals_16050c));
 	load_gfx();
-	mem_[rVBK] = VRAM1;
+	display_.use_vram(VRAM1);
 	routines_.decompress(ROM(gb_, CreditsAttrmap), v1BGMap1);
-	mem_[rVBK] = 0;
+	display_.use_vram(0);
 	routines_.decompress(ROM(gb_, CreditsTilemap), v0BGMap1);
 	VBLANK_CREDITS.install(gb_);
 
-	mem_[rSCX] = 0x04;
-	mem_.scx() = 0x04;
-	mem_[rSCY] = 0;
-	mem_.scy() = 0;
+	display_.scroll_to(0x04, 0);
 	mem_.credits_page() = 0;
-	mem_[rWY] = 0;
+	display_.set_window_y(0);
 	mem_.clear_tiles_queued() = 0;
-	mem_[rWX] = 0 + WX_OFS;
+	display_.set_window_x(0 + WX_OFS);
 
 	mem_.credits_next_row() = v0BGMap0 + 0x2e7;
 	mem_.credits_next_text() = ADDR_CreditsText;
@@ -72,16 +69,16 @@ void Credits::init()
 
 	stop_music(mem_);
 	mem_.timer() = 120; // before the music starts
-	mem_[rLCDC] = LCDC_DEFAULT;
+	display_.show(LCDC_DEFAULT);
 	++mem_.sub_state();
 }
 
 void Credits::load_gfx()
 {
-	mem_[rVBK] = VRAM1;
+	display_.use_vram(VRAM1);
 	home::decompress(gb_, ROM(gb_, PrologueGfx), v0Tiles0);
 	routines_.copy_bc(ROM(gb_, MusicBoxGfx), v1Tiles1, 0x30 * TILE_SIZE, BANK_MusicBoxGfx);
-	mem_[rVBK] = 0;
+	display_.use_vram(0);
 	routines_.decompress(ROM(gb_, CreditsFontGfx), v0Tiles0);
 	routines_.decompress(ROM(gb_, CreditsMusicBoxGfx), v0Tiles0);
 }

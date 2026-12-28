@@ -68,7 +68,7 @@ SpriteEnd load_golf_sprite(GB *gb, const uint8_t *sprite, uint8_t bank); // wGol
 void pending_vram_dma(GB *gb);
 // Func_2c30: starts the VDMA from src to wdc11, of golf_attributes_dma_length's length
 void start_golf_vdma(GB *gb, uint16_t src);
-// Func_2c46: 4 BG palettes from src to rBGPD
+// Func_2c46: 4 BG palettes from src
 void copy_golf_bg_pals(GB *gb, Source src);
 // UpdateGolfWarioAnimation: Golf Wario's OAM and frameset for his state
 // and direction, his animation step and his sprite

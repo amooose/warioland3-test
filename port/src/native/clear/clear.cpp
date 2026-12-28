@@ -78,14 +78,8 @@ void ClearScreen::run_state()
 	case SST_CLEAR_EXIT + 1: case SST_CLEAR_EXIT + 2: case SST_CLEAR_EXIT + 3: case SST_CLEAR_EXIT + 4:
 		home::debug_reset(gb_);
 		break;
-	default: unrealistic(); break;
+	default: impossible(gb_); break;
 	}
-}
-
-void ClearScreen::unrealistic()
-{
-	if (gb_->test.active)
-		gb_->test.unrealistic = true;
 }
 
 void ClearScreen::draw(MenuObject obj)
@@ -138,9 +132,9 @@ void ClearScreen::init()
 	home::load_collected_treasure_pal_clear_screen(gb_);
 	load_gfx();
 	overworld::LevelTreasures(gb_).load_for_level();
-	mem_[rVBK] = VRAM1;
+	display_.use_vram(VRAM1);
 	routines_.decompress(ROM(gb_, ClearScreenTreasureAttrmap), v1BGMap0);
-	mem_[rVBK] = 0;
+	display_.use_vram(0);
 	routines_.decompress(ROM(gb_, ClearScreenTreasureTilemap), v0BGMap0);
 	engine::print_number_coins(gb_, v0BGMap0 + 16 * TILEMAP_WIDTH + 6);
 
@@ -161,10 +155,7 @@ void ClearScreen::init()
 
 	update_num_collected_treasures();
 	VBLANK_CLEAR.install(gb_);
-	mem_.scx() = 0;
-	mem_[rSCX] = 0;
-	mem_.scy() = 0x04;
-	mem_[rSCY] = 0x04;
+	display_.scroll_to(0, 0x04);
 	set_up_sprites();
 
 	if (mem_.power_up_level() & ACTION_HELP_LEVEL_CLEAR)
@@ -179,7 +170,7 @@ void ClearScreen::init()
 	for (int i = 5 - boxes; boxes && i < 5; i++)
 		update_object(object(BOXES[i]));
 
-	mem_[rLCDC] = LCDC_DEFAULT;
+	display_.show(LCDC_DEFAULT);
 	++mem_.sub_state();
 }
 
@@ -275,9 +266,9 @@ void ClearScreen::update_num_collected_treasures()
 
 void ClearScreen::load_gfx()
 {
-	mem_[rVBK] = VRAM1;
+	display_.use_vram(VRAM1);
 	routines_.decompress(ROM(gb_, ClearScreen2Gfx), v0Tiles0);
-	mem_[rVBK] = 0;
+	display_.use_vram(0);
 	routines_.decompress(ROM(gb_, ClearScreen1Gfx), v0Tiles1);
 	mem_.temp_bank() = BANK_WarioClearGfx;
 	routines_.far_copy(ADDR_WarioClearGfx, v0Tiles0, 0x80 * TILE_SIZE);
@@ -350,10 +341,7 @@ void ClearScreen::init_time_attack()
 	load_gfx();
 	time_attack_result();
 	VBLANK_CLEAR.install(gb_);
-	mem_.scx() = 0;
-	mem_[rSCX] = 0;
-	mem_.scy() = 0x04;
-	mem_[rSCY] = 0x04;
+	display_.scroll_to(0, 0x04);
 	set_up_time_attack_sprites();
 
 	if (mem_.time_attack_result() == TIME_ATTACK_GOT_HIGH_SCORE)
@@ -365,7 +353,7 @@ void ClearScreen::init_time_attack()
 	for (const auto &k : KEYS)
 		if (has_bit(mem_.key_and_treasure_flags(), k.flag))
 			update_object(object(k.obj));
-	mem_[rLCDC] = LCDC_DEFAULT;
+	display_.show(LCDC_DEFAULT);
 	++mem_.sub_state();
 }
 
@@ -373,9 +361,9 @@ void ClearScreen::init_time_attack()
 // the best.
 void ClearScreen::time_attack_result()
 {
-	mem_[rVBK] = VRAM1;
+	display_.use_vram(VRAM1);
 	routines_.decompress(ROM(gb_, ClearScreenTimeAttackAttrmap), v0BGMap0);
-	mem_[rVBK] = 0;
+	display_.use_vram(0);
 	routines_.decompress(ROM(gb_, ClearScreenTimeAttackTilemap), v0BGMap0);
 
 	uint8_t &result = mem_.time_attack_result();
@@ -452,21 +440,18 @@ void ClearScreen::init_musical_coins()
 	routines_.clear_virtual_oam();
 	routines_.load_bg_pals(ROM(gb_, Pals_d50a4));
 	routines_.load_ob_pals(ROM(gb_, Pals_d50e4));
-	mem_[rVBK] = 0;
+	display_.use_vram(0);
 	routines_.decompress(ROM(gb_, GolfMenuGfx), v0Tiles0);
-	mem_[rVBK] = VRAM1;
+	display_.use_vram(VRAM1);
 	routines_.decompress(ROM(gb_, GolfMenuAttrmap), v1BGMap0);
-	mem_[rVBK] = 0;
+	display_.use_vram(0);
 	routines_.decompress(ROM(gb_, GolfMenuTilemap), v0BGMap0);
 	draw_coin_flags();
 	mem_.all_musical_coins_level() = 0xff;
 	if (mem_.num_musical_coins() == NUM_LEVEL_MUSICAL_COINS)
 		set_musical_coin_flag();
 	VBLANK_COINS.install(gb_);
-	mem_.scx() = 0;
-	mem_[rSCX] = 0;
-	mem_.scy() = 0;
-	mem_[rSCY] = 0;
+	display_.scroll_to(0, 0);
 
 	MenuObject box = object(3);
 	box.init(0x38, 0x40, ADDR_Frameset_1f1cd4);
@@ -478,7 +463,7 @@ void ClearScreen::init_musical_coins()
 	mem_.animated_tiles_frame_count() = 0;
 	mem_.animated_tiles_frame() = 0;
 	mem_.room_animated_tiles_enabled() = TRUE;
-	mem_[rLCDC] = LCDC_DEFAULT;
+	display_.show(LCDC_DEFAULT);
 	mem_.musical_coin_visual_counter() = 0;
 	mem_.timer() = 60;
 	++mem_.sub_state();
@@ -620,7 +605,7 @@ void ClearScreen::exit()
 // The squares of the levels whose musical coins were all found, coloured.
 void ClearScreen::draw_coin_flags()
 {
-	mem_[rVBK] = VRAM1;
+	display_.use_vram(VRAM1);
 	uint16_t dest = v0BGMap0 + 9 * TILEMAP_WIDTH + 8;
 	uint8_t &level = mem_.flagged_level();
 	level = 0xff;
@@ -640,7 +625,7 @@ void ClearScreen::draw_coin_flags()
 	// the byte after the flags, as the original checks it
 	if (mem_.musical_coin_flags(NUM_LEVELS / 8) & 0x01)
 		mem_[dest] = ROM(gb_, MusicalCoinLevelBGPals)[level];
-	mem_[rVBK] = 0;
+	display_.use_vram(0);
 }
 
 // The level's flag: wAllMusicalCoinsLevel is the level, or $ff if it was

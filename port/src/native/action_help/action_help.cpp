@@ -44,14 +44,8 @@ void ActionHelp::run_state()
 	case 6: case 7: case 8: case 9: case 10: case 11: case 12: case 13: case 14:
 		home::debug_reset(gb_);
 		break;
-	default: unrealistic(); break;
+	default: impossible(gb_); break;
 	}
-}
-
-void ActionHelp::unrealistic()
-{
-	if (gb_->test.active)
-		gb_->test.unrealistic = true;
 }
 
 bool ActionHelp::main_power_up() const
@@ -85,10 +79,7 @@ void ActionHelp::init()
 	load_bg_maps();
 	set_vblank();
 
-	ram(rSCX) = 0;
-	mem_.scx() = 0;
-	ram(rSCY) = 0x04;
-	mem_.scy() = 0x04;
+	display_.scroll_to(0, 0x04);
 
 	// the cursor under the power-up shown, and the input prompts
 	uint8_t power_up = mem_.action_help_power_up();
@@ -102,16 +93,16 @@ void ActionHelp::init()
 
 	// in the title screen's demo, the power-ups Wario has are coloured
 	if ((mem_.power_up_level() & ACTION_HELP_TITLE_SCREEN) && power_up < NUM_MAIN_POWER_UPS) {
-		ram(rVBK) = VRAM1;
+		display_.use_vram(VRAM1);
 		uint8_t level = mem_.power_up_level() & POWER_UP_MASK;
 		colour_slot(level, 0x03);
 		if (level >= power_up)
 			colour_slot(power_up, ROM(gb_, PowerUpOBPals)[power_up]);
 	}
 
-	ram(rVBK) = 0;
+	display_.use_vram(0);
 	routines_.clear_unused_virtual_oam();
-	ram(rLCDC) = LCDC_ON | LCDC_BG_9C00 | LCDC_OBJ_16 | LCDC_OBJ_ON | LCDC_BG_ON;
+	display_.show(LCDC_ON | LCDC_BG_9C00 | LCDC_OBJ_16 | LCDC_OBJ_ON | LCDC_BG_ON);
 	++mem_.sub_state();
 }
 
@@ -190,7 +181,7 @@ void ActionHelp::run_main_power_up()
 {
 	uint8_t power_up = mem_.action_help_power_up();
 	if (power_up >= NUM_MAIN_POWER_UPS) {
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 	switch (power_up) {
@@ -204,7 +195,7 @@ void ActionHelp::run_main_power_up()
 	case HIGH_JUMP_BOOTS: HighJumpBootsDemo(gb_).run(); break;
 	case PRINCE_FROGS_GLOVES: PrinceFrogsGlovesDemo(gb_).run(); break;
 	case SUPER_GRAB_GLOVES: SuperGrabGlovesDemo(gb_).run(); break;
-	default: unrealistic(); break; // checked above
+	default: impossible(gb_); break; // checked above
 	}
 }
 
@@ -212,7 +203,7 @@ void ActionHelp::run_special_power_up()
 {
 	uint8_t index = static_cast<uint8_t>(mem_.action_help_power_up() - POWER_UP_OWL);
 	if (index >= NUM_SPECIAL_POWER_UPS) {
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 	switch (index) {
@@ -254,7 +245,7 @@ void ActionHelp::select_power_up()
 	}
 
 	mem_.action_help_blacked_out() = TRUE;
-	ram(rVBK) = VRAM1;
+	display_.use_vram(VRAM1);
 	uint8_t level = mem_.power_up_level() & POWER_UP_MASK;
 	if (level >= previous) {
 		home::wait_next_hblank(gb_);
@@ -266,7 +257,7 @@ void ActionHelp::select_power_up()
 		home::wait_next_hblank(gb_);
 		colour_slot(picked, pals);
 	}
-	ram(rVBK) = 0;
+	display_.use_vram(0);
 	play_sfx(mem_, SFX_0E2);
 }
 
@@ -300,9 +291,9 @@ void ActionHelp::load_power_up_pals()
 
 void ActionHelp::load_gfx()
 {
-	ram(rVBK) = VRAM1;
+	display_.use_vram(VRAM1);
 	routines_.decompress(main_power_up() ? ROM(gb_, ActionHelpObjects1Gfx) : ROM(gb_, ActionHelpObjects2Gfx), v1Tiles0);
-	ram(rVBK) = 0;
+	display_.use_vram(0);
 	routines_.decompress(ROM(gb_, ActionHelpHUDGfx), v0Tiles0);
 }
 
@@ -310,20 +301,20 @@ void ActionHelp::load_gfx()
 // empty for a transformation.
 void ActionHelp::load_bg_maps()
 {
-	ram(rVBK) = VRAM1;
+	display_.use_vram(VRAM1);
 	routines_.decompress(ROM(gb_, ActionHelpAttrmap), v1BGMap1);
-	ram(rVBK) = 0;
+	display_.use_vram(0);
 	routines_.decompress(ROM(gb_, ActionHelpTilemap), v0BGMap1);
 
 	uint8_t empty = NUM_BAR_SLOTS;
 	if (main_power_up()) {
 		uint8_t level = mem_.power_up_level() & POWER_UP_MASK;
 		if (level) {
-			ram(rVBK) = VRAM1;
+			display_.use_vram(VRAM1);
 			for (uint8_t slot = 0; slot < level; slot++)
 				fill_2x2(mem_, static_cast<uint16_t>((BAR_ATTRS & 0xff00) | static_cast<uint8_t>(BAR_ATTRS + slot * SLOT_SIZE)), 0x03);
 		}
-		ram(rVBK) = 0;
+		display_.use_vram(0);
 		empty = static_cast<uint8_t>(NUM_BAR_SLOTS - 1 - level);
 		if (!empty)
 			return;
@@ -338,13 +329,13 @@ void ActionHelp::load_bg_maps()
 
 void ActionHelp::draw_empty_slot(uint16_t addr)
 {
-	ram(rVBK) = VRAM1;
+	display_.use_vram(VRAM1);
 	fill_2x2(mem_, addr, 0x07);
-	ram(rVBK) = 0;
-	ram(addr) = 0x64;
-	ram(addr + 1) = 0x65;
-	ram(addr + TILEMAP_WIDTH) = 0x74;
-	ram(addr + TILEMAP_WIDTH + 1) = 0x75;
+	display_.use_vram(0);
+	mem_[addr] = 0x64;
+	mem_[addr + 1] = 0x65;
+	mem_[addr + TILEMAP_WIDTH] = 0x74;
+	mem_[addr + TILEMAP_WIDTH + 1] = 0x75;
 }
 
 void ActionHelp::load_sprite(MenuObject obj)

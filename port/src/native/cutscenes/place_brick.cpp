@@ -58,7 +58,7 @@ void PlaceBrick::play()
 		end(80);
 		break;
 	default:
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 	// Func_9f857: one frameset

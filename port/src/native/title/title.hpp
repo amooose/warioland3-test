@@ -10,7 +10,7 @@ namespace wl3::title {
 
 // The raster effects (raster.cpp): whether there were any
 bool pan_intro_background_layers(GB *gb);
-// last: the last line's rSCY
+// last: the last line's scroll
 bool adjust_japanese_time_attack_description_window(GB *gb, uint8_t *last = nullptr);
 
 // What the screens share: the machine, and their objects.
@@ -21,14 +21,11 @@ public:
 	Screen(GB *gb, uint8_t code_bank) : gb_(gb), mem_(gb, code_bank), routines_(gb, code_bank) {}
 
 protected:
-	Byte ram(uint16_t addr) const { return mem_[addr]; }
 	MenuObject object(int n) const { return menu_object(gb_, n); }
-	// a jump table index out of range: the original jumps to whatever
-	// follows the table
-	void unrealistic();
 
 	GB *gb_;
 	Memory mem_;
+	Display display_{gb_};
 	Routines routines_;
 };
 

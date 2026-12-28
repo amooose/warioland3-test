@@ -19,10 +19,8 @@ public:
 	void run_state(); // _ActionHelpStateTable
 
 private:
-	Byte ram(uint16_t addr) const { return mem_[addr]; }
 	MenuObject object(int n) const { return menu_object(gb_, n); }
 	bool main_power_up() const; // not a transformation's
-	void unrealistic();
 
 	// core.asm
 	void init(); // InitActionHelp
@@ -48,6 +46,7 @@ private:
 
 	GB *gb_;
 	Memory mem_;
+	Display display_{gb_};
 	Routines routines_;
 };
 

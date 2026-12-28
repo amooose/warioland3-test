@@ -83,7 +83,7 @@ void TopBar::update()
 	case OWBARS_DAY_NIGHT: day_night(); return;
 	case OWBARS_DAY_NIGHT_DELAY: delay_day_night_transition(); return;
 	case OWBARS_DAY_NIGHT_TRANSITION: do_day_night_transition(); return;
-	default: unrealistic(); return;
+	default: impossible(gb_); return;
 	}
 }
 
@@ -293,7 +293,7 @@ bool TopBar::handle_dpad()
 	uint8_t selectable = mem_.top_bar_selectable_buttons();
 	uint8_t selection = mem_.top_bar_selection();
 	if (!selection && (has_bit(pressed, B_PAD_RIGHT) || has_bit(pressed, B_PAD_LEFT))) {
-		unrealistic(); // the asm looks for a button forever
+		impossible(gb_); // the asm looks for a button forever
 		return false;
 	}
 	if (has_bit(pressed, B_PAD_RIGHT)) {
@@ -310,7 +310,7 @@ bool TopBar::handle_dpad()
 			if (selection & (1 << (TOPBAR_PREV_MAP_F + 1)))
 				return false;
 			if (!selection) {
-				unrealistic(); // only bits above the buttons': forever
+				impossible(gb_); // only bits above the buttons': forever
 				return false;
 			}
 		} while (!(selectable & selection));
@@ -417,7 +417,7 @@ void TopBar::animate(SceneObject obj)
 	for (;;) {
 		uint8_t state = obj.state();
 		if (state >= 15) {
-			unrealistic();
+			impossible(gb_);
 			return;
 		}
 		if (!state)
@@ -442,7 +442,7 @@ void TopBar::copy_far_bytes(uint8_t bank, uint16_t src, Place dest, uint8_t coun
 // The four object palettes from wTempPals2 palette 4, for the V-Blank.
 void TopBar::set_obj_pals_to_load()
 {
-	mem_.bg_pal_config().reg() = static_cast<uint8_t>(rOBPI);
+	mem_.bg_pal_config().which() = PalConfig::SPRITES;
 	mem_.bg_pal_config().set(OBPI_AUTOINC | 4 * PAL_SIZE, 4, mem_.ob_pals(4));
 }
 

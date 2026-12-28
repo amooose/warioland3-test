@@ -92,7 +92,7 @@ void Snake::update()
 	}
 	uint8_t m = mode();
 	if (m > 8) {
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 	run(m);

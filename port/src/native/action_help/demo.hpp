@@ -22,7 +22,6 @@ protected:
 	MenuObject enemy() const { return object(4); }
 	uint8_t &wario_var() const { return mem_.action_help_wario_var(); }
 	uint8_t &timer() const { return mem_.timer(); }
-	void unrealistic();
 
 	void next_state() { ++mem_.action_help_state(); }
 	// by 1, or by 2 on odd frames
@@ -189,6 +188,7 @@ protected:
 
 	GB *gb_;
 	Memory mem_;
+	Display display_{gb_};
 	Routines routines_;
 };
 

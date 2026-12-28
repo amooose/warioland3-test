@@ -36,13 +36,13 @@ public:
 			case 2: // .asm_160499
 				home::apply_bg_pals(gb_, mem_.bg_pals());
 				home::apply_ob_pals(gb_, mem_.ob_pals());
-				mem_[rLCDC] |= LCDC_WIN_ON | LCDC_WIN_9C00;
+				display_.show(static_cast<uint8_t>(display_.layers() | LCDC_WIN_ON | LCDC_WIN_9C00));
 				mem_.clear_tiles_queued() &= 0x7f;
 				break;
 			default:
-				mem_[rVBK] = 1; // BANK("VRAM1")
+				display_.use_vram(1); // BANK("VRAM1")
 				home::copy(gb_, &mem_.credits_text_pals(), bg_map, CREDITS_TEXT_LENGTH);
-				mem_[rVBK] = 0;
+				display_.use_vram(0);
 				home::fill(gb_, bg_map, 0x7e, CREDITS_TEXT_LENGTH);
 				mem_.clear_tiles_queued() = 0x01 | (1 << 7);
 				break;

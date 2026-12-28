@@ -17,10 +17,10 @@ public:
 
 protected:
 	MenuObject object(int n) const { return menu_object(gb_, n); }
-	void unrealistic();
 
 	GB *gb_;
 	Memory mem_;
+	Display display_{gb_};
 	Routines routines_;
 };
 

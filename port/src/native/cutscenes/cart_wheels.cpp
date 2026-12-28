@@ -23,9 +23,9 @@ private:
 void CartWheels::load()
 {
 	home::load_far_tiles(gb_, BANK_LevelMainTiles14, ADDR_LevelMainTiles14);
-	mem_[rVBK] = 1;
+	display_.use_vram(1);
 	home::load_far_tiles(gb_, BANK_SpecialTiles1, ADDR_SpecialTiles1);
-	mem_[rVBK] = 0;
+	display_.use_vram(0);
 	decompress(BANK_Cutscene11Attrmap, ADDR_Cutscene11Attrmap, v1BGMap0, true);
 	decompress(BANK_Cutscene11Tilemap, ADDR_Cutscene11Tilemap, v0BGMap0);
 	copy_far(BANK_Pals_cc5c0, ADDR_Pals_cc5c0, mem_.bg_pals(), 8 * PAL_SIZE);
@@ -61,7 +61,7 @@ void CartWheels::play()
 		finish();
 		break;
 	default:
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 	draw_scene();

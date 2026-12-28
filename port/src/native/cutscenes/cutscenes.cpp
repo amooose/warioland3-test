@@ -88,17 +88,17 @@ void load(GB *gb)
 		overworld::Prologue(gb).load();
 		return;
 	}
-	mem[rVBK] = 1;
+	Display(gb).use_vram(1);
 	mem.temp_bank() = BANK_Cutscenes6Gfx;
 	home::decompress(gb, ROM(gb, Cutscenes6Gfx), v1Tiles0);
-	mem[rVBK] = 0;
+	Display(gb).use_vram(0);
 	mem.event_with_cutscene() = event;
 	if (const Scene *scene = find_scene(event))
 		scene->load(gb);
 	else if (event < NUM_EVENTS) // NoInitCutscene
 		mem.event_with_cutscene() = 0;
-	else if (gb->test.active)
-		gb->test.unrealistic = true;
+	else
+		impossible(gb);
 }
 
 void update(GB *gb)
@@ -111,8 +111,8 @@ void update(GB *gb)
 		overworld::Prologue(gb).update();
 	else if (const Scene *scene = find_scene(event))
 		scene->play(gb);
-	else if (gb->test.active) // the asm stops here (debug_nop)
-		gb->test.unrealistic = true;
+	else // the asm stops here (debug_nop)
+		impossible(gb);
 }
 
 } // namespace wl3::cutscenes

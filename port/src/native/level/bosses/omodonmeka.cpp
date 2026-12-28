@@ -96,7 +96,7 @@ void Omodonmeka::dispatch()
 {
 	uint8_t i = substate() & 0x0f;
 	if (i >= NUM_HANDLERS) {
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 	run(HANDLERS[i]);
@@ -326,7 +326,7 @@ void Omodonmeka::run(uint16_t handler)
 		run(START_HOVER);
 		return;
 	default:
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 }
@@ -356,7 +356,7 @@ void Omodonmeka::with_omodon()
 	if (!s) {
 		uint8_t i = substate() & 0x0f;
 		if (i >= NUM_OWO_HANDLERS) {
-			unrealistic();
+			impossible(gb_);
 			return;
 		}
 		run_owo(OWO_HANDLERS[i]);
@@ -459,7 +459,7 @@ void Omodonmeka::run_owo(uint16_t handler)
 		apply_x_movement_loop(ADDR_Data_60650);
 		return;
 	default:
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 }

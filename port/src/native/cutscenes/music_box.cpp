@@ -73,7 +73,7 @@ void MusicBox::play()
 		end(80);
 		break;
 	default:
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 	draw_scene();

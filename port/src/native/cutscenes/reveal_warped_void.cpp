@@ -75,7 +75,7 @@ void RevealWarpedVoid::play()
 		end(40);
 		break;
 	default:
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 	// Func_9f547: state 2 on to 3, which hums

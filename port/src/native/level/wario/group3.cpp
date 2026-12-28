@@ -107,8 +107,8 @@ void update_wario_states_group3(GB *gb)
 	}
 	if (state >= WST_UNUSED_A6 && state <= WST_UNUSED_AF)
 		home::reset(gb);
-	else if (gb->test.active) // the asm jumps through whatever follows its table
-		gb->test.unrealistic = true;
+	else // the asm jumps through whatever follows its table
+		impossible(gb);
 }
 
 namespace {

@@ -18,7 +18,7 @@ public:
 private:
 	enum { FRAMES = 4, FRAME_SIZE = 8 * TILE_SIZE, FIRST_TILE = 0x70 };
 
-	bool time_left(uint8_t lines) const { return mem_[rLY] < LY_VBLANK - lines; }
+	bool time_left(uint8_t lines) const { return display_.line() < LY_VBLANK - lines; }
 	static bool next_frame(Byte counter, uint8_t duration);
 };
 

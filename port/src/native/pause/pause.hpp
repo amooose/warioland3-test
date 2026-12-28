@@ -28,7 +28,6 @@ public:
 private:
 	MenuObject object(int n) const { return menu_object(gb_, n); }
 	MenuObject cursor() const { return object(2); }
-	void unrealistic();
 
 	// pause_menu_1.asm
 	void init(); // InitPauseMenu
@@ -58,6 +57,7 @@ private:
 
 	GB *gb_;
 	Memory mem_;
+	Display display_{gb_};
 	Routines routines_;
 };
 
@@ -92,6 +92,7 @@ private:
 
 	GB *gb_;
 	Memory mem_;
+	Display display_{gb_};
 	Routines routines_;
 };
 
@@ -100,7 +101,7 @@ private:
 // Checksums are 16-bit byte sums, stored high byte first.
 class SaveData {
 public:
-	explicit SaveData(GB *gb) : mem_(gb, BANK_ValidateSaveData) {}
+	explicit SaveData(GB *gb) : gb_(gb), mem_(gb, BANK_ValidateSaveData) {}
 
 	void validate(); // ValidateSaveData
 	void increment_save_counter(); // IncrementSaveCounter
@@ -138,6 +139,7 @@ private:
 	void write_sums(uint8_t step, const uint16_t (&dest)[3], uint16_t sum);
 	void switch_sram(uint8_t bank); // sramswitch
 
+	GB *gb_;
 	Memory mem_;
 };
 

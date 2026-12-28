@@ -32,7 +32,6 @@ public:
 	explicit GolfScreen(GB *gb) : gb_(gb), mem_(gb, BANK_VBlank_1c84e0), routines_(gb, BANK_VBlank_1c84e0) {}
 
 protected:
-	Byte ram(uint16_t addr) const { return mem_[addr]; }
 	GolfObject object(int n) const { return GolfObject(gb_, static_cast<uint16_t>(wGolfObj1 + (n - 1) * 8)); } // 1 to 5
 	GolfObject wario() const { return GolfObject(gb_, wGolfWario); }
 	GolfObject paragoom_sprite() const { return GolfObject(gb_, wGolfParaGoom); }
@@ -44,12 +43,10 @@ protected:
 	void load_object_sprite(GolfObject obj); // frame = current frame, load the sprite
 	void clear_golf_ram_from(uint8_t *start);
 	void reset_scroll();
-	// a jump table index out of range: the original jumps to whatever
-	// follows the table
-	void unrealistic();
 
 	GB *gb_;
 	Memory mem_;
+	Display display_{gb_};
 	Routines routines_;
 };
 

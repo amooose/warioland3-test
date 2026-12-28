@@ -88,7 +88,7 @@ void CraterHole::play()
 		end(120);
 		break;
 	default:
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 	// Func_9f9c1: state 2 ends in 1

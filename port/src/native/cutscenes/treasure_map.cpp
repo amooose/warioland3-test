@@ -60,7 +60,7 @@ void TreasureMap::play()
 		end(20);
 		break;
 	default:
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 	// Func_9f2cd

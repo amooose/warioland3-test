@@ -15,13 +15,6 @@ protected:
 	// bank: where the part's code is, and its ROM data
 	MapPart(GB *gb, uint8_t bank) : gb_(gb), mem_(gb, bank), routines_(gb, bank) {}
 
-	// A state or an index the game never has: only the fuzz gets there
-	void unrealistic()
-	{
-		if (gb_->test.active)
-			gb_->test.unrealistic = true;
-	}
-
 	// Starts a scene object's state (its animation from the beginning)
 	static void set_state(SceneObject obj, uint8_t state) { obj.start(state); }
 	// The scene objects, 1 to 15; 0 is the "current" one's place, used as
@@ -43,7 +36,7 @@ protected:
 		fn();
 	}
 
-	void set_vram1(bool on) { mem_[rVBK] = on ? 1 : 0; }
+	void set_vram1(bool on) { display_.use_vram(on ? 1 : 0); }
 	void decompress(uint8_t bank, uint16_t src, wl3::Place dest, bool vram1 = false)
 	{
 		if (vram1)
@@ -56,6 +49,7 @@ protected:
 
 	GB *gb_;
 	Memory mem_;
+	Display display_{gb_};
 	Routines routines_;
 };
 

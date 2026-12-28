@@ -103,7 +103,7 @@ void SunMoon::update()
 	no_actions();
 	uint8_t action = var1();
 	if (action > SHOOTING) {
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 	run(action);

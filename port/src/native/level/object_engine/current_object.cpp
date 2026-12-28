@@ -61,10 +61,8 @@ void CurrentObject::run_update_function(uint8_t bank)
 	// (home's code is there whatever the bank)
 	if (const ObjectUpdate *update = ObjectUpdates::find(function < 0x4000 ? 0 : bank, function))
 		update->run(gb_);
-	else if (gb_->test.active)
-		unrealistic(); // a fuzzed one
 	else
-		std::fprintf(stderr, "level: no object update function at %02x:%04x\n", bank, function);
+		impossible(gb_);
 }
 
 // -- What Wario did to it ---------------------------------------------------
@@ -149,7 +147,7 @@ void CurrentObject::react()
 	case OBJACTION_SMASH_ATTACK_WALKABLE: set_state(OBJSTATE_VANISH_TOUCH, 2); return;
 	case OBJACTION_13: set_state(OBJSTATE_SPECIAL_3, 15); return;
 	}
-	unrealistic();
+	impossible(gb_);
 }
 
 // -- On and off screen ------------------------------------------------------

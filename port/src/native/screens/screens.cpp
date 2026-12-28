@@ -14,12 +14,6 @@ constexpr uint8_t GFX_RAM = 0x03; // BANK("GFX RAM")
 
 } // namespace
 
-void Screen::unrealistic()
-{
-	if (gb_->test.active)
-		gb_->test.unrealistic = true;
-}
-
 // ---------------------------------------------------------------------------
 // The GB incompatible notice
 
@@ -31,7 +25,7 @@ void GBIncompatible::run_state()
 	case 2: home::darken_bg_to_pal(gb_, FADE_SPEED_SLOW); break;
 	case 3: break; // ExitGBIncompatible: it stays
 	case 4: case 5: case 6: case 7: home::debug_reset(gb_); break;
-	default: unrealistic(); break;
+	default: impossible(gb_); break;
 	}
 }
 
@@ -44,11 +38,8 @@ void GBIncompatible::init()
 	engine::load_gb_incompatible_screen_map(gb_);
 	home::VBLANK_SCREEN.install(gb_);
 
-	mem_.scx() = 0;
-	mem_[rSCX] = 0;
-	mem_.scy() = 0;
-	mem_[rSCY] = 0;
-	mem_[rLCDC] = LCDC_DEFAULT;
+	display_.scroll_to(0, 0);
+	display_.show(LCDC_DEFAULT);
 	++mem_.sub_state();
 }
 
@@ -63,7 +54,7 @@ void LanguageSelection::run_state()
 	case 2: home::darken_bg_to_pal(gb_, FADE_SPEED_SLOW); break;
 	case 3: update(); break;
 	case 4: case 5: case 6: case 7: case 8: case 9: home::debug_reset(gb_); break;
-	default: unrealistic(); break;
+	default: impossible(gb_); break;
 	}
 }
 
@@ -77,10 +68,7 @@ void LanguageSelection::init()
 	engine::load_language_selection_text(gb_);
 	VBLANK_LANGUAGE_SELECTION.install(gb_);
 
-	mem_.scy() = 0;
-	mem_[rSCY] = 0;
-	mem_.scx() = 0;
-	mem_[rSCX] = 0;
+	display_.scroll_to(0, 0);
 	mem_.language() = ENGLISH;
 
 	MenuObject cursor = object(1);
@@ -88,7 +76,7 @@ void LanguageSelection::init()
 	cursor.animate(BANK_LanguageSelectionStateTable);
 	cursor.load_sprite(ROM(gb_, OAM_75c3));
 	routines_.clear_unused_virtual_oam();
-	mem_[rLCDC] = LCDC_DEFAULT;
+	display_.show(LCDC_DEFAULT);
 	++mem_.sub_state();
 }
 
@@ -141,7 +129,7 @@ void Perfect::run_state()
 	case 4: case 5: case 6: case 7: case 8: case 9: case 10: case 11: case 12:
 		home::debug_reset(gb_);
 		break;
-	default: unrealistic(); break;
+	default: impossible(gb_); break;
 	}
 }
 
@@ -152,18 +140,15 @@ void Perfect::init()
 	routines_.clear_virtual_oam();
 	routines_.load_bg_pals(ROM(gb_, Pals_dc173));
 	routines_.load_ob_pals(ROM(gb_, Pals_dc1fb));
-	mem_[rVBK] = 0;
+	display_.use_vram(0);
 	routines_.decompress(ROM(gb_, PerfectGfx), v0Tiles0);
-	mem_[rVBK] = VRAM1;
+	display_.use_vram(VRAM1);
 	routines_.decompress(ROM(gb_, PerfectAttrmap), v0BGMap0);
-	mem_[rVBK] = 0;
+	display_.use_vram(0);
 	routines_.decompress(ROM(gb_, PerfectTilemap), v0BGMap0);
 	home::VBLANK_SCREEN.install(gb_);
 
-	mem_[rSCX] = 0;
-	mem_.scx() = 0;
-	mem_[rSCY] = 0;
-	mem_.scy() = 0;
+	display_.scroll_to(0, 0);
 
 	MenuObject text = object(1);
 	text.init(0x23, 0x2b, ADDR_Frameset_dd848);
@@ -171,7 +156,7 @@ void Perfect::init()
 	draw_sprite();
 	play_music(mem_, MUSIC_PERFECT);
 
-	mem_[rLCDC] = LCDC_DEFAULT;
+	display_.show(LCDC_DEFAULT);
 	mem_.timer() = 0;
 	mem_.game_over_wario_var() = 0;
 	++mem_.sub_state();

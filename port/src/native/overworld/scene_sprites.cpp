@@ -121,7 +121,7 @@ void SceneSprites::run(const void *machine_ptr, SceneObject obj)
 	const Machine &machine = *static_cast<const Machine *>(machine_ptr);
 	uint8_t state = obj.state();
 	if (state >= machine.count) {
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 	if (!state)

@@ -69,7 +69,7 @@ void FallingSnow::spawner_dropped()
 	flags() &= ~OBJFLAG_INVISIBLE;
 	set_frameset(ADDR_Frameset_695c0);
 	state_duration() = 29;
-	if (!(mem_[rDIV] & 1))
+	if (!(random_byte(gb_) & 1))
 		return;
 	var1() = 1;
 	move_left_by_var2();

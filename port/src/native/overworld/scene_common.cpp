@@ -56,7 +56,7 @@ void SceneCommon::set_vblank() { VBLANK_STORY.install(gb_); }
 void SceneCommon::set_pal_config(const PalConfig &config, uint16_t data)
 {
 	const RomPtr from = routines_.rom(data);
-	config.reg() = from[0];
+	config.which() = from[0];
 	config.set(from[1], from[2], static_cast<uint16_t>(from[3] << 8 | from[4]));
 }
 
@@ -254,7 +254,7 @@ void SceneCommon::load_next_objective()
 	uint8_t swapped = static_cast<uint8_t>(level << 4 | level >> 4);
 	uint8_t row = static_cast<uint8_t>(swapped << 1 | swapped >> 7); // * $20
 	if (offset + row >= 0x400) // a fuzzed level, past the text
-		gb_->test.unrealistic = true;
+		impossible(gb_);
 	const uint8_t *text = mem_.scene_text() + offset + row;
 	if (mem_.language()) {
 		routines_.copy(text, mem_.text_box(2), 2 * TEXT_LINE_LENGTH);

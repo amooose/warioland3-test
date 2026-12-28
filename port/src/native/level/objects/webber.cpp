@@ -148,7 +148,7 @@ void Webber::update()
 	}
 	uint8_t mode = substate() & ~OBJSUBFLAGS_MASK;
 	if (mode > RESTING) {
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 	run(mode);

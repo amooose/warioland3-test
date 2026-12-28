@@ -18,7 +18,6 @@ public:
 private:
 	MenuObject object(int n) const { return menu_object(gb_, n); }
 	MenuObject wario() const { return screen_object(gb_); }
-	void unrealistic();
 	// animates obj and draws it (LoadClearScreenSprite)
 	void update_object(MenuObject obj);
 	void draw(MenuObject obj); // LoadClearScreenSprite
@@ -59,6 +58,7 @@ private:
 
 	GB *gb_;
 	Memory mem_;
+	Display display_{gb_};
 	Routines routines_;
 };
 

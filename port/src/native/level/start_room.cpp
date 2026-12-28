@@ -119,7 +119,7 @@ void RoomStart::from_transition()
 	draw_sprites();
 	mem_.is_intangible() = FALSE;
 	mem_.sub_state() = 2;
-	mem_[rLCDC] = LCDC_DEFAULT;
+	display_.show(LCDC_DEFAULT);
 }
 
 // ---- From the level's start ----
@@ -158,9 +158,9 @@ void RoomStart::start_hidden_figure_screen()
 {
 	const uint8_t scy = mem_.camera_scy().lo(), scx = mem_.camera_scx().lo();
 	mem_.hidden_figure_scy() = mem_.hidden_figure_scy_shake() = mem_.scy() = scy;
-	mem_[rSCY] = scy;
+	display_.set_scroll_y(scy);
 	mem_.hidden_figure_scx() = mem_.hidden_figure_shown_scx() = mem_.scx() = scx;
-	mem_[rSCX] = scx;
+	display_.set_scroll_x(scx);
 }
 
 void RoomStart::from_level_start()

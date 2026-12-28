@@ -187,7 +187,7 @@ void DollBoy::barrel_phase()
 		update_remaining_parts();
 		if (var1() == 8)
 			return;
-		if (mem_[rDIV] < DOLLBOY_THROW_HAMMER_ODDS)
+		if (random_byte(gb_) < DOLLBOY_THROW_HAMMER_ODDS)
 			return;
 		set_frameset(ADDR_Frameset_6963b);
 		state_duration() = DOLLBOY_THROW_HAMMER_DELAY;
@@ -599,7 +599,7 @@ void DollBoyHelper::barrel_main()
 				return;
 		}
 		mem_.doll_boy_no_flashing_barrel() = 0;
-		state_duration() = static_cast<uint8_t>(BARREL_FLASH_DELAY + (mem_[rDIV] & 0x03));
+		state_duration() = static_cast<uint8_t>(BARREL_FLASH_DELAY + (random_byte(gb_) & 0x03));
 		var1() = 1;
 		return;
 	}

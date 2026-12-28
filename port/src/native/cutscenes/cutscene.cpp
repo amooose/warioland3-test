@@ -10,12 +10,6 @@ namespace wl3::cutscenes {
 
 static_assert(w2d013 + 1 == w2d014);
 
-void Cutscene::unrealistic()
-{
-	if (gb_->test.active)
-		gb_->test.unrealistic = true;
-}
-
 // AdvanceCutsceneFunc: the next step, from its frame 0
 void Cutscene::advance()
 {
@@ -63,14 +57,14 @@ void Cutscene::place(SceneObject obj, uint8_t y, uint8_t x, uint8_t state)
 void Cutscene::set_bg_pals_to_load()
 {
 	mem_.bg_pal_config().set(BGPI_AUTOINC | 0, 8, mem_.bg_pals());
-	mem_.bg_pal_config().reg() = static_cast<uint8_t>(rBGPI);
+	mem_.bg_pal_config().which() = PalConfig::BACKGROUND;
 }
 
 // Func_9cd5a
 void Cutscene::set_ob_pals_to_load()
 {
 	mem_.ob_pal_config().set(OBPI_AUTOINC | 0, 8, mem_.ob_pals());
-	mem_.ob_pal_config().reg() = static_cast<uint8_t>(rOBPI);
+	mem_.ob_pal_config().which() = PalConfig::SPRITES;
 }
 
 void Cutscene::copy_far(uint8_t bank, uint16_t src, Place dest, uint8_t count)
@@ -124,11 +118,11 @@ void Cutscene::fade()
 void Cutscene::decompress(uint8_t bank, uint16_t src, Place dest, bool vram1)
 {
 	if (vram1)
-		mem_[rVBK] = 1;
+		display_.use_vram(1);
 	mem_.temp_bank() = bank;
 	home::decompress(gb_, RomPtr(gb_, bank, src), dest);
 	if (vram1)
-		mem_[rVBK] = 0;
+		display_.use_vram(0);
 }
 
 void Cutscene::load_pals1(uint8_t bank, uint16_t pals)

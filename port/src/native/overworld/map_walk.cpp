@@ -72,7 +72,7 @@ void MapWalk::update()
 	case WALK_OUT: walk_out(); return;
 	case NEXT_SIDE: next_side(); return;
 	case TEMPLE: temple(); return;
-	default: unrealistic(); return;
+	default: impossible(gb_); return;
 	}
 }
 
@@ -361,7 +361,7 @@ void MapWalk::temple_step()
 		mem_.temple_visit_step() = 0;
 		return;
 	default:
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 	// Func_81398: the next step
@@ -387,7 +387,7 @@ bool MapWalk::exit_step(uint8_t &step, uint8_t &end, uint8_t right_end, uint8_t 
 		end = left_end;
 		return true;
 	}
-	unrealistic();
+	impossible(gb_);
 	return false;
 }
 
@@ -546,7 +546,7 @@ uint8_t MapWalk::next_path_leg()
 		return 2;
 	}
 	default:
-		unrealistic();
+		impossible(gb_);
 		return 0;
 	}
 }

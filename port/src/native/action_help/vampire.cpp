@@ -73,7 +73,7 @@ void VampireDemo::run_state()
 		if (wario().animation_ended())
 			finish_special([this] { start(); });
 		break;
-	default: unrealistic(); break;
+	default: impossible(gb_); break;
 	}
 }
 

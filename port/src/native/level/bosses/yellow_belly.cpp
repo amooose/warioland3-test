@@ -141,7 +141,7 @@ void YellowBelly::rising()
 		move_up_slowly();
 		return;
 	}
-	state_duration() = static_cast<uint8_t>((mem_[rDIV] & 0x01) + 0x03);
+	state_duration() = static_cast<uint8_t>((random_byte(gb_) & 0x01) + 0x03);
 	var1() = 0;
 	var2() = 1;
 	var3() = 0;
@@ -218,7 +218,7 @@ void YellowBelly::swim_on()
 	if (!mem_.doll_boy_hammer_range()) {
 		set_update(SWIMMING);
 		flags() |= OBJFLAG_PRIORITY;
-		state_duration() = static_cast<uint8_t>((mem_[rDIV] & 0x01) + 0x03);
+		state_duration() = static_cast<uint8_t>((random_byte(gb_) & 0x01) + 0x03);
 		var2() = 1;
 		var3() = 1;
 		state() = 0;

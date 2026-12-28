@@ -72,7 +72,7 @@ void ExplodeBombs::play()
 		finish();
 		break;
 	default:
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 	// Func_9f2a2

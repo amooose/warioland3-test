@@ -194,7 +194,7 @@ void Zombie::on_surface()
 	}
 	uint8_t m = substate() & 0x0f;
 	if (m > THROWING) {
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 	switch (m) {

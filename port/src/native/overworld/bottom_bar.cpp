@@ -29,7 +29,7 @@ constexpr uint8_t NO_TREASURE = 0x09;
 // the time attack best time's digits: tile and x
 constexpr uint8_t DIGIT_TILES = 0x1e;
 
-// The asm's .SetVisibleTreasures loop spins on rDIV until it picks a
+// The asm's .SetVisibleTreasures loop spins on the time until it picks a
 // treasure not yet shown: about this many cycles a pass, as idle() passes.
 constexpr int PICK_CYCLES = 80;
 
@@ -148,13 +148,13 @@ void BottomBar::open()
 		return;
 	}
 	default:
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 }
 
 // HandleBottomBar.SetVisibleTreasures: every 3 frames, one more of the
-// level's treasures, picked at random (from rDIV) among those not shown
+// level's treasures, picked at random among those not shown
 void BottomBar::show_next_treasure()
 {
 	uint8_t &counter = mem_.magnifying_glass_counter();
@@ -168,7 +168,7 @@ void BottomBar::show_next_treasure()
 	for (;;) {
 		// rl c, (DIV & $0f) + 1 times from a set carry: the bit goes round
 		// c's 8 bits and the carry (9 positions; in the carry, c is 0)
-		int n = (mem_[rDIV] & 0x0f) % 9;
+		int n = (random_byte(gb_) & 0x0f) % 9;
 		bit = n < 8 ? static_cast<uint8_t>(1 << n) : 0;
 		if (!(bit & 0x0f))
 			bit = static_cast<uint8_t>(bit << 4 | bit >> 4); // swap c
@@ -207,7 +207,7 @@ void BottomBar::close()
 		return;
 	}
 	default:
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 }

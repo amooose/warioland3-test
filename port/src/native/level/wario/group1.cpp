@@ -74,8 +74,8 @@ void update_wario_states_group1(GB *gb, uint8_t state)
 	}
 	if (state <= WST_TELEPORTING) // the unused states
 		home::reset(gb);
-	else if (gb->test.active) // the asm jumps through whatever follows its table
-		gb->test.unrealistic = true;
+	else // the asm jumps through whatever follows its table
+		impossible(gb);
 }
 
 } // namespace

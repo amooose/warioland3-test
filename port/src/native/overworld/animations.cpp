@@ -114,13 +114,13 @@ void CommonAnimations::update()
 // The clouds of the map's type and the sea, to VRAM and wTilemap.
 void CommonAnimations::load_gfx()
 {
-	mem_[rVBK] = 1;
+	display_.use_vram(1);
 	uint16_t clouds = static_cast<uint16_t>(ADDR_OverworldClouds1Gfx + mem_.cloud_type() * 0x200);
 	copy_gfx(mem_, clouds, v1Tiles2 + 0x70 * TILE_SIZE, 8 * TILE_SIZE);
 	copy_gfx(mem_, ADDR_OverworldSeaGfx, v1Tiles2 + 0x78 * TILE_SIZE, 4 * TILE_SIZE);
 	copy_gfx(mem_, clouds, mem_.map_tile_gfx(CLOUD_TILES), 8 * TILE_SIZE);
 	copy_gfx(mem_, ADDR_OverworldSeaGfx, mem_.map_tile_gfx(SEA_TILES), 4 * TILE_SIZE);
-	mem_[rVBK] = 0;
+	display_.use_vram(0);
 }
 
 } // namespace wl3::overworld

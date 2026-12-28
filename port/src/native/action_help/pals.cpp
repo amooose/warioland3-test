@@ -11,18 +11,10 @@ namespace wl3::action_help {
 
 namespace {
 
-// count palettes from src to the palette data register
-// (the palettes all in this module's bank, LoadActionHelpBGPals's; or wTempPals2)
+// The palettes in the ROM are all in this module's bank
 constexpr uint8_t PALS_BANK = BANK_LoadActionHelpBGPals;
 
-void apply_pals(GB *gb, Source src, uint16_t data_reg, int count)
-{
-	if (src.in_romx())
-		src = RomPtr(gb, PALS_BANK, src.address());
-	Memory mem(gb);
-	for (int i = 0; i < count * PAL_SIZE; i++)
-		mem[data_reg] = src.read(gb, static_cast<uint32_t>(i));
-}
+Source own(GB *gb, Source src) { return src.in_romx() ? Source(RomPtr(gb, PALS_BANK, src.address())) : src; }
 
 // For a main power-up (the special ones show as they are): whether Wario
 // hasn't got it yet, so its colours are blacked out.
@@ -54,8 +46,7 @@ void load_ob_pals(GB *gb)
 		home::copy_short(gb, src, GameState(gb).ob_pals(), 8 * PAL_SIZE);
 		break;
 	}
-	mem[rOBPI] = OBPI_AUTOINC | 0;
-	apply_pals(gb, src, rOBPD, 8);
+	home::apply_pals(gb, own(gb, src), Palettes::SPRITES, 0, 8);
 }
 
 void load_ob_pals_4_to_7(GB *gb)
@@ -75,15 +66,13 @@ void load_ob_pals_4_to_7(GB *gb)
 		home::copy_short(gb, ROM(gb, Pals_1e4f2f) + 7 * PAL_SIZE, GameState(gb).ob_pals(7), PAL_SIZE);
 		break;
 	}
-	mem[rOBPI] = OBPI_AUTOINC | (4 * PAL_SIZE);
-	apply_pals(gb, src, rOBPD, 4);
+	home::apply_pals(gb, own(gb, src), Palettes::SPRITES, 4, 4);
 }
 
 void load_bg_pals(GB *gb, uint16_t pals)
 {
 	home::copy_short(gb, RomPtr(gb, PALS_BANK, pals), GameState(gb).bg_pals(), 8 * PAL_SIZE);
-	Memory(gb).byte(rBGPI) = BGPI_AUTOINC | 0;
-	apply_pals(gb, pals, rBGPD, 8);
+	home::apply_pals(gb, RomPtr(gb, PALS_BANK, pals), Palettes::BACKGROUND, 0, 8);
 }
 
 void load_pals_with_water(GB *gb)

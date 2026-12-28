@@ -14,7 +14,7 @@ void Enemy::run(uint8_t which)
 {
 	const Side side = which & 1 ? RIGHT : LEFT;
 	if (which >= kind_.num_states) {
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 	switch (which) {
@@ -306,7 +306,7 @@ bool Enemy::notices_wario(uint8_t distance_y, uint8_t distance_x, uint8_t new_st
 	return true;
 }
 
-bool Enemy::shaken() { return shaken(OBJSTATE_WOBBLE_LEFT_START | (mem_[rDIV] & 1)); }
+bool Enemy::shaken() { return shaken(OBJSTATE_WOBBLE_LEFT_START | (random_byte(gb_) & 1)); }
 
 bool Enemy::shaken(uint8_t new_state)
 {

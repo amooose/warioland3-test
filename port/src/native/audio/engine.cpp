@@ -124,17 +124,17 @@ void Engine::init()
 	for (int i = 0; i < NUM_TRACKS; i++)
 		track(i).flags() = 0;
 
-	mem_[rAUDENA] = AUDENA_ON;
-	mem_[rAUDTERM] = 0x00;
-	mem_[rAUD1ENV] = AUD1ENV_UP;
-	mem_[rAUD2ENV] = AUD1ENV_UP;
-	mem_[rAUD4ENV] = AUD1ENV_UP;
-	mem_[rAUD1HIGH] = AUD1HIGH_RESTART;
-	mem_[rAUD2HIGH] = AUD1HIGH_RESTART;
-	mem_[rAUD4GO] = AUD1HIGH_RESTART;
-	mem_[rAUD3ENA] = AUD3ENA_OFF;
-	mem_[rAUDTERM] = 0xff; // all channels in both speakers
-	mem_[rAUDVOL] = MAX_VOLUME;
+	chip_[rAUDENA] = AUDENA_ON;
+	chip_[rAUDTERM] = 0x00;
+	chip_[rAUD1ENV] = AUD1ENV_UP;
+	chip_[rAUD2ENV] = AUD1ENV_UP;
+	chip_[rAUD4ENV] = AUD1ENV_UP;
+	chip_[rAUD1HIGH] = AUD1HIGH_RESTART;
+	chip_[rAUD2HIGH] = AUD1HIGH_RESTART;
+	chip_[rAUD4GO] = AUD1HIGH_RESTART;
+	chip_[rAUD3ENA] = AUD3ENA_OFF;
+	chip_[rAUDTERM] = 0xff; // all channels in both speakers
+	chip_[rAUDVOL] = MAX_VOLUME;
 	mem_.audio_engine_flags() = 0x00;
 }
 
@@ -482,8 +482,7 @@ void Engine::execute_audio_mod_internal(uint8_t mod, uint8_t b, uint8_t c, uint8
 		return;
 	}
 	// The table is in ROM, so only a garbage bank can get here.
-	if (gb_->test.active)
-		gb_->test.unrealistic = true;
+	impossible(gb_);
 }
 
 // PrepareChannelBitmasks: bit i selects channel i (SFX 1-4, then music).
@@ -744,8 +743,7 @@ bool Engine::command_by_address(uint16_t handler, uint16_t &cmd)
 	case ADDR_Func_30b4d: return cmd_stop_note(cmd);
 	}
 	// The tables are in ROM, so only a garbage bank can get here.
-	if (gb_->test.active)
-		gb_->test.unrealistic = true;
+	impossible(gb_);
 	return false;
 }
 
@@ -1348,9 +1346,9 @@ void Engine::set_timbre()
 			length_duty = static_cast<uint8_t>((static_cast<uint8_t>(-length) & AUD1LEN_TIMER) | duty);
 			high = AUD1HIGH_LENGTH_ON;
 		}
-		mem_[io(static_cast<uint8_t>(reg + 2))] = high;
-		mem_[io(static_cast<uint8_t>(reg - 1))] = length_duty;
-		mem_[io(static_cast<uint8_t>(reg - 2))] = tr[TRACK_SWEEP];
+		chip_[io(static_cast<uint8_t>(reg + 2))] = high;
+		chip_[io(static_cast<uint8_t>(reg - 1))] = length_duty;
+		chip_[io(static_cast<uint8_t>(reg - 2))] = tr[TRACK_SWEEP];
 		return;
 	}
 	if (reg == SOUND3) {
@@ -1358,28 +1356,28 @@ void Engine::set_timbre()
 		uint8_t sample = static_cast<uint8_t>(timbre - WAVEFORM_SINE);
 		uint8_t high = 0;
 		if (length) {
-			mem_[rAUD3LEN] = static_cast<uint8_t>(-length);
+			chip_[rAUD3LEN] = static_cast<uint8_t>(-length);
 			high = 0x40;
 		}
-		mem_[rAUD3HIGH] = high;
+		chip_[rAUD3HIGH] = high;
 		if (mem_.cur_wave_sample() == sample)
 			return;
 		mem_.cur_wave_sample() = sample;
 		RomPtr data = ROM(gb_, WaveSamples) + sample * 16;
 		for (int i = 0; i < AUD3WAVE_SIZE; i++)
-			mem_[static_cast<uint16_t>(_AUD3WAVERAM + i)] = data[i];
+			chip_[static_cast<uint16_t>(_AUD3WAVERAM + i)] = data[i];
 		return;
 	}
 	// noise: the LFSR width, and length
 	uint8_t width = rlca(rlca(rlca(timbre))) & 0x08;
 	uint16_t poly = io(static_cast<uint8_t>(reg + 1));
-	mem_[poly] = static_cast<uint8_t>((mem_[poly] & ~AUD4POLY_7STEP) | width);
+	chip_[poly] = static_cast<uint8_t>((chip_[poly] & ~AUD4POLY_7STEP) | width);
 	uint8_t go = 0;
 	if (length) {
-		mem_[rAUD4LEN] = static_cast<uint8_t>(-length);
+		chip_[rAUD4LEN] = static_cast<uint8_t>(-length);
 		go = AUD4GO_LENGTH_ON;
 	}
-	mem_[rAUD4GO] = static_cast<uint8_t>(go | AUD4GO_RESTART);
+	chip_[rAUD4GO] = static_cast<uint8_t>(go | AUD4GO_RESTART);
 }
 
 void Engine::set_frequency()
@@ -1396,9 +1394,9 @@ void Engine::set_frequency()
 		uint8_t clock = value & 0x03;
 		if (value >= 0xc0)
 			clock = static_cast<uint8_t>(rlca(rlca(value & (AUD4POLY_SHIFT >> 2))) | clock | (4 & AUD4POLY_DIV));
-		mem_[poly] = static_cast<uint8_t>((mem_[poly] & AUD4POLY_7STEP) | clock);
+		chip_[poly] = static_cast<uint8_t>((chip_[poly] & AUD4POLY_7STEP) | clock);
 		uint16_t go = io(static_cast<uint8_t>(reg + 2));
-		mem_[go] = static_cast<uint8_t>(mem_[go] | AUD4GO_RESTART);
+		chip_[go] = static_cast<uint8_t>(chip_[go] | AUD4GO_RESTART);
 		return;
 	}
 	if (reg == SOUND3)
@@ -1414,14 +1412,14 @@ void Engine::set_frequency()
 	uint8_t step = entry[2];
 	uint16_t value = static_cast<uint16_t>(((multiply(step, static_cast<uint8_t>(frequency)) + 0x00ff) >> 8) + base);
 
-	mem_[io(static_cast<uint8_t>(reg + 1))] = static_cast<uint8_t>(value);
+	chip_[io(static_cast<uint8_t>(reg + 1))] = static_cast<uint8_t>(value);
 	uint16_t high_reg = io(static_cast<uint8_t>(reg + 2));
-	bool length_on = mem_[high_reg] & AUD1HIGH_LENGTH_ON;
+	bool length_on = chip_[high_reg] & AUD1HIGH_LENGTH_ON;
 	uint8_t high = static_cast<uint8_t>((length_on ? AUD1HIGH_LENGTH_ON : 0) | value >> 8);
-	mem_[high_reg] = high;
+	chip_[high_reg] = high;
 	if (!length_on) {
 		uint16_t length_reg = io(static_cast<uint8_t>(reg - 1));
-		mem_[length_reg] = static_cast<uint8_t>(mem_[length_reg] & 0xc0);
+		chip_[length_reg] = static_cast<uint8_t>(chip_[length_reg] & 0xc0);
 	}
 	tr[TRACK_FREQUENCY + 1] = static_cast<uint8_t>(high | AUD1HIGH_RESTART);
 }
@@ -1444,7 +1442,7 @@ void Engine::set_sound_output()
 		output &= SO_RIGHT;
 	else if ((so_flags & 0xc0) == 0x80)
 		output &= SO_LEFT;
-	mem_[rAUDTERM] = static_cast<uint8_t>((mem_[rAUDTERM] & ~mask) | output);
+	chip_[rAUDTERM] = static_cast<uint8_t>((chip_[rAUDTERM] & ~mask) | output);
 }
 
 void Engine::set_volume_envelope()
@@ -1453,31 +1451,31 @@ void Engine::set_volume_envelope()
 	uint8_t envelope = tr[TRACK_VOLUME_ENVELOPE];
 	uint8_t reg = mem_.cur_sound_register();
 	if (reg < SOUND3) {
-		mem_[io(reg)] = envelope;
-		mem_[io(static_cast<uint8_t>(reg + 2))] = tr[TRACK_FREQUENCY + 1];
+		chip_[io(reg)] = envelope;
+		chip_[io(static_cast<uint8_t>(reg + 2))] = tr[TRACK_FREQUENCY + 1];
 		return;
 	}
 	if (reg == SOUND3) {
-		mem_[io(reg)] = rrca(static_cast<uint8_t>((envelope - 0x40) ^ 0xc0)); // output level
-		if (mem_[rAUD3ENA] & 0x80)
+		chip_[io(reg)] = rrca(static_cast<uint8_t>((envelope - 0x40) ^ 0xc0)); // output level
+		if (chip_[rAUD3ENA] & 0x80)
 			return; // already on
-		mem_[rAUD3ENA] = AUD3ENA_ON;
-		mem_[rAUD3HIGH] = tr[TRACK_FREQUENCY + 1];
+		chip_[rAUD3ENA] = AUD3ENA_ON;
+		chip_[rAUD3HIGH] = tr[TRACK_FREQUENCY + 1];
 		return;
 	}
-	mem_[io(reg)] = envelope;
-	mem_[rAUD4GO] = static_cast<uint8_t>(mem_[rAUD4GO] | AUD4GO_RESTART);
+	chip_[io(reg)] = envelope;
+	chip_[rAUD4GO] = static_cast<uint8_t>(chip_[rAUD4GO] | AUD4GO_RESTART);
 }
 
 void Engine::turn_sound_register_off()
 {
 	uint8_t reg = mem_.cur_sound_register();
 	if (reg == SOUND3) {
-		mem_[rAUD3ENA] = AUD3ENA_OFF;
+		chip_[rAUD3ENA] = AUD3ENA_OFF;
 		return;
 	}
-	mem_[io(reg)] = 0x08; // envelope up
-	mem_[io(static_cast<uint8_t>(reg + 2))] = 0x80; // restart
+	chip_[io(reg)] = 0x08; // envelope up
+	chip_[io(static_cast<uint8_t>(reg + 2))] = 0x80; // restart
 }
 
 } // namespace wl3::audio

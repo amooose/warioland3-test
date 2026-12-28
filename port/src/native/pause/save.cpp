@@ -62,7 +62,7 @@ void SaveScreen::transition_after_save()
 		routines_.disable_lcd();
 		routines_.load_backup_vram();
 		mem_.reset_disabled() = 0;
-		mem_[rLCDC] = LCDC_ON | LCDC_WIN_9C00 | LCDC_WIN_ON | LCDC_OBJ_16 | LCDC_OBJ_ON | LCDC_BG_ON;
+		display_.show(LCDC_ON | LCDC_WIN_9C00 | LCDC_WIN_ON | LCDC_OBJ_16 | LCDC_OBJ_ON | LCDC_BG_ON);
 		mem_.state() = ST_OVERWORLD;
 		mem_.sub_state() = mem_.pending_sub_state();
 		return;
@@ -86,16 +86,13 @@ void SaveScreen::init(bool backup)
 	load_gfx();
 	draw_box(ADDR_SaveInProgressBoxAttrmap, ADDR_SaveInProgressBoxTilemap);
 	VBLANK_SAVE_SCREEN.install(gb_);
-	mem_.scy() = 0;
-	mem_[rSCY] = 0;
-	mem_.scx() = 0;
-	mem_[rSCX] = 0;
+	display_.scroll_to(0, 0);
 	mem_.pal_fade_counter() = 0;
 	mem_.save_bar_step() = 0;
 	mem_.timer() = 0;
 	// the progress bar's first tile
 	mem_.queued_tile(0).at = v0BGMap0 + 0x164;
-	mem_[rLCDC] = LCDC_DEFAULT;
+	display_.show(LCDC_DEFAULT);
 	++mem_.sub_state();
 }
 
@@ -174,8 +171,7 @@ void SaveScreen::write_echoes(uint8_t step, uint16_t echo1, uint16_t echo2, uint
 
 void SaveScreen::switch_sram(uint8_t bank)
 {
-	mem_.sram_bank() = bank;
-	mem_[rRAMB + 0x100] = bank;
+	home::use_sram(gb_, bank);
 }
 
 // the "save complete" box, LCD on
@@ -196,7 +192,7 @@ void SaveScreen::load_pals() // LoadSaveScreenPals
 
 void SaveScreen::load_gfx() // LoadSaveScreenGfx
 {
-	mem_[rVBK] = 0;
+	display_.use_vram(0);
 	routines_.decompress(ROM(gb_, SaveBoxGfx), v0Tiles0);
 	mem_.temp_bank() = BANK_WarioSleepGfx;
 	routines_.far_copy(ADDR_WarioSleepGfx, v0Tiles0, 0x800); // FarCopyHLToDE_BC
@@ -205,10 +201,10 @@ void SaveScreen::load_gfx() // LoadSaveScreenGfx
 // DrawSaveInProgressBox, DrawSaveCompleteBox
 void SaveScreen::draw_box(uint16_t attrmap, uint16_t tilemap)
 {
-	mem_[rVBK] = BANK_v1Tiles0; // BANK("VRAM1")
+	display_.use_vram(BANK_v1Tiles0); // BANK("VRAM1")
 	// both boxes' maps are in one bank
 	routines_.decompress(RomPtr(gb_, BANK_SaveInProgressBoxAttrmap, attrmap), v0BGMap0);
-	mem_[rVBK] = 0;
+	display_.use_vram(0);
 	routines_.decompress(RomPtr(gb_, BANK_SaveInProgressBoxAttrmap, tilemap), v0BGMap0);
 }
 
@@ -236,7 +232,7 @@ void SaveScreen::save()
 	show_complete_box();
 	mem_.timer_word().lo() = 0;
 	mem_.timer_word().hi() = static_cast<uint8_t>(512 >> 8);
-	mem_[rLCDC] = LCDC_DEFAULT;
+	display_.show(LCDC_DEFAULT);
 	++mem_.sub_state();
 }
 
@@ -281,7 +277,7 @@ void SaveScreen::save_level()
 	switch_sram(sram_bank);
 
 	show_complete_box();
-	mem_[rLCDC] = LCDC_DEFAULT;
+	display_.show(LCDC_DEFAULT);
 	mem_.timer_word().lo() = 0;
 	mem_.timer_word().hi() = 2;
 	++mem_.sub_state();

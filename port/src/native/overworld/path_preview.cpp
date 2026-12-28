@@ -74,7 +74,7 @@ void PathPreview::update()
 		move_arrows();
 		return;
 	default:
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 	next_step();
@@ -138,7 +138,7 @@ void PathPreview::swap_arrow(uint8_t index, bool in)
 		int size;
 	} parts[3] = {{&mem_.moved_preview_arrow(), 9}, {&mem_.path_line_flags(), 7}, {&mem_.owy_coord1(), 8}};
 	if (index > 7)
-		unrealistic();
+		impossible(gb_);
 	for (auto part : parts) {
 		if (in)
 			std::copy_n(slot, part.size, part.vars);
@@ -233,7 +233,7 @@ void PathPreview::step_arrow()
 	case DONE: // .Func_816f5
 		return;
 	default:
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 }

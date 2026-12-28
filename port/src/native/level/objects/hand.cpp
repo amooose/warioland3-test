@@ -89,7 +89,7 @@ void Hand::update()
 	}
 	uint8_t index = var1();
 	if (index > INVISIBLE) {
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 	step(index);

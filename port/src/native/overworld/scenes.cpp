@@ -160,7 +160,7 @@ void Scenes::init_action()
 			copy_far_bytes(BANK_Pals_848e0, ADDR_Pals_848e0, mem_.ob_pals(4), 2 * PAL_SIZE);
 		return;
 	default: // Func_81e44: debug_nop, or past the table
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 }
@@ -320,7 +320,7 @@ void Scenes::apply_tile_pal()
 	uint8_t &attr = mem_.attr_to_place_in_ow();
 	attr = static_cast<uint8_t>((attr & ~BG_PALMASK) | 7 | BG_BANK1);
 	if (mem_.queued_map_tiles() != 1)
-		unrealistic(); // debug_nop
+		impossible(gb_); // debug_nop
 }
 
 // Func_81f21: the tiles queued from wTileToPlaceInOW (tile, attribute,
@@ -330,7 +330,7 @@ void Scenes::place_queued_tiles()
 	if (!mem_.queued_map_tiles())
 		return;
 	if (mem_.queued_map_tiles() > 32) // the asm stays in their page
-		unrealistic();
+		impossible(gb_);
 	const uint8_t *entry = &mem_.tile_to_place_in_ow();
 	do {
 		const auto addr = static_cast<uint16_t>(entry[2] | entry[3] << 8);
@@ -379,7 +379,7 @@ void Scenes::update()
 		mem_.sub_state() = 0x04;
 		return;
 	default:
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 	// Func_818ed
@@ -425,7 +425,7 @@ void Scenes::play_action()
 		highlight_level();
 		return;
 	default: // .InvalidAction: debug_nop
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 }
@@ -579,7 +579,7 @@ void Scenes::unlock_level()
 		mem_.map_function_step() = 0;
 		return;
 	default:
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 }
@@ -665,7 +665,7 @@ void Scenes::highlight_level()
 		finish_action();
 		return;
 	default:
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 }

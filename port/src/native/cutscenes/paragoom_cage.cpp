@@ -24,9 +24,9 @@ void ParagoomCage::load()
 	load_pals2(BANK_Pals_b9000, ADDR_Pals_b9000);
 	load_cutscenes9_gfx_vram0(gb_);
 	decompress(BANK_ParaGoomGfx, ADDR_ParaGoomGfx, v1Tiles0 + 0x40 * TILE_SIZE, true);
-	mem_[rVBK] = 1;
+	display_.use_vram(1);
 	home::load_far_tiles(gb_, BANK_LevelMainTiles30, ADDR_LevelMainTiles30);
-	mem_[rVBK] = 0;
+	display_.use_vram(0);
 	load_cutscene_bg_maps(gb_, 34);
 	load_cutscene_bg_maps(gb_, 35);
 }
@@ -112,7 +112,7 @@ void ParagoomCage::play()
 		end(20);
 		break;
 	default:
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 	// Func_9f7a2: the Paragoom (bank $1a's animations, bank $60's sprites)

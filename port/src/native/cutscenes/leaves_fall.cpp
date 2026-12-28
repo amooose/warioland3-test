@@ -82,7 +82,7 @@ void LeavesFall::play()
 		end(120);
 		break;
 	default:
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 	draw_scene();

@@ -34,10 +34,7 @@ void TreasureCollection::init()
 	home::fill_bg_map0(gb_, 0x7f);
 	routines_.clear_virtual_oam();
 	play_music2(mem_, MUSIC_TREASURE_COLLECTION);
-	mem_[rSCX] = 0;
-	mem_.scx() = 0;
-	mem_[rSCY] = 0;
-	mem_.scy() = 0;
+	display_.scroll_to(0, 0);
 	map_wram(gb_, 2);
 	VBLANK_COLLECTION.install(gb_);
 	home::fill(gb_, &mem_.collection_row(), 0, 0x800);
@@ -67,9 +64,9 @@ void TreasureCollection::init()
 	decompress(BANK_TreasureCollectionCursorGfx, ADDR_TreasureCollectionCursorGfx, v0Tiles0);
 	decompress(BANK_TreasureCollectionGfx, ADDR_TreasureCollectionGfx, v0Tiles2);
 	load_page_gfx();
-	mem_[rVBK] = 1;
+	display_.use_vram(1);
 	routines_.copy_bc(ROM(gb_, NumbersGfx), v1Tiles1 + 0x20 * TILE_SIZE, 0x14 * TILE_SIZE);
-	mem_[rVBK] = 0;
+	display_.use_vram(0);
 	decompress(BANK_TreasureCollectionAttrmap, ADDR_TreasureCollectionAttrmap, mem_.map_attributes());
 	decompress(BANK_TreasureCollectionTilemap, ADDR_TreasureCollectionTilemap, mem_.map_tiles());
 	apply_page_pals();
@@ -80,9 +77,9 @@ void TreasureCollection::init()
 	}
 	*mem_.map_tiles(1, 16) = static_cast<uint8_t>(mem_.collection_page() + 1 + 0x20);
 	routines_.copy_bc(mem_.map_tiles(), v0BGMap1, 18 * TILEMAP_WIDTH);
-	mem_[rVBK] = 1;
+	display_.use_vram(1);
 	routines_.copy_bc(mem_.map_attributes(), v0BGMap1, 18 * TILEMAP_WIDTH);
-	mem_[rVBK] = 0;
+	display_.use_vram(0);
 		engine::print_num_collected_treasures(gb_, v0BGMap1 + 1 * TILEMAP_WIDTH + 2);
 
 	set_state(object(1), 0x01); // the cursor
@@ -91,7 +88,7 @@ void TreasureCollection::init()
 	object(9).y() = 0x10;
 	object(10).x() = 0x98;
 	object(10).y() = 0x10;
-	mem_[rLCDC] = LCDC_ON | LCDC_BG_9C00 | LCDC_OBJ_16 | LCDC_OBJ_ON | LCDC_BG_ON;
+	display_.show(LCDC_ON | LCDC_BG_9C00 | LCDC_OBJ_16 | LCDC_OBJ_ON | LCDC_BG_ON);
 	++mem_.sub_state();
 }
 
@@ -289,7 +286,7 @@ void TreasureCollection::process_link_state()
 	case 5:
 		break;
 	default: // past the table
-		unrealistic();
+		impossible(gb_);
 		break;
 	}
 }
@@ -332,7 +329,7 @@ void TreasureCollection::animate()
 		if (!s)
 			continue;
 		if (s > 4) {
-			unrealistic();
+			impossible(gb_);
 			continue;
 		}
 		// Func_9a9ec, then Func_9aa59

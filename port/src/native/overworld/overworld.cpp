@@ -116,7 +116,7 @@ void Overworld::run_state()
 	case 38: Epilogue(gb_).update(); return;
 	case 39: save_after_level(gb_); return;
 	}
-	unrealistic(); // past the table's 40 states
+	impossible(gb_); // past the table's 40 states
 }
 
 // UpdateCutscene: a cutscene the top bar started is skipped with B, once
@@ -342,7 +342,7 @@ void Overworld::init_map_side()
 		init_east_map_side();
 		return;
 	default:
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 	finish_map_side();
@@ -382,10 +382,7 @@ void Overworld::finish_map_side()
 	decompress(BANK_OverworldTopBarTilemap, ADDR_OverworldTopBarTilemap, v0BGMap0 + 29 * TILEMAP_WIDTH);
 	decompress(BANK_OverworldTopBarAttrmap, ADDR_OverworldTopBarAttrmap, v1BGMap0 + 29 * TILEMAP_WIDTH, true);
 	uint8_t scy = mem_.ow_bars_state() ? 0xec : 0x04;
-	mem_[rSCY] = scy;
-	mem_.scy() = scy;
-	mem_[rSCX] = 0;
-	mem_.scx() = 0;
+	display_.scroll_to(0, scy);
 	mem_.virtual_oam_byte_size() = 0;
 	Scenes(gb_).init();
 	Events(gb_).show_missing_treasure_indicators();
@@ -412,9 +409,9 @@ void Overworld::finish_map_side()
 	}
 
 	mem_.wx() = 0;
-	mem_[rWX] = 0;
+	display_.set_window_x(0);
 	mem_.wy() = SCREEN_HEIGHT_PX;
-	mem_[rWY] = SCREEN_HEIGHT_PX;
+	display_.set_window_y(SCREEN_HEIGHT_PX);
 	mem_.bottom_bar_action() = BOTBAR_CLOSED;
 	mem_.has_magnifying_glass() = treasure_collected(MAGNIFYING_GLASS);
 	mem_.top_bar_selectable_buttons() = 1 << TOPBAR_COLLECTION_F; // always selectable
@@ -433,7 +430,7 @@ void Overworld::finish_map_side()
 	mem_.level_arrow_directions1() = 0;
 	mem_.ow_pal_transition_state() = 0;
 	mem_.scene_step() = 0;
-	mem_[rLCDC] = OW_LCDC_WIN;
+	display_.show(OW_LCDC_WIN);
 	++mem_.sub_state();
 }
 
@@ -497,7 +494,7 @@ void Overworld::init_scene()
 		break;
 	}
 	default:
-		unrealistic();
+		impossible(gb_);
 		break;
 	}
 }
@@ -533,10 +530,7 @@ void Overworld::finish_scene_map_side()
 	reset_clouds();
 	Scenes(gb_).init();
 	write_bg_map_from_wram();
-	mem_[rSCY] = 0x04;
-	mem_.scy() = 0x04;
-	mem_[rSCX] = 0;
-	mem_.scx() = 0;
+	display_.scroll_to(0, 0x04);
 	mem_.unused_scene_byte() = mem_.temp_unused_scene_byte();
 	mem_.ow_scene_action_param() = mem_.temp_unlockable_connection_id();
 	mem_.ow_scene_action() = mem_.temp_ow_scene_action();
@@ -555,7 +549,7 @@ void Overworld::finish_scene_map_side()
 	mem_.ow_pal_transition_state() = 0;
 	mem_.scene_step() = 0;
 	bool window = !mem_.cur_map_side() && mem_.cur_event() == EVENT_MAGNIFYING_GLASS;
-	mem_[rLCDC] = window ? OW_LCDC_WIN : LCDC_DEFAULT;
+	display_.show(window ? OW_LCDC_WIN : LCDC_DEFAULT);
 	++mem_.sub_state();
 }
 

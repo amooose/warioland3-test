@@ -97,7 +97,7 @@ void GrabGlovesDemo::run_state()
 	case 34: hit_wall(); break;
 	case 35: enemy_gone(); break;
 	case 36: walk_off([this] { start(); }); break;
-	default: unrealistic(); break;
+	default: impossible(gb_); break;
 	}
 }
 

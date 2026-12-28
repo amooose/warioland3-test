@@ -35,11 +35,11 @@ void BestTimes::init()
 	home::fill_bg_map0(gb_, 0x7f);
 	routines_.clear_virtual_oam();
 	play_music2(mem_, MUSIC_TREASURE_COLLECTION);
-	mem_[rSCX] = 0;
+	display_.set_scroll_x(0);
 	mem_.scx() = 0;
 	// from the bottom, coming back from a level's (rra: the carry is clear)
 	uint8_t scy = (mem_.obj1_sub_state() >> 1) ? BOTTOM_SCY : 0;
-	mem_[rSCY] = scy;
+	display_.set_scroll_y(scy);
 	mem_.scy() = scy;
 	map_wram(gb_, 2);
 	VBLANK_BEST_TIMES.install(gb_);
@@ -47,13 +47,13 @@ void BestTimes::init()
 	routines_.load_bg_pals(ROM(gb_, Pals_158b63));
 
 	decompress(BANK_BestTimeListGfx, ADDR_BestTimeListGfx, v0Tiles1 + 0x20 * TILE_SIZE);
-	mem_[rVBK] = 1;
+	display_.use_vram(1);
 	decompress(BANK_BestTimeListAttrmap, ADDR_BestTimeListAttrmap, v1BGMap0);
-	mem_[rVBK] = 0;
+	display_.use_vram(0);
 	decompress(BANK_BestTimeListTilemap, ADDR_BestTimeListTilemap, v0BGMap0);
 
 	print_times();
-	mem_[rLCDC] = LCDC_BG_ON | LCDC_OBJ_ON | LCDC_ON;
+	display_.show(LCDC_BG_ON | LCDC_OBJ_ON | LCDC_ON);
 	++mem_.sub_state();
 }
 
@@ -158,7 +158,7 @@ void BestTimes::auto_scroll()
 		}
 		break;
 	default: // debug_nop
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 	// .asm_158a96: the next phase

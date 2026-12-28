@@ -108,7 +108,7 @@ void TempleNotes::staff()
 		return;
 	}
 	default:
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 }
@@ -171,7 +171,7 @@ void TempleNotes::note(StepTimer timer, SceneObject obj, uint8_t waits, uint8_t 
 		return;
 	}
 	default:
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 }
@@ -184,7 +184,7 @@ void TempleNotes::update_prologue_objects()
 	for (const auto &o : PROLOGUE_OBJECTS) {
 		uint8_t &step = mem_[o.step];
 		if (step >= 8) {
-			unrealistic();
+			impossible(gb_);
 			continue;
 		}
 		const Step &s = o.steps[step];
@@ -195,7 +195,7 @@ void TempleNotes::update_prologue_objects()
 		case Kind::Appear: { // .Func_158869 and the like
 			obj.y() = s.y;
 			obj.x() = s.x;
-			set_state(obj, static_cast<uint8_t>((mem_[rDIV] & 1) + PROLOGUE_OBJ_STATE));
+			set_state(obj, static_cast<uint8_t>((random_byte(gb_) & 1) + PROLOGUE_OBJ_STATE));
 			++step;
 			break;
 		}

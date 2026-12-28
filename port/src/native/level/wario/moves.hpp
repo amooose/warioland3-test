@@ -28,6 +28,7 @@ protected:
 
 	GB *gb_;
 	Memory mem_;
+	Display display_{gb_};
 	Routines routines_;
 
 	void play_sfx(uint16_t sfx)

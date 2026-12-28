@@ -58,7 +58,7 @@ void NoPowerUpDemo::run_state()
 	case 30: approach_last_slide(); break;
 	case 31: jump_over(); break;
 	case 32: slide_leaves(); break;
-	default: unrealistic(); break;
+	default: impossible(gb_); break;
 	}
 }
 

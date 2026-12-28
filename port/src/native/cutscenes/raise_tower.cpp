@@ -61,7 +61,7 @@ void RaiseTower::play()
 		end(20);
 		break;
 	default:
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 	draw_scene();

@@ -56,7 +56,7 @@ void SceneInit::run()
 	case WEST: west(param, c); return;
 	case SOUTH: south(param, c); return;
 	case EAST: east(param, c); return;
-	default: unrealistic(); return;
+	default: impossible(gb_); return;
 	}
 }
 
@@ -67,7 +67,7 @@ void SceneInit::north(uint8_t param, uint8_t c)
 {
 	switch (param) {
 	case 0: // Func_b4001: falls back into _InitOWObjects, forever
-		unrealistic();
+		impossible(gb_);
 		return;
 	case NOWFUNC_CUT_TREE: // Func_b403e
 		if (c != DONE)
@@ -153,7 +153,7 @@ void SceneInit::north(uint8_t param, uint8_t c)
 		return;
 	}
 	default:
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 }
@@ -174,9 +174,9 @@ void SceneInit::bottom_bar()
 	decompress(BANK_OverworldBottomBarTreasuresTilemap, ADDR_OverworldBottomBarTreasuresTilemap, v0BGMap1, false);
 	decompress(BANK_OverworldBottomBarTreasuresAttrmap, ADDR_OverworldBottomBarTreasuresAttrmap, v1BGMap1, true);
 	mem_.wx() = 0;
-	mem_[rWX] = 0;
+	display_.set_window_x(0);
 	mem_.wy() = SCREEN_HEIGHT_PX;
-	mem_[rWY] = SCREEN_HEIGHT_PX;
+	display_.set_window_y(SCREEN_HEIGHT_PX);
 	mem_.bottom_bar_action() = BOTBAR_CLOSED;
 	// the empty treasure's tiles
 	home::copy_far_bytes(gb_, BANK_TreasureGfx, ADDR_TreasureGfx, v0Tiles1 + 0x10 * TILE_SIZE, 4 * TILE_SIZE);
@@ -191,9 +191,9 @@ void SceneInit::top_bar()
 	decompress(BANK_OverworldTopBarDayNightTilemap, ADDR_OverworldTopBarDayNightTilemap,
 		v0BGMap0 + 29 * TILEMAP_WIDTH, false);
 	routines_.copy(v0BGMap0 + 30 * TILEMAP_WIDTH, mem_.map_attributes(21), 2 * TILEMAP_WIDTH);
-	mem_[rVBK] = 1;
+	display_.use_vram(1);
 	routines_.copy(v0BGMap0 + 30 * TILEMAP_WIDTH, mem_.map_attributes(19), 2 * TILEMAP_WIDTH);
-	mem_[rVBK] = 0;
+	display_.use_vram(0);
 	home::copy_far_bytes(gb_, BANK_Pals_84a20, ADDR_Pals_84a20, mem_.ob_pals(4), 4 * PAL_SIZE);
 	place(object(5), {0x00, 0x60, 0x00});
 	set_vblank_overworld(gb_);
@@ -213,7 +213,7 @@ void SceneInit::west(uint8_t param, uint8_t c)
 
 	switch (param) {
 	case 0: // Func_b4001
-		unrealistic();
+		impossible(gb_);
 		return;
 	case WOWFUNC_RAIN: // Func_b431f
 		if (c == PLAY) {
@@ -292,7 +292,7 @@ void SceneInit::west(uint8_t param, uint8_t c)
 		++object(6).y();
 		return;
 	default:
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 }
@@ -308,7 +308,7 @@ void SceneInit::south(uint8_t param, uint8_t c)
 
 	switch (param) {
 	case 0: // Func_b4001
-		unrealistic();
+		impossible(gb_);
 		return;
 	case SOWFUNC_SEND_SEEDS: // Func_b44b7
 		if (c != PLAY || !unlockable())
@@ -410,7 +410,7 @@ void SceneInit::south(uint8_t param, uint8_t c)
 		object(14).y() = 0x15;
 		return;
 	default:
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 }
@@ -426,7 +426,7 @@ void SceneInit::east(uint8_t param, uint8_t c)
 
 	switch (param) {
 	case 0: // Func_b4001
-		unrealistic();
+		impossible(gb_);
 		return;
 	case EOWFUNC_FREEZE_SEA: // Func_b46a0
 		if (!static_cast<uint8_t>(c * 2))
@@ -523,7 +523,7 @@ void SceneInit::east(uint8_t param, uint8_t c)
 	case EOWFUNC_DAYTIME: // Func_b4873
 		return;
 	default:
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 }

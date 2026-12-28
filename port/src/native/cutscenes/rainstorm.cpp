@@ -98,7 +98,7 @@ void Rainstorm::play()
 		end(40);
 		break;
 	default:
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 	draw_scene();

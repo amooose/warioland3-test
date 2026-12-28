@@ -116,7 +116,7 @@ void GarlicDemo::run_state()
 		if (--enemy().x() >= 0xe8)
 			finish([this] { start(); });
 		break;
-	default: unrealistic(); break;
+	default: impossible(gb_); break;
 	}
 }
 

@@ -22,8 +22,7 @@ protected:
 
 	void map_sram(uint8_t bank)
 	{
-		mem_.sram_bank() = bank;
-		mem_[rRAMB + 0x100] = bank;
+		home::use_sram(gb_, bank);
 	}
 	// fn with an SRAM or WRAM bank mapped, and the one before after it
 	template <class F>
@@ -69,6 +68,7 @@ protected:
 
 	GB *gb_;
 	Memory mem_;
+	Display display_{gb_};
 	Routines routines_;
 };
 

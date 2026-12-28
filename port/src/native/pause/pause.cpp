@@ -66,13 +66,7 @@ void PauseMenu::run_state()
 		default: home::debug_reset(gb_); return;
 		}
 	}
-	unrealistic();
-}
-
-void PauseMenu::unrealistic()
-{
-	if (gb_->test.active)
-		gb_->test.unrealistic = true;
+	impossible(gb_);
 }
 
 void PauseMenu::draw(MenuObject obj)
@@ -116,10 +110,7 @@ void PauseMenu::init_menu()
 	print_music_coins();
 	engine::print_number_coins(gb_, v0BGMap1 + 15 * TILEMAP_WIDTH + 14);
 	home::VBLANK_SCREEN.install(gb_);
-	mem_[rSCY] = 0;
-	mem_[rSCX] = 0;
-	mem_.scy() = 0;
-	mem_.scx() = 0;
+	display_.scroll_to(0, 0);
 
 	show(cursor(), 0x38, 0x20, 0, ADDR_Frameset_1f1cb8);
 	show(object(3), 0x8c, 0x20, 0, ADDR_Frameset_1f1cd4);
@@ -142,7 +133,7 @@ void PauseMenu::init_menu()
 		show(object(c.treasure_obj), 0x64, c.x, c.attributes,
 			has_bit(mem_.key_and_treasure_flags(), c.treasure) ? c.got : c.not_got);
 
-	mem_[rLCDC] = LCDC_ON | LCDC_BG_9C00 | LCDC_OBJ_16 | LCDC_OBJ_ON | LCDC_BG_ON;
+	display_.show(LCDC_ON | LCDC_BG_9C00 | LCDC_OBJ_16 | LCDC_OBJ_ON | LCDC_BG_ON);
 	++mem_.sub_state();
 }
 
@@ -208,7 +199,7 @@ void PauseMenu::exit()
 	mem_.animated_tiles_frame() = 0;
 	mem_.room_animated_tiles_enabled() = TRUE;
 	home::update_level_music(gb_);
-	mem_[rLCDC] = LCDC_DEFAULT;
+	display_.show(LCDC_DEFAULT);
 	++mem_.sub_state();
 }
 
@@ -344,9 +335,9 @@ void PauseMenu::draw_maps()
 {
 	bool ta = time_attack();
 	uint16_t dest = ta ? v0BGMap1 : v1BGMap1;
-	mem_[rVBK] = VRAM1;
+	display_.use_vram(VRAM1);
 	routines_.decompress(ta ? ROM(gb_, TimeAttackPauseMenuAttrmap) : ROM(gb_, PauseMenuAttrmap), dest);
-	mem_[rVBK] = 0;
+	display_.use_vram(0);
 	routines_.decompress(ta ? ROM(gb_, TimeAttackPauseMenuTilemap) : ROM(gb_, PauseMenuTilemap), dest);
 	if (!ta)
 		return;

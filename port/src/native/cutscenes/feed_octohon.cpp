@@ -127,7 +127,7 @@ void FeedOctohon::play()
 		end(60);
 		break;
 	default:
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 	// Func_9fab4: the food, bubbling in state 1

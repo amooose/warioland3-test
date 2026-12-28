@@ -82,7 +82,7 @@ void RoboMouse::run(uint8_t which)
 {
 	const Side side = which & 1 ? RIGHT : LEFT;
 	if (which >= OBJSTATE_5D) {
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 	// Flying, it breaks what's in its way

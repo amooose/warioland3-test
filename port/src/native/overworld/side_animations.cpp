@@ -28,7 +28,7 @@ void SideAnimations::update()
 			east(obj.state());
 		return;
 	default:
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 }
@@ -96,7 +96,7 @@ void SideAnimations::north(uint8_t state)
 		return;
 	default:
 		if (state >= 44)
-			unrealistic();
+			impossible(gb_);
 		return; // Func_b791d
 	}
 }
@@ -158,7 +158,7 @@ void SideAnimations::leaf(StepTimer timer, SceneObject obj)
 		frames = 0;
 		return;
 	default:
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 }
@@ -217,7 +217,7 @@ void SideAnimations::west(uint8_t state)
 		return;
 	default:
 		if (state >= 36)
-			unrealistic();
+			impossible(gb_);
 		return;
 	}
 }
@@ -245,7 +245,7 @@ void SideAnimations::south(uint8_t state)
 		return;
 	default:
 		if (state >= 33)
-			unrealistic();
+			impossible(gb_);
 		return;
 	}
 }
@@ -326,7 +326,7 @@ void SideAnimations::east(uint8_t state)
 		return;
 	default:
 		if (state >= 35)
-			unrealistic();
+			impossible(gb_);
 		return;
 	}
 }

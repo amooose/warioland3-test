@@ -29,9 +29,9 @@ void SnakeDoor::load()
 	load_pals1(BANK_Pals_b81c0, pals1_);
 	load_pals2(BANK_Pals_b8e80, pals2_);
 	mem_.lcdc_flags_to_flip() = LCDC_WINDOW; // .asm_9c367
-	mem_[rWY] = 0x28;
+	display_.set_window_y(0x28);
 	mem_.cutscene_wy() = 0x28;
-	mem_[rWX] = 80 + WX_OFS;
+	display_.set_window_x(80 + WX_OFS);
 	mem_.cutscene_wx() = 80 + WX_OFS;
 	load_cutscenes2_gfx(gb_);
 	load_cutscene_bg_maps(gb_, 14);
@@ -112,7 +112,7 @@ void SnakeDoor::play()
 		end(40);
 		break;
 	default:
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 	draw_scene();

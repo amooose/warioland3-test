@@ -1,5 +1,6 @@
 // The level's V-Blank function (src/home/level_vblank.asm): a pending copy
 // to the VRAM, or else the tiles queued for the BG map (level/tile_queue.cpp).
+#include "../platform/machine.hpp"
 #include "memory.hpp"
 #include "sprites.hpp"
 #include "vblank_routines.hpp"
@@ -24,7 +25,7 @@ public:
 			clear_queue();
 			return;
 		}
-		mem_[rRAMB + 0x100] = 0; // SRAM0
+		Machine(gb_).use_saved_bank(0);
 		shake_and_scroll();
 		transfer_sprites();
 		draw_queued_tiles();
@@ -41,7 +42,7 @@ public:
 	}
 	void draw_queued_attributes()
 	{
-		mem_[rVBK] = 1;
+		display_.use_vram(1);
 		draw(&mem_.vblank_func_extended(), &mem_.bg_map_tile_vram1_queue(), ADDR_ClearLevelTileQueue);
 		clear_queue();
 	}
@@ -54,8 +55,7 @@ public:
 private:
 	void shake_and_scroll()
 	{
-		mem_[rSCY] = static_cast<uint8_t>(mem_.scy() + mem_.scy_shake());
-		mem_[rSCX] = mem_.scx();
+		display_.set_scroll(mem_.scx(), static_cast<uint8_t>(mem_.scy() + mem_.scy_shake()));
 	}
 
 	static bool is_copy(const uint8_t *code)
@@ -76,15 +76,14 @@ private:
 	void check_jump(const uint8_t *code, uint16_t next)
 	{
 		if (code[0] != 0xc3 || (code[1] | code[2] << 8) != next)
-			gb_->test.unrealistic = true;
+			impossible(gb_);
 	}
 
 	// The tiles, each to its place in wBGMapAddressQueue; how many
 	int draw(const uint8_t *code, uint8_t *tiles, uint16_t next)
 	{
 		const int count = count_copies(code);
-		if (gb_->test.active) // the fuzzer changes the code
-			check_jump(code + count * COPY_SIZE, count ? next : ADDR_ClearLevelTileQueue);
+		check_jump(code + count * COPY_SIZE, count ? next : ADDR_ClearLevelTileQueue);
 		const uint8_t *at = &mem_.bg_map_address_queue();
 		for (int i = 0; i < count; i++, at += 2)
 			mem_[static_cast<uint16_t>(at[0] << 8 | at[1])] = mem_.in_page(tiles, i);

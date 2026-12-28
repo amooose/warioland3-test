@@ -54,7 +54,7 @@ private:
 	bool stop_at_near(WordBE scroll, uint16_t view, uint8_t limit, Byte at_limit);
 	bool stop_at_far(WordBE scroll, uint8_t view, uint8_t limit, Byte at_limit);
 	void place_on_floor();
-	void show_axis(Big16 &scroll, uint16_t reg, uint8_t &copy, uint8_t low);
+	void show_axis(Big16 &scroll, uint8_t &copy, uint8_t low);
 };
 
 } // namespace wl3::level

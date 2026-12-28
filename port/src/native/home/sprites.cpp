@@ -163,7 +163,7 @@ void pending_vram_dma(GB *gb)
 {
 	Memory mem(gb);
 	uint8_t bank = mem.pending_dma_source_bank();
-	mem[rVBK] = mem.pending_dma_destination_bank();
+	Display(gb).use_vram(mem.pending_dma_destination_bank());
 	vram_dma(gb, RomPtr(gb, bank, mem.pending_dma_source_ptr()), mem.pending_dma_destination_ptr(), mem.pending_dma_length());
 }
 
@@ -208,14 +208,14 @@ void backup_vram(GB *gb, bool save)
 		{BANK_v1Tiles0, BANK_w7d000, v1Tiles2, &GameState::backup_vram1_tiles2},
 	};
 	for (const auto &quarter : QUARTERS) {
-		mem[rVBK] = quarter.vram;
+		Display(gb).use_vram(quarter.vram);
 		WramBank mapped(gb, quarter.wram);
 		if (save)
 			copy(gb, quarter.tiles, &mem[quarter.backup], 0x1000);
 		else
 			copy(gb, &mem[quarter.backup], quarter.tiles, 0x1000);
 	}
-	mem[rVBK] = 0;
+	Display(gb).use_vram(0);
 }
 
 } // namespace

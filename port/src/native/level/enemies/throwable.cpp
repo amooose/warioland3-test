@@ -18,7 +18,7 @@ void Throwable::run(uint8_t which)
 {
 	const Side side = which & 1 ? RIGHT : LEFT;
 	if (which > OBJSTATE_FULL_THROW_RIGHT) {
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 	switch (which) {

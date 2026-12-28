@@ -35,7 +35,7 @@ public:
 	void clear_screen()
 	{
 		scroll();
-		mem_[rVBK] = 0;
+		display_.use_vram(0);
 		rotate_tile_plane(v0Tiles2 + 0x71 * TILE_SIZE + (TILE_SIZE - 2));
 		rotate_tile_plane(v0Tiles2 + 0x71 * TILE_SIZE + (TILE_SIZE - 1));
 		transfer_sprites();
@@ -55,7 +55,7 @@ public:
 		uint8_t queued = mem_.clear_tiles_queued();
 		if (queued & 0x80) {
 			if (queued & 0x7f) { // .asm_d47d9
-				mem_[rVBK] = 1; // BANK("VRAM1")
+				display_.use_vram(1); // BANK("VRAM1")
 				write_queued(0);
 			} else {
 				write_queued(0);

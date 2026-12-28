@@ -115,7 +115,7 @@ void FreezeSea::play()
 		break;
 	}
 	default:
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 	draw_with_shadows();

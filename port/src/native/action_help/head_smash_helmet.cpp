@@ -56,7 +56,7 @@ void HeadSmashHelmetDemo::run_state()
 		if (timer_done())
 			finish([this] { start(); });
 		break;
-	default: unrealistic(); break;
+	default: impossible(gb_); break;
 	}
 }
 

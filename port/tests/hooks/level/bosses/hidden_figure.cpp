@@ -1,5 +1,6 @@
 // The tests' entry points into level/bosses/hidden_figure.cpp: each runs as the
 // original's routine of that name, and is checked against it.
+#include "level/through_h.hpp"
 #include "native/level/bosses/hidden_figure.cpp"
 #include "hook.hpp"
 

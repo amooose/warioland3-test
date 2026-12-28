@@ -46,7 +46,7 @@ void LevelFrame::show_hidden_figure()
 	const uint8_t shake = mem_.scy_shake();
 	mem_.scy() = static_cast<uint8_t>(mem_.hidden_figure_scy_shake() + shake);
 	mem_.scx() = mem_.hidden_figure_shown_scx();
-	mem_[rWY] = static_cast<uint8_t>(mem_.hidden_figure_wy() + shake);
+	display_.set_window_y(static_cast<uint8_t>(mem_.hidden_figure_wy() + shake));
 }
 
 void LevelFrame::scroll_vertically()

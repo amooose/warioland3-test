@@ -226,7 +226,7 @@ void SceneObjects::update_before()
 {
 	uint8_t side = mem_.cur_map_side();
 	if (side >= 4) {
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 	for (int n : BEFORE)
@@ -246,7 +246,7 @@ void SceneObjects::update_after()
 	case WEST: all(WEST_AFTER, std::size(WEST_AFTER)); return;
 	case SOUTH: all(SOUTH_AFTER, std::size(SOUTH_AFTER)); return;
 	case EAST: all(EAST_AFTER, std::size(EAST_AFTER)); return;
-	default: unrealistic(); return;
+	default: impossible(gb_); return;
 	}
 }
 
@@ -265,7 +265,7 @@ void SceneObjects::run_state(uint8_t side, SceneObject obj, uint8_t s)
 	const Script &script = SCRIPTS[side];
 	for (;;) {
 		if (s >= script.size) {
-			unrealistic();
+			impossible(gb_);
 			return;
 		}
 		const ObjAnim &anim = script.anims[s];
@@ -314,7 +314,7 @@ void SceneObjects::after(uint8_t special)
 		if (object(11).frame() != 0x57 && object(11).state())
 			pal = BG_PAL5_LIT;
 		routines_.copy(pal, mem_.shown_bg_pals(5), PAL_SIZE);
-		mem_.pal_config1() = static_cast<uint8_t>(rBGPI);
+		mem_.pal_config1() = PalConfig::BACKGROUND;
 		return;
 	}
 	default:

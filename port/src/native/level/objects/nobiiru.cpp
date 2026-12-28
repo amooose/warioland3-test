@@ -76,7 +76,7 @@ void Nobiiru::update()
 {
 	uint8_t index = var1();
 	if (index > NUM_STEPS) {
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 	if (index == STING)

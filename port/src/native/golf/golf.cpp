@@ -43,7 +43,7 @@ void Golf::run_golf_state()
 	case SST_GOLF_CLEAR + 1: init_clear_cutscene(); break;
 	case SST_GOLF_CLEAR + 2: home::darken_bg_to_pal(gb_, FADE_SPEED_SLOW); break;
 	case SST_GOLF_CLEAR + 3: update_clear_cutscene(); break;
-	default: unrealistic(); break;
+	default: impossible(gb_); break;
 	}
 }
 
@@ -59,17 +59,11 @@ void Golf::run_building_state()
 	case 6: home::darken_bg_to_pal(gb_, FADE_SPEED_SLOW); break;
 	case 7: GolfHole(gb_).handle(); break;
 	case 8: home::return_to_map(gb_); break;
-	default: unrealistic(); break;
+	default: impossible(gb_); break;
 	}
 }
 
 // A state outside a jump table: the original jumps to whatever follows it.
-void GolfScreen::unrealistic()
-{
-	if (gb_->test.active)
-		gb_->test.unrealistic = true;
-}
-
 // ---------------------------------------------------------------------------
 // Shared
 
@@ -100,10 +94,7 @@ void GolfScreen::clear_golf_ram_from(uint8_t *start)
 
 void GolfScreen::reset_scroll()
 {
-	ram(rSCY) = 0;
-	ram(rSCX) = 0;
-	mem_.scy() = 0;
-	mem_.scx() = 0;
+	display_.scroll_to(0, 0);
 }
 
 // ---------------------------------------------------------------------------
@@ -144,7 +135,7 @@ void Golf::init_lobby()
 	GolfHole(gb_).set_lobby_vblank();
 	play_music2(mem_, MUSIC_GOLF_LOBBY);
 	reset_scroll();
-	ram(rLCDC) = LCDC_DEFAULT;
+	display_.show(LCDC_DEFAULT);
 	++mem_.sub_state();
 }
 
@@ -152,11 +143,11 @@ void Golf::init_lobby()
 // treasures collected (shown on the sign).
 void Golf::load_lobby_gfx()
 {
-	ram(rVBK) = 0;
+	display_.use_vram(0);
 	routines_.far_decompress(BANK_GolfLobbyGfx, ADDR_GolfLobbyGfx, v0Tiles1);
-	ram(rVBK) = VRAM1;
+	display_.use_vram(VRAM1);
 	routines_.far_decompress(BANK_GolfLobbyGfx, ADDR_GolfLobbyAttrmap, v1BGMap0);
-	ram(rVBK) = 0;
+	display_.use_vram(0);
 	routines_.far_decompress(BANK_GolfLobbyGfx, ADDR_GolfLobbyTilemap, v0BGMap0);
 
 	uint8_t treasures = mem_.num_collected_treasures().lo(); // BCD
@@ -171,10 +162,10 @@ void Golf::load_lobby_gfx()
 		mem_.golf_price() = GOLF_PRICE_TIER_1; // already on the sign
 		return;
 	}
-	ram(v0BGMap0 + 8 * TILEMAP_WIDTH + 11) = price_tiles;
-	ram(v0BGMap0 + 9 * TILEMAP_WIDTH + 11) = static_cast<uint8_t>(price_tiles + 1);
-	ram(v0BGMap0 + 8 * TILEMAP_WIDTH + 12) = static_cast<uint8_t>(price_tiles + 2);
-	ram(v0BGMap0 + 9 * TILEMAP_WIDTH + 12) = static_cast<uint8_t>(price_tiles + 3);
+	mem_[v0BGMap0 + 8 * TILEMAP_WIDTH + 11] = price_tiles;
+	mem_[v0BGMap0 + 9 * TILEMAP_WIDTH + 11] = static_cast<uint8_t>(price_tiles + 1);
+	mem_[v0BGMap0 + 8 * TILEMAP_WIDTH + 12] = static_cast<uint8_t>(price_tiles + 2);
+	mem_[v0BGMap0 + 9 * TILEMAP_WIDTH + 12] = static_cast<uint8_t>(price_tiles + 3);
 }
 
 void Golf::handle_lobby()
@@ -195,7 +186,7 @@ void Golf::handle_lobby_states()
 	case GOLFLOBBYSTATE_ENTER_PIPE: lobby_entering_pipe(); break;
 	case GOLFLOBBYSTATE_ENTER_DOOR: lobby_entering_door(); break;
 	case GOLFLOBBYSTATE_EXIT_PIPE: lobby_exiting_pipe(); break;
-	default: unrealistic(); break;
+	default: impossible(gb_); break;
 	}
 }
 
@@ -428,18 +419,18 @@ void Golf::init_clear_cutscene()
 	routines_.load_bg_pals(ROM(gb_, Pals_1ca24f));
 	routines_.load_ob_pals(ROM(gb_, Pals_1ca34f));
 
-	ram(rVBK) = 0;
+	display_.use_vram(0);
 	routines_.far_decompress(BANK_GolfMenuGfx, ADDR_GolfMenuGfx, v0Tiles0);
-	ram(rVBK) = VRAM1;
+	display_.use_vram(VRAM1);
 	routines_.far_decompress(BANK_GolfClearTilemap, ADDR_GolfClearAttrmap, v0BGMap0);
-	ram(rVBK) = 0;
+	display_.use_vram(0);
 	routines_.far_decompress(BANK_GolfClearTilemap, ADDR_GolfClearTilemap, v0BGMap0);
 
 	object(1).y() = 0x70;
 	update_clear_cutscene_animation();
 	VBLANK_GOLF_CLEAR.install(gb_);
 	reset_scroll();
-	ram(rLCDC) = LCDC_DEFAULT;
+	display_.show(LCDC_DEFAULT);
 	++mem_.sub_state();
 }
 
@@ -506,27 +497,27 @@ void Golf::init_building()
 	GolfHole(gb_).set_building_vblank();
 	routines_.play_new_music(MUSIC_GOLF_LOBBY);
 
-	ram(rSCY) = 0;
+	display_.set_scroll_y(0);
 	mem_.scy() = 0;
 	uint8_t scx = mem_.golf_menu_target_scx();
-	ram(rSCX) = scx;
+	display_.set_scroll_x(scx);
 	mem_.scx() = scx;
-	ram(rLCDC) = LCDC_DEFAULT;
+	display_.show(LCDC_DEFAULT);
 	++mem_.sub_state();
 }
 
 // The course menu, with the best score of each course.
 void Golf::draw_course_menu()
 {
-	ram(rVBK) = 0;
+	display_.use_vram(0);
 	routines_.far_decompress(BANK_GolfMenuGfx, ADDR_GolfMenuGfx, v0Tiles0);
-	ram(rVBK) = VRAM1;
+	display_.use_vram(VRAM1);
 	routines_.far_decompress(BANK_GolfBuildingCoursesAttrmap, ADDR_GolfBuildingCoursesAttrmap, v1BGMap0);
 	mem_.golf_course() = mem_.golf_menu_option();
 	load_course();
 	set_course_target_scx();
 	routines_.copy(&mem_.golf_course_tile_map(), v0BGMap0 + 6 * TILEMAP_WIDTH, 7 * TILEMAP_WIDTH);
-	ram(rVBK) = 0;
+	display_.use_vram(0);
 	// (in the ROM bank load_course left in wTempBank)
 	uint16_t tilemap = mem_.has_all_musical_coin_flags() ? ADDR_GolfBuildingCoursesUnlockedTilemap :
 		ADDR_GolfBuildingCoursesLockedTilemap;
@@ -537,7 +528,7 @@ void Golf::draw_course_menu()
 	// changes, as in the original.
 	constexpr uint16_t start = v0BGMap0 + 13 * TILEMAP_WIDTH + 2;
 	uint8_t pos = static_cast<uint8_t>(start);
-	auto put = [&](uint8_t tile) { ram(static_cast<uint16_t>((start & 0xff00) | pos)) = tile; };
+	auto put = [&](uint8_t tile) { mem_[static_cast<uint16_t>((start & 0xff00) | pos)] = tile; };
 	for (int course = 0; course < NUM_GOLF_COURSES; course++) {
 		uint8_t score = mem_.golf_best_scores(course);
 		uint8_t tens, ones;
@@ -597,7 +588,7 @@ void Golf::handle_building()
 	case 1: scroll_to_course(); break;
 	case 2: stop_scrolling(); break;
 	case 3: pay_for_course(); break;
-	default: unrealistic(); break;
+	default: impossible(gb_); break;
 	}
 	update_building_animations();
 	routines_.clear_unused_virtual_oam();

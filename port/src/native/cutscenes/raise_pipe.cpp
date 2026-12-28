@@ -51,7 +51,7 @@ void RaisePipe::play()
 		end(40);
 		break;
 	default:
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 	// Func_9f607: a sound when state 2's animation ends

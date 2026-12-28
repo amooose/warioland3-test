@@ -50,10 +50,10 @@ void RoomAnimation::update_tiles()
 	const uint8_t rotated = static_cast<uint8_t>(frame << 4 | frame >> 4);
 	const RomPtr tiles = RomPtr(gb_, BANK_AnimatedTilesGfx,
 		static_cast<uint16_t>((page << 8 | (ADDR_AnimatedTilesGfx & 0xff)) + ((rotated & 0x3f) << 3)));
-	mem_[rVBK] = 1;
+	display_.use_vram(1);
 	for (int i = 0; i < FRAME_SIZE; i++)
 		mem_[v1Tiles2 + FIRST_TILE * TILE_SIZE + i] = tiles[i];
-	mem_[rVBK] = 0;
+	display_.use_vram(0);
 }
 
 void RoomAnimation::update_palettes()
@@ -67,9 +67,9 @@ void RoomAnimation::update_palettes()
 
 	const uint8_t set = RomPtr(gb_, BANK_RoomPalCycles, static_cast<uint16_t>(cycle + index))[0];
 	const RomPtr pals = RomPtr(gb_, 0x33, RomPtr(gb_, BANK_RoomPalCycles, static_cast<uint16_t>(ADDR_RoomPals + set * 2)).word());
-	mem_[rBGPI] = BGPI_AUTOINC;
+	const PaletteWriter shown(gb_, Palettes::BACKGROUND, 0);
 	for (int i = 0; i < 8 * PAL_SIZE; i++)
-		mem_[rBGPD] = pals[i];
+		shown.write(pals[i]);
 }
 
 void update_room_animated_tiles(GB *gb)

@@ -79,8 +79,8 @@ void update_wario_states_group4(GB *gb)
 	}
 	if (state >= WST_ICE_SKATIN_START && state < WST_ICE_SKATIN_START + 0x43) // the unused states
 		home::reset(gb);
-	else if (gb->test.active) // the asm jumps through whatever follows its table
-		gb->test.unrealistic = true;
+	else // the asm jumps through whatever follows its table
+		impossible(gb);
 }
 
 } // namespace wl3::level

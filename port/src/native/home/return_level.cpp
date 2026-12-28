@@ -48,7 +48,7 @@ void return_to_level_from_golf(GB *gb)
 	load_backup_vram(gb);
 	mem.room_transition_param() = (mem.room_transition_param() & ROOMTRANSITION_FLAGS_MASK) | ROOMTRANSITION_DOOR;
 	pause::draw_level(gb);
-	mem[rLCDC] = LCDC_DEFAULT;
+	Display(gb).show(LCDC_DEFAULT);
 	return_to_pending_level_state(gb);
 }
 

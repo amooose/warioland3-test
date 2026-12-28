@@ -9,35 +9,15 @@ namespace {
 
 constexpr uint8_t PALS_SIZE = 8 * PAL_SIZE;
 
-uint8_t apply_pals(GB *gb, Source src, uint16_t index_reg, uint8_t index, uint16_t data_reg)
+uint8_t store_pals(GB *gb, Place dest, Palettes set)
 {
-	Memory mem(gb);
-	mem[index_reg] = index;
 	uint8_t last = 0;
-	for (int i = 0; i < PALS_SIZE; i++)
-		mem[data_reg] = last = src.read(gb, static_cast<uint32_t>(i));
+	for (uint8_t i = 0; i < PALS_SIZE; i++)
+		dest.write(gb, i, last = PaletteWriter::read(gb, set, i));
 	return last;
 }
 
-uint8_t store_pals(GB *gb, Place dest, uint16_t index_reg, uint16_t data_reg)
-{
-	Memory mem(gb);
-	uint8_t last = 0;
-	for (uint8_t i = 0; i < PALS_SIZE; i++) {
-		mem[index_reg] = i;
-		dest.write(gb, i, last = mem[data_reg]);
-	}
-	return last;
-}
-
-// a palette from src to rOBPD
-RomPtr apply_ob_pal(GB *gb, RomPtr src)
-{
-	Memory mem(gb);
-	for (int i = 0; i < PAL_SIZE; i++, ++src)
-		mem[rOBPD] = *src;
-	return src;
-}
+constexpr Palettes set_of(bool bg) { return bg ? Palettes::BACKGROUND : Palettes::SPRITES; }
 
 // The level's treasure (wLevelEndScreen's) index, and its palette in
 // TreasurePals by the colour wLevelTreasurePals gives it; with WRAM bank
@@ -58,6 +38,15 @@ TreasurePal treasure_pal(GB *gb)
 
 } // namespace
 
+uint8_t apply_pals(GB *gb, Source src, Palettes set, uint8_t first, int count)
+{
+	const PaletteWriter shown(gb, set, first * PAL_SIZE);
+	uint8_t last = 0;
+	for (uint32_t i = 0; i < static_cast<uint32_t>(count * PAL_SIZE); i++)
+		shown.write(last = src.read(gb, i));
+	return last;
+}
+
 uint8_t copy_short(GB *gb, Source src, Place dest, int count)
 {
 	uint8_t last = 0;
@@ -68,22 +57,22 @@ uint8_t copy_short(GB *gb, Source src, Place dest, int count)
 
 uint8_t apply_bg_pals(GB *gb, Source src)
 {
-	return apply_pals(gb, src, rBGPI, BGPI_AUTOINC | 0, rBGPD);
+	return apply_pals(gb, src, Palettes::BACKGROUND, 0, 8);
 }
 
 uint8_t apply_ob_pals(GB *gb, Source src)
 {
-	return apply_pals(gb, src, rOBPI, OBPI_AUTOINC | 0, rOBPD);
+	return apply_pals(gb, src, Palettes::SPRITES, 0, 8);
 }
 
 uint8_t store_bg_pals(GB *gb, Place dest)
 {
-	return store_pals(gb, dest, rBGPI, rBGPD);
+	return store_pals(gb, dest, Palettes::BACKGROUND);
 }
 
 uint8_t store_ob_pals(GB *gb, Place dest)
 {
-	return store_pals(gb, dest, rOBPI, rOBPD);
+	return store_pals(gb, dest, Palettes::SPRITES);
 }
 
 void load_bg_pals(GB *gb, Source pals) { copy_short(gb, pals, GameState(gb).bg_pals(), PALS_SIZE); }
@@ -96,9 +85,7 @@ void set_wario_pal(GB *gb, uint16_t pals)
 	mem.wario_pals_ptr() = pals;
 	RomPtr src(gb, BANK_WarioDefaultPal, pals);
 	copy_short(gb, src, mem.ob_pals(), 2 * PAL_SIZE);
-	mem[rOBPI] = OBPI_AUTOINC | 0;
-	for (int i = 0; i < 2; i++)
-		src = apply_ob_pal(gb, src);
+	apply_pals(gb, src, Palettes::SPRITES, 0, 2);
 }
 
 void load_collected_treasure_pal_clear_screen(GB *gb)
@@ -118,26 +105,17 @@ void load_collected_treasure_pal_level(GB *gb)
 	// in its page, for any index
 	uint8_t *dest = &mem.in_page(mem.ob_pals(4), offset);
 	copy_short(gb, RomPtr(gb, BANK_TreasurePals, pal.pals), dest, PAL_SIZE);
-	mem[rOBPI] = static_cast<uint8_t>(OBPI_AUTOINC | (4 * PAL_SIZE) | offset);
-	apply_ob_pal(gb, RomPtr(gb, BANK_TreasurePals, pal.pals));
-}
-
-// the palette index register at palette `first` (times 8, in a byte),
-// auto-incrementing
-static void select_pal(GB *gb, bool bg, uint8_t first)
-{
-	Memory mem(gb);
-	mem[bg ? rBGPI : rOBPI] = static_cast<uint8_t>((first * 8) | BGPI_AUTOINC);
+	apply_pals(gb, RomPtr(gb, BANK_TreasurePals, pal.pals), Palettes::SPRITES, static_cast<uint8_t>((4 * PAL_SIZE | offset) / PAL_SIZE), 1);
 }
 
 uint16_t set_pals(GB *gb, bool bg, uint16_t src, uint8_t count, uint8_t first, uint8_t *last, int code_bank)
 {
 	Memory mem = Memory::in(gb, code_bank);
-	select_pal(gb, bg, first);
+	const PaletteWriter shown(gb, set_of(bg), static_cast<uint8_t>(first * PAL_SIZE));
 	uint8_t v = 0;
 	for (int i = 0; i < (count ? count : 256); i++) {
 		for (int j = 0; j < PAL_SIZE; j++)
-			mem[bg ? rBGPD : rOBPD] = v = mem[src++];
+			shown.write(v = mem[src++]);
 	}
 	if (last)
 		*last = v;
@@ -146,22 +124,18 @@ uint16_t set_pals(GB *gb, bool bg, uint16_t src, uint8_t count, uint8_t first, u
 
 void black_out_pals(GB *gb, bool bg, uint8_t count, uint8_t first)
 {
-	Memory mem(gb);
-	select_pal(gb, bg, first);
+	const PaletteWriter shown(gb, set_of(bg), static_cast<uint8_t>(first * PAL_SIZE));
 	for (int i = 0; i < (count ? count : 256); i++) {
 		for (int j = 0; j < PAL_SIZE; j++)
-			mem[bg ? rBGPD : rOBPD] = 0;
+			shown.write(0);
 	}
 }
 
 void copy_and_apply_ob_pals(GB *gb, uint16_t src, Place dest, uint8_t count, uint8_t first, int code_bank)
 {
-	Memory mem(gb);
 	RomPtr from = code_bank < 0 ? RomPtr::mapped(gb, src) : RomPtr(gb, static_cast<uint8_t>(code_bank), src);
 	copy_short(gb, from, dest, static_cast<uint8_t>(count * 8));
-	mem[rOBPI] = static_cast<uint8_t>((first * 8) | OBPI_AUTOINC);
-	for (int i = 0; i < (count ? count : 256); i++)
-		from = apply_ob_pal(gb, from);
+	apply_pals(gb, from, Palettes::SPRITES, first, count ? count : 256);
 }
 
 } // namespace wl3::home

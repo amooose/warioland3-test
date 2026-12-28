@@ -30,7 +30,7 @@ void RevealCastle::play()
 	auto set_pal2 = [&](uint16_t pals) {
 		routines_.copy(RomPtr(gb_, BANK_Pals_9fc8b, pals), mem_.bg_pals(2), PAL_SIZE); // all three in one bank
 		mem_.bg_pal_config().set(BGPI_AUTOINC | 2 * PAL_SIZE, 1, mem_.bg_pals(2));
-		mem_.bg_pal_config().reg() = static_cast<uint8_t>(rBGPI);
+		mem_.bg_pal_config().which() = PalConfig::BACKGROUND;
 		advance();
 	};
 	switch (mem_.scene_step()) {
@@ -85,7 +85,7 @@ void RevealCastle::play()
 		end(60);
 		break;
 	default:
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 	// Func_9f1d8

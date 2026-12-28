@@ -19,10 +19,7 @@ void TempleScene::init()
 	routines_.clear_virtual_oam();
 	stop_music2(mem_);
 	map_wram(gb_, 0x02); // BANK("WRAM2")
-	mem_[rSCX] = 0;
-	mem_.scx() = 0;
-	mem_[rSCY] = 0;
-	mem_.scy() = 0;
+	display_.scroll_to(0, 0);
 	SceneCommon(gb_).set_vblank();
 	SceneCommon(gb_).clear_scene_ram();
 	SceneCommon(gb_).clear_scene_objs();
@@ -30,9 +27,9 @@ void TempleScene::init()
 	decompress(BANK_FontGfx, ADDR_FontGfx, v1Tiles0, true);
 	home::load_far_tiles(gb_, BANK_TempleGfx, ADDR_TempleGfx);
 	home::load_far_bg_map(gb_, BANK_TempleTilemap, ADDR_TempleTilemap);
-	mem_[rVBK] = 1;
+	display_.use_vram(1);
 	home::load_far_bg_map(gb_, BANK_TempleAttrmap, ADDR_TempleAttrmap);
-	mem_[rVBK] = 0;
+	display_.use_vram(0);
 	SceneCommon(gb_).fill_cleared_text_buffer();
 
 	bool reveal = false;
@@ -65,7 +62,7 @@ void TempleScene::init()
 	scene_step() = 0;
 	scene_frames() = 0;
 	uint8_t lcdc = LCDC_BG_ON | LCDC_OBJ_ON | LCDC_OBJ_16 | LCDC_WIN_9C00 | LCDC_ON;
-	mem_[rLCDC] = static_cast<uint8_t>(lcdc ^ mem_.lcdc_flags_to_flip());
+	display_.show(static_cast<uint8_t>(lcdc ^ mem_.lcdc_flags_to_flip()));
 	mem_.lcdc_flags_to_flip() = 0;
 	++mem_.sub_state();
 	SET_HL(gb_, wSubState); // as the asm leaves it (InitTempleScene, in C, passes it on)
@@ -179,7 +176,7 @@ void TempleScene::step()
 		reveal(); // HiddenFigureRevealScene
 		return;
 	default:
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 }
@@ -416,7 +413,7 @@ void TempleScene::reveal()
 		next_step();
 		return;
 	case 41: fight(); return;
-	default: unrealistic(); return;
+	default: impossible(gb_); return;
 	}
 }
 
@@ -492,7 +489,7 @@ void TempleScene::enter_with_music_boxes()
 		}
 		return;
 	}
-	default: unrealistic(); return;
+	default: impossible(gb_); return;
 	}
 }
 
@@ -532,7 +529,7 @@ void TempleScene::show_music_boxes()
 		next_sub();
 		return;
 	case 13: end_sub(); return;
-	default: unrealistic(); return;
+	default: impossible(gb_); return;
 	}
 }
 
@@ -569,7 +566,7 @@ void TempleScene::figure_appears()
 		return;
 	case 5: wait_wario(SCENEWARIO_LOOK_BACK); return; // .WaitUntilLookBack
 	case 6: end_sub(); return;
-	default: unrealistic(); return;
+	default: impossible(gb_); return;
 	}
 }
 
@@ -626,7 +623,7 @@ void TempleScene::music_box_hover(int index)
 		move(obj, ADDR_Data_ad654);
 		return;
 	default: // InvalidMusicBoxAction
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 }
@@ -674,7 +671,7 @@ void TempleScene::music_boxes()
 		frames = 0;
 		return;
 	}
-	unrealistic();
+	impossible(gb_);
 }
 
 // HandleTempleShakeScene: the temple shakes twice: small rocks fall, Wario
@@ -766,7 +763,7 @@ void TempleScene::shake_scene()
 		next_sub();
 		return;
 	case 28: end_sub(); return;
-	default: unrealistic(); return;
+	default: impossible(gb_); return;
 	}
 }
 
@@ -833,7 +830,7 @@ void TempleScene::wario_panic()
 		step = 0;
 		return;
 	default:
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 }

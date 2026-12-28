@@ -59,7 +59,7 @@ void PlacePropeller::play()
 		end(120);
 		break;
 	default:
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 	// Func_9f6f8: state 2 whirs (object 2)

@@ -690,7 +690,7 @@ void AnonsterHelper::fall_off()
 
 void AnonsterHelper::turn_at_random()
 {
-	if (!(mem_[rDIV] & 1))
+	if (!(random_byte(gb_) & 1))
 		turn_round();
 }
 
@@ -836,7 +836,7 @@ void AnonsterHelper::landed()
 	}
 	uint8_t s = state();
 	if (s > OBJSTATE_59) {
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 	run(s);

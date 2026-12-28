@@ -148,7 +148,7 @@ void SceneWario::animate()
 {
 	uint8_t state = mem_.scene_wario_state();
 	if (state >= NUM_SCENEWARIO_STATES) {
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 	if (!state) // .None

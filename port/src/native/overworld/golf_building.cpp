@@ -22,10 +22,7 @@ void GolfBuilding::init()
 	routines_.clear_virtual_oam();
 	stop_music2(mem_);
 	map_wram(gb_, 2); // BANK("WRAM2")
-	mem_[rSCX] = 0;
-	mem_.scx() = 0;
-	mem_[rSCY] = 0;
-	mem_.scy() = 0;
+	display_.scroll_to(0, 0);
 	VBLANK_GOLF_BUILDING.install(gb_);
 	SceneCommon(gb_).clear_scene_ram();
 	SceneCommon(gb_).clear_scene_objs();
@@ -36,7 +33,7 @@ void GolfBuilding::init()
 	decompress(BANK_GolfBuildingTilemap, ADDR_GolfBuildingTilemap, v0BGMap0, false);
 	place_wario();
 	SceneWario(gb_).update();
-	mem_[rLCDC] = LCDC_DEFAULT;
+	display_.show(LCDC_DEFAULT);
 	++mem_.sub_state();
 }
 
@@ -240,11 +237,11 @@ void GolfBuilding::step()
 				phase(0x00);
 			return;
 		default:
-			unrealistic();
+			impossible(gb_);
 			return;
 		}
 	default:
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 }

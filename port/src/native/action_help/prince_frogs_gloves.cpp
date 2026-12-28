@@ -40,7 +40,7 @@ void PrinceFrogsGlovesDemo::run_state()
 	case 16: surface(); break;
 	case 17: jump_out(); break;
 	case 18: land(); break;
-	default: unrealistic(); break;
+	default: impossible(gb_); break;
 	}
 }
 

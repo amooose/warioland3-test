@@ -23,11 +23,11 @@ void set_vblank_cutscene(GB *gb) { VBLANK_CUTSCENE.install(gb); }
 void update_ow_tilemap_vdma(GB *gb)
 {
 	Memory mem(gb);
-	mem[rVBK] = 1;
+	Display(gb).use_vram(1);
 	home::vram_dma(gb, mem.map_tile_gfx(0x24), 0x1700, 0x0b);
 	if (uint8_t hi = mem.cliffs_gfx().hi()) // a source in this routine's bank
 		home::vram_dma(gb, RomPtr(gb, BANK_Func_1d8c2c, static_cast<uint16_t>(hi << 8 | mem.cliffs_gfx().lo())), 0x0ec0, 0x13);
-	mem[rVBK] = 0;
+	Display(gb).use_vram(0);
 }
 
 namespace {
@@ -53,13 +53,12 @@ private:
 	}
 	void place_window()
 	{
-		mem_[rWY] = mem_.wy();
-		mem_[rWX] = static_cast<uint8_t>(mem_.wx() + WX_OFS);
+		display_.place_window(static_cast<uint8_t>(mem_.wx() + WX_OFS), mem_.wy());
 	}
 	void flip_lcdc_flags()
 	{
 		if (uint8_t flip = mem_.lcdc_flags_to_flip()) {
-			mem_[rLCDC] = static_cast<uint8_t>(mem_[rLCDC] ^ flip);
+			display_.show(static_cast<uint8_t>(display_.layers() ^ flip));
 			mem_.lcdc_flags_to_flip() = 0;
 		}
 	}
@@ -77,7 +76,7 @@ private:
 	void write_pending_char();
 	void transfer_oam()
 	{
-		mem_[rVBK] = 0;
+		display_.use_vram(0);
 		transfer_sprites();
 	}
 
@@ -103,7 +102,7 @@ void VBlank::pending_hdma(VramBank vram_bank)
 		return;
 	mem_.hdma_bank() = 0;
 	if (vram_bank == ITS_OWN)
-		mem_[rVBK] = mem_.hdma_dest_vram_bank();
+		display_.use_vram(mem_.hdma_dest_vram_bank());
 	home::vram_dma_from(gb_, bank, mem_.scene_hdma());
 }
 
@@ -123,7 +122,7 @@ void VBlank::overworld()
 	if (mem_.hdma())
 		hdma_from(bank, mem_.scene_hdma());
 	if (mem_.queued_vdma()) {
-		mem_[rVBK] = 1;
+		display_.use_vram(1);
 		hdma_from(bank, mem_.name_hdma());
 	}
 	transfer_oam();
@@ -134,13 +133,13 @@ void VBlank::ow_scene()
 	scroll();
 	if (mem_.ow_pending_tile_update()) {
 		copy_15_rows(mem_.map_tiles(), v0BGMap0);
-		mem_[rVBK] = 1;
+		display_.use_vram(1);
 		copy_15_rows(mem_.map_attributes(), v1BGMap0);
 		mem_.ow_pending_tile_update() = 0;
 	}
 	if (const uint8_t bank = mem_.hdma_bank())
 		home::start_hdma(gb_, bank);
-	mem_[rVBK] = 0;
+	display_.use_vram(0);
 	update_tilemap();
 	apply_pal_configs();
 	transfer_oam();
@@ -151,17 +150,16 @@ void VBlank::palette_transition()
 	scroll();
 	place_window();
 	update_tilemap();
-	mem_[rBGPI] = BGPI_AUTOINC | 0;
+	const PaletteWriter palettes(gb_, Palettes::BACKGROUND, 0);
 	for (int i = 0; i < 8 * PAL_SIZE; i++)
-		mem_[rBGPD] = mem_.shown_bg_pals()[i];
+		palettes.write(mem_.shown_bg_pals()[i]);
 	transfer_oam();
 }
 
 void VBlank::cutscene()
 {
 	scroll();
-	mem_[rWY] = mem_.cutscene_wy();
-	mem_[rWX] = mem_.cutscene_wx();
+	display_.place_window(mem_.cutscene_wx(), mem_.cutscene_wy());
 	flip_lcdc_flags();
 	apply_pal_configs();
 	transfer_oam();
@@ -176,7 +174,7 @@ void VBlank::write_pending_char()
 	mem_.pending_char_dest().lo() = 0;
 	const auto dest = static_cast<uint16_t>(mem_.pending_char_dest().hi() << 8 | lo);
 	mem_[dest] = mem_.pending_char_tile();
-	mem_[rVBK] = 1;
+	display_.use_vram(1);
 	mem_[dest] = mem_.pending_char_attr();
 }
 
@@ -185,7 +183,7 @@ void VBlank::prologue_epilogue()
 	scroll();
 	pending_hdma(ITS_OWN);
 	write_pending_char();
-	mem_[rVBK] = 0;
+	display_.use_vram(0);
 	apply_pal_configs();
 	flip_lcdc_flags();
 	transfer_oam();

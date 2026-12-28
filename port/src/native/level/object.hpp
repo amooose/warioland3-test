@@ -61,20 +61,6 @@ void move_platform_y(GB *gb, uint16_t table);
 uint8_t count_active_transient_objects(GB *gb);
 uint8_t count_same_transient_objects(GB *gb);
 
-// For a test that enters partway through an update function, where the asm finds
-// the object through h (or a field of it through hl): always wCurObj's in
-// play, so a sample with another isn't one.
-inline void through_h(GB *gb)
-{
-	if (gb->test.active && gb->cpu.h != wCurObj >> 8)
-		gb->test.unrealistic = true;
-}
-inline void through_h(GB *gb, uint16_t field)
-{
-	if (gb->test.active && REG_HL(gb) != field)
-		gb->test.unrealistic = true;
-}
-
 class Object {
 public:
 	enum Side { LEFT, RIGHT };
@@ -85,13 +71,6 @@ public:
 	Object(GB *gb, uint8_t code_bank) : gb_(gb), mem_(gb, code_bank), routines_(gb, code_bank) {}
 
 protected:
-	// an input the game never gives (a state out of a jumptable's range)
-	void unrealistic()
-	{
-		if (gb_->test.active)
-			gb_->test.unrealistic = true;
-	}
-
 	// wCurObj's fields
 	uint8_t &flags() const { return mem_.cur_obj_flags(); }
 	uint8_t &substate() const { return mem_.cur_obj_sub_state(); }
@@ -349,6 +328,7 @@ protected:
 	GB *gb_;
 	uint8_t last_block_ = 0; // the last hpos_block's
 	Memory mem_;
+	Display display_{gb_};
 	Routines routines_;
 };
 

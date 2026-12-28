@@ -60,8 +60,8 @@ void LevelState::run()
 	default:
 		if (state < NUM_STATES)
 			home::debug_reset(gb_);
-		else if (gb_->test.active)
-			gb_->test.unrealistic = true;
+		else
+			impossible(gb_);
 		break;
 	}
 }
@@ -73,8 +73,7 @@ void LevelState::start()
 	routines_.clear_virtual_oam();
 	home::clear_particles(gb_);
 	zero(mem_.scy(), mem_.scx());
-	mem_[rSCY] = 0;
-	mem_[rSCX] = 0;
+	display_.set_scroll(0, 0);
 	load_graphics();
 	RoomStart(gb_).from_level_start();
 	home::update_level_music(gb_);
@@ -93,7 +92,7 @@ void LevelState::start()
 	if (mem_.level() == THE_TEMPLE)
 		start_hidden_figure_window();
 	else
-		mem_[rLCDC] = LCDC_DEFAULT;
+		display_.show(LCDC_DEFAULT);
 }
 
 void LevelState::load_graphics()
@@ -106,9 +105,8 @@ void LevelState::start_hidden_figure_window()
 {
 	title::GameOver(gb_).load_hidden_figure_gfx();
 	mem_.hidden_figure_wy() = 0x88;
-	mem_[rWY] = 0x88;
-	mem_[rWX] = WX_OFS;
-	mem_[rLCDC] = LCDC_ON | LCDC_WIN_9C00 | LCDC_WIN_ON | LCDC_OBJ_16 | LCDC_OBJ_ON | LCDC_BG_ON;
+	display_.place_window(WX_OFS, 0x88);
+	display_.show(LCDC_ON | LCDC_WIN_9C00 | LCDC_WIN_ON | LCDC_OBJ_16 | LCDC_OBJ_ON | LCDC_BG_ON);
 }
 
 void LevelState::wait_with_key()

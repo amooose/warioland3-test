@@ -57,22 +57,21 @@ void GolfHole::init()
 	routines_.load_bg_pals(GOLF(pals));
 	routines_.load_ob_pals(ROM(gb_, Pals_1ca18f));
 
-	ram(rVBK) = VRAM1;
+	display_.use_vram(VRAM1);
 	routines_.far_decompress(BANK_GolfGfx, ADDR_GolfFlagGfx, v1Tiles0);
-	ram(rVBK) = 0;
+	display_.use_vram(0);
 	routines_.far_decompress(BANK_GolfGfx, ADDR_GolfGfx, v0Tiles1);
 	mem_.temp_bank() = BANK_WarioIdleGfx;
 	routines_.far_copy(ADDR_WarioIdleGfx, v0Tiles0, 0x80 * TILE_SIZE);
 
 	reset_scroll();
-	ram(rWY) = 0;
-	ram(rWX) = 159 + WX_OFS;
+	display_.place_window(159 + WX_OFS, 0);
 	mem_.golf_wx() = 159 + WX_OFS;
 
 	set_up_hole();
 	set_hole_vblank();
 	play_music2(mem_, MUSIC_GOLF);
-	ram(rLCDC) = LCDC_DEFAULT; // (set_hole_vblank already chose it)
+	display_.show(LCDC_DEFAULT); // (set_hole_vblank already chose it)
 	++mem_.sub_state();
 }
 
@@ -97,9 +96,9 @@ void GolfHole::pick_and_load_hole()
 		if (!mem_.num_collected_treasures().hi() && treasures < GOLF_TREASURES_TIER_3)
 			mem_.golf_hole_tier() = treasures < GOLF_TREASURES_TIER_2 ? GOLF_HOLE_TIER_1 : GOLF_HOLE_TIER_2;
 		uint8_t tier = mem_.golf_hole_tier();
-		uint8_t div = ram(rDIV);
+		uint8_t div = random_byte(gb_);
 		if (!tier) {
-			unrealistic(); // the asm's loop never ends
+			impossible(gb_); // the asm's loop never ends
 			return;
 		}
 		hole = remainder(div, tier);
@@ -109,12 +108,12 @@ void GolfHole::pick_and_load_hole()
 	// they're used, from the last), then one to its data
 	uint16_t entry = static_cast<uint16_t>(ADDR_GolfHoles + hole * 10);
 	auto pointer = [&](int i) -> uint16_t { return GOLF(static_cast<uint16_t>(entry + i * 2)).word(); };
-	ram(rVBK) = VRAM1;
+	display_.use_vram(VRAM1);
 	routines_.far_decompress(BANK_GolfGfx, pointer(4), 7 * TILEMAP_WIDTH + v0BGMap0);
 	routines_.far_decompress(BANK_GolfGfx, ADDR_GolfBackground1Attrmap, v1BGMap0);
 	routines_.far_decompress(BANK_GolfGfx, pointer(3), 7 * TILEMAP_WIDTH + v1BGMap1);
 	routines_.far_decompress(BANK_GolfGfx, ADDR_GolfBackground2Attrmap, v1BGMap1);
-	ram(rVBK) = 0;
+	display_.use_vram(0);
 	routines_.far_decompress(BANK_GolfGfx, pointer(2), 7 * TILEMAP_WIDTH + v0BGMap0);
 	routines_.far_decompress(BANK_GolfGfx, ADDR_GolfBackground1Tilemap, v0BGMap0);
 	routines_.far_decompress(BANK_GolfGfx, pointer(1), 7 * TILEMAP_WIDTH + v0BGMap1);
@@ -127,7 +126,7 @@ void GolfHole::pick_and_load_hole()
 // and the stroke number, in VRAM bank 1.
 void GolfHole::show_flag_and_par()
 {
-	ram(rVBK) = VRAM1;
+	display_.use_vram(VRAM1);
 	uint8_t number;
 	if (mem_.golf_area() != 0x02) {
 		mem_.golf_max_strokes() = static_cast<uint8_t>(mem_.golf_par() + MAX_GOLF_COURSE_STROKES);
@@ -156,7 +155,7 @@ void GolfHole::show_flag_and_par()
 
 	print_stroke_number();
 	routines_.copy(&mem_.golf_queued_tiles(), tiles(0xf0), 4 * 0x10);
-	ram(rVBK) = 0;
+	display_.use_vram(0);
 }
 
 void GolfHole::set_up_objects()
@@ -218,7 +217,7 @@ void GolfHole::run_state()
 	case GOLFHOLESTATE_GAME_OVER: state_game_over(); break;
 	case GOLFHOLESTATE_PAUSE: state_pause(); break;
 	case GOLFHOLESTATE_RESULT: state_result(); break;
-	default: unrealistic(); break;
+	default: impossible(gb_); break;
 	}
 }
 
@@ -231,7 +230,7 @@ void GolfHole::run_unreferenced_state()
 	case 2: home::darken_bg_to_pal(gb_, FADE_SPEED_SLOW); break;
 	case 3: handle(); break;
 	case 4: break; // Func_1c8fb7: nothing
-	default: unrealistic(); break;
+	default: impossible(gb_); break;
 	}
 }
 
@@ -931,7 +930,7 @@ void GolfHole::update_paragoom_x()
 		uint16_t block = static_cast<uint16_t>(x >> 5);
 		mem_.golf_block() = block;
 		if (block >= 0x100) // far past the hole's end
-			unrealistic();
+			impossible(gb_);
 		uint8_t terrain = mem_.golf_terrain_blocks(block & 0xff);
 		mem_.golf_terrain() = terrain;
 		uint8_t kind = terrain & GOLF_TERRAIN_MASK;
@@ -1297,7 +1296,7 @@ void GolfHole::set_hole_vblank()
 	case 1: VBLANK_LOBBY.install(gb_); break;
 	case 2: VBLANK_HOLE_WARIO.install(gb_); break;
 	case 3: VBLANK_HOLE_WINDOW.install(gb_); break;
-	default: unrealistic(); break;
+	default: impossible(gb_); break;
 	}
 }
 
@@ -1316,7 +1315,7 @@ void GolfHole::set_building_vblank()
 		set_attrmap_dma();
 		VBLANK_BUILDING_FLAG.install(gb_);
 		break;
-	default: unrealistic(); break;
+	default: impossible(gb_); break;
 	}
 }
 
@@ -1326,7 +1325,7 @@ void GolfHole::set_lobby_vblank()
 	switch (mem_.golf_vblank_mode()) {
 	case 0: VBLANK_LOBBY_COINS.install(gb_); break;
 	case 1: VBLANK_LOBBY_WARIO.install(gb_); break;
-	default: unrealistic(); break;
+	default: impossible(gb_); break;
 	}
 }
 

@@ -33,10 +33,7 @@ void Epilogue::init()
 	routines_.clear_virtual_oam();
 	stop_music2(mem_);
 	map_wram(gb_, 0x02);
-	mem_[rSCX] = 0;
-	mem_.scx() = 0;
-	mem_[rSCY] = 0;
-	mem_.scy() = 0;
+	display_.scroll_to(0, 0);
 	SceneCommon(gb_).set_vblank();
 	SceneCommon(gb_).clear_scene_ram();
 	SceneCommon(gb_).clear_scene_objs();
@@ -45,10 +42,10 @@ void Epilogue::init()
 	}
 	decompress(BANK_EpilogueGfx, ADDR_EpilogueGfx, v0Tiles0, false);
 	decompress(BANK_FontGfx, ADDR_FontGfx, v1Tiles0, true);
-	mem_[rVBK] = 1;
+	display_.use_vram(1);
 	routines_.copy_bc(v0Tiles1, mem_.map_attributes(), 0x50 * TILE_SIZE);
 	home::copy_far_bytes(gb_, BANK_EpilogueStarGfx, ADDR_EpilogueStarGfx, v1Tiles1 + 0x40 * TILE_SIZE, 0x00);
-	mem_[rVBK] = 0;
+	display_.use_vram(0);
 	decompress(BANK_SpearheadGfx, ADDR_SpearheadGfx, v1Tiles0, true);
 	decompress(BANK_HammerBotGfx, ADDR_HammerBotGfx, v1Tiles0 + 0x40 * TILE_SIZE, true);
 	decompress(BANK_DoughnuteerGfx, ADDR_DoughnuteerGfx, v1Tiles1, true);
@@ -64,7 +61,7 @@ void Epilogue::init()
 	mem_.pal_config1_total_steps() = 0;
 	mem_.pal_config2_total_steps() = 0;
 	uint8_t lcdc = LCDC_BG_ON | LCDC_OBJ_ON | LCDC_OBJ_16 | LCDC_WIN_9C00 | LCDC_ON;
-	mem_[rLCDC] = static_cast<uint8_t>(lcdc ^ mem_.collection_row());
+	display_.show(static_cast<uint8_t>(lcdc ^ mem_.collection_row()));
 	mem_.collection_row() = 0;
 	++mem_.sub_state();
 }
@@ -188,7 +185,7 @@ void Epilogue::step()
 			++mem_.sub_state();
 		return;
 	default:
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 }
@@ -217,10 +214,7 @@ void Epilogue::crowd()
 // .Func_af23e: the crowd scene: Wario and four enemies
 void Epilogue::crowd_start()
 {
-	mem_[rSCX] = SCREEN_WIDTH_PX;
-	mem_.scx() = SCREEN_WIDTH_PX;
-	mem_[rSCY] = 0;
-	mem_.scy() = 0;
+	display_.scroll_to(SCREEN_WIDTH_PX, 0);
 	mem_.owui_obj1_y_coord() = 0x60;
 	mem_.owui_obj1_x_coord() = 0x5c;
 	mem_.owui_obj2_y_coord() = 0xff;
@@ -349,7 +343,7 @@ void Epilogue::music_boxes()
 		end_sub();
 		return;
 	default:
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 }
@@ -403,7 +397,7 @@ void Epilogue::transformation()
 			end_sub();
 		return;
 	default:
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 }
@@ -480,7 +474,7 @@ void Epilogue::leave_on_gift()
 			end_sub();
 		return;
 	default:
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 }
@@ -586,7 +580,7 @@ void Epilogue::thrown_out()
 			end_sub();
 		return;
 	default:
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 }
@@ -636,7 +630,7 @@ void Epilogue::bounce_wario()
 		next();
 		return;
 	case 9: action = 0x80; return; // .Func_af5fe
-	default: unrealistic(); return;
+	default: impossible(gb_); return;
 	}
 }
 
@@ -672,7 +666,7 @@ void Epilogue::bounce_treasure()
 			next();
 		return;
 	case 7: action = 0x80; return; // .Func_af661
-	default: unrealistic(); return;
+	default: impossible(gb_); return;
 	}
 }
 
@@ -690,8 +684,7 @@ void run_epilogue(GB *gb)
 		title::Title(gb).return_from_action_help();
 		return;
 	default: // past the table: the asm jumps through whatever follows
-		if (gb->test.active)
-			gb->test.unrealistic = true;
+		impossible(gb);
 		return;
 	}
 }

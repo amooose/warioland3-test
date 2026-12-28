@@ -3,6 +3,7 @@
 // one pauses at each end; the big one charges at Wario when he's level
 // with it and close ahead, and is knocked back by a wall or a hit. See
 // object.hpp.
+#include "../../platform/machine.hpp"
 #include "../object_engine/shared_states.hpp"
 
 namespace wl3::level {
@@ -87,11 +88,11 @@ bool Octohon::wall_at(int dx)
 // for Wario could leave another hl, and an object's never is.)
 uint16_t Octohon::last_block_function()
 {
-	if (gb_->test.active && mem_.block_func_wario_flag())
-		gb_->test.unrealistic = true;
-	mem_[rRAMB + 0x100] = mem_.block_ptr_bank();
+	if (mem_.block_func_wario_flag())
+		impossible(gb_);
+	Machine(gb_).use_saved_bank(mem_.block_ptr_bank());
 	uint8_t block = mem_[mem_.block_pointer()];
-	mem_[rRAMB + 0x100] = mem_.sram_bank();
+	Machine(gb_).use_saved_bank(mem_.sram_bank());
 	return mem_.block_function(static_cast<uint8_t>(block & 0x7f));
 }
 
@@ -110,7 +111,7 @@ void Octohon::small_lap(uint16_t frameset, bool right)
 	state_duration() = 172;
 	var1() = right;
 	var2() = 0;
-	if (mem_[rDIV] & 1)
+	if (random_byte(gb_) & 1)
 		flags() ^= 0x80;
 	set_frameset(frameset);
 }

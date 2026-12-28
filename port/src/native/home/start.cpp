@@ -1,5 +1,6 @@
 // The game (src/home/start.asm): what a boot or a reset sets up, then a
 // frame after the other.
+#include "../platform/machine.hpp"
 #include "../../game.h"
 #include "../audio/audio.hpp"
 #include "../engine/main_state_table.hpp"
@@ -47,6 +48,8 @@ private:
 
 	GB *gb_;
 	Memory mem_;
+	Machine machine_{gb_};
+	Display display_{gb_};
 	Routines routines_;
 };
 
@@ -118,10 +121,8 @@ bool Game::frame()
 	// takes no time: without this, LY would still be in V-Blank here, and
 	// UpdateRoomAnimatedTiles / UpdateRoomAnimatedPals, which only animate
 	// when LY is well before V-Blank, would never animate. Let V-Blank end
-	// as it would have. (Not under test, where time is frozen.)
-	if (!gb_->test.active)
-		while (mem_[rLY] >= LY_VBLANK)
-			idle(gb_, 32);
+	// as it would have.
+	machine_.wait_for_vblank_end();
 
 	if (mem_.room_animated_tiles_enabled())
 		level::update_room_animated_tiles(gb_);
@@ -204,7 +205,7 @@ void Game::boot()
 	gb_->cpu.ime_delay = 0;
 	clear_memory();
 	set_up_interrupts();
-	mem_[rRAMG] = RAMG_SRAM_ENABLE;
+	machine_.enable_saved_memory();
 	pause::validate_save_data(gb_);
 	gb_->cpu.ime = true; // ei
 
@@ -216,7 +217,7 @@ void Game::boot()
 	}
 	mem_.joypad_pressed() = 0;
 	apply_bg_pals(gb_, ADDR_PalsWhite);
-	mem_[rLCDC] = LCDC_ON;
+	display_.show(LCDC_ON);
 
 	const WithoutInterrupts critical(gb_);
 	audio::init(gb_);
@@ -228,20 +229,20 @@ void Game::clear_memory()
 	gb_->cpu.sp = wStackTop - 1;
 	for (int i = 0; i < 0x100; i++)
 		mem_[static_cast<uint16_t>(wStackTop - 1 - i)] = 0;
-	mem_[rVBK] = 0;
+	display_.use_vram(0);
 	map_wram(gb_, 0);
-	mem_[rRP] = 0;
+	machine_.infrared_off();
 
-	mem_[rLCDC] = LCDC_ON;
-	while (mem_[rLY] != LY_VBLANK + 4)
+	display_.show(LCDC_ON);
+	while (display_.line() != LY_VBLANK + 4)
 		idle(gb_, 32);
-	mem_[rLCDC] = LCDC_BG_ON | LCDC_OBJ_ON;
+	display_.show(LCDC_BG_ON | LCDC_OBJ_ON);
 	clear_vram(gb_);
 	enable_double_speed(gb_);
 	if (mem_.cgb()) {
-		mem_[rVBK] = 0;
+		display_.use_vram(0);
 		map_wram(gb_, 0);
-		mem_[rRP] = 0;
+		machine_.infrared_off();
 	}
 
 	// all WRAM but the stack, the sprites, and HRAM but hDemoPowerUp,
@@ -258,23 +259,19 @@ void Game::clear_memory()
 	// as play switches no banks after it, and a save state taken there
 	// must also run on the asm
 	gb_map_rom_bank(gb_, BANK_MainStateTable);
-	mem_[rROMB1 + 0x100] = 0;
-	mem_.sram_bank() = 0;
-	mem_[rRAMB + 0x100] = 0;
+	machine_.clear_rom_bank_high();
+	use_sram(gb_, 0);
 }
 
 void Game::set_up_interrupts()
 {
-	mem_[rIF] = 0;
-	mem_[rIE] = 0;
-	mem_[rSCY] = 0;
-	mem_[rSCX] = 0;
-	mem_[rSTAT] = 0;
+	machine_.block_all();
+	display_.set_scroll(0, 0);
+	machine_.block_line_interrupts();
 	copy_ram_routines();
 	VBLANK_NOTHING.install(gb_);
 	init_hram_call_func(gb_);
-	mem_[rIF] = 0;
-	mem_[rIE] = IE_VBLANK;
+	machine_.allow_only_vblank();
 	init_lcd(gb_);
 }
 
@@ -289,10 +286,8 @@ void Game::copy_ram_routines()
 // Under test a reset isn't comparable: the original starts all over
 void restart(GB *gb, bool next_demo)
 {
-	if (!gb->test.active)
+	if (Machine(gb).can_restart())
 		throw Restart{next_demo};
-	gb->test.unrealistic = true;
-	gb->test.crashed = true;
 }
 
 } // namespace

@@ -18,13 +18,13 @@ protected:
 
 	void scroll()
 	{
-		mem_[rSCY] = mem_.scy();
-		mem_[rSCX] = mem_.scx();
+		display_.set_scroll(mem_.scx(), mem_.scy());
 	}
 	void transfer_sprites() { home::transfer_sprites(gb_); }
 
 	GB *gb_;
 	Memory mem_;
+	Display display_{gb_};
 };
 
 // One that can be installed: the original's code for it, which install()

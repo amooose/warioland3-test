@@ -35,7 +35,7 @@ home::ObjMapBlock ObjectMap::map_block_at_hpos()
 	mem_.object_map_bank() = bank;
 	map_sram(bank);
 	if (block.row < MAP_TOP)
-		gb_->test.unrealistic = true; // below the level: the ROM, by any bank
+		impossible(gb_); // below the level: the ROM, by any bank
 	return block;
 }
 

@@ -263,10 +263,9 @@ void Camera::place_on_floor()
 	}
 }
 
-void Camera::show_axis(Big16 &scroll, uint16_t reg, uint8_t &copy, uint8_t low)
+void Camera::show_axis(Big16 &scroll, uint8_t &copy, uint8_t low)
 {
 	scroll.lo() = low;
-	mem_[reg] = low;
 	copy = low;
 }
 
@@ -275,15 +274,15 @@ void Camera::show()
 	const uint16_t scy = mem_.camera_scy();
 	switch (mem_.camera_room_y_scroll_limit()) {
 	case AT_NEAR_LIMIT:
-		show_axis(mem_.camera_scy(), rSCY, mem_.scy(), top_border());
+		show_axis(mem_.camera_scy(), mem_.scy(), top_border());
 		mem_.block_y() = mem_.camera_scy();
 		break;
 	case AT_FAR_LIMIT:
-		show_axis(mem_.camera_scy(), rSCY, mem_.scy(), furthest_down());
+		show_axis(mem_.camera_scy(), mem_.scy(), furthest_down());
 		mem_.block_y() = static_cast<uint16_t>(mem_.camera_scy() - 0x20);
 		break;
 	default:
-		show_axis(mem_.camera_scy(), rSCY, mem_.scy(), static_cast<uint8_t>(scy));
+		show_axis(mem_.camera_scy(), mem_.scy(), static_cast<uint8_t>(scy));
 		mem_.block_y() = static_cast<uint16_t>(scy - 0x18);
 		break;
 	}
@@ -291,18 +290,19 @@ void Camera::show()
 	const uint16_t scx = mem_.camera_scx();
 	switch (mem_.camera_room_x_scroll_limit()) {
 	case AT_NEAR_LIMIT:
-		show_axis(mem_.camera_scx(), rSCX, mem_.scx(), left_border());
+		show_axis(mem_.camera_scx(), mem_.scx(), left_border());
 		mem_.block_x() = mem_.camera_scx();
 		break;
 	case AT_FAR_LIMIT:
-		show_axis(mem_.camera_scx(), rSCX, mem_.scx(), furthest_right());
+		show_axis(mem_.camera_scx(), mem_.scx(), furthest_right());
 		mem_.block_x() = static_cast<uint16_t>(mem_.camera_scx() - 0x28);
 		break;
 	default:
-		show_axis(mem_.camera_scx(), rSCX, mem_.scx(), static_cast<uint8_t>(scx));
+		show_axis(mem_.camera_scx(), mem_.scx(), static_cast<uint8_t>(scx));
 		mem_.block_x() = static_cast<uint16_t>(scx >= 0x10 && scx < 0x8010 ? scx - 0x10 : 0);
 		break;
 	}
+	display_.set_scroll(mem_.scx(), mem_.scy());
 }
 
 void set_wario_screen_pos(GB *gb) { Camera(gb).update_wario_screen_pos(); }

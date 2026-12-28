@@ -1,5 +1,6 @@
 // The tests' entry points into level/objects/appleby.cpp: each runs as the
 // original's routine of that name, and is checked against it.
+#include "level/through_h.hpp"
 #include "native/level/objects/appleby.cpp"
 #include "hook.hpp"
 

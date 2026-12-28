@@ -93,7 +93,7 @@ void SummonMoon::play()
 		finish();
 		break;
 	default:
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 	// Func_9f991: state 4 ends in 3

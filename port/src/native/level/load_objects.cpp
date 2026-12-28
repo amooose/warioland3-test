@@ -160,7 +160,7 @@ void ObjectLoader::load_group()
 		mem_.item_data(i) = items[i];
 	home::copy_short(gb_, items + 6, mem_.ob_pals(3), PAL_SIZE);
 
-	mem_[rVBK] = 1;
+	display_.use_vram(1);
 	uint8_t &set = mem_.objects_left();
 	set = enemies[0];
 	for (int i = 0; i < 4; i++) {
@@ -168,7 +168,7 @@ void ObjectLoader::load_group()
 		const RomPtr tiles(gb_, bank, enemies.word(1 + 2 * i));
 		routines_.decompress(tiles, SLOTS[i]);
 	}
-	mem_[rVBK] = 0;
+	display_.use_vram(0);
 	home::load_obj_pals(gb_, load_pointers(enemies + 9, 13));
 }
 

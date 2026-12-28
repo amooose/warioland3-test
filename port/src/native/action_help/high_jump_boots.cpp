@@ -112,7 +112,7 @@ void HighJumpBootsDemo::run_state()
 		next_state();
 		break;
 	case 24: jump_off(); break;
-	default: unrealistic(); break;
+	default: impossible(gb_); break;
 	}
 }
 

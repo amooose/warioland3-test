@@ -27,7 +27,7 @@ void GameOver::run_state()
 	case 7: case 8: case 9: case 10: case 11: case 12: case 13: case 14: case 15:
 		home::debug_reset(gb_);
 		break;
-	default: unrealistic(); break;
+	default: impossible(gb_); break;
 	}
 }
 
@@ -41,10 +41,7 @@ void GameOver::init()
 	load_tilemap();
 	home::VBLANK_SCREEN.install(gb_);
 
-	ram(rSCX) = 0;
-	mem_.scx() = 0;
-	ram(rSCY) = 0x60;
-	mem_.scy() = 0x60;
+	display_.scroll_to(0, 0x60);
 
 	MenuObject w = wario();
 	w.init(0x80, 0x50, ADDR_Frameset_aaccb);
@@ -58,7 +55,7 @@ void GameOver::init()
 	text.animate(BANK__GameOverStateTable);
 	text.load_sprite(ROM(gb_, OAM_dbbd2));
 
-	ram(rLCDC) = LCDC_DEFAULT;
+	display_.show(LCDC_DEFAULT);
 	mem_.timer() = 64;
 	++mem_.sub_state();
 }
@@ -139,16 +136,16 @@ void GameOver::load_pals()
 
 void GameOver::load_gfx()
 {
-	ram(rVBK) = 0;
+	display_.use_vram(0);
 	routines_.decompress(ROM(gb_, GameOverGfx), v0Tiles0);
 	routines_.copy_bc(ROM(gb_, WarioSleepGfx), v0Tiles0, 0x80 * TILE_SIZE, BANK_WarioSleepGfx);
 }
 
 void GameOver::load_tilemap()
 {
-	ram(rVBK) = VRAM1;
+	display_.use_vram(VRAM1);
 	routines_.decompress(ROM(gb_, GameOverAttrmap), v0BGMap0);
-	ram(rVBK) = 0;
+	display_.use_vram(0);
 	routines_.decompress(ROM(gb_, GameOverTilemap), v0BGMap0);
 }
 
@@ -158,15 +155,15 @@ void GameOver::load_hidden_figure_gfx()
 	routines_.load_bg_pals(ROM(gb_, Pals_db000));
 	routines_.copy_short(ROM(gb_, Pals_db040), mem_.ob_pals(3), 5 * 8);
 
-	ram(rVBK) = VRAM1;
+	display_.use_vram(VRAM1);
 	routines_.copy_bc(ROM(gb_, HiddenFigure2Gfx), v1Tiles0, 0x180 * TILE_SIZE);
-	ram(rVBK) = 0;
+	display_.use_vram(0);
 	routines_.copy_bc(ROM(gb_, HiddenFigure1Gfx), v0Tiles0, 0x180 * TILE_SIZE);
 
-	ram(rVBK) = VRAM1;
+	display_.use_vram(VRAM1);
 	routines_.decompress(ROM(gb_, HiddenFigure2Map), v1BGMap0);
 	routines_.decompress(ROM(gb_, HiddenFigure4Map), v1BGMap1);
-	ram(rVBK) = 0;
+	display_.use_vram(0);
 	routines_.decompress(ROM(gb_, HiddenFigure1Map), v0BGMap0);
 	routines_.decompress(ROM(gb_, HiddenFigure3Map), v0BGMap1);
 }

@@ -27,9 +27,9 @@ void OpenTreeMouth::load()
 	load_pals2(BANK_Pals_b82c0, ADDR_Pals_b82c0);
 	load_cutscenes8_gfx_vram0(gb_);
 	load_cutscene_bg_maps(gb_, 28);
-	mem_[rVBK] = 1;
+	display_.use_vram(1);
 	home::load_far_tiles(gb_, BANK_SpecialTiles0, ADDR_SpecialTiles0);
-	mem_[rVBK] = 0;
+	display_.use_vram(0);
 	place(object(2), 104, 80, 0x01);
 	draw_scene();
 }
@@ -87,7 +87,7 @@ void OpenTreeMouth::play()
 		end(40);
 		break;
 	default:
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 	draw_scene();

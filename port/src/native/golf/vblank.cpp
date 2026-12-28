@@ -16,7 +16,7 @@ public:
 	{
 		map_wram(gb_, BANK_wGolfHoleRAMStart);
 		if (vram1)
-			mem_[rVBK] = BANK_wGolfHoleRAMStart;
+			display_.use_vram(BANK_wGolfHoleRAMStart);
 	}
 
 	// VBlank_1c84e0.Func: the course's clear screen
@@ -27,12 +27,12 @@ public:
 		transfer_sprites();
 	}
 
-	void scroll_x() { mem_[rSCX] = mem_.scx(); }
+	void scroll_x() { display_.set_scroll_x(mem_.scx()); }
 
 	void place_window()
 	{
-		mem_[rWX] = mem_.golf_wx();
-		mem_[rLCDC] = mem_.golf_lcd_config();
+		display_.set_window_x(mem_.golf_wx());
+		display_.show(mem_.golf_lcd_config());
 	}
 
 	// Golf Wario's tiles, from wGolfWarioTilesBank at wGolfWarioTilesPtr (big-endian), to VRAM $8000
@@ -49,7 +49,7 @@ public:
 		scroll_x();
 		place_window();
 		home::vram_dma(gb_, &mem_.golf_pin_flag_tiles(), 0x1740, 0x03); // 4 dma_tiles
-		mem_[rVBK] = 0;
+		display_.use_vram(0);
 		transfer_sprites();
 	}
 
@@ -57,8 +57,8 @@ public:
 	{
 		map_golf_ram(true);
 		mem_[v0BGMap0 + 10 * TILEMAP_WIDTH + 5] = 0x03; // ldcoord_a 5, 10
-		mem_[rLCDC] = mem_.golf_lcd_config();
-		mem_[rVBK] = 0;
+		display_.show(mem_.golf_lcd_config());
+		display_.use_vram(0);
 		mem_.golf_vblank_mode() = 0;
 		transfer_sprites();
 	}
@@ -80,7 +80,7 @@ public:
 		scroll_x();
 		place_window();
 		home::vram_dma(gb_, &mem_.golf_queued_tiles(), 0x0f00, 0x03);
-		mem_[rVBK] = 0;
+		display_.use_vram(0);
 		transfer_sprites();
 	}
 
@@ -96,7 +96,7 @@ public:
 	void draw_coins()
 	{
 		map_golf_ram();
-		mem_[rVBK] = 0;
+		display_.use_vram(0);
 		draw_coin_digit(mem_.golf_num_coins().hi(), 6);
 		draw_coin_digit(mem_.golf_num_coins().lo() >> 4, 7);
 		draw_coin_digit(mem_.golf_num_coins().lo() & 0x0f, 8);
@@ -129,9 +129,9 @@ public:
 		map_golf_ram();
 		mem_.golf_vblank_mode() = 0;
 		scroll_x();
-		mem_[rVBK] = 1; // BANK("VRAM1")
+		display_.use_vram(1); // BANK("VRAM1")
 		home::vram_dma(gb_, map, mem_.golf_attributes_dest(), mem_.golf_attributes_dma_length());
-		mem_[rVBK] = 0;
+		display_.use_vram(0);
 		transfer_sprites();
 	}
 

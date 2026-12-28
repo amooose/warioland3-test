@@ -214,7 +214,7 @@ void Prologue::step()
 	case 37: walk_off(); return; // Func_ae668
 	case 38: ++mem_.sub_state(); return; // Prologue_Finish
 	default:
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 }
@@ -244,7 +244,7 @@ void Prologue::music_box_close_up()
 		return;
 	case 4: wait_sub(90); return; // .Wait90
 	case 5: end_sub(); return;
-	default: unrealistic(); return;
+	default: impossible(gb_); return;
 	}
 }
 
@@ -312,7 +312,7 @@ void Prologue::enter_cave()
 		return;
 	case 11: wait_sub(60); return; // .Wait60
 	case 12: end_sub(); return;
-	default: unrealistic(); return;
+	default: impossible(gb_); return;
 	}
 }
 
@@ -346,7 +346,7 @@ void Prologue::music_box_glow()
 			glow -= 2;
 		return;
 	default:
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 }
@@ -535,7 +535,7 @@ void Prologue::sucked_into_music_box()
 		return;
 	}
 	case 21: end_sub(); return;
-	default: unrealistic(); return;
+	default: impossible(gb_); return;
 	}
 }
 
@@ -600,7 +600,7 @@ void Prologue::wake_up()
 	case 13: after(0x1e, SCENEWARIO_LOOK_AROUND); return; // Func_ae630
 	case 14: wait_sub(30); return; // Func_ae63c
 	case 15: end_sub(); return;
-	default: unrealistic(); return;
+	default: impossible(gb_); return;
 	}
 }
 
@@ -617,7 +617,7 @@ void Prologue::bow()
 		return;
 	case 2: wait_wario(SCENEWARIO_LOOK_BACK); return; // Func_ae663
 	case 3: end_sub(); return;
-	default: unrealistic(); return;
+	default: impossible(gb_); return;
 	}
 }
 
@@ -656,7 +656,7 @@ void Prologue::walk_off()
 		next_sub();
 		return;
 	case 9: end_sub(); return;
-	default: unrealistic(); return;
+	default: impossible(gb_); return;
 	}
 }
 
@@ -696,7 +696,7 @@ void Prologue::fall_from_plane()
 	case 8: wait_wario(SCENEWARIO_IDLE_RIGHT); return; // .WarioIdleRight
 	case 9: wait_sub(46); return; // .Wait46
 	case 10: end_sub(); return;
-	default: unrealistic(); return;
+	default: impossible(gb_); return;
 	}
 }
 
@@ -795,7 +795,7 @@ void Prologue::walk_to_cave()
 	case 8: case 11: wait_sub(40); return; // .Wait40_1, .Wait40_2
 	case 10: walk_to(208, SCENEWARIO_NONE); return; // .WarioMoveRightTo208
 	case 12: end_sub(); return;
-	default: unrealistic(); return;
+	default: impossible(gb_); return;
 	}
 }
 
@@ -888,7 +888,7 @@ void Prologue::plane_parts()
 	if (part == 4) // .Func_ae8d8: all started
 		return;
 	if (part > 4) {
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 	if (starts.frames < 0x08)
@@ -908,7 +908,7 @@ void Prologue::plane_part(int index)
 		return;
 	uint8_t i = action - 1;
 	if (i >= part.count) {
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 	const PartStep &step = part.steps[i];

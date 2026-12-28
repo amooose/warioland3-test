@@ -20,7 +20,7 @@ public:
 		uint8_t queued = mem_.clear_tiles_queued();
 		if (queued & 0x80) {
 			bool japanese = static_cast<uint8_t>((queued & 0x7f) - 1) != 0;
-			mem_[rVBK] = 1; // BANK("VRAM1")
+			display_.use_vram(1); // BANK("VRAM1")
 			home::fill(gb_, v0BGMap0 + 7 * TILEMAP_WIDTH + 5, japanese ? 0x07 : 0x06, 13);
 			home::fill(gb_, v0BGMap0 + 9 * TILEMAP_WIDTH + 5, japanese ? 0x06 : 0x07, 13);
 			mem_.clear_tiles_queued() &= 0x7f;

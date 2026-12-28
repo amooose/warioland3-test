@@ -45,7 +45,7 @@ bool Palettes::fade_pal_config(uint8_t &steps)
 	do {
 		PalConfig config = mem_.pal_config_to_fade() ? mem_.ob_pal_config() : mem_.bg_pal_config();
 		if (config.source().hi() != mem_.address(shown) >> 8)
-			unrealistic();
+			impossible(gb_);
 		uint8_t colours = rotate_left(config.number(), 2); // palettes * 4
 		uint8_t i = config.source().lo();
 		do {
@@ -71,7 +71,7 @@ bool Palettes::fade_pal_config(uint8_t &steps)
 // FadeBGPalConfig: wPalConfig1, fast (4 steps a frame) outside events
 bool Palettes::fade_bg()
 {
-	mem_.pal_config1_register() = static_cast<uint8_t>(rBGPI);
+	mem_.pal_config1_register() = PalConfig::BACKGROUND;
 	mem_.pal_config_to_fade() = 0;
 	mem_.pal_fade_repeat() = mem_.cur_event() ? 1 : 4;
 	return fade_pal_config(mem_.pal_config1_total_steps());
@@ -80,7 +80,7 @@ bool Palettes::fade_bg()
 // Func_851bc: wPalConfig1, slowly
 bool Palettes::fade_bg_slow()
 {
-	mem_.pal_config1_register() = static_cast<uint8_t>(rBGPI);
+	mem_.pal_config1_register() = PalConfig::BACKGROUND;
 	mem_.pal_config_to_fade() = 0;
 	mem_.pal_fade_repeat() = 1;
 	return fade_pal_config(mem_.pal_config1_total_steps());
@@ -89,7 +89,7 @@ bool Palettes::fade_bg_slow()
 // Func_851d1: wPalConfig2, slowly
 bool Palettes::fade_ob_slow()
 {
-	mem_.pal_config2_register() = static_cast<uint8_t>(rOBPI);
+	mem_.pal_config2_register() = PalConfig::SPRITES;
 	mem_.pal_config_to_fade() = 1;
 	mem_.pal_fade_repeat() = 1;
 	return fade_pal_config(mem_.pal_config2_total_steps());
@@ -263,7 +263,7 @@ void Palettes::star_indicator_pals()
 {
 	routines_.copy(ROM(gb_, Pals_848e0), mem_.ob_pals(4), 2 * PAL_SIZE);
 	mem_.bg_pal_config().set(OBPI_AUTOINC | (4 * PAL_SIZE), 2, mem_.ob_pals(4));
-	mem_.pal_config1_register() = static_cast<uint8_t>(rOBPI);
+	mem_.pal_config1_register() = PalConfig::SPRITES;
 }
 
 // ---------------------------------------------------------------------------
@@ -481,7 +481,7 @@ void Palettes::day_night()
 		case 2: load_base_and_target(1); next_transition(); return; // .LoadPal1
 		case 3: fade_until(0x16); return; // .FadePal1ToPal2_Night
 		case 4: switch_day_night(); return;
-		default: unrealistic(); return;
+		default: impossible(gb_); return;
 		}
 	}
 	switch (state) {
@@ -496,7 +496,7 @@ void Palettes::day_night()
 	case 3: fade_until(12); return; // .FadePal1ToPal2_Day
 	case 4: load_base_and_target(2); next_transition(); return; // .LoadPal2
 	case 6: switch_day_night(); return;
-	default: unrealistic(); return;
+	default: impossible(gb_); return;
 	}
 }
 
@@ -542,7 +542,7 @@ void Palettes::to_daytime()
 		mem_.ow_pal_transition_counter() = 0;
 		return;
 	default:
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 }
@@ -567,7 +567,7 @@ void Palettes::spell_transition()
 		mem_.ow_pal_transition_counter() = 0;
 		return;
 	default:
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 }
@@ -595,7 +595,7 @@ void Palettes::grey_transition()
 		mem_.ow_pal_transition_counter() = 0;
 		return;
 	default:
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 }
@@ -692,7 +692,7 @@ void Palettes::freeze_column(IceStream ice)
 		uint16_t dest = ice.dest();
 		uint16_t src = ice.source();
 		if (dest == rWBK || static_cast<uint16_t>(dest - 0x300) == rWBK) // a fuzzed one, switching banks
-			unrealistic();
+			impossible(gb_);
 		mem_.pointed(dest, 2) = mem_.pointed(src, 2);
 		mem_.pointed(static_cast<uint16_t>(dest - 0x300), 2) = mem_.pointed(static_cast<uint16_t>(src + 0xa0), 2);
 		--ice.rows();

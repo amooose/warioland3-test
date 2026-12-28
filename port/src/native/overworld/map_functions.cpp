@@ -62,7 +62,7 @@ void MapFunctions::run()
 	uint8_t side = mem_.cur_map_side();
 	uint8_t scene = static_cast<uint8_t>(mem_.ow_scene_action_param() - 1);
 	if (side >= 4 || scene >= SIDES[side].count) {
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 	(this->*SIDES[side].scenes[scene])();
@@ -157,7 +157,7 @@ void MapFunctions::cut_tree()
 	case 4: wait_state(object(8), 0); return; // .WaitDisappear
 	case 5: wait(4); return; // .Wait2
 	case 6: finish(); return;
-	default: unrealistic(); return;
+	default: impossible(gb_); return;
 	}
 }
 
@@ -175,7 +175,7 @@ void MapFunctions::open_gate()
 	case 3: wait_state(object(10), 0); return; // .WaitAnim
 	case 4: wait(4); return; // .Wait2
 	case 5: finish(); return;
-	default: unrealistic(); return;
+	default: impossible(gb_); return;
 	}
 }
 
@@ -213,7 +213,7 @@ void MapFunctions::magic_seed(const Seed &seed)
 		return;
 	case 10: wait_state(object(4), seed.grown); return; // .WaitGrowStalk
 	case 11: finish(); return;
-	default: unrealistic(); return;
+	default: impossible(gb_); return;
 	}
 }
 
@@ -264,7 +264,7 @@ void MapFunctions::summon_snake(const Snake &snake)
 		if (body.frame() == snake.out_frame)
 			next_step();
 		return;
-	default: unrealistic(); return;
+	default: impossible(gb_); return;
 	}
 }
 
@@ -306,7 +306,7 @@ void MapFunctions::fall_leaves()
 		return;
 	case 10: wait(40); return; // .Wait3
 	case 11: finish(); return;
-	default: unrealistic(); return;
+	default: impossible(gb_); return;
 	}
 }
 
@@ -355,7 +355,7 @@ void MapFunctions::play_music_box()
 		return;
 	case 3: wait(254); return; // .Wait2
 	case 4: finish(); return;
-	default: unrealistic(); return;
+	default: impossible(gb_); return;
 	}
 }
 
@@ -420,7 +420,7 @@ void MapFunctions::crayon()
 		return;
 	case 12: wait(20); return; // .Wait4
 	case 13: finish(); return;
-	default: unrealistic(); return;
+	default: impossible(gb_); return;
 	}
 }
 
@@ -475,7 +475,7 @@ void MapFunctions::north_bottom_bar()
 	}
 	case 9: wait(60); return; // .Wait4
 	case 10: finish(); return;
-	default: unrealistic(); return;
+	default: impossible(gb_); return;
 	}
 }
 
@@ -555,7 +555,7 @@ void MapFunctions::day_night_spell()
 	case 15: pressed(0x06); return;
 	case 17: wait(60); return; // .Wait3
 	case 18: finish(); return;
-	default: unrealistic(); return;
+	default: impossible(gb_); return;
 	}
 }
 
@@ -627,7 +627,7 @@ void MapFunctions::prologue()
 		mem_.owui_obj2_attributes() = 0;
 		finish();
 		return;
-	default: unrealistic(); return;
+	default: impossible(gb_); return;
 	}
 }
 
@@ -673,7 +673,7 @@ void MapFunctions::shake()
 			phase = 0;
 		return;
 	case 10: start(0x1e); return; // .Func_b7265: the small side to side
-	default: unrealistic(); return;
+	default: impossible(gb_); return;
 	}
 }
 
@@ -736,7 +736,7 @@ void MapFunctions::shake_steps()
 	++frames;
 	uint8_t i = step - 1;
 	if (i >= sizeof(STEPS) / sizeof(STEPS[0])) {
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 	const Step &s = STEPS[i];
@@ -815,7 +815,7 @@ void MapFunctions::rain()
 	case 8: wait_state(object(14), 0); return; // .WaitCloudsDisappear
 	case 9: wait(60); return; // .Wait3
 	case 10: finish(); return;
-	default: unrealistic(); return;
+	default: impossible(gb_); return;
 	}
 }
 
@@ -880,7 +880,7 @@ void MapFunctions::clear_tornado()
 		return;
 	case 4: wait(20); return; // .Wait1
 	case 5: finish(); return;
-	default: unrealistic(); return;
+	default: impossible(gb_); return;
 	}
 }
 
@@ -896,7 +896,7 @@ void MapFunctions::elevator_working()
 		return;
 	case 3: wait(200); return; // .Wait2
 	case 4: finish(); return;
-	default: unrealistic(); return;
+	default: impossible(gb_); return;
 	}
 }
 
@@ -912,13 +912,13 @@ void MapFunctions::west_summon_snake()
 // The palettes at pals to be loaded by V-Blank (wPalConfig1, wPalConfig2)
 void MapFunctions::show_bg_pals(const uint8_t *pals)
 {
-	mem_.bg_pal_config().reg() = static_cast<uint8_t>(rBGPI);
+	mem_.bg_pal_config().which() = PalConfig::BACKGROUND;
 	mem_.bg_pal_config().set(BGPI_AUTOINC | 0, 8, pals);
 }
 
 void MapFunctions::show_ob_pals(const uint8_t *pals)
 {
-	mem_.ob_pal_config().reg() = static_cast<uint8_t>(rOBPI);
+	mem_.ob_pal_config().which() = PalConfig::SPRITES;
 	mem_.ob_pal_config().set(OBPI_AUTOINC | 0, 8, pals);
 }
 
@@ -927,7 +927,7 @@ void MapFunctions::show_ob_pals(const uint8_t *pals)
 void MapFunctions::load_one_pal(uint8_t bank, uint16_t pals, uint8_t pal)
 {
 	home::copy_far_bytes(gb_, bank, static_cast<uint16_t>(pals + pal * PAL_SIZE), mem_.bg_pals(pal), PAL_SIZE);
-	mem_.bg_pal_config().reg() = static_cast<uint8_t>(rBGPI);
+	mem_.bg_pal_config().which() = PalConfig::BACKGROUND;
 	mem_.bg_pal_config().set(BGPI_AUTOINC | (pal * PAL_SIZE), 1, mem_.bg_pals(pal));
 }
 
@@ -983,7 +983,7 @@ void MapFunctions::fly_rock(const Rock &rock)
 	uint8_t i = phase - 1;
 	if (i >= rock.phases) {
 		if (rock.phases == 8)
-			unrealistic();
+			impossible(gb_);
 		return;
 	}
 	const SceneObject obj = object(rock.obj);
@@ -1037,7 +1037,7 @@ void MapFunctions::west_earthquake()
 		return;
 	case 10: wait(60); return; // .Func_b5c8f
 	case 11: finish(); return;
-	default: unrealistic(); return;
+	default: impossible(gb_); return;
 	}
 }
 
@@ -1066,7 +1066,7 @@ void MapFunctions::crumble_cliffs()
 		return;
 	}
 	if (i > 8) {
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 	if (!(i & 1))
@@ -1182,7 +1182,7 @@ void MapFunctions::west_volcano()
 		return;
 	case 20: wait(24); return; // .Func_b5da7
 	case 21: finish(); return;
-	default: unrealistic(); return;
+	default: impossible(gb_); return;
 	}
 }
 
@@ -1231,7 +1231,7 @@ void MapFunctions::red_music_box()
 		next_step();
 		return;
 	case 10: finish(); return;
-	default: unrealistic(); return;
+	default: impossible(gb_); return;
 	}
 }
 
@@ -1264,7 +1264,7 @@ void MapFunctions::yellow_music_box()
 	case 5: wait_state(object(6), 0x09); return; // .ShowLoweredBridge
 	case 6: wait(40); return; // .Wait2
 	case 7: finish(); return;
-	default: unrealistic(); return;
+	default: impossible(gb_); return;
 	}
 }
 
@@ -1350,7 +1350,7 @@ void MapFunctions::canyon_thunder()
 		return;
 	case 18: wait(90); return; // .Func_b67cc
 	case 19: finish(); return;
-	default: unrealistic(); return;
+	default: impossible(gb_); return;
 	}
 }
 
@@ -1430,7 +1430,7 @@ void MapFunctions::canyon_bolts()
 		return;
 	}
 	if (i > 10) {
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 	if (!(i & 1)) { // .asm_b68f6
@@ -1509,7 +1509,7 @@ void MapFunctions::raise_tower()
 		return;
 	case 11: wait(40); return; // .Wait4
 	case 12: finish(); return;
-	default: unrealistic(); return;
+	default: impossible(gb_); return;
 	}
 }
 
@@ -1554,7 +1554,7 @@ void MapFunctions::fan()
 			set_state(object(1), 0x00);
 			gusts1 = 0;
 		} else {
-			unrealistic();
+			impossible(gb_);
 		}
 	}
 	// .Func_b6b48
@@ -1581,7 +1581,7 @@ void MapFunctions::fan()
 			gusts2 = 0;
 			break;
 		default:
-			unrealistic();
+			impossible(gb_);
 			break;
 		}
 	}
@@ -1628,7 +1628,7 @@ void MapFunctions::fan()
 		return;
 	case 10: wait(20); return; // .Func_b6a8b
 	case 11: finish(); return;
-	default: unrealistic(); return;
+	default: impossible(gb_); return;
 	}
 }
 
@@ -1679,7 +1679,7 @@ void MapFunctions::south_earthquake()
 		return;
 	case 11: wait(60); return; // .Func_b6c58
 	case 12: finish(); return;
-	default: unrealistic(); return;
+	default: impossible(gb_); return;
 	}
 }
 
@@ -1703,7 +1703,7 @@ void MapFunctions::green_music_box()
 	case 5: wait_state(object(2), 0); return; // .HideSmoke
 	case 6: wait(40); return; // .Wait2
 	case 7: finish(); return;
-	default: unrealistic(); return;
+	default: impossible(gb_); return;
 	}
 }
 
@@ -1771,7 +1771,7 @@ void MapFunctions::explosives()
 		blast(object(2), 0x22);
 		return;
 	case 24: wait(50); return; // .Func_b6d47
-	default: unrealistic(); return;
+	default: impossible(gb_); return;
 	}
 }
 
@@ -1801,7 +1801,7 @@ void MapFunctions::full_moon()
 	}
 	case 5: wait(60); return; // .Wait3
 	case 6: finish(); return;
-	default: unrealistic(); return;
+	default: impossible(gb_); return;
 	}
 }
 
@@ -1876,7 +1876,7 @@ void MapFunctions::send_seeds()
 	}
 	case 10: wait(10); return; // .Wait2
 	case 11: finish(); return;
-	default: unrealistic(); return;
+	default: impossible(gb_); return;
 	}
 }
 
@@ -1975,7 +1975,7 @@ void MapFunctions::freeze_sea()
 		return;
 	case 9: wait(60); return; // .Func_b6eea
 	case 10: finish(); return;
-	default: unrealistic(); return;
+	default: impossible(gb_); return;
 	}
 }
 
@@ -2043,7 +2043,7 @@ void MapFunctions::east_earthquake()
 		return;
 	case 18: wait(40); return; // .Func_b713d
 	case 19: finish(); return;
-	default: unrealistic(); return;
+	default: impossible(gb_); return;
 	}
 }
 
@@ -2084,7 +2084,7 @@ void MapFunctions::burn_vines()
 	case 11: wait_state(object(1), 0); return; // .Func_b7857
 	case 12: wait(30); return; // .Func_b7808
 	case 13: finish(); return;
-	default: unrealistic(); return;
+	default: impossible(gb_); return;
 	}
 }
 
@@ -2102,7 +2102,7 @@ void MapFunctions::show_warped_void()
 	case 3: wait_state(object(5), 0x19); return; // .Func_b788a
 	case 4: wait(160); return; // .Func_b7872
 	case 5: finish(); return;
-	default: unrealistic(); return;
+	default: impossible(gb_); return;
 	}
 }
 
@@ -2129,7 +2129,7 @@ void MapFunctions::raise_pipe()
 	case 7: wait_state(object(8), 0x1c); return; // .Func_b78d5
 	case 8: wait(60); return; // .Func_b78af
 	case 9: finish(); return;
-	default: unrealistic(); return;
+	default: impossible(gb_); return;
 	}
 }
 
@@ -2148,7 +2148,7 @@ void MapFunctions::daytime()
 		return;
 	case 3: wait(60); return; // .Func_b78f0
 	case 4: finish(); return;
-	default: unrealistic(); return;
+	default: impossible(gb_); return;
 	}
 }
 
@@ -2175,19 +2175,19 @@ void MapFunctions::castle_pals()
 	case 2: // .asm_b7511: the castle's
 		if (frames < mem_[lengths])
 			return;
-		mem_.pal_config1() = static_cast<uint8_t>(rBGPI);
+		mem_.pal_config1() = PalConfig::BACKGROUND;
 		frames = 0;
 		++phase;
 		return;
 	case 3: // .asm_b7522: back to the map's
 		if (frames < mem_[static_cast<uint16_t>(lengths + 1)])
 			return;
-		mem_.pal_config2() = static_cast<uint8_t>(rBGPI);
+		mem_.pal_config2() = PalConfig::BACKGROUND;
 		frames = 0;
 		--phase;
 		return;
 	case 4: // .asm_b7539
-		mem_.pal_config2() = static_cast<uint8_t>(rBGPI);
+		mem_.pal_config2() = PalConfig::BACKGROUND;
 		phase = 0;
 		return;
 	}
@@ -2267,7 +2267,7 @@ void MapFunctions::form_castle()
 	}
 	case 18: wait(40); return; // .Func_b73c9
 	case 19: finish(); return;
-	default: unrealistic(); return;
+	default: impossible(gb_); return;
 	}
 }
 
@@ -2303,7 +2303,7 @@ void MapFunctions::lava_fountain(const Fountain &fountain)
 		phase = 0;
 		return;
 	default:
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 }
@@ -2345,7 +2345,7 @@ void MapFunctions::east_volcano()
 		case 2: throw_rock(0x3c, mem_.object_timer(3).step, 0x07); break; // .Func_b777f
 		case 3: throw_rock(0x50, mem_.object_timer(1).step, 0x07); break; // .Func_b778c
 		case 4: thrower = 0; break; // .Func_b77a6
-		default: unrealistic(); break;
+		default: impossible(gb_); break;
 		}
 	}
 	shake();
@@ -2391,7 +2391,7 @@ void MapFunctions::east_volcano()
 		return;
 	case 11: wait(180); return; // .Func_b75be
 	case 12: finish(); return;
-	default: unrealistic(); return;
+	default: impossible(gb_); return;
 	}
 }
 

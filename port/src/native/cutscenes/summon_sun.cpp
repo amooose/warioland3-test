@@ -26,9 +26,9 @@ void SummonSun::load()
 {
 	load_cutscenes4_gfx(gb_);
 	decompress(BANK_OwlGfx, ADDR_OwlGfx, v1Tiles0, true);
-	mem_[rVBK] = 1;
+	display_.use_vram(1);
 	home::load_far_tiles(gb_, BANK_LevelMainTiles28, ADDR_LevelMainTiles28);
-	mem_[rVBK] = 0;
+	display_.use_vram(0);
 	load_cutscene_bg_maps(gb_, 3);
 	decompress(BANK_Cutscene33Attrmap, ADDR_Cutscene33Attrmap, v1BGMap1, true);
 	decompress(BANK_Cutscene33Tilemap, ADDR_Cutscene33Tilemap, v0BGMap1);
@@ -115,7 +115,7 @@ void SummonSun::play()
 		end(120);
 		break;
 	default:
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 	animate_all({object(2), object(3)}, ADDR_Func_9f225__framesets, ADDR_OAM_bd911); // Func_9f225

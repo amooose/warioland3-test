@@ -106,7 +106,7 @@ void TempleRocks::shake()
 	++frames;
 	step = static_cast<uint8_t>(step - 1);
 	if (step >= 20) {
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 	if (step == SHAKE_INIT) {
@@ -150,7 +150,7 @@ void TempleRocks::fall(TempleRock rock, SceneObject obj, bool can_be_large, uint
 	case IDLE:
 		return;
 	case SPAWN: {
-		uint8_t seed = mem_[rDIV];
+		uint8_t seed = random_byte(gb_);
 		spawn(obj, 0, seed, x1, x2);
 		set_size(rock, obj, seed, can_be_large);
 		next_action(rock);
@@ -164,7 +164,7 @@ void TempleRocks::fall(TempleRock rock, SceneObject obj, bool can_be_large, uint
 		obj.state() = 0;
 		bool large = rock.size() == TEMPLE_ROCK_SIZE_LARGE;
 		uint8_t mask = large ? 0x1f : 0x3f;
-		rock.respawn_time() = static_cast<uint8_t>(mem_[rDIV] & mask);
+		rock.respawn_time() = static_cast<uint8_t>(random_byte(gb_) & mask);
 		play_sfx(mem_, SFX_TEMPLE_ROCK); // PlayFallingRockSFX
 		next_action(rock);
 		return;
@@ -180,7 +180,7 @@ void TempleRocks::fall(TempleRock rock, SceneObject obj, bool can_be_large, uint
 		rock.action() = IDLE;
 		return;
 	default:
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 }
@@ -192,7 +192,7 @@ void TempleRocks::bounce(TempleRock rock, SceneObject obj, bool fast, bool left,
 	case IDLE:
 		return;
 	case SPAWN: {
-		uint8_t seed = mem_[rDIV];
+		uint8_t seed = random_byte(gb_);
 		spawn(obj, BOUNCE_Y, seed, x1, x2);
 		set_size(rock, obj, seed, false);
 		play_sfx(mem_, SFX_TEMPLE_ROCK);
@@ -213,7 +213,7 @@ void TempleRocks::bounce(TempleRock rock, SceneObject obj, bool fast, bool left,
 		obj.state() = 0;
 		return;
 	default:
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 }

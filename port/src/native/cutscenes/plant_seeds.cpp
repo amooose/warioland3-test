@@ -44,7 +44,7 @@ void PlantSeeds::play()
 		end(60);
 		break;
 	default:
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 	draw_scene();

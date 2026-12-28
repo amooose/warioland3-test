@@ -95,7 +95,8 @@ public:
 class PalConfig : public Struct<2, 6> {
 public:
 	using Struct::Struct;
-	uint8_t &reg() const { return byte(0); } // rBGPI or rOBPI's low byte, 0 for none
+	static constexpr uint8_t BACKGROUND = static_cast<uint8_t>(rBGPI), SPRITES = static_cast<uint8_t>(rOBPI);
+	uint8_t &which() const { return byte(0); } // the set they're of, 0 for nothing to do
 	uint8_t &index() const { return byte(1); }
 	uint8_t &number() const { return byte(2); }
 	Big16 &source() const { return word_be(3); }

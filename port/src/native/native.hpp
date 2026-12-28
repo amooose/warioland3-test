@@ -15,8 +15,13 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <source_location>
 
 namespace wl3 {
+
+// Something the game never does: a state past the last one, say. In play it's
+// reported; the tests' random inputs do get there, and prove nothing then.
+void impossible(GB *gb, std::source_location where = std::source_location::current());
 
 // A read of ROM bank `bank` at addr (RomPtr's; defined after it)
 uint8_t rom_read(GB *gb, uint8_t bank, uint16_t addr);
@@ -235,10 +240,10 @@ inline bool in_state(GB *gb, const uint8_t *from, uint32_t i)
 {
 	const ptrdiff_t at = from - gb->wram[0];
 	if (at + static_cast<ptrdiff_t>(i) == wROMBank - 0xc000)
-		gb->test.unrealistic = true; // the asm's bookkeeping, not kept
+		impossible(gb); // the asm's bookkeeping, not kept
 	if (at < 0 || at >= static_cast<ptrdiff_t>(sizeof(gb->wram)) || (at & 0xfff) + i < 0x1000)
 		return true;
-	gb->test.unrealistic = true;
+	impossible(gb);
 	return false;
 }
 
@@ -328,10 +333,12 @@ inline void map_wram(GB *gb, uint8_t bank)
 		gb_write(gb, rWBK, bank);
 }
 
+inline uint8_t mapped_wram(GB *gb) { return gb_read(gb, rWBK); }
+
 // One mapped until the end of the scope (push_wram, pop_wram)
 class WramBank {
 public:
-	WramBank(GB *gb, uint8_t bank) : gb_(gb), before_(gb_read(gb, rWBK)) { map_wram(gb, bank); }
+	WramBank(GB *gb, uint8_t bank) : gb_(gb), before_(mapped_wram(gb)) { map_wram(gb, bank); }
 	~WramBank() { map_wram(gb_, before_); }
 	WramBank(const WramBank &) = delete;
 	WramBank &operator=(const WramBank &) = delete;
@@ -354,7 +361,7 @@ inline uint8_t *stored_struct(GB *gb, int bank, uint16_t addr, int size)
 	if (addr >= 0xff80 && addr + size <= 0xffff)
 		return &gb->hram[addr - 0xff80];
 	static uint8_t nowhere[0x200];
-	gb->test.unrealistic = true;
+	impossible(gb);
 	return nowhere;
 }
 
@@ -570,7 +577,7 @@ public:
 	Byte pointed(uint16_t addr, int bank) const
 	{
 		if (addr >= 0x4000 && addr < 0x8000)
-			gb_->test.unrealistic = true; // the game keeps none into the ROM's switchable part
+			impossible(gb_); // the game keeps none into the ROM's switchable part
 		return addr >= 0xd000 && addr < 0xe000 ? Byte(wram_storage(gb_, bank)[addr - 0xd000]) : (*this)[addr];
 	}
 	class SpriteOam sprite(uint16_t base) const;
@@ -619,4 +626,12 @@ inline void trace_entry(GB *gb, uint8_t bank, uint16_t addr)
 	gb->cpu.pc = pc;
 }
 
+namespace wl3 {
+
+// Chance: the time in CPU ticks, which the players' presses make random
+inline uint8_t random_byte(GB *gb) { return gb_read(gb, rDIV); }
+
+} // namespace wl3
+
 #include "structs.hpp"
+#include "video/display.hpp"

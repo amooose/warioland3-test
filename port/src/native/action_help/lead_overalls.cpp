@@ -59,7 +59,7 @@ void LeadOverallsDemo::run_state()
 	case 28: climb_out(); break;
 	case 29: walk_on(); break;
 	case 30: futamogu_leaves(); break;
-	default: unrealistic(); break;
+	default: impossible(gb_); break;
 	}
 }
 

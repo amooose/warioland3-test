@@ -41,7 +41,7 @@ void BlowMist::play()
 		end(60);
 		break;
 	default:
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 	// Func_9f323

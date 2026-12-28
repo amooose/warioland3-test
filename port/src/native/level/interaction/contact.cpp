@@ -46,8 +46,8 @@ void Interactions::process()
 		keep_looking_ = false;
 		if (type < NUM_OBJ_INTERACTIONS)
 			(this->*HANDLERS[type])();
-		else if (gb_->test.active) // the asm jumps through what follows its table
-			gb_->test.unrealistic = true;
+		else // the asm jumps through what follows its table
+			impossible(gb_);
 	} while (keep_looking_);
 }
 

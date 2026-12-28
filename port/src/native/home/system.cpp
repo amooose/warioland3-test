@@ -1,4 +1,5 @@
 // Home's input and system routines; see system.hpp.
+#include "../platform/machine.hpp"
 #include "system.hpp"
 
 #include "memory.hpp"
@@ -19,14 +20,9 @@ constexpr uint16_t BOSS_MUSIC_IDS = ADDR_UpdateLevelMusic__BossMusicIDs;
 void update_joypad(GB *gb)
 {
 	Memory mem(gb);
-	mem[rJOYP] = JOYP_GET_CTRL_PAD;
-	uint8_t dpad = static_cast<uint8_t>(~mem[rJOYP] & 0x0f);
-	mem[rJOYP] = JOYP_GET_BUTTONS;
-	uint8_t buttons = static_cast<uint8_t>(~mem[rJOYP] & 0x0f);
-	uint8_t down = static_cast<uint8_t>(dpad << 4 | buttons);
+	const uint8_t down = Machine(gb).read_buttons();
 	mem.joypad_pressed() = static_cast<uint8_t>((mem.joypad_down() ^ down) & down);
 	mem.joypad_down() = down;
-	mem[rJOYP] = JOYP_GET_NONE;
 }
 
 uint8_t process_dpad_repeat(GB *gb)
@@ -46,28 +42,7 @@ uint8_t process_dpad_repeat(GB *gb)
 	return added;
 }
 
-bool enable_double_speed(GB *gb)
-{
-	Memory mem(gb);
-	if (mem[rSPD] & 0x80)
-		return false;
-	mem[rSPD] = SPD_PREPARE;
-	uint8_t ie = mem[rIE];
-	mem[rIE] = 0;
-	mem[rJOYP] = JOYP_GET_NONE;
-	// stop: with the switch armed, it changes the CPU speed
-	if (gb->cpu.speed_switch_armed) {
-		gb->cpu.double_speed = !gb->cpu.double_speed;
-		gb->cpu.speed_switch_armed = false;
-	}
-	gb->div_counter = 0;
-	while (!(mem[rSPD] & 0x80)) {
-	}
-	mem[rJOYP] = 0;
-	mem[rIF] = 0;
-	mem[rIE] = ie;
-	return true;
-}
+bool enable_double_speed(GB *gb) { return Machine(gb).double_speed(); }
 
 void init_hram_call_func(GB *gb)
 {
@@ -81,22 +56,12 @@ void clear_save_data(GB *gb)
 	Memory(gb).unused_fffd() = 0;
 }
 
-void wait_next_hblank(GB *gb)
-{
-	Memory mem(gb);
-	while (!(mem[rSTAT] & STAT_MODE))
-		idle(gb, 32);
-	while (mem[rSTAT] & STAT_MODE)
-		idle(gb, 32);
-}
+void wait_next_hblank(GB *gb) { Machine(gb).wait_next_hblank(); }
 
 void init_lcd(GB *gb)
 {
-	Memory mem(gb);
-	mem.lcd_func() = 0xd9; // reti
-	mem[rIF] = 0;
-	mem[rIE] = static_cast<uint8_t>(mem[rIE] & ~(1 << B_IE_STAT));
-	mem[rSTAT] = static_cast<uint8_t>(mem[rSTAT] & ~(1 << B_STAT_LYC));
+	GameState(gb).lcd_func() = 0xd9; // reti
+	Machine(gb).drop_line_interrupts();
 }
 
 namespace {

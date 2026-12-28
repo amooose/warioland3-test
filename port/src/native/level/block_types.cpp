@@ -20,8 +20,7 @@ BlockTypes::Touch BlockTypes::touch_as(uint16_t address)
 	const Kind *kind = find(address);
 	if (!kind) {
 		// The levels' tables have none: only a fuzzed one, or a code patch
-		if (gb_->test.active)
-			gb_->test.unrealistic = true;
+		impossible(gb_);
 		return FREE;
 	}
 	if (kind->replacement != KEEP)
@@ -404,7 +403,7 @@ void BlockTypes::spill(uint16_t block, bool colour_coin)
 	mem_.x_pos_lo_backup() = static_cast<uint8_t>(x);
 
 	create_particle_in_block(gb_, block, PARTICLE_DEBRIS);
-	if (colour_coin || (!(mem_[rDIV] & 3) && !mem_.coin_cooldown())) {
+	if (colour_coin || (!(random_byte(gb_) & 3) && !mem_.coin_cooldown())) {
 		in_objects_wram([&] {
 			if (!colour_coin)
 				mem_.coin_cooldown() = COIN_COOLDOWN;

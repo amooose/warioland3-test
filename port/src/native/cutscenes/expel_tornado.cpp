@@ -59,7 +59,7 @@ void ExpelTornado::play()
 		end(60);
 		break;
 	default:
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 	animate_all({object(3), object(2)}, ADDR_Func_9f3cd__framesets, ADDR_OAM_bddcf); // Func_9f3cd

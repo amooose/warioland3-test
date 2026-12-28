@@ -1,5 +1,7 @@
 // home/load_golf_sprite (src/home/load_golf_sprite.asm) as plain C++; see
 // sprites.hpp.
+#include "memory.hpp"
+#include "pals.hpp"
 #include "../native.hpp"
 #include "../routines.hpp"
 #include "sprites.hpp"
@@ -9,19 +11,13 @@ namespace wl3::home {
 void start_golf_vdma(GB *gb, uint16_t src)
 {
 	Memory mem(gb);
-	mem[rVDMA_SRC_HIGH] = static_cast<uint8_t>(src >> 8);
-	mem[rVDMA_SRC_LOW] = static_cast<uint8_t>(src);
-	mem[rVDMA_DEST_HIGH] = mem.golf_attributes_dest().hi();
-	mem[rVDMA_DEST_LOW] = mem.golf_attributes_dest().lo();
-	mem[rVDMA_LEN] = mem.golf_attributes_dma_length();
+	set_vram_dma(gb, src, mem.golf_attributes_dest());
+	gb_write(gb, rVDMA_LEN, mem.golf_attributes_dma_length());
 }
 
 void copy_golf_bg_pals(GB *gb, Source src)
 {
-	Memory mem(gb);
-	mem[rBGPI] = 0x80;
-	for (uint32_t i = 0; i < 4 * 0x10; i++)
-		mem[rBGPI + 1] = src.read(gb, i);
+	apply_pals(gb, src, Palettes::BACKGROUND, 0, 8);
 }
 
 namespace {

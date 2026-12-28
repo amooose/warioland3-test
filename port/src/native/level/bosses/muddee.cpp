@@ -191,7 +191,7 @@ void Muddee::fighting()
 		case 6: follow(); return;
 		case 7: charge_start(); return;
 		case 8: charging(); return;
-		default: unrealistic(); return;
+		default: impossible(gb_); return;
 		}
 	}
 	if (hit_state == 0x02) {

@@ -89,7 +89,7 @@ uint8_t level_with_treasure(GB *gb, uint8_t treasure)
 	do {
 		index++;
 		if (at >= 0x4000) { // a fuzzed one, not in the table
-			gb->test.unrealistic = true;
+			impossible(gb);
 			break;
 		}
 	} while (mem[at++] != treasure);
@@ -121,16 +121,13 @@ void init_cutscene(GB *gb)
 	home::fill(gb, &mem.lcdc_flags_to_flip(), 0, 0x30);
 	set_vblank_cutscene(gb);
 	cutscenes::load(gb);
-	mem[rSCY] = 0;
-	mem.scy() = 0;
-	mem[rSCX] = 0;
-	mem.scx() = 0;
+	Display(gb).scroll_to(0, 0);
 	mem.unused_2d801() = 0;
 	mem.scene_step() = 0; // the scene's step and its frames
 	mem.scene_frames() = 0;
 	mem.pal_config1_total_steps() = 0;
 	mem.pal_config2_total_steps() = 0;
-	mem[rLCDC] = static_cast<uint8_t>((LCDC_BG_ON | LCDC_OBJ_ON | LCDC_OBJ_16 | LCDC_WIN_9C00 | LCDC_ON) ^ mem.lcdc_flags_to_flip());
+	Display(gb).show(static_cast<uint8_t>((LCDC_BG_ON | LCDC_OBJ_ON | LCDC_OBJ_16 | LCDC_WIN_9C00 | LCDC_ON) ^ mem.lcdc_flags_to_flip()));
 	mem.lcdc_flags_to_flip() = 0;
 	++mem.sub_state();
 }

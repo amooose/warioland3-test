@@ -131,7 +131,7 @@ void SharedStates::hop()
 
 void SharedStates::start_wobbling()
 {
-	state() = mem_[rDIV] & 1 ? OBJSTATE_WOBBLE_LEFT : OBJSTATE_WOBBLE_RIGHT;
+	state() = random_byte(gb_) & 1 ? OBJSTATE_WOBBLE_LEFT : OBJSTATE_WOBBLE_RIGHT;
 	var3() = 0;
 	var2() = 1;
 	state_duration() = 4;

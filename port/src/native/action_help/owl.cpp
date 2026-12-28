@@ -46,7 +46,7 @@ void OwlDemo::run_state()
 		if (++wario().x() >= 0xb0)
 			finish_special([this] { start(); });
 		break;
-	default: unrealistic(); break;
+	default: impossible(gb_); break;
 	}
 }
 

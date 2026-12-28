@@ -1,6 +1,7 @@
 // What transforms Wario, and what a transformed Wario sets off.
 //
 // A lasting transformation keeps others away (is_lasting).
+#include "../../home/pals.hpp"
 #include "../wario/ball_of_string.hpp"
 #include "../wario/electric.hpp"
 #include "../wario/fat.hpp"
@@ -293,13 +294,8 @@ void Interactions::make_blind()
 	transform_vulnerable(TRANSFORMATION_BLIND);
 	go(GO_BLIND);
 
-	const auto black_out = [this](uint16_t index, uint8_t first, int pals, uint16_t data) {
-		mem_[index] = static_cast<uint8_t>(BGPI_AUTOINC | first * PAL_SIZE);
-		for (int i = 0; i < pals * PAL_SIZE; i++)
-			mem_[data] = 0;
-	};
-	black_out(rBGPI, 0, 8, rBGPD);
-	black_out(rOBPI, 3, 4, rOBPD);
+	home::black_out_pals(gb_, true, 8, 0);
+	home::black_out_pals(gb_, false, 4, 3);
 }
 
 void Interactions::split()

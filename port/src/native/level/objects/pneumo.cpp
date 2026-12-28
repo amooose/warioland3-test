@@ -104,7 +104,7 @@ void Pneumo::update()
 	}
 	uint8_t m = substate() & 0x0f;
 	if (m > RISING) {
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 	run(m);

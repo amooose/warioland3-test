@@ -40,10 +40,14 @@ bool disable_lcd(GB *gb);
 // idles for the given cycles, if time flows
 void idle(GB *gb, int cycles);
 
+// The saved memory's bank that's read and written from here on
+void use_sram(GB *gb, uint8_t bank);
+
 // A VRAM DMA from ROM (src's bank, whatever is mapped) or RAM to dest, in
-// the VRAM bank in rVBK; len is rVDMA_LEN's ($10-byte blocks - 1)
+// the half of video memory in use; len is in $10-byte blocks, less one
 void vram_dma(GB *gb, RomPtr src, uint16_t dest, uint8_t len);
 void vram_dma(GB *gb, const uint8_t *state, uint16_t dest, uint8_t len);
+void set_vram_dma(GB *gb, uint16_t src, uint16_t dest); // where the next goes
 // The one dma says; a ROM source is in bank
 void vram_dma_from(GB *gb, uint8_t bank, const HdmaConfig &dma);
 

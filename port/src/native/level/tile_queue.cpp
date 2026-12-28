@@ -194,7 +194,7 @@ uint16_t TileQueue::block_at_pos()
 {
 	const uint16_t block = home::block_ptr(gb_, mem_.block_point()).ptr;
 	if (block < MAP_TOP << 8)
-		gb_->test.unrealistic = true; // below the level: the ROM, by any bank
+		impossible(gb_); // below the level: the ROM, by any bank
 	map_sram(mem_.block_ptr_bank());
 	return block;
 }
@@ -343,9 +343,9 @@ void TileQueue::draw_room()
 		queue_tall_column_of(ATTRIBUTES, block, right_half);
 
 		copy_queued_column(&mem_.bg_map_tile_vram0_queue());
-		mem_[rVBK] = 1;
+		display_.use_vram(1);
 		copy_queued_column(&mem_.bg_map_tile_vram1_queue());
-		mem_[rVBK] = 0;
+		display_.use_vram(0);
 		mem_.bg_map_address_queue_size() = 0;
 		mem_.bg_map_tile_queue_size() = 0;
 		mem_.block_x() = static_cast<uint16_t>(mem_.block_x() + 8);

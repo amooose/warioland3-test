@@ -5,6 +5,9 @@
 
 namespace wl3::home {
 
+// Shows count palettes, from the set's first'th on; returns the last byte
+uint8_t apply_pals(GB *gb, Source src, Palettes set, uint8_t first, int count);
+
 // CopyHLToDE_Short: count bytes (0 is 256), stepping only the destination's
 // low byte (it stays in its page); returns the last byte
 uint8_t copy_short(GB *gb, Source src, Place dest, int count);

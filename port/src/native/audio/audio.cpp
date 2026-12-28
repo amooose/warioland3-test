@@ -55,8 +55,7 @@ public:
 			clear_bit(flags, AUDIOENG_HAS_CALLBACK_F);
 			if (callback != UPDATE_AUDIO_CALLBACK) {
 				// the original returns to whatever the garbage address holds
-				if (gb_->test.active)
-					gb_->test.unrealistic = true;
+				impossible(gb_);
 				break;
 			}
 			engine.update(fade_param);

@@ -1,5 +1,6 @@
 // The tests' entry points into level/objects/snake.cpp: each runs as the
 // original's routine of that name, and is checked against it.
+#include "level/through_h.hpp"
 #include "native/level/objects/snake.cpp"
 #include "hook.hpp"
 

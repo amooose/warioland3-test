@@ -20,9 +20,9 @@ void load_font_pals(GB *gb)
 void load_language_selection_text(GB *gb)
 {
 	Memory mem(gb);
-	mem[rVBK] = BANK_v1BGMap0; // BANK("VRAM1")
+	Display(gb).use_vram(BANK_v1BGMap0); // BANK("VRAM1")
 	home::decompress(gb, ROM(gb, LanguageSelection2TextMap), v1BGMap0);
-	mem[rVBK] = 0;
+	Display(gb).use_vram(0);
 	home::decompress(gb, ROM(gb, LanguageSelection1TextMap), v0BGMap0);
 }
 
@@ -34,7 +34,7 @@ void load_gb_incompatible_screen_gfx(GB *gb)
 void load_gb_incompatible_screen_map(GB *gb)
 {
 	home::decompress(gb, ROM(gb, GBIncompatibleTilemap), v0BGMap0);
-	Memory(gb).byte(rBGP) = 0xe4; // %11100100
+	Display(gb).set_grey_shades(0xe4); // %11100100
 }
 
 namespace {

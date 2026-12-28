@@ -19,12 +19,6 @@ static_assert(wPlaneWarioAnimationEnded == wPlaneWario + 11);
 
 } // namespace
 
-void Screen::unrealistic()
-{
-	if (gb_->test.active)
-		gb_->test.unrealistic = true;
-}
-
 // ---------------------------------------------------------------------------
 // The state table
 
@@ -45,7 +39,7 @@ void Title::run_state()
 	case 11: case 12: case 13: case 14: case 15: case 16:
 		home::debug_reset(gb_);
 		break;
-	default: unrealistic(); break;
+	default: impossible(gb_); break;
 	}
 }
 
@@ -85,10 +79,7 @@ void Title::init_intro()
 	load_title_tilemap();
 	set_vblank();
 
-	mem_.scy() = 0x04;
-	ram(rSCY) = 0x04;
-	mem_.scx() = 0;
-	ram(rSCX) = 0;
+	display_.scroll_to(0, 0x04);
 
 	if (!mem_.restored_save_copies()) {
 		init_plane(64, 208, ADDR_Frameset_712c);
@@ -124,7 +115,7 @@ void Title::init_intro()
 	obj3.init(36, 104, ADDR_Frameset_6d18);
 	obj3.animate(BANK_TitleStateTable);
 
-	ram(rLCDC) = LCDC_DEFAULT;
+	display_.show(LCDC_DEFAULT);
 	mem_.timer() = 0;
 	mem_.global_counter() = 0;
 	++mem_.sub_state();
@@ -141,13 +132,13 @@ void Title::init_plane(uint8_t y, uint8_t x, uint16_t frameset)
 // scenery, and the darker tone behind them.
 void Title::set_menu_priority()
 {
-	ram(rVBK) = VRAM1;
+	display_.use_vram(VRAM1);
 	for (int row : {12, 13, 16, 17}) {
 		uint16_t addr = static_cast<uint16_t>(v0BGMap0 + row * TILEMAP_WIDTH + 4);
 		for (int i = 0; i < 11; i++)
-			ram(static_cast<uint16_t>(addr + i)) |= 0x80;
+			mem_[static_cast<uint16_t>(addr + i)] |= 0x80;
 	}
-	ram(rVBK) = 0;
+	display_.use_vram(0);
 	uint16_t box = static_cast<uint16_t>(v0BGMap0 + 14 * TILEMAP_WIDTH + 4);
 	routines_.copy(ROM(gb_, TitleScreenBoxTilemap), box, 12);
 	routines_.copy(ROM(gb_, TitleScreenBoxTilemap) + 12, static_cast<uint16_t>(box + TILEMAP_WIDTH), 12);
@@ -401,34 +392,34 @@ void Title::load_title_pals()
 
 void Title::load_title_tiles()
 {
-	ram(rVBK) = VRAM1;
+	display_.use_vram(VRAM1);
 	routines_.decompress(ROM(gb_, PlaneGfx), v1Tiles0);
-	ram(rVBK) = 0;
+	display_.use_vram(0);
 	routines_.decompress(ROM(gb_, TitleScreenGfx), v0Tiles0);
 }
 
 void Title::load_title_tilemap()
 {
-	ram(rVBK) = VRAM1;
+	display_.use_vram(VRAM1);
 	routines_.decompress(ROM(gb_, TitleScreenAttrmap), v1BGMap0);
-	ram(rVBK) = 0;
+	display_.use_vram(0);
 	routines_.decompress(ROM(gb_, TitleScreenTilemap), v0BGMap0);
 }
 
 void Title::load_time_attack_tiles()
 {
-	ram(rVBK) = VRAM1;
+	display_.use_vram(VRAM1);
 	engine::load_font_tiles(gb_);
-	ram(rVBK) = 0;
+	display_.use_vram(0);
 	routines_.copy_bc(ROM(gb_, PrologueBackgroundGfx), v0Tiles2, 0x80 * TILE_SIZE, BANK_PrologueBackgroundGfx);
 }
 
 void Title::load_time_attack_text()
 {
 	bool english = mem_.language();
-	ram(rVBK) = VRAM1;
+	display_.use_vram(VRAM1);
 	routines_.decompress(english ? ADDR_TimeAttack2ENTextMap : ADDR_TimeAttack2JPTextMap, v1BGMap0);
-	ram(rVBK) = 0;
+	display_.use_vram(0);
 	routines_.decompress(english ? ADDR_TimeAttack1ENTextMap : ADDR_TimeAttack1JPTextMap, v0BGMap0);
 }
 
@@ -576,7 +567,7 @@ void Title::select_menu_option()
 			routines_.disable_lcd();
 			home::apply_bg_pals(gb_, ADDR_PalsWhite);
 			home::apply_ob_pals(gb_, ADDR_PalsWhite);
-			ram(rLCDC) = LCDC_DEFAULT;
+			display_.show(LCDC_DEFAULT);
 			++mem_.sub_state();
 		} else if (!(mem_.restored_save_copies() & 0x3c)) {
 			start_overworld();
@@ -728,11 +719,8 @@ void Title::init_time_attack_description()
 	load_time_attack_text();
 	home::VBLANK_SCREEN.install(gb_);
 
-	mem_.scy() = 0;
-	ram(rSCY) = 0;
-	mem_.scx() = 0;
-	ram(rSCX) = 0;
-	ram(rLCDC) = LCDC_DEFAULT;
+	display_.scroll_to(0, 0);
+	display_.show(LCDC_DEFAULT);
 	mem_.timer() = 0;
 	++mem_.sub_state();
 }
@@ -744,7 +732,7 @@ void Title::time_attack_description()
 		return;
 	routines_.disable_lcd();
 	home::apply_bg_pals(gb_, ADDR_PalsWhite);
-	ram(rLCDC) = LCDC_DEFAULT;
+	display_.show(LCDC_DEFAULT);
 	start_overworld();
 }
 

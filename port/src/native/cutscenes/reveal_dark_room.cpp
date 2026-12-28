@@ -88,7 +88,7 @@ void RevealDarkRoom::play()
 		finish();
 		break;
 	default:
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 	draw_scene();

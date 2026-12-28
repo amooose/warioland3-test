@@ -1,21 +1,17 @@
 // Home's memory routines; see memory.hpp.
+#include "../platform/machine.hpp"
 #include "memory.hpp"
 #include "assets/store.hpp"
 
 namespace wl3::home {
 
-namespace {
-
 void set_vram_dma(GB *gb, uint16_t src, uint16_t dest)
 {
-	Memory mem(gb);
-	mem[rVDMA_SRC_HIGH] = static_cast<uint8_t>(src >> 8);
-	mem[rVDMA_SRC_LOW] = static_cast<uint8_t>(src);
-	mem[rVDMA_DEST_HIGH] = static_cast<uint8_t>(dest >> 8);
-	mem[rVDMA_DEST_LOW] = static_cast<uint8_t>(dest);
+	gb_write(gb, rVDMA_SRC_HIGH, static_cast<uint8_t>(src >> 8));
+	gb_write(gb, rVDMA_SRC_LOW, static_cast<uint8_t>(src));
+	gb_write(gb, rVDMA_DEST_HIGH, static_cast<uint8_t>(dest >> 8));
+	gb_write(gb, rVDMA_DEST_LOW, static_cast<uint8_t>(dest));
 }
-
-} // namespace
 
 void vram_dma(GB *gb, RomPtr src, uint16_t dest, uint8_t len)
 {
@@ -37,6 +33,12 @@ void vram_dma_from(GB *gb, uint8_t bank, const HdmaConfig &dma)
 	}
 	set_vram_dma(gb, dma.source(), dma.dest());
 	gb_vram_dma_ram(gb, 2, dma.mode()); // the tile buffers, where the configs are
+}
+
+void use_sram(GB *gb, uint8_t bank)
+{
+	GameState(gb).sram_bank() = bank;
+	Machine(gb).use_saved_bank(bank);
 }
 
 void idle(GB *gb, int cycles)
@@ -132,9 +134,9 @@ int clear_unused_virtual_oam(GB *gb)
 void fill_bg_map0(GB *gb, uint8_t value)
 {
 	Memory mem(gb);
-	mem[rVBK] = BANK_v1BGMap0;
+	Display(gb).use_vram(BANK_v1BGMap0);
 	fill(gb, v1BGMap0, 0, v1BGMap1 - v1BGMap0);
-	mem[rVBK] = 0;
+	Display(gb).use_vram(0);
 	fill(gb, v0BGMap0, value, v0BGMap1 - v0BGMap0);
 }
 
@@ -148,9 +150,9 @@ void clear_vram(GB *gb)
 	Memory mem(gb);
 	if (!mem.cgb())
 		return;
-	mem[rVBK] = BANK_v1Tiles0;
+	Display(gb).use_vram(BANK_v1Tiles0);
 	fill(gb, 0x8000, 0, 0x2000);
-	mem[rVBK] = 0;
+	Display(gb).use_vram(0);
 	fill(gb, 0x8000, 0, 0x2000);
 }
 
@@ -168,16 +170,17 @@ void clear_wram(GB *gb)
 bool disable_lcd(GB *gb)
 {
 	Memory mem(gb);
-	if (!(mem[rLCDC] & LCDC_ON))
+	if (!(Display(gb).layers() & LCDC_ON))
 		return false;
-	uint8_t ie = mem[rIE];
-	mem.temp_ie() = ie;
-	mem[rIE] = static_cast<uint8_t>(ie & ~IE_VBLANK);
-	while (mem[rLY] != LY_VBLANK + 1)
+	const Machine machine(gb);
+	const uint8_t allowed = machine.allowed();
+	mem.temp_ie() = allowed;
+	machine.allow(static_cast<uint8_t>(allowed & ~IE_VBLANK));
+	while (Display(gb).line() != LY_VBLANK + 1)
 		idle(gb, 32);
-	mem[rLCDC] = static_cast<uint8_t>(mem[rLCDC] & ~LCDC_ON);
-	mem[rIF] = 0;
-	mem[rIE] = mem.temp_ie();
+	Display(gb).show(static_cast<uint8_t>(Display(gb).layers() & ~LCDC_ON));
+	machine.forget_waiting();
+	machine.allow(mem.temp_ie());
 	return true;
 }
 

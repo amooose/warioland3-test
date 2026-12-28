@@ -22,9 +22,9 @@ void decompress_far(GB *gb, uint8_t bank, uint16_t gfx, uint16_t dest)
 void decompress_far_vram1(GB *gb, uint8_t bank, uint16_t gfx, uint16_t dest)
 {
 	Memory mem(gb);
-	mem[rVBK] = BANK_v1Tiles0;
+	Display(gb).use_vram(BANK_v1Tiles0);
 	decompress_far(gb, bank, gfx, dest);
-	mem[rVBK] = 0;
+	Display(gb).use_vram(0);
 }
 
 // The cutscenes' sprite sheets, and the tiles they go to (of either VRAM bank)
@@ -61,15 +61,15 @@ void load_bg_map(GB *gb, uint16_t map, uint16_t dest)
 {
 	Memory mem(gb);
 	decompress_far(gb, BANK_Cutscene01Tilemap, map, dest);
-	mem[rVBK] = 0;
+	Display(gb).use_vram(0);
 }
 
 void set_top_rows_attributes(GB *gb, uint16_t bg_map, uint8_t attributes)
 {
 	Memory mem(gb);
-	mem[rVBK] = BANK_v1Tiles0;
+	Display(gb).use_vram(BANK_v1Tiles0);
 	home::fill(gb, bg_map, attributes, 5 * TILEMAP_WIDTH);
-	mem[rVBK] = 0;
+	Display(gb).use_vram(0);
 }
 
 } // namespace
@@ -91,9 +91,9 @@ void load_cutscenes9_gfx_vram0(GB *gb) { load_sheets(gb, false, {SHEET_9, SHEET_
 void load_level_main_tiles29_vram1(GB *gb)
 {
 	Memory mem(gb);
-	mem[rVBK] = 1;
+	Display(gb).use_vram(1);
 	home::load_far_tiles(gb, BANK_LevelMainTiles29, ADDR_LevelMainTiles29);
-	mem[rVBK] = 0;
+	Display(gb).use_vram(0);
 }
 
 void load_level_main_tiles29_vram0(GB *gb)
@@ -138,10 +138,10 @@ void set_bg_priority_on_top_rows_vram0(GB *gb)
 void set_bg_priority_on_block(GB *gb)
 {
 	Memory mem(gb);
-	mem[rVBK] = BANK_v1Tiles0;
+	Display(gb).use_vram(BANK_v1Tiles0);
 	for (int row = 0; row < 7; row++)
 		home::fill(gb, static_cast<uint16_t>(v1BGMap0 + (5 + row) * TILEMAP_WIDTH), BG_BANK0 | BG_PRIO, 6);
-	mem[rVBK] = 0;
+	Display(gb).use_vram(0);
 }
 
 void load_cutscene_bg_maps(GB *gb, int cutscene)
@@ -190,7 +190,7 @@ void load_cutscene_bg_maps(GB *gb, int cutscene)
 		if (maps.cutscene != cutscene)
 			continue;
 		uint16_t dest = maps.bg_map1 ? v0BGMap1 : v0BGMap0;
-		Memory(gb).byte(rVBK) = 1; // the attrmap to VRAM bank 1
+		Display(gb).use_vram(1); // the attrmap to VRAM bank 1
 		load_bg_map(gb, maps.attrmap, dest);
 		load_bg_map(gb, maps.tilemap, dest);
 		return;

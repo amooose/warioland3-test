@@ -155,12 +155,12 @@ void HiddenFigure::main()
 uint8_t HiddenFigure::next_offset(uint8_t &index, uint16_t offsets)
 {
 	if (index + (offsets & 0xff) > 0xff) // the asm stays in its page
-		unrealistic();
+		impossible(gb_);
 	const RomPtr table(gb_, BANK_HiddenFigureFunc, offsets);
 	const uint8_t a = table[index];
 	if (a == 0x80) {
 		if (!static_cast<uint8_t>(index + offsets)) // garbage: no offset before the end
-			unrealistic();
+			impossible(gb_);
 		return table[index - 1];
 	}
 	++index;
@@ -289,7 +289,7 @@ void HiddenFigure::run(uint8_t phase)
 				which = 0x08;
 				random = false;
 			}
-			if (random && !(mem_[rDIV] & 1))
+			if (random && !(random_byte(gb_) & 1))
 				which = 0x07;
 		}
 		mem_.hidden_figure_hands_attack() = which;
@@ -342,7 +342,7 @@ void HiddenFigure::run(uint8_t phase)
 		wait_hand(true);
 		return;
 	default:
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 }
@@ -800,7 +800,7 @@ void HiddenFigure::stunned()
 	if (s != OBJSTATE_SPECIAL_1 && !(mem_.global_counter() & 0x0f))
 		play_sfx(SFX_06A);
 	if (s >= 96) {
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 	run_hand(s);

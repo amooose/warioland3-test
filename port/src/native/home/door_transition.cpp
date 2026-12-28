@@ -27,6 +27,7 @@ private:
 
 	GB *gb_;
 	Memory mem_;
+	Display display_{gb_};
 };
 
 void DoorTransition::set_vblank() { put_aside_vblank(gb_, VBLANK_DOOR); }
@@ -85,9 +86,9 @@ void DoorTransition::update()
 // tile $7f
 void DoorTransition::cover_tile(uint16_t at)
 {
-	mem_[rVBK] = 1; // BANK("VRAM1")
+	display_.use_vram(1); // BANK("VRAM1")
 	mem_[at] = static_cast<uint8_t>((mem_[at] & 0x7f) | 0x0f);
-	mem_[rVBK] = 0; // BANK("VRAM0")
+	display_.use_vram(0); // BANK("VRAM0")
 	mem_[at] = 0x7f;
 }
 
@@ -118,8 +119,7 @@ uint16_t DoorTransition::fill_left(uint16_t at, uint8_t n)
 // the scroll, then the step's tiles: up then left, or left then up
 void DoorTransition::effect()
 {
-	mem_[rSCY] = mem_.scy();
-	mem_[rSCX] = mem_.scx();
+	display_.set_scroll(mem_.scx(), mem_.scy());
 	WramBank mapped(gb_, GFX_RAM);
 	uint8_t step = mem_.transition_effect_step();
 	uint16_t at = mem_.door_transition_effect_bg_ptr();

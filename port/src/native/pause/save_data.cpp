@@ -505,8 +505,7 @@ void validate_save_data(GB *gb) { SaveData(gb).validate(); }
 
 void SaveData::switch_sram(uint8_t bank)
 {
-	mem_.sram_bank() = bank;
-	mem_[rRAMB + 0x100] = bank;
+	home::use_sram(gb_, bank);
 }
 
 } // namespace wl3::pause

@@ -52,7 +52,7 @@ void SwimmingFlippersDemo::run_state()
 	case 18: surface(); break;
 	case 19: jump_out(); break;
 	case 20: land(); break;
-	default: unrealistic(); break;
+	default: impossible(gb_); break;
 	}
 }
 

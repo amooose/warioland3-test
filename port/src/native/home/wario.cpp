@@ -1,4 +1,5 @@
 // Home's Wario primitives; see wario.hpp.
+#include "pals.hpp"
 #include "wario.hpp"
 
 #include "memory.hpp"
@@ -69,26 +70,12 @@ void cap_walk_vel(GB *gb)
 		mem.walk_vel_index() = fall ? 0x04 : 0x0c;
 }
 
-namespace {
-
-// count palettes from src to the palette data register
-void apply_pals(GB *gb, Source src, uint16_t data_reg, int count)
-{
-	Memory mem(gb);
-	for (int i = 0; i < count * PAL_SIZE; i++)
-		mem[data_reg] = src.read(gb, static_cast<uint32_t>(i));
-}
-
-} // namespace
-
 void clear_transformation_values(GB *gb)
 {
 	Memory mem(gb);
 	if (mem.transformation() == TRANSFORMATION_BLIND) { // .RestoreBlindPalettes
-		mem[rBGPI] = BGPI_AUTOINC | 0;
-		apply_pals(gb, GameState(gb).bg_pals(), rBGPD, 8);
-		mem[rOBPI] = OBPI_AUTOINC | (3 * PAL_SIZE);
-		apply_pals(gb, GameState(gb).ob_pals(3), rOBPD, 4);
+		apply_pals(gb, mem.bg_pals(), Palettes::BACKGROUND, 0, 8);
+		apply_pals(gb, mem.ob_pals(3), Palettes::SPRITES, 3, 4);
 	}
 	zero(mem.invincible_counter(), mem.transformation(), mem.transformation_progress(), mem.sting_touch_state(),
 		mem.touch_state(), mem.spike_reaction(), mem.is_intangible(), mem.auto_move_state(), mem.invisible_frame(),

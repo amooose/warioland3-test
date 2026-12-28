@@ -416,7 +416,7 @@ void Shoot::run(uint8_t phase)
 			return;
 		}
 		if (mem_.shoot_goals() == NUM_SHOOT_GOALS_NEEDED) { // it had won
-			unrealistic();
+			impossible(gb_);
 			return;
 		}
 		const uint8_t goals = ++mem_.shoot_goals();
@@ -435,7 +435,7 @@ void Shoot::run(uint8_t phase)
 		no_actions();
 		return;
 	default:
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 }
@@ -496,12 +496,12 @@ void Shoot::move_left_or_right()
 uint8_t Shoot::kick_offset(uint16_t offsets)
 {
 	if (var3() + (offsets & 0xff) > 0xff) // the asm stays in its page
-		unrealistic();
+		impossible(gb_);
 	const RomPtr table = routines_.rom(offsets);
 	const uint8_t a = table[var3()];
 	if (a == 0x80) {
 		if (!static_cast<uint8_t>(var3() + offsets)) // garbage: no offset before the end
-			unrealistic();
+			impossible(gb_);
 		return table[var3() - 1];
 	}
 	++var3();
@@ -544,7 +544,7 @@ void Shoot::ball_form()
 		flags() |= OBJFLAG_GRABBED;
 	uint8_t s = state();
 	if (s > OBJSTATE_FULL_THROW_RIGHT) {
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 	run_ball(s);
@@ -1127,7 +1127,7 @@ void GKTortoise::run(uint8_t phase)
 		}
 		return;
 	default:
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 }

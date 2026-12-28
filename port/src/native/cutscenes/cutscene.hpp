@@ -18,7 +18,6 @@ public:
 	virtual void play() = 0; // a frame of it
 
 protected:
-	void unrealistic();
 
 	// its objects, 1 to 15
 	SceneObject object(int n) const { return mem_.scene_object(n); }
@@ -79,6 +78,7 @@ protected:
 
 	GB *gb_;
 	Memory mem_;
+	Display display_{gb_};
 	Routines routines_;
 };
 

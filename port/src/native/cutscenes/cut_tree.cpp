@@ -70,7 +70,7 @@ void CutTree::play()
 		end(40);
 		break;
 	default:
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 	draw_scene();
@@ -91,7 +91,7 @@ void CutTree::draw_scene()
 			break;
 		}
 		if (state != 2) { // debug_nop
-			unrealistic();
+			impossible(gb_);
 			return;
 		}
 		animate(obj, ADDR_Frameset_bc1e8, OAM2_BANK);

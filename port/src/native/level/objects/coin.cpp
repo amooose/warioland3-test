@@ -97,7 +97,7 @@ void Coin::update()
 		return;
 	uint8_t s = state();
 	if (s > 0x1a) {
-		unrealistic();
+		impossible(gb_);
 		return;
 	}
 	run(s);
