@@ -3,6 +3,7 @@
 #include "scene_wario.hpp"
 #include "scene_common.hpp"
 #include "overworld.hpp"
+#include "../home/vblank_routines.hpp"
 
 namespace wl3::overworld {
 
@@ -25,8 +26,7 @@ void GolfBuilding::init()
 	wram_.scx() = 0;
 	mem_[rSCY] = 0;
 	wram_.scy() = 0;
-	// .VBlank_GolfBuilding: its V-Blank function, run from wVBlankFunc
-	home::set_vblank_function(gb_, ROM(gb_, _GolfBuilding) + 0xfa, 0x140 - 0xfa);
+	VBLANK_GOLF_BUILDING.install(gb_);
 	SceneCommon(gb_).clear_scene_ram();
 	SceneCommon(gb_).clear_scene_objs();
 	fill_bg_pals();
@@ -46,7 +46,7 @@ void GolfBuilding::init()
 void GolfBuilding::place_wario()
 {
 	auto walk_in = [this] { // .Func_ada4a
-		static constexpr uint16_t DATA = ADDR__GolfBuilding + 0xbc; // .data
+		static constexpr uint16_t DATA = ADDR__GolfBuilding__data;
 		uint16_t side = static_cast<uint16_t>(DATA + static_cast<uint8_t>(wram_.next_map_side() * 4));
 		mem_.owui_obj1_y_coord() = 0x58;
 		mem_.owui_obj1_x_coord() = RomPtr(gb_, BANK__GolfBuilding, side)[0];

@@ -15,6 +15,7 @@
 #include "overworld.hpp"
 
 #include "../cutscenes/cutscenes.hpp"
+#include "../engine/states.hpp"
 
 #include <initializer_list>
 
@@ -702,13 +703,17 @@ void Overworld::clear_pal7_colours()
 		mem_.bg_pals(7)[COLOR_SIZE * 1 + i] = 0;
 }
 
+void run_overworld(GB *gb)
+{
+	Overworld(gb).handle();
+}
+
 } // namespace wl3::overworld
 
 using wl3::overworld::Overworld;
 
-// Called from MainStateTable, which returns to the main loop: it reloads
-// every register.
-PORT_EX(HandleOverworld, 0, ALL_REGISTERS) { Overworld(gb).handle(); }
+// MainStateTable calls it, whose caller sets every register it uses after
+PORT_EX(HandleOverworld, 0, ALL_REGISTERS) { wl3::overworld::run_overworld(gb); }
 
 // Cutscenes jump back here when they end; their callers (the state table)
 // use no register after it.

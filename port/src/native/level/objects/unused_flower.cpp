@@ -7,11 +7,11 @@ namespace wl3::level {
 
 namespace {
 
-constexpr uint16_t GROW = ADDR_UnusedFlowerFunc + 0x21; // .Grow
-constexpr uint16_t IDLE = ADDR_UnusedFlowerFunc + 0x4b; // .Idle
-constexpr uint16_t PREPARING = ADDR_UnusedFlowerFunc + 0x7a; // .PreparingAttack
-constexpr uint16_t ATTACK = ADDR_UnusedFlowerFunc + 0xaf; // .Attack
-constexpr uint16_t DESTROY = ADDR_UnusedFlowerProjectileCommonFunc + 0x85; // .Destroy
+constexpr uint16_t GROW = ADDR_UnusedFlowerFunc__Grow;
+constexpr uint16_t IDLE = ADDR_UnusedFlowerFunc__Idle;
+constexpr uint16_t PREPARING = ADDR_UnusedFlowerFunc__PreparingAttack;
+constexpr uint16_t ATTACK = ADDR_UnusedFlowerFunc__Attack;
+constexpr uint16_t DESTROY = ADDR_UnusedFlowerProjectileCommonFunc__Destroy;
 
 class UnusedFlower : public Object {
 public:
@@ -141,24 +141,19 @@ void UnusedFlower::destroy()
 		flags() = 0;
 }
 
+static const ObjectUpdates UPDATES{
+	{OBJECT_UPDATE(UnusedFlowerFunc), [](GB *gb) { UnusedFlower(gb).init(); }},
+	{OBJECT_UPDATE(UnusedFlowerFunc__Grow), [](GB *gb) { UnusedFlower(gb).grow(); }},
+	{OBJECT_UPDATE(UnusedFlowerFunc__Idle), [](GB *gb) { UnusedFlower(gb).idle(); }},
+	{OBJECT_UPDATE(UnusedFlowerFunc__PreparingAttack), [](GB *gb) { UnusedFlower(gb).preparing(); }},
+	{OBJECT_UPDATE(UnusedFlowerFunc__Attack), [](GB *gb) { UnusedFlower(gb).attack(); }},
+	{OBJECT_UPDATE(UnusedFlowerProjectileRightFunc), [](GB *gb) { home::move_object_x(gb, 1); UnusedFlower(gb).projectile(); }},
+	{OBJECT_UPDATE(UnusedFlowerProjectileLeftFunc), [](GB *gb) { home::move_object_x(gb, -1); UnusedFlower(gb).projectile(); }},
+	{OBJECT_UPDATE(UnusedFlowerProjectileCommonFunc__Destroy), [](GB *gb) { UnusedFlower(gb).destroy(); }},
+};
+
 } // namespace wl3::level
 
 using UnusedFlower = wl3::level::UnusedFlower;
 
-PORT_EX(UnusedFlowerFunc, 0, ALL_REGISTERS) { UnusedFlower(gb).init(); }
-PORT_LOCAL_EX(UnusedFlowerFunc, Grow, 0, ALL_REGISTERS) { UnusedFlower(gb).grow(); }
-PORT_LOCAL_EX(UnusedFlowerFunc, Idle, 0, ALL_REGISTERS) { UnusedFlower(gb).idle(); }
-PORT_LOCAL_EX(UnusedFlowerFunc, PreparingAttack, 0, ALL_REGISTERS) { UnusedFlower(gb).preparing(); }
-PORT_LOCAL_EX(UnusedFlowerFunc, Attack, 0, ALL_REGISTERS) { UnusedFlower(gb).attack(); }
-PORT_EX(UnusedFlowerProjectileRightFunc, 0, ALL_REGISTERS)
-{
-	wl3::home::move_object_x(gb, 1);
-	UnusedFlower(gb).projectile();
-}
-PORT_EX(UnusedFlowerProjectileLeftFunc, 0, ALL_REGISTERS)
-{
-	wl3::home::move_object_x(gb, -1);
-	UnusedFlower(gb).projectile();
-}
 PORT_EX(UnusedFlowerProjectileCommonFunc, 0, ALL_REGISTERS) { wl3::level::through_h(gb); UnusedFlower(gb).projectile(); }
-PORT_LOCAL_EX(UnusedFlowerProjectileCommonFunc, Destroy, 0, ALL_REGISTERS) { UnusedFlower(gb).destroy(); }

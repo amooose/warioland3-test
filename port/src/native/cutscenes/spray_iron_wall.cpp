@@ -120,7 +120,7 @@ void SprayIronWall::draw_scene()
 			uint8_t s = obj.state();
 			if (!s)
 				break;
-			animate(obj, frameset(ADDR_Func_9f86a + 0x2f, s));
+			animate(obj, frameset(ADDR_Func_9f86a__framesets, s));
 			uint8_t now = obj.state();
 			if (now == 0x02) {
 				loop_sound(object(2).unk7(), 0x1a, SFX_076); // .Func_9f8a8

@@ -89,7 +89,7 @@ void FootStone::play()
 	}
 	// Func_9f367
 	draw_shadow(object(3), SHADOW_1, 0x01, 0x00); // Func_9fb4c
-	animate_all({object(2)}, ADDR_Func_9f367 + 0x24, ADDR_OAM_bdc9c);
+	animate_all({object(2)}, ADDR_Func_9f367__framesets, ADDR_OAM_bdc9c);
 	draw_shadow(object(3), SHADOW_2, 0x01, 0x01); // Func_9fb6c
 }
 

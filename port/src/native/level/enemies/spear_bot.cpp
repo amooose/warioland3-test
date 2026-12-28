@@ -15,7 +15,7 @@ public:
 	}
 
 private:
-	static constexpr uint16_t INIT = ADDR_SpearBotFunc + 0x0a, UPDATE = ADDR_SpearBotFunc + 0x1e;
+	static constexpr uint16_t INIT = ADDR_SpearBotFunc__Init, UPDATE = ADDR_SpearBotFunc__Update;
 	static constexpr Kind KIND{STATES, {ADDR_Frameset_68ddf, ADDR_Frameset_68de8}, {ADDR_Frameset_68e11, ADDR_Frameset_68e14},
 		{ADDR_Frameset_68e17, ADDR_Frameset_68e20}, {ADDR_Frameset_68e29, ADDR_Frameset_68e2e},
 		{ADDR_Frameset_68e33, ADDR_Frameset_68e3a}, 26, 9};
@@ -24,13 +24,16 @@ private:
 		{ADDR_Frameset_68e69, ADDR_Frameset_68e70}, 20, 38, OBJ_INTERACTION_FRONT_STING};
 };
 
+static const ObjectUpdates UPDATES{
+	{OBJECT_UPDATE(SpearBotFunc), [](GB *gb) { SpearBot(gb).start(); }},
+	{OBJECT_UPDATE(SpearBotFunc__Init), [](GB *gb) { SpearBot(gb).init(); }},
+	{OBJECT_UPDATE(SpearBotFunc__Update), [](GB *gb) { SpearBot(gb).update(); }},
+};
+
 } // namespace wl3::level
 
 using SpearBot = wl3::level::SpearBot;
 
-PORT_EX(SpearBotFunc, 0, ALL_REGISTERS) { SpearBot(gb).start(); }
-PORT_LOCAL_EX(SpearBotFunc, Init, 0, ALL_REGISTERS) { SpearBot(gb).init(); }
-PORT_LOCAL_EX(SpearBotFunc, Update, 0, ALL_REGISTERS) { SpearBot(gb).update(); }
 PORT_LOCAL_EX(SpearBotFunc, Func_45fbf, 0, ALL_REGISTERS) { SpearBot(gb).run(OBJSTATE_00); }
 PORT_LOCAL_EX(SpearBotFunc, Func_45ffb, 0, ALL_REGISTERS) { SpearBot(gb).run(OBJSTATE_STANDING_FALL_START); }
 PORT_LOCAL_EX(SpearBotFunc, Func_46043, 0, ALL_REGISTERS) { SpearBot(gb).run(OBJSTATE_STANDING_FALL); }

@@ -7,11 +7,11 @@ namespace {
 
 // .Func_9ee5b's three rocks bob along .data_9ee99 (Data_9ef82 later),
 // each from its own pointer, kept in wPalFade1's bytes
-constexpr uint16_t BOB_DATA = ADDR_Cutscene14Func + 0x22d; // .data_9ee99
+constexpr uint16_t BOB_DATA = ADDR_Cutscene14Func__data_9ee99;
 constexpr uint8_t BOB_END = 0x80;
 static_assert(wPalFade1Colour1RedSign == wPalFade1 + 2 && wPalFade1Colour1RedUnk1 == wPalFade1 + 4);
 
-constexpr uint16_t VOLCANO_FRAMESETS = ADDR_Func_9fba9 + 0x45; // Func_9fba9.framesets
+constexpr uint16_t VOLCANO_FRAMESETS = ADDR_Func_9fba9__framesets;
 
 
 // Cutscene14Func: the item rises with three rocks bobbing around it, and

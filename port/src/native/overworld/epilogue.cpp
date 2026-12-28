@@ -9,12 +9,13 @@
 #include "prologue.hpp"
 #include "scene_common.hpp"
 #include "overworld.hpp"
+#include "../engine/states.hpp"
 
 namespace wl3::overworld {
 
 namespace {
 
-constexpr uint16_t PALS_AF35E = ADDR_Func_af13c + 0x222; // .Pals_af35e: the gifts'
+constexpr uint16_t PALS_AF35E = ADDR_Func_af13c__Pals_af35e; // .Pals_af35e: the gifts'
 
 } // namespace
 
@@ -675,6 +676,26 @@ void Epilogue::bounce_treasure()
 	}
 }
 
+// The state after the epilogue: a fade to white every fourth frame, then the
+// title
+void run_epilogue(GB *gb)
+{
+	Memory mem(gb);
+	switch (mem.sub_state()) {
+	case 0: // .FadeToWhite
+		if (!(mem.global_counter() & 0b11))
+			home::fade_bg_to_white(gb, FADE_SPEED_SLOW); // FastFadeToWhite
+		return;
+	case 1: // .Func_473c
+		Routines(gb).in_bank(BANK_Func_4628, ADDR_Func_4628, [&] { title::Title(gb).return_from_action_help(); });
+		return;
+	default: // past the table: the asm jumps through whatever follows
+		if (gb->test.active)
+			gb->test.unrealistic = true;
+		return;
+	}
+}
+
 } // namespace wl3::overworld
 
 using wl3::overworld::Epilogue;
@@ -683,25 +704,7 @@ using wl3::overworld::Epilogue;
 PORT_EX(_InitEpilogue, 0, ALL_REGISTERS) { Epilogue(gb).init(); }
 PORT_EX(Func_af13c, 0, ALL_REGISTERS) { Epilogue(gb).update(); }
 
-// The epilogue's state table (epilogue/state_table.asm): a fade to white every
-// fourth frame, then the title's Func_4628.
-// MainStateTable calls it; the main loop sets every register it uses after.
-PORT_EX(EpilogueStateTable, 0, ALL_REGISTERS)
-{
-	wl3::Memory mem(gb);
-	switch (mem.sub_state()) {
-	case 0: // .FadeToWhite
-		if (!(mem.global_counter() & 0b11))
-			wl3::home::fade_bg_to_white(gb, FADE_SPEED_SLOW); // FastFadeToWhite
-		return;
-	case 1: // .Func_473c
-		wl3::Routines(gb).in_bank(BANK_Func_4628, ADDR_Func_4628, [&] { wl3::title::Title(gb).return_from_action_help(); });
-		return;
-	default: // past the table: the asm jumps through whatever follows
-		if (gb->test.active)
-			gb->test.unrealistic = true;
-		return;
-	}
-}
+// MainStateTable calls it, whose caller sets every register it uses after
+PORT_EX(EpilogueStateTable, 0, ALL_REGISTERS) { wl3::overworld::run_epilogue(gb); }
 
 PORT_COVERED(Func_ae1ce); // done inline

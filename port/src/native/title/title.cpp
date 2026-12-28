@@ -2,6 +2,8 @@
 #include "../engine/font_counts.hpp"
 #include "../home/wario.hpp"
 #include "title.hpp"
+#include "../home/vblank_routines.hpp"
+#include "../engine/states.hpp"
 
 #include <initializer_list>
 
@@ -11,8 +13,6 @@ namespace {
 
 constexpr uint8_t VRAM1 = BANK_v1Tiles0;
 constexpr uint8_t GFX_RAM = 0x03; // BANK("GFX RAM")
-constexpr uint16_t VBLANK_TITLE_FUNC = ADDR_VBlank_Title + 0x0c; // VBlank_Title.Func
-constexpr uint8_t VBLANK_TITLE_FUNC_SIZE = 0x4c;
 
 static_assert(wPlaneWarioVar == wPlaneWario + 8);
 static_assert(wPlaneWarioAnimationEnded == wPlaneWario + 11);
@@ -434,7 +434,7 @@ void Title::load_time_attack_text()
 
 void Title::set_vblank()
 {
-	home::set_vblank_function(gb_, routines_.rom(VBLANK_TITLE_FUNC), VBLANK_TITLE_FUNC_SIZE);
+	VBLANK_TITLE.install(gb_);
 }
 
 void Title::load_intro_sprite(MenuObject obj)
@@ -726,7 +726,7 @@ void Title::init_time_attack_description()
 	home::apply_bg_pals(gb_, mem_.bg_pals());
 	load_time_attack_tiles();
 	load_time_attack_text();
-	home::set_default_vblank(gb_);
+	home::VBLANK_SCREEN.install(gb_);
 
 	wram_.scy() = 0;
 	ram(rSCY) = 0;
@@ -748,25 +748,18 @@ void Title::time_attack_description()
 	start_overworld();
 }
 
+void run_title(GB *gb)
+{
+	WramBank mapped(gb, GFX_RAM);
+	Title(gb).run_state();
+}
+
 } // namespace wl3::title
 
 using wl3::title::Title;
 
-// Its states leave bc, de and hl as they end, and MainStateTable returns to
-// the main loop, where none is live. a and f are push_wram's, as pop_wram
-// leaves them.
-PORT_EX(TitleStateTable, 0, R_B | R_C | R_D | R_E | R_H | R_L)
-{
-	wl3::Memory mem(gb);
-	uint8_t flags = gb->cpu.f;
-	const uint8_t wram_bank = gb_read(gb, rWBK);
-	{
-		wl3::WramBank mapped(gb, wl3::title::GFX_RAM);
-		Title(gb).run_state();
-	}
-	gb->cpu.a = wram_bank;
-	gb->cpu.f = flags;
-}
+// MainStateTable calls it, whose caller sets every register it uses after
+PORT_EX(TitleStateTable, 0, ALL_REGISTERS) { wl3::title::run_title(gb); }
 
 // These end in xor a (a = 0, only Z set); Func_4628 leaves hl at wDayNight.
 PORT(StartOverworldState)

@@ -164,7 +164,7 @@ void DrillHoles::draw_scene()
 		uint8_t s = obj.state();
 		if (!s)
 			continue;
-		animate(obj, frameset(ADDR_Func_9fa48 + 0x49, s));
+		animate(obj, frameset(ADDR_Func_9fa48__framesets, s));
 		if (obj.state() == 0x02)
 			periodic_sound(object(2).unk7(), 0x0c, SFX_PLANE1); // .Func_9faa0
 		draw(obj, ADDR_OAM_bf6f0);

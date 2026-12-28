@@ -7,10 +7,10 @@ namespace wl3::level {
 
 namespace {
 
-constexpr uint16_t CHECK_DISTANCE = ADDR_SeeingEyeDoorFunc + 0x2b; // .CheckWarioDistance
-constexpr uint16_t WAIT_FOR_WARIO = ADDR_SeeingEyeDoorFunc + 0x56; // .WaitForWarioInRange
-constexpr uint16_t LOOK_AROUND = ADDR_SeeingEyeDoorFunc + 0xa0; // .LookAround
-constexpr uint16_t WATCHING = ADDR_SeeingEyeDoorFunc + 0xb4; // .Default
+constexpr uint16_t CHECK_DISTANCE = ADDR_SeeingEyeDoorFunc__CheckWarioDistance;
+constexpr uint16_t WAIT_FOR_WARIO = ADDR_SeeingEyeDoorFunc__WaitForWarioInRange;
+constexpr uint16_t LOOK_AROUND = ADDR_SeeingEyeDoorFunc__LookAround;
+constexpr uint16_t WATCHING = ADDR_SeeingEyeDoorFunc__Default;
 
 // where it looks (var1)
 constexpr uint8_t FAR_LEFT = 0x5a;
@@ -164,12 +164,15 @@ void SeeingEyeDoor::watching()
 	}
 }
 
+static const ObjectUpdates UPDATES{
+	{OBJECT_UPDATE(SeeingEyeDoorFunc), [](GB *gb) { SeeingEyeDoor(gb).init(); }},
+	{OBJECT_UPDATE(SeeingEyeDoorFunc__CheckWarioDistance), [](GB *gb) { SeeingEyeDoor(gb).check_distance(); }},
+	{OBJECT_UPDATE(SeeingEyeDoorFunc__WaitForWarioInRange), [](GB *gb) { SeeingEyeDoor(gb).wait_for_wario(); }},
+	{OBJECT_UPDATE(SeeingEyeDoorFunc__LookAround), [](GB *gb) { SeeingEyeDoor(gb).look_around(); }},
+	{OBJECT_UPDATE(SeeingEyeDoorFunc__Default), [](GB *gb) { SeeingEyeDoor(gb).watching(); }},
+};
+
 } // namespace wl3::level
 
 using SeeingEyeDoor = wl3::level::SeeingEyeDoor;
 
-PORT_EX(SeeingEyeDoorFunc, 0, ALL_REGISTERS) { SeeingEyeDoor(gb).init(); }
-PORT_LOCAL_EX(SeeingEyeDoorFunc, CheckWarioDistance, 0, ALL_REGISTERS) { SeeingEyeDoor(gb).check_distance(); }
-PORT_LOCAL_EX(SeeingEyeDoorFunc, WaitForWarioInRange, 0, ALL_REGISTERS) { SeeingEyeDoor(gb).wait_for_wario(); }
-PORT_LOCAL_EX(SeeingEyeDoorFunc, LookAround, 0, ALL_REGISTERS) { SeeingEyeDoor(gb).look_around(); }
-PORT_LOCAL_EX(SeeingEyeDoorFunc, Default, 0, ALL_REGISTERS) { SeeingEyeDoor(gb).watching(); }

@@ -24,9 +24,9 @@ private:
 	}
 	bool holds_one(uint8_t frame) const override { return frame < 6 || (frame >= 20 && frame < 25); }
 
-	static constexpr uint16_t INIT = ADDR_MadSciensteinFunc + 0x0a; // .Init
-	static constexpr uint16_t UPDATE = ADDR_MadSciensteinFunc + 0x1e; // .Update
-	static constexpr uint16_t POTION_DROP_UPDATE = ADDR_InvisibilityPotionFunc_Drop + 0x11; // .Update
+	static constexpr uint16_t INIT = ADDR_MadSciensteinFunc__Init;
+	static constexpr uint16_t UPDATE = ADDR_MadSciensteinFunc__Update;
+	static constexpr uint16_t POTION_DROP_UPDATE = ADDR_InvisibilityPotionFunc_Drop__Update;
 	static constexpr Kind KIND{.num_states = STATES, .standing = {ADDR_Frameset_68bb5, ADDR_Frameset_68bbe},
 		.bumped = {ADDR_Frameset_68bc7, ADDR_Frameset_68bcc}, .hit = {ADDR_Frameset_68be3, ADDR_Frameset_68be8},
 		.knocked = {ADDR_Frameset_68c11, ADDR_Frameset_68c14}, .turning = {ADDR_Frameset_68c17, ADDR_Frameset_68c1e},
@@ -45,14 +45,14 @@ public:
 	explicit Potion(GB *gb) : Object(gb, BANK_MadSciensteinFunc) {}
 
 	void fly(); // InvisibilityPotionFunc
-	void fly_after(uint16_t move) { call_home(move); fly(); } // InvisibilityPotionFunc_Left / _Right
+	void fly_to(Side side) { move_fast(side); fly(); } // InvisibilityPotionFunc_Left / _Right
 	void destroy() { routines_.in_bank(BANK_VanishObject_NoSFX, ADDR_VanishObject_NoSFX, [&] { SharedStates(gb_).vanish(false); }); } // DestroyInvisibilityPotion
 	void land(); // Func_45453
 	void drop(); // InvisibilityPotionFunc_Drop
 	void dropping(); // InvisibilityPotionFunc_Drop.Update
 
 private:
-	static constexpr uint16_t POTION_DROP_UPDATE = ADDR_InvisibilityPotionFunc_Drop + 0x11; // .Update
+	static constexpr uint16_t POTION_DROP_UPDATE = ADDR_InvisibilityPotionFunc_Drop__Update;
 };
 
 void Potion::fly()
@@ -93,14 +93,21 @@ void Potion::dropping()
 	land();
 }
 
+static const ObjectUpdates UPDATES{
+	{OBJECT_UPDATE(MadSciensteinFunc), [](GB *gb) { MadScienstein(gb).start(); }},
+	{OBJECT_UPDATE(MadSciensteinFunc__Init), [](GB *gb) { MadScienstein(gb).init(); }},
+	{OBJECT_UPDATE(MadSciensteinFunc__Update), [](GB *gb) { MadScienstein(gb).update(); }},
+	{OBJECT_UPDATE(InvisibilityPotionFunc_Left), [](GB *gb) { Potion(gb).fly_to(Potion::LEFT); }},
+	{OBJECT_UPDATE(InvisibilityPotionFunc_Right), [](GB *gb) { Potion(gb).fly_to(Potion::RIGHT); }},
+	{OBJECT_UPDATE(InvisibilityPotionFunc_Drop), [](GB *gb) { Potion(gb).drop(); }},
+	{OBJECT_UPDATE(InvisibilityPotionFunc_Drop__Update), [](GB *gb) { Potion(gb).dropping(); }},
+};
+
 } // namespace wl3::level
 
 using wl3::level::MadScienstein;
 using wl3::level::Potion;
 
-PORT_EX(MadSciensteinFunc, 0, ALL_REGISTERS) { MadScienstein(gb).start(); }
-PORT_LOCAL_EX(MadSciensteinFunc, Init, 0, ALL_REGISTERS) { MadScienstein(gb).init(); }
-PORT_LOCAL_EX(MadSciensteinFunc, Update, 0, ALL_REGISTERS) { MadScienstein(gb).update(); }
 PORT_LOCAL_EX(MadSciensteinFunc, Func_44e18, 0, ALL_REGISTERS) { MadScienstein(gb).run(OBJSTATE_VANISH_TOUCH); }
 PORT_LOCAL_EX(MadSciensteinFunc, Func_44e50, 0, ALL_REGISTERS) { MadScienstein(gb).run(OBJSTATE_5A); }
 PORT_LOCAL_EX(MadSciensteinFunc, Func_44eaa, 0, ALL_REGISTERS) { MadScienstein(gb).run(OBJSTATE_2B); }
@@ -141,10 +148,6 @@ PORT_LOCAL_EX(MadSciensteinFunc, Func_453f8, 0, ALL_REGISTERS) { MadScienstein(g
 PORT_LOCAL_EX(MadSciensteinFunc, Func_45414, 0, ALL_REGISTERS) { MadScienstein(gb).run(OBJSTATE_48); }
 PORT_LOCAL_EX(MadSciensteinFunc, Func_45425, 0, ALL_REGISTERS) { MadScienstein(gb).run(OBJSTATE_12); }
 
-PORT_EX(InvisibilityPotionFunc_Left, 0, ALL_REGISTERS) { Potion(gb).fly_after(ADDR_MoveObjectLeft_Fast); }
-PORT_EX(InvisibilityPotionFunc_Right, 0, ALL_REGISTERS) { Potion(gb).fly_after(ADDR_MoveObjectRight_Fast); }
 PORT_EX(InvisibilityPotionFunc, 0, ALL_REGISTERS) { wl3::level::through_h(gb); Potion(gb).fly(); }
 PORT_EX(DestroyInvisibilityPotion, 0, ALL_REGISTERS) { Potion(gb).destroy(); }
 PORT_EX(Func_45453, 0, ALL_REGISTERS) { Potion(gb).land(); }
-PORT_EX(InvisibilityPotionFunc_Drop, 0, ALL_REGISTERS) { Potion(gb).drop(); }
-PORT_LOCAL_EX(InvisibilityPotionFunc_Drop, Update, 0, ALL_REGISTERS) { Potion(gb).dropping(); }

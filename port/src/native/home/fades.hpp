@@ -31,7 +31,4 @@ FadeFrame darken_bg_to_pal(GB *gb, uint8_t speed = 0xff);
 // SlowFadeInScreen: towards wTempPals1 a step at a time, in 33 frames
 FadeFrame slow_fade_in_screen(GB *gb);
 
-void vblank_88d(GB *gb); // VBlank_88d: back up wVBlankFunc, apply the palettes stored...
-void vblank_8bf(GB *gb); // VBlank_8bf: ... then the ones from WRAM
-
 } // namespace wl3::home

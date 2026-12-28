@@ -5,36 +5,35 @@
 // hat. And the hat (flying off), the hat platform, the skull spawner and
 // the skulls. See object.hpp.
 #include "../object.hpp"
+#include "../object_engine/shared_states.hpp"
 
 namespace wl3::level {
 
 namespace {
 
-constexpr uint16_t J(uint16_t offset) { return static_cast<uint16_t>(ADDR_JamanoFunc + offset); }
-constexpr uint16_t SK(uint16_t offset) { return static_cast<uint16_t>(ADDR_SkullFunc + offset); }
 
-constexpr uint16_t REVEAL = J(0x46); // .Func_54d7d
-constexpr uint16_t STARTING = J(0x73); // .Func_54daa
-constexpr uint16_t IDLE = J(0xd3); // .Func_54e0a
-constexpr uint16_t FIGHTING = J(0xd9); // .Func_54e10
-constexpr uint16_t HAMMERLESS = J(0x266); // .Func_54f9d
-constexpr uint16_t STOPPING = J(0x344); // .Func_5507b
-constexpr uint16_t STOPPED = J(0x360); // .Func_55097
-constexpr uint16_t HAT_LOSS = J(0x37c); // .Func_550b3
-constexpr uint16_t HATLESS = J(0x3a4); // .Func_550db
-constexpr uint16_t FALLING = J(0x3c8); // .Func_550ff
+constexpr uint16_t REVEAL = ADDR_JamanoFunc__Func_54d7d;
+constexpr uint16_t STARTING = ADDR_JamanoFunc__Func_54daa;
+constexpr uint16_t IDLE = ADDR_JamanoFunc__Func_54e0a;
+constexpr uint16_t FIGHTING = ADDR_JamanoFunc__Func_54e10;
+constexpr uint16_t HAMMERLESS = ADDR_JamanoFunc__Func_54f9d;
+constexpr uint16_t STOPPING = ADDR_JamanoFunc__Func_5507b;
+constexpr uint16_t STOPPED = ADDR_JamanoFunc__Func_55097;
+constexpr uint16_t HAT_LOSS = ADDR_JamanoFunc__Func_550b3;
+constexpr uint16_t HATLESS = ADDR_JamanoFunc__Func_550db;
+constexpr uint16_t FALLING = ADDR_JamanoFunc__Func_550ff;
 
-constexpr uint16_t HAT_FLYING = ADDR_JamanoHatFunc + 0x1b; // .Func_55125
-constexpr uint16_t PLATFORM_UPDATE = ADDR_HatPlatformFunc + 0x39; // .Func_55194
-constexpr uint16_t SPAWNER_UPDATE = ADDR_SkullSpawnerFunc + 0x47; // .Func_5522c
+constexpr uint16_t HAT_FLYING = ADDR_JamanoHatFunc__Func_55125;
+constexpr uint16_t PLATFORM_UPDATE = ADDR_HatPlatformFunc__Func_55194;
+constexpr uint16_t SPAWNER_UPDATE = ADDR_SkullSpawnerFunc__Func_5522c;
 
-constexpr uint16_t SKULL_WAITING = SK(0x12); // .Func_5529f
-constexpr uint16_t SKULL_DELAY = SK(0x2d); // .Func_552ba
-constexpr uint16_t SKULL_FLYING_OUT = SK(0x47); // .Func_552d4
-constexpr uint16_t SKULL_AT_EDGE = SK(0x8f); // .Func_5531c
-constexpr uint16_t SKULL_CIRCLING = SK(0xba); // .Func_55347
-constexpr uint16_t SKULL_KNOCKED_RIGHT = SK(0x109); // .Func_55396
-constexpr uint16_t SKULL_KNOCKED_LEFT = SK(0x113); // .Func_553a0
+constexpr uint16_t SKULL_WAITING = ADDR_SkullFunc__Func_5529f;
+constexpr uint16_t SKULL_DELAY = ADDR_SkullFunc__Func_552ba;
+constexpr uint16_t SKULL_FLYING_OUT = ADDR_SkullFunc__Func_552d4;
+constexpr uint16_t SKULL_AT_EDGE = ADDR_SkullFunc__Func_5531c;
+constexpr uint16_t SKULL_CIRCLING = ADDR_SkullFunc__Func_55347;
+constexpr uint16_t SKULL_KNOCKED_RIGHT = ADDR_SkullFunc__Func_55396;
+constexpr uint16_t SKULL_KNOCKED_LEFT = ADDR_SkullFunc__Func_553a0;
 
 class Jamano : public Object {
 public:
@@ -94,7 +93,7 @@ public:
 	void flying_out(); // .Func_552d4
 	void at_edge(); // .Func_5531c
 	void circling(); // .Func_55347
-	void knocked(uint16_t routine); // .Func_55396 / .Func_553a0
+	void attacked(Side side); // .Func_55396 / .Func_553a0
 	void flicker(); // .Func_553e8
 
 private:
@@ -544,7 +543,7 @@ void Skull::spawner_update()
 		set_block_object(0x07);
 		return;
 	}
-	call_home(ADDR_Func_55407);
+	Jamano(gb_).hammer_range();
 	uint8_t &skulls = mem_.jamano_active_skulls();
 	for (int i = 0; i < 4; i++) {
 		if (skulls & (1 << i))
@@ -652,10 +651,10 @@ void Skull::circling()
 	--mem_.unk_1d147();
 }
 
-void Skull::knocked(uint16_t routine)
+void Skull::attacked(Side side)
 {
 	if (flags() & OBJFLAG_ON_SCREEN) {
-		call_home(routine);
+		SharedStates(gb_).knocked(side, true);
 		return;
 	}
 	fall();
@@ -678,6 +677,34 @@ void Skull::fall()
 	mem_.jamano_active_skulls() &= mask;
 }
 
+static const ObjectUpdates UPDATES{
+	{OBJECT_UPDATE(JamanoFunc), [](GB *gb) { Jamano(gb).start(); }},
+	{OBJECT_UPDATE(JamanoFunc__Func_54d7d), [](GB *gb) { Jamano(gb).reveal(); }},
+	{OBJECT_UPDATE(JamanoFunc__Func_54daa), [](GB *gb) { Jamano(gb).starting(); }},
+	{OBJECT_UPDATE(JamanoFunc__Func_54e0a), [](GB *gb) { Jamano(gb).idle(); }},
+	{OBJECT_UPDATE(JamanoFunc__Func_54e10), [](GB *gb) { Jamano(gb).fighting(); }},
+	{OBJECT_UPDATE(JamanoFunc__Func_54f9d), [](GB *gb) { Jamano(gb).hammerless(); }},
+	{OBJECT_UPDATE(JamanoFunc__Func_5507b), [](GB *gb) { Jamano(gb).step(STOPPED, ADDR_Frameset_69c45); }},
+	{OBJECT_UPDATE(JamanoFunc__Func_55097), [](GB *gb) { Jamano(gb).step(HAT_LOSS, ADDR_Frameset_69c4a); }},
+	{OBJECT_UPDATE(JamanoFunc__Func_550b3), [](GB *gb) { Jamano(gb).hat_loss(); }},
+	{OBJECT_UPDATE(JamanoFunc__Func_550db), [](GB *gb) { Jamano(gb).hatless(); }},
+	{OBJECT_UPDATE(JamanoFunc__Func_550ff), [](GB *gb) { Jamano(gb).falling(); }},
+	{OBJECT_UPDATE(JamanoHatFunc), [](GB *gb) { JamanoHat(gb).start(); }},
+	{OBJECT_UPDATE(JamanoHatFunc__Func_55125), [](GB *gb) { JamanoHat(gb).flying(); }},
+	{OBJECT_UPDATE(HatPlatformFunc), [](GB *gb) { HatPlatform(gb).start(); }},
+	{OBJECT_UPDATE(HatPlatformFunc__Func_55194), [](GB *gb) { HatPlatform(gb).update(); }},
+	{OBJECT_UPDATE(SkullSpawnerFunc), [](GB *gb) { Skull(gb).spawner_start(); }},
+	{OBJECT_UPDATE(SkullSpawnerFunc__Func_5522c), [](GB *gb) { Skull(gb).spawner_update(); }},
+	{OBJECT_UPDATE(SkullFunc), [](GB *gb) { Skull(gb).start(); }},
+	{OBJECT_UPDATE(SkullFunc__Func_5529f), [](GB *gb) { Skull(gb).waiting(); }},
+	{OBJECT_UPDATE(SkullFunc__Func_552ba), [](GB *gb) { Skull(gb).delay(); }},
+	{OBJECT_UPDATE(SkullFunc__Func_552d4), [](GB *gb) { Skull(gb).flying_out(); }},
+	{OBJECT_UPDATE(SkullFunc__Func_5531c), [](GB *gb) { Skull(gb).at_edge(); }},
+	{OBJECT_UPDATE(SkullFunc__Func_55347), [](GB *gb) { Skull(gb).circling(); }},
+	{OBJECT_UPDATE(SkullFunc__Func_55396), [](GB *gb) { Skull(gb).attacked(Skull::LEFT); }},
+	{OBJECT_UPDATE(SkullFunc__Func_553a0), [](GB *gb) { Skull(gb).attacked(Skull::RIGHT); }},
+};
+
 } // namespace wl3::level
 
 using wl3::level::Jamano;
@@ -685,19 +712,8 @@ using wl3::level::JamanoHat;
 using wl3::level::HatPlatform;
 using wl3::level::Skull;
 
-PORT_EX(JamanoFunc, 0, ALL_REGISTERS) { Jamano(gb).start(); }
-PORT_LOCAL_EX(JamanoFunc, Func_54d7d, 0, ALL_REGISTERS) { Jamano(gb).reveal(); }
-PORT_LOCAL_EX(JamanoFunc, Func_54daa, 0, ALL_REGISTERS) { Jamano(gb).starting(); }
-PORT_LOCAL_EX(JamanoFunc, Func_54e0a, 0, ALL_REGISTERS) { Jamano(gb).idle(); }
-PORT_LOCAL_EX(JamanoFunc, Func_54e10, 0, ALL_REGISTERS) { Jamano(gb).fighting(); }
 PORT_LOCAL_EX(JamanoFunc, Func_54ee4, 0, ALL_REGISTERS) { Jamano(gb).face_y(); }
 PORT_LOCAL_EX(JamanoFunc, Func_54f55, 0, ALL_REGISTERS) { Jamano(gb).face_wario(); }
-PORT_LOCAL_EX(JamanoFunc, Func_54f9d, 0, ALL_REGISTERS) { Jamano(gb).hammerless(); }
-PORT_LOCAL_EX(JamanoFunc, Func_5507b, 0, ALL_REGISTERS) { Jamano(gb).step(wl3::level::STOPPED, ADDR_Frameset_69c45); }
-PORT_LOCAL_EX(JamanoFunc, Func_55097, 0, ALL_REGISTERS) { Jamano(gb).step(wl3::level::HAT_LOSS, ADDR_Frameset_69c4a); }
-PORT_LOCAL_EX(JamanoFunc, Func_550b3, 0, ALL_REGISTERS) { Jamano(gb).hat_loss(); }
-PORT_LOCAL_EX(JamanoFunc, Func_550db, 0, ALL_REGISTERS) { Jamano(gb).hatless(); }
-PORT_LOCAL_EX(JamanoFunc, Func_550ff, 0, ALL_REGISTERS) { Jamano(gb).falling(); }
 PORT_EX(Func_554bc, 0, ALL_REGISTERS) 
 {
 	// hl = its substate, e = the high byte of its frameset's low byte
@@ -710,19 +726,5 @@ PORT_EX(Func_554bc, 0, ALL_REGISTERS)
 PORT_EX(Func_55407, 0, ALL_REGISTERS) { Jamano(gb).hammer_range(); }
 PORT_LOCAL_EX(Func_55407, Func_5548b, 0, ALL_REGISTERS) { Jamano(gb).find_jamano(); }
 
-PORT_EX(JamanoHatFunc, 0, ALL_REGISTERS) { JamanoHat(gb).start(); }
-PORT_LOCAL_EX(JamanoHatFunc, Func_55125, 0, ALL_REGISTERS) { JamanoHat(gb).flying(); }
-PORT_EX(HatPlatformFunc, 0, ALL_REGISTERS) { HatPlatform(gb).start(); }
-PORT_LOCAL_EX(HatPlatformFunc, Func_55194, 0, ALL_REGISTERS) { HatPlatform(gb).update(); }
 
-PORT_EX(SkullSpawnerFunc, 0, ALL_REGISTERS) { Skull(gb).spawner_start(); }
-PORT_LOCAL_EX(SkullSpawnerFunc, Func_5522c, 0, ALL_REGISTERS) { Skull(gb).spawner_update(); }
-PORT_EX(SkullFunc, 0, ALL_REGISTERS) { Skull(gb).start(); }
-PORT_LOCAL_EX(SkullFunc, Func_5529f, 0, ALL_REGISTERS) { Skull(gb).waiting(); }
-PORT_LOCAL_EX(SkullFunc, Func_552ba, 0, ALL_REGISTERS) { Skull(gb).delay(); }
-PORT_LOCAL_EX(SkullFunc, Func_552d4, 0, ALL_REGISTERS) { Skull(gb).flying_out(); }
-PORT_LOCAL_EX(SkullFunc, Func_5531c, 0, ALL_REGISTERS) { Skull(gb).at_edge(); }
-PORT_LOCAL_EX(SkullFunc, Func_55347, 0, ALL_REGISTERS) { Skull(gb).circling(); }
-PORT_LOCAL_EX(SkullFunc, Func_55396, 0, ALL_REGISTERS) { Skull(gb).knocked(ADDR_Func_3317); }
-PORT_LOCAL_EX(SkullFunc, Func_553a0, 0, ALL_REGISTERS) { Skull(gb).knocked(ADDR_Func_3326); }
 PORT_LOCAL_EX(SkullFunc, Func_553e8, 0, ALL_REGISTERS) { Skull(gb).flicker(); }

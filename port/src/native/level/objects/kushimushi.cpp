@@ -7,8 +7,8 @@ namespace wl3::level {
 
 namespace {
 
-constexpr uint16_t VERTICAL = ADDR_KushimushiVerticalFunc + 0x29; // .Update
-constexpr uint16_t HORIZONTAL = ADDR_KushimushiVerticalFunc + 0x10b; // .Func_42acf
+constexpr uint16_t VERTICAL = ADDR_KushimushiVerticalFunc__Update;
+constexpr uint16_t HORIZONTAL = ADDR_KushimushiVerticalFunc__Func_42acf;
 
 // a leg of the patrol, by var1: crawling (the state duration, a pixel
 // every other frame) or turning around, then the next
@@ -105,11 +105,11 @@ void Kushimushi::update(bool horizontal)
 	}
 	switch (s) {
 	case 0x0a: vanish(true); return;
-	case 0x28: knocked(ADDR_Func_33f8); return;
-	case 0x29: knocked(ADDR_Func_3407); return;
-	case 0x04: knocked(ADDR_Func_3326); return;
-	case 0x05: knocked(ADDR_Func_3317); return;
-	default: knocked((s & 1) ? ADDR_Func_33f8 : ADDR_Func_3407); return;
+	case 0x28: knocked(KNOCKED_LEFT); return;
+	case 0x29: knocked(KNOCKED_RIGHT); return;
+	case 0x04: knocked(ATTACKED_RIGHT); return;
+	case 0x05: knocked(ATTACKED_LEFT); return;
+	default: knocked((s & 1) ? KNOCKED_LEFT : KNOCKED_RIGHT); return;
 	}
 }
 
@@ -144,11 +144,14 @@ void Kushimushi::patrol(bool horizontal)
 	set_frameset(l.frameset);
 }
 
+static const ObjectUpdates UPDATES{
+	{OBJECT_UPDATE(KushimushiVerticalFunc), [](GB *gb) { Kushimushi(gb).init_vertical(); }},
+	{OBJECT_UPDATE(KushimushiVerticalFunc__Update), [](GB *gb) { Kushimushi(gb).update(false); }},
+	{OBJECT_UPDATE(KushimushiVerticalFunc__Func_42acf), [](GB *gb) { Kushimushi(gb).update(true); }},
+	{OBJECT_UPDATE(KushimushiHorizontalFunc), [](GB *gb) { Kushimushi(gb).init_horizontal(); }},
+};
+
 } // namespace wl3::level
 
 using Kushimushi = wl3::level::Kushimushi;
 
-PORT_EX(KushimushiVerticalFunc, 0, ALL_REGISTERS) { Kushimushi(gb).init_vertical(); }
-PORT_LOCAL_EX(KushimushiVerticalFunc, Update, 0, ALL_REGISTERS) { Kushimushi(gb).update(false); }
-PORT_LOCAL_EX(KushimushiVerticalFunc, Func_42acf, 0, ALL_REGISTERS) { Kushimushi(gb).update(true); }
-PORT_EX(KushimushiHorizontalFunc, 0, ALL_REGISTERS) { Kushimushi(gb).init_horizontal(); }

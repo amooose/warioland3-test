@@ -8,11 +8,11 @@ namespace wl3::level {
 
 namespace {
 
-constexpr uint16_t RESET = ADDR_ZipLineFunc + 0x30; // .Func_49356
-constexpr uint16_t IDLE = ADDR_ZipLineFunc + 0x43; // .Func_49369
-constexpr uint16_t RIDING = ADDR_ZipLineFunc + 0xb6; // .Func_493dc
-constexpr uint16_t LET_GO = ADDR_ZipLineFunc + 0xdf; // .Func_49405
-constexpr uint16_t STOPPED = ADDR_ZipLineFunc + 0xec; // .Func_49412
+constexpr uint16_t RESET = ADDR_ZipLineFunc__Func_49356;
+constexpr uint16_t IDLE = ADDR_ZipLineFunc__Func_49369;
+constexpr uint16_t RIDING = ADDR_ZipLineFunc__Func_493dc;
+constexpr uint16_t LET_GO = ADDR_ZipLineFunc__Func_49405;
+constexpr uint16_t STOPPED = ADDR_ZipLineFunc__Func_49412;
 
 // var1
 constexpr uint8_t WAITING = 0;
@@ -160,7 +160,7 @@ void ZipLine::along(bool right)
 	right ? move_right_by_var2() : move_left_by_var2();
 	if (!carrying())
 		return;
-	move_wario(right ? ADDR_MoveWarioRight : ADDR_MoveWarioLeft, var2());
+	move_wario(right ? RIGHT : LEFT, var2());
 	wario_bottom_collision(right);
 	if (mem_.cur_obj_id() >= ZIP_LINE4)
 		return;
@@ -186,14 +186,17 @@ void ZipLine::slope(bool up)
 		play_sfx(SFX_ZIP_LINE_SLIDE);
 }
 
+static const ObjectUpdates UPDATES{
+	{OBJECT_UPDATE(ZipLineFunc), [](GB *gb) { ZipLine(gb).init(); }},
+	{OBJECT_UPDATE(ZipLineFunc__Func_49369), [](GB *gb) { ZipLine(gb).idle(); }},
+	{OBJECT_UPDATE(ZipLineFunc__Func_493dc), [](GB *gb) { ZipLine(gb).riding(); }},
+	{OBJECT_UPDATE(ZipLineFunc__Func_49405), [](GB *gb) { ZipLine(gb).let_go(); }},
+	{OBJECT_UPDATE(ZipLineFunc__Func_49412), [](GB *gb) { Memory mem(gb); mem.cur_obj_action() = (1 << NO_ACTIONS_F) | 1; }},
+};
+
 } // namespace wl3::level
 
 using ZipLine = wl3::level::ZipLine;
 
-PORT_EX(ZipLineFunc, 0, ALL_REGISTERS) { ZipLine(gb).init(); }
 PORT_LOCAL_EX(ZipLineFunc, Func_49356, 0, ALL_REGISTERS) { ZipLine(gb).reset(); }
-PORT_LOCAL_EX(ZipLineFunc, Func_49369, 0, ALL_REGISTERS) { ZipLine(gb).idle(); }
-PORT_LOCAL_EX(ZipLineFunc, Func_493dc, 0, ALL_REGISTERS) { ZipLine(gb).riding(); }
-PORT_LOCAL_EX(ZipLineFunc, Func_49405, 0, ALL_REGISTERS) { ZipLine(gb).let_go(); }
-PORT_LOCAL_EX(ZipLineFunc, Func_49412, 0, ALL_REGISTERS) { wl3::Memory mem(gb); mem.cur_obj_action() = (1 << NO_ACTIONS_F) | 1; }
 PORT_LOCAL_EX(ZipLineFunc, Func_49418, 0, ALL_REGISTERS) { ZipLine(gb).move(); }

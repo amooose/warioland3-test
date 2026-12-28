@@ -25,7 +25,7 @@ void ExplodeBombs::load()
 	place(object(2), 83, 80, 0x04);
 	place(object(3), 54, 80, 0x02);
 	place(object(4), 83, 80, 0x03);
-	animate_all({object(2), object(4), object(3)}, ADDR_Func_9f2a2 + 0x21, ADDR_OAM_bd971);
+	animate_all({object(2), object(4), object(3)}, ADDR_Func_9f2a2__framesets, ADDR_OAM_bd971);
 }
 
 void ExplodeBombs::play()
@@ -76,7 +76,7 @@ void ExplodeBombs::play()
 		return;
 	}
 	// Func_9f2a2
-	animate_all({object(2), object(4), object(3)}, ADDR_Func_9f2a2 + 0x21, ADDR_OAM_bd971);
+	animate_all({object(2), object(4), object(3)}, ADDR_Func_9f2a2__framesets, ADDR_OAM_bd971);
 }
 
 } // namespace

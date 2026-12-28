@@ -9,19 +9,18 @@ namespace wl3::level {
 
 namespace {
 
-constexpr uint16_t WW(uint16_t rom) { return static_cast<uint16_t>(ADDR_WormwouldFunc + (rom - 0x4020)); }
 
-constexpr uint16_t INIT = WW(0x4044); // .Init
-constexpr uint16_t DO_NOTHING = WW(0x4103); // .DoNothing
-constexpr uint16_t MAIN = WW(0x41b5); // .Main
-constexpr uint16_t UNDERGROUND = WW(0x4335); // .Underground
-constexpr uint16_t DEFEATED_RAISE = WW(0x435f); // .DefeatedRaise
-constexpr uint16_t DEFEATED_WAIT = WW(0x4387); // .DefeatedWait
-constexpr uint16_t DEFEATED_FALL = WW(0x43d4); // .DefeatedFall
+constexpr uint16_t INIT = ADDR_WormwouldFunc__Init;
+constexpr uint16_t DO_NOTHING = ADDR_WormwouldFunc__DoNothing;
+constexpr uint16_t MAIN = ADDR_WormwouldFunc__Main;
+constexpr uint16_t UNDERGROUND = ADDR_WormwouldFunc__Underground;
+constexpr uint16_t DEFEATED_RAISE = ADDR_WormwouldFunc__DefeatedRaise;
+constexpr uint16_t DEFEATED_WAIT = ADDR_WormwouldFunc__DefeatedWait;
+constexpr uint16_t DEFEATED_FALL = ADDR_WormwouldFunc__DefeatedFall;
 
-constexpr uint16_t ROLLING_ROCK_HIT = ADDR_RollingRockFunc + 0x2a; // .Hit
-constexpr uint16_t PALM_TREE_SPAWN_TREES = ADDR_PalmTreeSpawnerFunc + 0x16; // .SpawnTrees
-constexpr uint16_t PALM_TREE_UPDATE = ADDR_PalmTreeFunc + 0x16; // .Update
+constexpr uint16_t ROLLING_ROCK_HIT = ADDR_RollingRockFunc__Hit;
+constexpr uint16_t PALM_TREE_SPAWN_TREES = ADDR_PalmTreeSpawnerFunc__SpawnTrees;
+constexpr uint16_t PALM_TREE_UPDATE = ADDR_PalmTreeFunc__Update;
 
 constexpr uint8_t WORMWOULD_IDLE_DURATION = 43;
 constexpr uint8_t WORMWOULD_SHOOT_ROCK_DURATION = 69;
@@ -56,7 +55,7 @@ class WormwouldHelper : public Object {
 public:
 	explicit WormwouldHelper(GB *gb) : Object(gb, BANK_WormwouldFunc) {}
 
-	void rock_rolling(uint16_t then, uint16_t move); // RollingRockFunc_Left / _Right
+	void rock_rolling(uint16_t then, Side side); // RollingRockFunc_Left / _Right
 	void rock(); // RollingRockFunc
 	void palm_tree_spawner(); // PalmTreeSpawnerFunc
 	void palm_tree(); // PalmTreeFunc
@@ -335,12 +334,12 @@ void Wormwould::defeated_fall()
 }
 
 // rolls for its duration, then on (then: .MoveLeft / .MoveRight)
-void WormwouldHelper::rock_rolling(uint16_t then, uint16_t move)
+void WormwouldHelper::rock_rolling(uint16_t then, Side side)
 {
 	no_actions();
 	if (count_down())
 		set_update(then);
-	call_home(move);
+	move_fast(side);
 	rock();
 }
 
@@ -387,23 +386,26 @@ void WormwouldHelper::palm_tree_update()
 	frame_duration() = 10;
 }
 
+static const ObjectUpdates UPDATES{
+	{OBJECT_UPDATE(WormwouldFunc), [](GB *gb) { Wormwould(gb).start(); }},
+	{OBJECT_UPDATE(WormwouldFunc__Init), [](GB *gb) { Wormwould(gb).init(); }},
+	{OBJECT_UPDATE(WormwouldFunc__DoNothing), [](GB *gb) { Wormwould(gb).do_nothing(); }},
+	{OBJECT_UPDATE(WormwouldFunc__Main), [](GB *gb) { Wormwould(gb).main(); }},
+	{OBJECT_UPDATE(WormwouldFunc__Underground), [](GB *gb) { Wormwould(gb).underground(); }},
+	{OBJECT_UPDATE(WormwouldFunc__DefeatedRaise), [](GB *gb) { Wormwould(gb).defeated_raise(); }},
+	{OBJECT_UPDATE(WormwouldFunc__DefeatedWait), [](GB *gb) { Wormwould(gb).defeated_wait(); }},
+	{OBJECT_UPDATE(WormwouldFunc__DefeatedFall), [](GB *gb) { Wormwould(gb).defeated_fall(); }},
+	{OBJECT_UPDATE(RollingRockFunc_Left), [](GB *gb) { WormwouldHelper(gb).rock_rolling(ADDR_RollingRockFunc_Left__MoveLeft, WormwouldHelper::LEFT); }},
+	{OBJECT_UPDATE(RollingRockFunc_Right), [](GB *gb) { WormwouldHelper(gb).rock_rolling(ADDR_RollingRockFunc_Right__MoveRight, WormwouldHelper::RIGHT); }},
+	{OBJECT_UPDATE(PalmTreeSpawnerFunc), [](GB *gb) { WormwouldHelper(gb).palm_tree_spawner(); }},
+	{OBJECT_UPDATE(PalmTreeFunc), [](GB *gb) { WormwouldHelper(gb).palm_tree(); }},
+	{OBJECT_UPDATE(PalmTreeFunc__Update), [](GB *gb) { WormwouldHelper(gb).palm_tree_update(); }},
+};
+
 } // namespace wl3::level
 
 using wl3::level::Wormwould;
 using wl3::level::WormwouldHelper;
 
-PORT_EX(WormwouldFunc, 0, ALL_REGISTERS) { Wormwould(gb).start(); }
-PORT_LOCAL_EX(WormwouldFunc, Init, 0, ALL_REGISTERS) { Wormwould(gb).init(); }
-PORT_LOCAL_EX(WormwouldFunc, DoNothing, 0, ALL_REGISTERS) { Wormwould(gb).do_nothing(); }
-PORT_LOCAL_EX(WormwouldFunc, Main, 0, ALL_REGISTERS) { Wormwould(gb).main(); }
-PORT_LOCAL_EX(WormwouldFunc, Underground, 0, ALL_REGISTERS) { Wormwould(gb).underground(); }
-PORT_LOCAL_EX(WormwouldFunc, DefeatedRaise, 0, ALL_REGISTERS) { Wormwould(gb).defeated_raise(); }
-PORT_LOCAL_EX(WormwouldFunc, DefeatedWait, 0, ALL_REGISTERS) { Wormwould(gb).defeated_wait(); }
-PORT_LOCAL_EX(WormwouldFunc, DefeatedFall, 0, ALL_REGISTERS) { Wormwould(gb).defeated_fall(); }
 
-PORT_EX(RollingRockFunc_Left, 0, ALL_REGISTERS) { WormwouldHelper(gb).rock_rolling(ADDR_RollingRockFunc_Left + 0x13, ADDR_MoveObjectLeft_Fast); }
-PORT_EX(RollingRockFunc_Right, 0, ALL_REGISTERS) { WormwouldHelper(gb).rock_rolling(ADDR_RollingRockFunc_Right + 0x13, ADDR_MoveObjectRight_Fast); }
 PORT_EX(RollingRockFunc, 0, ALL_REGISTERS) { wl3::level::through_h(gb); WormwouldHelper(gb).rock(); }
-PORT_EX(PalmTreeSpawnerFunc, 0, ALL_REGISTERS) { WormwouldHelper(gb).palm_tree_spawner(); }
-PORT_EX(PalmTreeFunc, 0, ALL_REGISTERS) { WormwouldHelper(gb).palm_tree(); }
-PORT_LOCAL_EX(PalmTreeFunc, Update, 0, ALL_REGISTERS) { WormwouldHelper(gb).palm_tree_update(); }

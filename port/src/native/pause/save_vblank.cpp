@@ -1,5 +1,5 @@
 // The save screens' V-Blank functions (pause/save/vblank.asm).
-#include "../home/vblank.hpp"
+#include "../home/vblank_routines.hpp"
 
 namespace wl3::pause {
 
@@ -32,9 +32,9 @@ public:
 
 } // namespace
 
+const VBlankRoutine VBLANK_SAVING{VBLANK_ROUTINE(VBlank_Saving__Func, VBlank_Saving__end),
+	[](GB *gb) { SaveVBlank(gb).saving(); }};
+const VBlankRoutine VBLANK_SAVE_SCREEN{VBLANK_ROUTINE(VBlank_SaveScreen__Func, VBlank_SaveScreen__end),
+	[](GB *gb) { SaveVBlank(gb).save_screen(); }};
+
 } // namespace wl3::pause
-
-using wl3::pause::SaveVBlank;
-
-PORT_LOCAL_EX(VBlank_Saving, Func, 0, ALL_REGISTERS) { SaveVBlank(gb).saving(); }
-PORT_LOCAL_EX(VBlank_SaveScreen, Func, 0, ALL_REGISTERS) { SaveVBlank(gb).save_screen(); }

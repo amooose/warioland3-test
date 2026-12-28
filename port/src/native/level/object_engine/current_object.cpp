@@ -1,6 +1,6 @@
 #include "current_object.hpp"
 
-extern "C" void port_hcall(GB *gb, uint16_t addr);
+#include <cstdio>
 
 namespace wl3::level {
 
@@ -55,20 +55,18 @@ uint8_t CurrentObject::code_bank() const
 	return OBJECT_FUNCTIONS_1_BANK | mem_.cur_obj_id() >> 4;
 }
 
-// Some still read registers it starts with: a and f, and h (its page)
 void CurrentObject::run_update_function(uint8_t bank)
 {
 	const uint16_t function = mem_.current_object().update_function();
-	mem_.call_func_bank() = bank;
-	mem_.call_func_pointer().lo() = static_cast<uint8_t>(function);
-	mem_.call_func_pointer().hi() = static_cast<uint8_t>(function >> 8);
-	gb_->cpu.a = static_cast<uint8_t>(function >> 8);
-	if (function < 0x4000) // none are in home (the fuzzer may say so)
-		unrealistic();
-	const uint8_t mapped = mem_.rom_bank();
-	port_hcall(gb_, function);
-	if (gb_->rom_bank != mapped)
-		unrealistic();
+	routines_.in_bank(bank, function, [&] {
+		// (home's code is there whatever the bank)
+		if (const ObjectUpdate *update = ObjectUpdates::find(function < 0x4000 ? 0 : bank, function))
+			update->run(gb_);
+		else if (gb_->test.active)
+			unrealistic(); // a fuzzed one
+		else
+			std::fprintf(stderr, "level: no object update function at %02x:%04x\n", bank, function);
+	});
 }
 
 // -- What Wario did to it ---------------------------------------------------

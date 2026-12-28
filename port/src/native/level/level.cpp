@@ -8,6 +8,7 @@
 #include "../home/wario.hpp"
 #include "../overworld/level_treasures.hpp"
 #include "../title/title.hpp"
+#include "../engine/states.hpp"
 
 namespace wl3::level {
 
@@ -121,16 +122,24 @@ void LevelState::wait_with_key()
 
 } // namespace
 
+void run_level(GB *gb)
+{
+	Routines(gb).in_bank(BANK__LevelStateTable, ADDR__LevelStateTable, [&] { LevelState(gb).run(); });
+}
+
+void run_collect_key(GB *gb)
+{
+	LevelState(gb).wait_with_key();
+}
+
 } // namespace wl3::level
 
 using wl3::level::LevelState;
 
-// The main loop reads no register these leave
-PORT_EX(LevelStateTable, 0, ALL_REGISTERS)
-{
-	wl3::Routines(gb).in_bank(BANK__LevelStateTable, ADDR__LevelStateTable, [&] { LevelState(gb).run(); });
-}
-PORT_EX(CollectKeyDelay, 0, ALL_REGISTERS) { LevelState(gb).wait_with_key(); }
+// MainStateTable calls it, whose caller sets every register it uses after
+PORT_EX(LevelStateTable, 0, ALL_REGISTERS) { wl3::level::run_level(gb); }
+// MainStateTable calls it, whose caller sets every register it uses after
+PORT_EX(CollectKeyDelay, 0, ALL_REGISTERS) { wl3::level::run_collect_key(gb); }
 
 PORT_COVERED(_LevelStateTable);
 PORT_COVERED(InitLevel);

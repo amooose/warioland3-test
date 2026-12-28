@@ -43,6 +43,7 @@ public:
 	void tumble(Side side);
 	// To a side, along an arc; `attacked` by a Wario with garlic, faster
 	void fly_in_arc(Side side, bool attacked);
+	void knocked(Side side, bool attacked); // the same, as an update function
 
 	// -- Bumped by Wario (falling.cpp) --
 	void bumped(Side side); // slides, then turns round

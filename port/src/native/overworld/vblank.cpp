@@ -3,22 +3,21 @@
 // ends with the sprites' transfer.
 #include "overworld.hpp"
 #include "../home/memory.hpp"
-#include "../home/vblank.hpp"
+#include "../home/vblank_routines.hpp"
 
 namespace wl3::overworld {
 
 void set_vblank_overworld(GB *gb)
 {
-	home::set_vblank_function(gb, ROM(gb, VBlank_Overworld) + 0x0c, ADDR_VBlank_OWScene - (ADDR_VBlank_Overworld + 0x0c));
+	VBLANK_OVERWORLD.install(gb);
 }
 
 void set_vblank_ow_scene(GB *gb)
 {
-	home::set_vblank_function(gb, ROM(gb, VBlank_OWScene) + 0x0c,
-		ADDR_UnreferencedOpenTreasureCollection - (ADDR_VBlank_OWScene + 0x0c));
+	VBLANK_SCENE.install(gb);
 }
 
-void set_vblank_cutscene(GB *gb) { home::set_vblank_function(gb, ROM(gb, VBlank_Cutscene) + 0x0c, 0x51); }
+void set_vblank_cutscene(GB *gb) { VBLANK_CUTSCENE.install(gb); }
 
 // Clouds' and sea's tiles, and the tilemap rows under the top bar
 void update_ow_tilemap_vdma(GB *gb)
@@ -226,22 +225,29 @@ void VBlank::best_times()
 
 } // namespace
 
+const VBlankRoutine VBLANK_OVERWORLD{VBLANK_ROUTINE(VBlank_Overworld__Func, VBlank_Overworld__end),
+	[](GB *gb) { VBlank(gb).overworld(); }};
+const VBlankRoutine VBLANK_SCENE{VBLANK_ROUTINE(VBlank_OWScene__Func, VBlank_OWScene__end),
+	[](GB *gb) { VBlank(gb).ow_scene(); }};
+const VBlankRoutine VBLANK_PAL_TRANSITION{VBLANK_ROUTINE(VBlank_OWPalTransition__Func, VBlank_OWPalTransition__end),
+	[](GB *gb) { VBlank(gb).palette_transition(); }};
+const VBlankRoutine VBLANK_CUTSCENE{VBLANK_ROUTINE(VBlank_Cutscene__Func, VBlank_Cutscene__end),
+	[](GB *gb) { VBlank(gb).cutscene(); }};
+const VBlankRoutine VBLANK_STORY{VBLANK_ROUTINE(VBlank_PrologueEpilogue__Func, VBlank_PrologueEpilogue__end),
+	[](GB *gb) { VBlank(gb).prologue_epilogue(); }};
+const VBlankRoutine VBLANK_GOLF_BUILDING{VBLANK_ROUTINE(_GolfBuilding__func, _GolfBuilding__func_end),
+	[](GB *gb) { VBlank(gb).golf_building(); }};
+const VBlankRoutine VBLANK_COLLECTION{VBLANK_ROUTINE(VBlank_TreasureCollection__Func, VBlank_TreasureCollection__end),
+	[](GB *gb) { VBlank(gb).treasure_collection(); }};
+const VBlankRoutine VBLANK_BEST_TIMES{VBLANK_ROUTINE(_InitBestTimeList__func, _InitBestTimeList__func_end),
+	[](GB *gb) { VBlank(gb).best_times(); }};
+
 } // namespace wl3::overworld
 
 using wl3::overworld::set_vblank_cutscene;
 using wl3::overworld::update_ow_tilemap_vdma;
 
-using wl3::overworld::VBlank;
-
 // Each leaves a, wVirtualOAM's page, for the sprites' transfer
-PORT_LOCAL_EX(VBlank_Overworld, Func, 0, ALL_REGISTERS) { VBlank(gb).overworld(); }
-PORT_LOCAL_EX(VBlank_OWScene, Func, 0, ALL_REGISTERS) { VBlank(gb).ow_scene(); }
-PORT_LOCAL_EX(VBlank_OWPalTransition, Func, 0, ALL_REGISTERS) { VBlank(gb).palette_transition(); }
-PORT_LOCAL_EX(VBlank_Cutscene, Func, 0, ALL_REGISTERS) { VBlank(gb).cutscene(); }
-PORT_LOCAL_EX(VBlank_PrologueEpilogue, Func, 0, ALL_REGISTERS) { VBlank(gb).prologue_epilogue(); }
-PORT_LOCAL_EX(_GolfBuilding, func, 0, ALL_REGISTERS) { VBlank(gb).golf_building(); }
-PORT_LOCAL_EX(VBlank_TreasureCollection, Func, 0, ALL_REGISTERS) { VBlank(gb).treasure_collection(); }
-PORT_LOCAL_EX(_InitBestTimeList, func, 0, ALL_REGISTERS) { VBlank(gb).best_times(); }
 PORT_EX(VBlank_Cutscene, 0, ALL_REGISTERS) { set_vblank_cutscene(gb); }
 PORT_EX(Func_1d8c2c, 0, ALL_REGISTERS) { update_ow_tilemap_vdma(gb); }
 PORT_COVERED(VBlank_Overworld);

@@ -9,29 +9,27 @@ namespace wl3::level {
 
 namespace {
 
-constexpr uint16_t OM(uint16_t offset) { return static_cast<uint16_t>(ADDR_OmodonmekaFunc + offset); }
-constexpr uint16_t OWO(uint16_t offset) { return static_cast<uint16_t>(ADDR_OmodonmekaWithOmodonFunc + offset); }
 
-constexpr uint16_t GOT_ON = OM(0x29); // .Func_42199
-constexpr uint16_t UPDATE = OM(0xa8); // .Func_42218
-constexpr uint16_t CARRY_WAIT = OM(0xf1); // .Func_42261
-constexpr uint16_t CARRY_UP = OM(0x121); // .Func_42291
-constexpr uint16_t CARRY_HOVER = OM(0x18c); // .Func_422fc
-constexpr uint16_t HOVER = OM(0x1b1); // .Func_42321
-constexpr uint16_t MOUTH_OPEN = OM(0x1f9); // .Func_42369
-constexpr uint16_t FALL_BACK = OM(0x271); // .Func_423e1
-constexpr uint16_t RISE_BACK = OM(0x2b0); // .Func_42420
-constexpr uint16_t START_HOVER = OM(0x2c2); // .Func_42432
-constexpr uint16_t KNOCKED = OM(0x2dc); // .Func_4244c
+constexpr uint16_t GOT_ON = ADDR_OmodonmekaFunc__Func_42199;
+constexpr uint16_t UPDATE = ADDR_OmodonmekaFunc__Func_42218;
+constexpr uint16_t CARRY_WAIT = ADDR_OmodonmekaFunc__Func_42261;
+constexpr uint16_t CARRY_UP = ADDR_OmodonmekaFunc__Func_42291;
+constexpr uint16_t CARRY_HOVER = ADDR_OmodonmekaFunc__Func_422fc;
+constexpr uint16_t HOVER = ADDR_OmodonmekaFunc__Func_42321;
+constexpr uint16_t MOUTH_OPEN = ADDR_OmodonmekaFunc__Func_42369;
+constexpr uint16_t FALL_BACK = ADDR_OmodonmekaFunc__Func_423e1;
+constexpr uint16_t RISE_BACK = ADDR_OmodonmekaFunc__Func_42420;
+constexpr uint16_t START_HOVER = ADDR_OmodonmekaFunc__Func_42432;
+constexpr uint16_t KNOCKED = ADDR_OmodonmekaFunc__Func_4244c;
 
-constexpr uint16_t WAIT_STEP = OWO(0x4b); // .Func_42535
-constexpr uint16_t STEPPED = OWO(0x6a); // .Func_42554
-constexpr uint16_t SWALLOW = OWO(0x6f); // .Func_42559
-constexpr uint16_t HAND_OVER = OWO(0x82); // .Func_4256c
-constexpr uint16_t RISE = OWO(0x204); // .Func_426ee
-constexpr uint16_t OWO_KNOCKED = OWO(0x22a); // .Func_42714
+constexpr uint16_t WAIT_STEP = ADDR_OmodonmekaWithOmodonFunc__Func_42535;
+constexpr uint16_t STEPPED = ADDR_OmodonmekaWithOmodonFunc__Func_42554;
+constexpr uint16_t SWALLOW = ADDR_OmodonmekaWithOmodonFunc__Func_42559;
+constexpr uint16_t HAND_OVER = ADDR_OmodonmekaWithOmodonFunc__Func_4256c;
+constexpr uint16_t RISE = ADDR_OmodonmekaWithOmodonFunc__Func_426ee;
+constexpr uint16_t OWO_KNOCKED = ADDR_OmodonmekaWithOmodonFunc__Func_42714;
 
-constexpr uint16_t OMODON_UPDATE = ADDR_Func_4279c + 0xd; // .Func_427a9
+constexpr uint16_t OMODON_UPDATE = ADDR_Func_4279c__Func_427a9;
 
 // .asm_42249's jumptable, by the substate's low nybble
 constexpr uint16_t HANDLERS[] = {
@@ -142,16 +140,16 @@ bool Omodonmeka::hit(uint8_t s)
 {
 	switch (s) {
 	case 0x04:
-		knocked(ADDR_Func_3326);
+		knocked(ATTACKED_RIGHT);
 		return true;
 	case 0x05:
-		knocked(ADDR_Func_3317);
+		knocked(ATTACKED_LEFT);
 		return true;
 	case 0x28:
-		knocked(ADDR_Func_33f8);
+		knocked(KNOCKED_LEFT);
 		return true;
 	case 0x29:
-		knocked(ADDR_Func_3407);
+		knocked(KNOCKED_RIGHT);
 		return true;
 	case 0x0a:
 		vanish_for_good();
@@ -621,13 +619,22 @@ void Omodonmeka::find_owner_state()
 	substate() = find(0x41, 0x01) ? 0x10 : 0;
 }
 
+static const ObjectUpdates UPDATES{
+	{OBJECT_UPDATE(OmodonmekaFunc), [](GB *gb) { Omodonmeka(gb).start(); }},
+	{OBJECT_UPDATE(OmodonmekaFunc__Func_42218), [](GB *gb) { Omodonmeka(gb).run(UPDATE); }},
+	{OBJECT_UPDATE(OmodonmekaWithOmodon1Func), [](GB *gb) { Omodonmeka(gb).with_omodon_start(ADDR_ObjParams_Omodon1); }},
+	{OBJECT_UPDATE(OmodonmekaWithOmodon2Func), [](GB *gb) { Omodonmeka(gb).with_omodon_start(ADDR_ObjParams_Omodon2); }},
+	{OBJECT_UPDATE(OmodonmekaWithOmodonFunc), [](GB *gb) { Omodonmeka(gb).with_omodon(); }},
+	{OBJECT_UPDATE(OmodonmekaWithOmodonFunc__Func_42714), [](GB *gb) { Omodonmeka(gb).run_owo(OWO_KNOCKED); }},
+	{OBJECT_UPDATE(Func_4279c), [](GB *gb) { Omodonmeka(gb).omodon_start(); }},
+	{OBJECT_UPDATE(Func_4279c__Func_427a9), [](GB *gb) { Omodonmeka(gb).omodon(); }},
+};
+
 } // namespace wl3::level
 
 using wl3::level::Omodonmeka;
 
-PORT_EX(OmodonmekaFunc, 0, ALL_REGISTERS) { Omodonmeka(gb).start(); }
 PORT_LOCAL_EX(OmodonmekaFunc, Func_42199, 0, ALL_REGISTERS) { wl3::level::through_h(gb, wCurObjState); Omodonmeka(gb).got_on(); }
-PORT_LOCAL_EX(OmodonmekaFunc, Func_42218, 0, ALL_REGISTERS) { Omodonmeka(gb).run(wl3::level::UPDATE); }
 PORT_LOCAL_EX(OmodonmekaFunc, Func_42261, 0, ALL_REGISTERS) { Omodonmeka(gb).run(wl3::level::CARRY_WAIT); }
 PORT_LOCAL_EX(OmodonmekaFunc, Func_42291, 0, ALL_REGISTERS) { Omodonmeka(gb).run(wl3::level::CARRY_UP); }
 PORT_LOCAL_EX(OmodonmekaFunc, Func_422fc, 0, ALL_REGISTERS) { Omodonmeka(gb).run(wl3::level::CARRY_HOVER); }
@@ -637,20 +644,14 @@ PORT_LOCAL_EX(OmodonmekaFunc, Func_423e1, 0, ALL_REGISTERS) { Omodonmeka(gb).run
 PORT_LOCAL_EX(OmodonmekaFunc, Func_42420, 0, ALL_REGISTERS) { Omodonmeka(gb).run(wl3::level::RISE_BACK); }
 PORT_LOCAL_EX(OmodonmekaFunc, Func_42432, 0, ALL_REGISTERS) { Omodonmeka(gb).run(wl3::level::START_HOVER); }
 PORT_LOCAL_EX(OmodonmekaFunc, Func_4244c, 0, ALL_REGISTERS) { Omodonmeka(gb).run(wl3::level::KNOCKED); }
-PORT_EX(OmodonmekaWithOmodon1Func, 0, ALL_REGISTERS) { Omodonmeka(gb).with_omodon_start(ADDR_ObjParams_Omodon1); }
-PORT_EX(OmodonmekaWithOmodon2Func, 0, ALL_REGISTERS) { Omodonmeka(gb).with_omodon_start(ADDR_ObjParams_Omodon2); }
-PORT_EX(OmodonmekaWithOmodonFunc, 0, ALL_REGISTERS) { Omodonmeka(gb).with_omodon(); }
 PORT_LOCAL_EX(OmodonmekaWithOmodonFunc, Func_42535, 0, ALL_REGISTERS) { Omodonmeka(gb).run_owo(wl3::level::WAIT_STEP); }
 PORT_LOCAL_EX(OmodonmekaWithOmodonFunc, Func_42554, 0, ALL_REGISTERS) { Omodonmeka(gb).run_owo(wl3::level::STEPPED); }
 PORT_LOCAL_EX(OmodonmekaWithOmodonFunc, Func_42559, 0, ALL_REGISTERS) { Omodonmeka(gb).run_owo(wl3::level::SWALLOW); }
 PORT_LOCAL_EX(OmodonmekaWithOmodonFunc, Func_4256c, 0, ALL_REGISTERS) { Omodonmeka(gb).run_owo(wl3::level::HAND_OVER); }
 PORT_LOCAL_EX(OmodonmekaWithOmodonFunc, Func_426ee, 0, ALL_REGISTERS) { Omodonmeka(gb).run_owo(wl3::level::RISE); }
-PORT_LOCAL_EX(OmodonmekaWithOmodonFunc, Func_42714, 0, ALL_REGISTERS) { Omodonmeka(gb).run_owo(wl3::level::OWO_KNOCKED); }
 PORT_EX(Func_42725, 0, ALL_REGISTERS) { Omodonmeka(gb).bob(); }
 PORT_EX(Func_42754, 0, ALL_REGISTERS) { Omodonmeka(gb).block(); }
 PORT_EX(Func_42767, 0, ALL_REGISTERS) { Omodonmeka(gb).omodon_idle(); }
 PORT_LOCAL_EX(Func_42767, asm_4277f, 0, ALL_REGISTERS) { Omodonmeka(gb).omodon_fall(); }
-PORT_EX(Func_4279c, 0, ALL_REGISTERS) { Omodonmeka(gb).omodon_start(); }
-PORT_LOCAL_EX(Func_4279c, Func_427a9, 0, ALL_REGISTERS) { Omodonmeka(gb).omodon(); }
 PORT_LOCAL_EX(Func_4279c, Func_42894, 0, ALL_REGISTERS) { Omodonmeka(gb).owner_stepped(); }
 PORT_LOCAL_EX(Func_4279c, Func_42935, 0, ALL_REGISTERS) { Omodonmeka(gb).find_owner_state(); }

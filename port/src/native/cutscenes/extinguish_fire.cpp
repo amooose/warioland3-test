@@ -91,7 +91,7 @@ void ExtinguishFire::draw_scene()
 		uint8_t s = object(2).state();
 		if (!s)
 			break;
-		const SceneObject obj = animate(object(2), frameset(ADDR_Func_9f7dc + 0x26, s));
+		const SceneObject obj = animate(object(2), frameset(ADDR_Func_9f7dc__framesets, s));
 		uint8_t now = object(2).state();
 		if (now == 0x02 && next_state_when_done(obj, 0x03))
 			continue;
@@ -105,7 +105,7 @@ void ExtinguishFire::draw_scene()
 	uint8_t state = object(3).state();
 	if (!state)
 		return;
-	const SceneObject obj = animate(object(3), frameset(ADDR_Func_9f821 + 0x19, state), 0x1a);
+	const SceneObject obj = animate(object(3), frameset(ADDR_Func_9f821__framesets, state), 0x1a);
 	if (object(3).state() == 0x01)
 		periodic_sound(object(3).unk7(), 0x0e, SFX_01E); // .Func_9f843
 	draw(obj, ADDR_OAM_18aba0, 0x62);

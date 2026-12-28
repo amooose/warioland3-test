@@ -359,8 +359,6 @@ PORT_EX(Func_32db, 0, ALL_REGISTERS) { wl3::level::object_state(gb, ADDR_Func_32
 PORT_EX(Func_32ea, 0, ALL_REGISTERS) { wl3::level::object_state(gb, ADDR_Func_32ea); }
 PORT_EX(Func_32f9, 0, ALL_REGISTERS) { wl3::level::object_state(gb, ADDR_Func_32f9); }
 PORT_EX(Func_3308, 0, ALL_REGISTERS) { wl3::level::object_state(gb, ADDR_Func_3308); }
-PORT_EX(Func_3317, 0, ALL_REGISTERS) { wl3::level::object_state(gb, ADDR_Func_3317); }
-PORT_EX(Func_3326, 0, ALL_REGISTERS) { wl3::level::object_state(gb, ADDR_Func_3326); }
 PORT_EX(Func_3335, 0, ALL_REGISTERS) { wl3::level::object_state(gb, ADDR_Func_3335); }
 PORT_EX(Func_3344, 0, ALL_REGISTERS) { wl3::level::object_state(gb, ADDR_Func_3344); }
 PORT_EX(Func_3353, 0, ALL_REGISTERS) { wl3::level::object_state(gb, ADDR_Func_3353); }
@@ -374,8 +372,6 @@ PORT_EX(ObjState_FullThrowLeft, 0, ALL_REGISTERS) { wl3::level::object_state(gb,
 PORT_EX(ObjState_FullThrowRight, 0, ALL_REGISTERS) { wl3::level::object_state(gb, ADDR_ObjState_FullThrowRight); }
 PORT_EX(ObjState_BumpLeft, 0, ALL_REGISTERS) { wl3::level::object_state(gb, ADDR_ObjState_BumpLeft); }
 PORT_EX(ObjState_BumpRight, 0, ALL_REGISTERS) { wl3::level::object_state(gb, ADDR_ObjState_BumpRight); }
-PORT_EX(Func_33f8, 0, ALL_REGISTERS) { wl3::level::object_state(gb, ADDR_Func_33f8); }
-PORT_EX(Func_3407, 0, ALL_REGISTERS) { wl3::level::object_state(gb, ADDR_Func_3407); }
 PORT_EX(CreateObjectAtRelativePos, 0, ALL_REGISTERS) { HomeObjectMechanics(gb).port_CreateObjectAtRelativePos(); }
 PORT_EX(CreateObjectFromCurObjPos, 0, ALL_REGISTERS) { HomeObjectMechanics(gb).port_CreateObjectFromCurObjPos(); }
 PORT_EX(Func_3444, 0, ALL_REGISTERS & ~R_E) { HomeObjectMechanics(gb).port_Func_3444(); }

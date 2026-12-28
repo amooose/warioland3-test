@@ -6,7 +6,7 @@ namespace wl3::cutscenes {
 namespace {
 
 static_assert(wSceneObj2Duration == wSceneObj2State - 2);
-constexpr uint16_t MUSIC_BOX_FRAMESETS = ADDR_Func_9fc1d + 0x27; // Func_9fc1d.framesets
+constexpr uint16_t MUSIC_BOX_FRAMESETS = ADDR_Func_9fc1d__framesets;
 
 // Func_9d6f0: box is the box's first state (1, 3, 5, 7, 9)
 class MusicBox final : public Cutscene {

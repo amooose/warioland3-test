@@ -1,5 +1,5 @@
 // The language selection's V-Blank function (language_selection/vblank.asm).
-#include "../home/vblank.hpp"
+#include "../home/vblank_routines.hpp"
 #include "../home/memory.hpp"
 
 namespace wl3::screens {
@@ -32,8 +32,7 @@ public:
 
 } // namespace
 
+const VBlankRoutine VBLANK_LANGUAGE_SELECTION{VBLANK_ROUTINE(VBlank_LanguageSelection__Func, VBlank_LanguageSelection__end),
+	[](GB *gb) { LanguageSelectionVBlank(gb).run(); }};
+
 } // namespace wl3::screens
-
-using wl3::screens::LanguageSelectionVBlank;
-
-PORT_LOCAL_EX(VBlank_LanguageSelection, Func, 0, ALL_REGISTERS) { LanguageSelectionVBlank(gb).run(); }

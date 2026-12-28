@@ -1,5 +1,5 @@
 // The credits' V-Blank function (credits.asm). See credits.cpp.
-#include "../home/vblank.hpp"
+#include "../home/vblank_routines.hpp"
 #include "../home/memory.hpp"
 #include "../home/pals.hpp"
 
@@ -54,8 +54,7 @@ public:
 
 } // namespace
 
+const VBlankRoutine VBLANK_CREDITS{VBLANK_ROUTINE(VBlank_160439__Func, VBlank_160439__end),
+	[](GB *gb) { CreditsVBlank(gb).run(); }};
+
 } // namespace wl3::screens
-
-using wl3::screens::CreditsVBlank;
-
-PORT_LOCAL_EX(VBlank_160439, Func, 0, ALL_REGISTERS) { CreditsVBlank(gb).run(); }

@@ -9,7 +9,7 @@ namespace wl3::level {
 
 namespace {
 
-constexpr uint16_t UPDATE = ADDR_CoinFunc + 0x2f; // .Update
+constexpr uint16_t UPDATE = ADDR_CoinFunc__Update;
 
 // a hop: its state, frames, and y velocities (by var3, ended by $80)
 struct Hop {
@@ -318,13 +318,16 @@ void Coin::bounce(bool start)
 	in_water();
 }
 
+static const ObjectUpdates UPDATES{
+	{OBJECT_UPDATE(CoinFunc), [](GB *gb) { Coin(gb).init(); }},
+	{OBJECT_UPDATE(CoinFunc__ColourCoin), [](GB *gb) { Coin(gb).colour_coin(); }},
+	{OBJECT_UPDATE(CoinFunc__Update), [](GB *gb) { Coin(gb).update(); }},
+};
+
 } // namespace wl3::level
 
 using Coin = wl3::level::Coin;
 
-PORT_EX(CoinFunc, 0, ALL_REGISTERS) { Coin(gb).init(); }
-PORT_LOCAL_EX(CoinFunc, ColourCoin, 0, ALL_REGISTERS) { Coin(gb).colour_coin(); }
-PORT_LOCAL_EX(CoinFunc, Update, 0, ALL_REGISTERS) { Coin(gb).update(); }
 PORT_LOCAL_EX(CoinFunc, Init, 0, ALL_REGISTERS) { Coin(gb).set_up(); }
 PORT_LOCAL_EX(CoinFunc, StartMovement, 0, ALL_REGISTERS) { Coin(gb).start_moving(); }
 PORT_LOCAL_EX(CoinFunc, Move1Start, 0, ALL_REGISTERS) { Coin(gb).hop(0, true); }

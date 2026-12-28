@@ -8,7 +8,7 @@ namespace wl3::level {
 
 namespace {
 
-constexpr uint16_t UPDATE = ADDR_PneumoFunc + 0x41; // .Update
+constexpr uint16_t UPDATE = ADDR_PneumoFunc__Update;
 
 enum : uint8_t {
 	HOPPING = 1, // .Func_4570f (0 too)
@@ -94,11 +94,11 @@ void Pneumo::update()
 			}
 		} else {
 			switch (s) {
-			case 0x28: knocked(ADDR_Func_33f8); return;
-			case 0x29: knocked(ADDR_Func_3407); return;
-			case 0x04: knocked(ADDR_Func_3326); return;
-			case 0x05: knocked(ADDR_Func_3317); return;
-			default: knocked((s & 1) ? ADDR_Func_33f8 : ADDR_Func_3407); return;
+			case 0x28: knocked(KNOCKED_LEFT); return;
+			case 0x29: knocked(KNOCKED_RIGHT); return;
+			case 0x04: knocked(ATTACKED_RIGHT); return;
+			case 0x05: knocked(ATTACKED_LEFT); return;
+			default: knocked((s & 1) ? KNOCKED_LEFT : KNOCKED_RIGHT); return;
 			}
 		}
 	}
@@ -325,12 +325,15 @@ void Pneumo::rising()
 		move_down();
 }
 
+static const ObjectUpdates UPDATES{
+	{OBJECT_UPDATE(PneumoFunc), [](GB *gb) { Pneumo(gb).init(); }},
+	{OBJECT_UPDATE(PneumoFunc__Update), [](GB *gb) { Pneumo(gb).update(); }},
+};
+
 } // namespace wl3::level
 
 using Pneumo = wl3::level::Pneumo;
 
-PORT_EX(PneumoFunc, 0, ALL_REGISTERS) { Pneumo(gb).init(); }
-PORT_LOCAL_EX(PneumoFunc, Update, 0, ALL_REGISTERS) { Pneumo(gb).update(); }
 PORT_LOCAL_EX(PneumoFunc, Func_456fe, 0, ALL_REGISTERS) { Pneumo(gb).reset(); }
 PORT_LOCAL_EX(PneumoFunc, Func_4589d, 0, ALL_REGISTERS) { Pneumo(gb).inflate(); }
 PORT_LOCAL_EX(PneumoFunc, Func_4570f, 0, ALL_REGISTERS) { Pneumo(gb).hopping(); }

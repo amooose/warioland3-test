@@ -181,18 +181,21 @@ private:
 			fall_if_no_floor(OBJSTATE_STANDING_FALL_START);
 	}
 
-	static constexpr uint16_t UPDATE = ADDR_CountRichtertoffenFunc + 0x1f; // .Update
+	static constexpr uint16_t UPDATE = ADDR_CountRichtertoffenFunc__Update;
 	static constexpr Look JUMP{ADDR_Frameset_683c1, ADDR_Frameset_683c4}, SQUASH{ADDR_Frameset_683d4};
 	static constexpr Kind KIND{.num_states = STATES, .standing = ADDR_Frameset_683e1, .hit = ADDR_Frameset_683d9,
 		.knocked = ADDR_Frameset_683ca, .tough = true, .heavy = true};
+};
+
+static const ObjectUpdates UPDATES{
+	{OBJECT_UPDATE(CountRichtertoffenFunc), [](GB *gb) { CountRichtertoffen(gb).init(); }},
+	{OBJECT_UPDATE(CountRichtertoffenFunc__Update), [](GB *gb) { CountRichtertoffen(gb).update(); }},
 };
 
 } // namespace wl3::level
 
 using Count = wl3::level::CountRichtertoffen;
 
-PORT_EX(CountRichtertoffenFunc, 0, ALL_REGISTERS) { Count(gb).init(); }
-PORT_LOCAL_EX(CountRichtertoffenFunc, Update, 0, ALL_REGISTERS) { Count(gb).update(); }
 PORT_LOCAL_EX(CountRichtertoffenFunc, Default, 0, ALL_REGISTERS) { Count(gb).run(OBJSTATE_00); }
 PORT_LOCAL_EX(CountRichtertoffenFunc, VanishTouch, 0, ALL_REGISTERS) { Count(gb).run(OBJSTATE_VANISH_TOUCH); }
 PORT_LOCAL_EX(CountRichtertoffenFunc, State0b, 0, ALL_REGISTERS) { Count(gb).run(OBJSTATE_0B); }

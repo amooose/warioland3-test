@@ -1,5 +1,6 @@
 // The golf holes; see golf.hpp.
 #include "golf.hpp"
+#include "../home/vblank_routines.hpp"
 
 #include <initializer_list>
 
@@ -11,17 +12,17 @@ namespace wl3::golf {
 namespace {
 
 // tables in the routines' own code (local labels, not in syms.h)
-constexpr uint16_t WARIO_GFX_BANKS = ADDR_LoadGolfWarioStateGfx + 0x1d;
-constexpr uint16_t WARIO_GFX_POINTERS = ADDR_LoadGolfWarioStateGfx + 0x29;
-constexpr uint16_t SHOT_POWER_VELS = ADDR_GolfHoleState_SelectShotPower + 0x10e; // .data
-constexpr uint16_t NORMAL_BOUNCE_VELS = ADDR_GolfHoleState_Shot + 0x69;
-constexpr uint16_t TOPSPIN_BOUNCE_VELS = ADDR_GolfHoleState_Shot + 0x7d;
-constexpr uint16_t HOLE_X_OFFSET_SIGNS = ADDR_GolfHoleState_SpecialTerrain + 0x22b;
-constexpr uint16_t HOLE_X_OFFSETS = ADDR_GolfHoleState_SpecialTerrain + 0x243;
-constexpr uint16_t HOLE_Y_OFFSETS = ADDR_GolfHoleState_SpecialTerrain + 0x25b;
-constexpr uint16_t RESULT_FRAMESETS = ADDR_ShowGolfResultOverlayText + 0x2a;
-constexpr uint16_t PARAGOOM_FRAMESETS = ADDR_UpdateGolfParaGoom + 0xa1;
-constexpr uint16_t COURSE_PALS = ADDR_InitGolfHole + 0x8d; // .GolfCoursePals
+constexpr uint16_t WARIO_GFX_BANKS = ADDR_LoadGolfWarioStateGfx__GfxBanks;
+constexpr uint16_t WARIO_GFX_POINTERS = ADDR_LoadGolfWarioStateGfx__GfxPointers;
+constexpr uint16_t SHOT_POWER_VELS = ADDR_GolfHoleState_SelectShotPower__data;
+constexpr uint16_t NORMAL_BOUNCE_VELS = ADDR_GolfHoleState_Shot__NormalBounceVels;
+constexpr uint16_t TOPSPIN_BOUNCE_VELS = ADDR_GolfHoleState_Shot__TopspinBounceVels;
+constexpr uint16_t HOLE_X_OFFSET_SIGNS = ADDR_GolfHoleState_SpecialTerrain__HoleXPosOffsetSigns;
+constexpr uint16_t HOLE_X_OFFSETS = ADDR_GolfHoleState_SpecialTerrain__HoleXPosOffsets;
+constexpr uint16_t HOLE_Y_OFFSETS = ADDR_GolfHoleState_SpecialTerrain__HoleYPosOffset;
+constexpr uint16_t RESULT_FRAMESETS = ADDR_ShowGolfResultOverlayText__Framesets;
+constexpr uint16_t PARAGOOM_FRAMESETS = ADDR_UpdateGolfParaGoom__Framesets;
+constexpr uint16_t COURSE_PALS = ADDR_InitGolfHole__GolfCoursePals;
 
 constexpr uint8_t VRAM1 = BANK_v1Tiles0;
 constexpr uint8_t GROUND_LO = static_cast<uint8_t>(PARAGOOM_GROUND_LEVEL);
@@ -1265,11 +1266,6 @@ void GolfHole::load_wario_state_gfx()
 // ---------------------------------------------------------------------------
 // The V-Blank functions
 
-void GolfHole::copy_vblank_func(uint16_t func, uint8_t length)
-{
-	home::set_vblank_function(gb_, RomPtr(gb_, BANK_VBlank_1c9d1d, func), length ? length : 0x100); // all in golf's bank
-}
-
 // for the V-Blank functions that DMA an attribute map
 void GolfHole::set_attrmap_dma()
 {
@@ -1295,12 +1291,12 @@ void GolfHole::set_hole_vblank()
 		uint8_t frame = counter >= 0x18 ? 0x0c : counter >= 0x10 ? 0x08 : counter >= 0x08 ? 0x04 : 0x00;
 		home::copy(gb_, ROM(gb_, GolfPinFlagGfx) + frame * 16, &mem_.golf_pin_flag_tiles(), 4 * 16);
 		wram_.unk_1dc0b() = static_cast<uint8_t>((wram_.unk_1dc0b() + 1) & 0x1f);
-		copy_vblank_func(ADDR_VBlank_1c9d1d + 0x0e, 0x2f);
+		VBLANK_HOLE.install(gb_);
 		break;
 	}
-	case 1: copy_vblank_func(ADDR_VBlank_1c9e8d + 0x0b, 0x1b); break;
-	case 2: copy_vblank_func(ADDR_VBlank_1c9eb3 + 0x0b, 0x33); break;
-	case 3: copy_vblank_func(ADDR_VBlank_1c9ef1 + 0x0b, 0x32); break;
+	case 1: VBLANK_LOBBY.install(gb_); break;
+	case 2: VBLANK_HOLE_WARIO.install(gb_); break;
+	case 3: VBLANK_HOLE_WINDOW.install(gb_); break;
 	default: unrealistic(); break;
 	}
 }
@@ -1310,15 +1306,15 @@ void GolfHole::set_building_vblank()
 {
 	set_coin_sprites();
 	switch (wram_.golf_vblank_mode()) {
-	case 0: copy_vblank_func(ADDR_VBlank_1c9fe1 + 0x0b, 0x0e); break;
+	case 0: VBLANK_BUILDING.install(gb_); break;
 	case 1:
 		set_attrmap_dma();
-		copy_vblank_func(ADDR_VBlank_1c9ffa + 0x1a, 0x1f);
+		VBLANK_BUILDING_COURSE.install(gb_);
 		break;
-	case 2: copy_vblank_func(ADDR_VBlank_1ca033 + 0x0b, 0x18); break;
+	case 2: VBLANK_BUILDING_PALS.install(gb_); break;
 	case 3:
 		set_attrmap_dma();
-		copy_vblank_func(ADDR_VBlank_1ca056 + 0x1a, 0x1f);
+		VBLANK_BUILDING_FLAG.install(gb_);
 		break;
 	default: unrealistic(); break;
 	}
@@ -1328,8 +1324,8 @@ void GolfHole::set_building_vblank()
 void GolfHole::set_lobby_vblank()
 {
 	switch (wram_.golf_vblank_mode()) {
-	case 0: copy_vblank_func(ADDR_VBlank_1c9f36 + 0x0b, 0x39); break;
-	case 1: copy_vblank_func(ADDR_VBlank_1c9f7a + 0x0b, 0x29); break;
+	case 0: VBLANK_LOBBY_COINS.install(gb_); break;
+	case 1: VBLANK_LOBBY_WARIO.install(gb_); break;
 	default: unrealistic(); break;
 	}
 }

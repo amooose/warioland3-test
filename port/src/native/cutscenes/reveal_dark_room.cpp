@@ -102,7 +102,7 @@ void RevealDarkRoom::draw_scene()
 		uint8_t s = object(2).state();
 		if (!s)
 			return;
-		const SceneObject obj = animate(object(2), frameset(ADDR_Func_9f91f + 0x30, s));
+		const SceneObject obj = animate(object(2), frameset(ADDR_Func_9f91f__framesets, s));
 		uint8_t now = object(2).state();
 		if (now == 0x01 || now == 0x02) {
 			// .Func_9f953

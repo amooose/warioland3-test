@@ -17,6 +17,7 @@
 #include "../routines.hpp"
 #include "../home/object_mechanics.hpp"
 #include "../home/pals.hpp"
+#include "object_updates.hpp"
 #include "../home/memory.hpp"
 #include "../home/floor_transition.hpp"
 #include "../home/sprites.hpp"
@@ -26,9 +27,14 @@
 
 namespace wl3::level {
 
-// A homejp state wrapper (Func_3173 to Func_3407, ObjState_*) run plain:
-// false if `wrapper` isn't one (object_engine/hooks.cpp)
-bool object_state(GB *gb, uint16_t wrapper);
+// Update functions every object shares (object_engine/shared_states.cpp):
+// it flies off to a side, in an arc; faster if attacked by a Wario with
+// garlic
+constexpr uint16_t KNOCKED_LEFT = ADDR_Func_33f8;
+constexpr uint16_t KNOCKED_RIGHT = ADDR_Func_3407;
+constexpr uint16_t ATTACKED_LEFT = ADDR_Func_3317;
+constexpr uint16_t ATTACKED_RIGHT = ADDR_Func_3326;
+
 // A particle (PARTICLE_*) at hPos, or in a block of the map (particles.hpp)
 void create_particle(GB *gb, uint8_t id);
 void create_particle_in_block(GB *gb, uint16_t block, uint8_t id);
@@ -73,6 +79,8 @@ inline void through_h(GB *gb, uint16_t field)
 
 class Object {
 public:
+	enum Side { LEFT, RIGHT };
+
 	explicit Object(GB *gb) : gb_(gb), mem_(gb), wram_(gb), routines_(gb) {}
 	// an object whose code is in code_bank: its ROM data read from there
 	// (the bank the asm has mapped as it runs), whatever is mapped
@@ -103,7 +111,6 @@ protected:
 	Little16 &x() const { return mem_.cur_obj_x(); }
 
 	// -- Sides --
-	enum Side { LEFT, RIGHT };
 	static Side other(Side side) { return side == LEFT ? RIGHT : LEFT; }
 	// (states mostly come in pairs)
 	static uint8_t by_side(Side side, uint8_t left, uint8_t right) { return side == LEFT ? left : right; }
@@ -216,16 +223,17 @@ protected:
 	void move_right_by_var2() { home::move_object_x(gb_, var2()); }
 	void move_up_by_var2() { home::move_object_y(gb_, -var2()); }
 	void move_down_by_var2() { home::move_object_y(gb_, var2()); }
-	// A home routine by address, plain where the objects call it plain:
-	// MoveObject* (1 pixel, _Fast 2, _Slow 1 every other frame: right and
-	// down on even frames, left and up on odd ones; ByVar2 by var2), the
-	// homejp state wrappers (object_state), DecrementRemainingBossHits and
-	// the floor transitions (which no object reads a or c of).
-	// Anything else is called.
-	void call_home(uint16_t routine);
-	// MoveWarioRight / Left / Down / Up (by address): Wario and the camera
-	// moved n pixels (the asm's b, which no object reads after)
-	void move_wario(uint16_t routine, uint8_t n);
+	// Wario and the camera moved n pixels
+	void move_wario(Side side, uint8_t n) { home::move_wario_x(gb_, side == RIGHT ? n : -n); }
+	// The same up or down, on to the next floor's screen if he gets there
+	void lift_wario(bool up)
+	{
+		home::move_wario_y(gb_, up ? -1 : 1);
+		if (up)
+			home::handle_upwards_floor_transition(gb_);
+		else
+			home::handle_downwards_floor_transition(gb_);
+	}
 	void move_wario_right(uint8_t n) { home::move_wario_x(gb_, n); }
 	void move_wario_left(uint8_t n) { home::move_wario_x(gb_, -n); }
 	void move_wario_down(uint8_t n) { home::move_wario_y(gb_, n); }
@@ -354,7 +362,8 @@ protected:
 	{
 		routines_.in_bank(BANK_CreateParticle, ADDR_CreateParticle, [&] { create_particle(gb_, id); });
 	}
-	void vanish() { call_home(ADDR_Func_3173); } // puff, then Func_4c860 despawns it
+	void vanish(); // in a puff, for good
+	void vanish_for_now(); // in a puff
 	void one_way_platform() { home::set_one_way_platform_action(gb_); }
 	void despawn(); // DespawnObject, with hl = wCurObjUnk02
 	void collect(); // Func_bb2d, with hl = wCurObjUnk02

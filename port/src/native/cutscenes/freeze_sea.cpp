@@ -7,7 +7,7 @@ namespace wl3::cutscenes {
 
 namespace {
 
-constexpr uint16_t FUNC_9F1F3_FRAMESETS = ADDR_Func_9f1f3 + 0x2a; // Func_9f1f3.framesets
+constexpr uint16_t FUNC_9F1F3_FRAMESETS = ADDR_Func_9f1f3__framesets;
 constexpr uint8_t LIGHTNING_STEPS = 0x09; // the script's second list, less 1
 
 class FreezeSea final : public Cutscene {

@@ -7,9 +7,9 @@ namespace wl3::level {
 
 namespace {
 
-constexpr uint16_t HOLE_UPDATE = ADDR_BubbleHoleFunc + 0x13; // .Update
-constexpr uint16_t RISING = ADDR_BubbleFunc + 0x1f; // .Update
-constexpr uint16_t BURST = ADDR_BubbleFunc + 0x43; // .Burst
+constexpr uint16_t HOLE_UPDATE = ADDR_BubbleHoleFunc__Update;
+constexpr uint16_t RISING = ADDR_BubbleFunc__Update;
+constexpr uint16_t BURST = ADDR_BubbleFunc__Burst;
 
 // the sway's speeds, one a frame until a $80 ends the list, read from
 // wherever's mapped at $4020 + var2 (left) or $4050 + var2 (right)
@@ -179,13 +179,16 @@ void Bubble::sway()
 	}
 }
 
+static const ObjectUpdates UPDATES{
+	{OBJECT_UPDATE(BubbleHoleFunc), [](GB *gb) { Bubble(gb).hole(); }},
+	{OBJECT_UPDATE(BubbleHoleFunc__Update), [](GB *gb) { Bubble(gb).hole_update(); }},
+	{OBJECT_UPDATE(BubbleFunc), [](GB *gb) { Bubble(gb).bubble(); }},
+	{OBJECT_UPDATE(BubbleFunc__Update), [](GB *gb) { Bubble(gb).rising(); }},
+	{OBJECT_UPDATE(BubbleFunc__Burst), [](GB *gb) { Bubble(gb).burst(); }},
+};
+
 } // namespace wl3::level
 
 using Bubble = wl3::level::Bubble;
 
-PORT_EX(BubbleHoleFunc, 0, ALL_REGISTERS) { Bubble(gb).hole(); }
-PORT_LOCAL_EX(BubbleHoleFunc, Update, 0, ALL_REGISTERS) { Bubble(gb).hole_update(); }
-PORT_EX(BubbleFunc, 0, ALL_REGISTERS) { Bubble(gb).bubble(); }
-PORT_LOCAL_EX(BubbleFunc, Update, 0, ALL_REGISTERS) { Bubble(gb).rising(); }
-PORT_LOCAL_EX(BubbleFunc, Burst, 0, ALL_REGISTERS) { Bubble(gb).burst(); }
 PORT_LOCAL_EX(BubbleFunc, Func_47c88, 0, ALL_REGISTERS) { Bubble(gb).rise(); }

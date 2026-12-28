@@ -7,10 +7,10 @@ namespace wl3::level {
 
 namespace {
 
-constexpr uint16_t SPAWN_SET_1 = ADDR_BigLeafSpawnerFunc + 0x17; // .SpawnSet1
-constexpr uint16_t SPAWN_SET_2 = ADDR_BigLeafSpawnerFunc + 0x5b; // .SpawnSet2
-constexpr uint16_t FALLING = ADDR_BigLeafFunc + 0x22; // .Update
-constexpr uint16_t SINKING = ADDR_BigLeafFunc + 0xc2; // .Func_42d0e
+constexpr uint16_t SPAWN_SET_1 = ADDR_BigLeafSpawnerFunc__SpawnSet1;
+constexpr uint16_t SPAWN_SET_2 = ADDR_BigLeafSpawnerFunc__SpawnSet2;
+constexpr uint16_t FALLING = ADDR_BigLeaf2Func__Update;
+constexpr uint16_t SINKING = ADDR_BigLeaf2Func__Func_42d0e;
 
 class BigLeaf : public SharedStates {
 public:
@@ -156,14 +156,17 @@ void BigLeaf::sinking()
 		flags() = 0;
 }
 
+static const ObjectUpdates UPDATES{
+	{OBJECT_UPDATE(BigLeafSpawnerFunc), [](GB *gb) { BigLeaf(gb).spawner(); }},
+	{OBJECT_UPDATE(BigLeafSpawnerFunc__SpawnSet1), [](GB *gb) { BigLeaf(gb).spawn_set_1(); }},
+	{OBJECT_UPDATE(BigLeafSpawnerFunc__SpawnSet2), [](GB *gb) { BigLeaf(gb).spawn_set_2(); }},
+	{OBJECT_UPDATE(BigLeaf1Func), [](GB *gb) { BigLeaf(gb).leaf_1(); }},
+	{OBJECT_UPDATE(BigLeaf2Func), [](GB *gb) { BigLeaf(gb).leaf(); }},
+	{OBJECT_UPDATE(BigLeaf2Func__Update), [](GB *gb) { BigLeaf(gb).falling(); }},
+	{OBJECT_UPDATE(BigLeaf2Func__Func_42d0e), [](GB *gb) { BigLeaf(gb).sinking(); }},
+};
+
 } // namespace wl3::level
 
 using BigLeaf = wl3::level::BigLeaf;
 
-PORT_EX(BigLeafSpawnerFunc, 0, ALL_REGISTERS) { BigLeaf(gb).spawner(); }
-PORT_LOCAL_EX(BigLeafSpawnerFunc, SpawnSet1, 0, ALL_REGISTERS) { BigLeaf(gb).spawn_set_1(); }
-PORT_LOCAL_EX(BigLeafSpawnerFunc, SpawnSet2, 0, ALL_REGISTERS) { BigLeaf(gb).spawn_set_2(); }
-PORT_EX(BigLeaf1Func, 0, ALL_REGISTERS) { BigLeaf(gb).leaf_1(); }
-PORT_EX(BigLeaf2Func, 0, ALL_REGISTERS) { BigLeaf(gb).leaf(); }
-PORT_LOCAL_EX(BigLeaf2Func, Update, 0, ALL_REGISTERS) { BigLeaf(gb).falling(); }
-PORT_LOCAL_EX(BigLeaf2Func, Func_42d0e, 0, ALL_REGISTERS) { BigLeaf(gb).sinking(); }

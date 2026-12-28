@@ -74,8 +74,24 @@ void vram_dma(GB *gb, const uint8_t *state, uint16_t dest, uint8_t len);
 // The one dma says; a ROM source is in bank
 void vram_dma_from(GB *gb, uint8_t bank, const HdmaConfig &dma);
 
-// The V-Blank function: the original copies one (func, size bytes) to RAM,
-// where the V-Blank interrupt runs it
-void set_vblank_function(GB *gb, RomPtr func, int size);
+// No V-Blank interrupt until the end of the scope
+class WithoutInterrupts {
+public:
+	explicit WithoutInterrupts(GB *gb) : gb_(gb)
+	{
+		gb->cpu.ime = false;
+		gb->cpu.ime_delay = 0;
+	}
+	~WithoutInterrupts()
+	{
+		gb_->cpu.ime = true;
+		gb_->cpu.ime_delay = 0;
+	}
+	WithoutInterrupts(const WithoutInterrupts &) = delete;
+	WithoutInterrupts &operator=(const WithoutInterrupts &) = delete;
+
+private:
+	GB *gb_;
+};
 
 } // namespace wl3::home

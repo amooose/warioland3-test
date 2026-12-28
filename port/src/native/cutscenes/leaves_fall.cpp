@@ -98,7 +98,7 @@ void LeavesFall::draw_scene()
 			uint8_t s = obj.state();
 			if (!s)
 				break;
-			animate(obj, frameset(ADDR_Func_9f423 + 0x2f, s));
+			animate(obj, frameset(ADDR_Func_9f423__framesets, s));
 			uint8_t now = obj.state();
 			if (now == 0x02) {
 				// .Func_9f45a

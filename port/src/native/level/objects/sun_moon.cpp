@@ -287,22 +287,31 @@ void SunMoon::shot_gone()
 		flags() = 0;
 }
 
+static const ObjectUpdates UPDATES{
+	{OBJECT_UPDATE(SunFunc), [](GB *gb) { SunMoon(gb, SUN_KIND).init(); }},
+	{OBJECT_UPDATE(SunFunc__CheckDirection), [](GB *gb) { SunMoon(gb, SUN_KIND).check_direction(); }},
+	{OBJECT_UPDATE(SunFunc__Func_472a6), [](GB *gb) { SunMoon(gb, SUN_KIND).update(); }},
+	{OBJECT_UPDATE(MoonFunc), [](GB *gb) { SunMoon(gb, MOON_KIND).init(); }},
+	{OBJECT_UPDATE(MoonFunc__CheckDirection), [](GB *gb) { SunMoon(gb, MOON_KIND).check_direction(); }},
+	{OBJECT_UPDATE(MoonFunc__Func_475c7), [](GB *gb) { SunMoon(gb, MOON_KIND).update(); }},
+	{OBJECT_UPDATE(SunFlameFunc_Left), [](GB *gb) { SunMoon(gb, SUN_KIND).shot(ADDR_Data_606e0); }},
+	{OBJECT_UPDATE(SunFlameFunc_Right), [](GB *gb) { SunMoon(gb, SUN_KIND).shot(ADDR_Data_606f0); }},
+	{OBJECT_UPDATE(SunFlameFunc__Update), [](GB *gb) { SunMoon(gb, SUN_KIND).shot_gone(); }},
+	{OBJECT_UPDATE(MoonStarFunc_Left), [](GB *gb) { SunMoon(gb, MOON_KIND).shot(ADDR_Data_606e0); }},
+	{OBJECT_UPDATE(MoonStarFunc_Right), [](GB *gb) { SunMoon(gb, MOON_KIND).shot(ADDR_Data_606f0); }},
+	{OBJECT_UPDATE(MoonStarFunc__Update), [](GB *gb) { SunMoon(gb, MOON_KIND).shot_gone(); }},
+};
+
 } // namespace wl3::level
 
 using wl3::level::SunMoon;
 
-PORT_EX(SunFunc, 0, ALL_REGISTERS) { SunMoon(gb, wl3::level::SUN_KIND).init(); }
-PORT_LOCAL_EX(SunFunc, CheckDirection, 0, ALL_REGISTERS) { SunMoon(gb, wl3::level::SUN_KIND).check_direction(); }
-PORT_LOCAL_EX(SunFunc, Func_472a6, 0, ALL_REGISTERS) { SunMoon(gb, wl3::level::SUN_KIND).update(); }
 PORT_LOCAL_EX(SunFunc, Func_4731e, 0, ALL_REGISTERS) { SunMoon(gb, wl3::level::SUN_KIND).run(0); }
 PORT_LOCAL_EX(SunFunc, Func_47378, 0, ALL_REGISTERS) { SunMoon(gb, wl3::level::SUN_KIND).run(1); }
 PORT_LOCAL_EX(SunFunc, Func_4739c, 0, ALL_REGISTERS) { SunMoon(gb, wl3::level::SUN_KIND).run(2); }
 PORT_LOCAL_EX(SunFunc, Func_47388, 0, ALL_REGISTERS) { SunMoon(gb, wl3::level::SUN_KIND).run(3); }
 PORT_LOCAL_EX(SunFunc, Func_473ac, 0, ALL_REGISTERS) { SunMoon(gb, wl3::level::SUN_KIND).run(4); }
 PORT_LOCAL_EX(SunFunc, Func_472bb, 0, ALL_REGISTERS) { SunMoon(gb, wl3::level::SUN_KIND).run(5); }
-PORT_EX(MoonFunc, 0, ALL_REGISTERS) { SunMoon(gb, wl3::level::MOON_KIND).init(); }
-PORT_LOCAL_EX(MoonFunc, CheckDirection, 0, ALL_REGISTERS) { SunMoon(gb, wl3::level::MOON_KIND).check_direction(); }
-PORT_LOCAL_EX(MoonFunc, Func_475c7, 0, ALL_REGISTERS) { SunMoon(gb, wl3::level::MOON_KIND).update(); }
 PORT_LOCAL_EX(MoonFunc, Func_4763f, 0, ALL_REGISTERS) { SunMoon(gb, wl3::level::MOON_KIND).run(0); }
 PORT_LOCAL_EX(MoonFunc, Func_47699, 0, ALL_REGISTERS) { SunMoon(gb, wl3::level::MOON_KIND).run(1); }
 PORT_LOCAL_EX(MoonFunc, Func_476bd, 0, ALL_REGISTERS) { SunMoon(gb, wl3::level::MOON_KIND).run(2); }
@@ -316,11 +325,5 @@ PORT_EX(SunMoon_MoveRight, 0, ALL_REGISTERS) { SunMoon(gb, wl3::level::SUN_KIND)
 PORT_EX(SunMoon_MoveLeft, 0, ALL_REGISTERS) { SunMoon(gb, wl3::level::SUN_KIND).move_x(false); }
 PORT_EX(SunMoon_MoveDown, 0, ALL_REGISTERS) { SunMoon(gb, wl3::level::SUN_KIND).move_down_(); }
 PORT_EX(SunMoon_MoveUp, 0, ALL_REGISTERS) { SunMoon(gb, wl3::level::SUN_KIND).move_up_(); }
-PORT_EX(SunFlameFunc_Left, 0, ALL_REGISTERS) { SunMoon(gb, wl3::level::SUN_KIND).shot(ADDR_Data_606e0); }
-PORT_EX(SunFlameFunc_Right, 0, ALL_REGISTERS) { SunMoon(gb, wl3::level::SUN_KIND).shot(ADDR_Data_606f0); }
 PORT_EX(SunFlameFunc, 0, ALL_REGISTERS) { SunMoon(gb, wl3::level::SUN_KIND).shot(REG_BC(gb)); }
-PORT_LOCAL_EX(SunFlameFunc, Update, 0, ALL_REGISTERS) { SunMoon(gb, wl3::level::SUN_KIND).shot_gone(); }
-PORT_EX(MoonStarFunc_Left, 0, ALL_REGISTERS) { SunMoon(gb, wl3::level::MOON_KIND).shot(ADDR_Data_606e0); }
-PORT_EX(MoonStarFunc_Right, 0, ALL_REGISTERS) { SunMoon(gb, wl3::level::MOON_KIND).shot(ADDR_Data_606f0); }
 PORT_EX(MoonStarFunc, 0, ALL_REGISTERS) { SunMoon(gb, wl3::level::MOON_KIND).shot(REG_BC(gb)); }
-PORT_LOCAL_EX(MoonStarFunc, Update, 0, ALL_REGISTERS) { SunMoon(gb, wl3::level::MOON_KIND).shot_gone(); }

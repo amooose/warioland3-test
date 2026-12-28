@@ -42,9 +42,9 @@ void hold_golf_wario_last_frame(Memory mem)
 
 void update_golf_wario_animation(GB *gb)
 {
-	static constexpr uint16_t OAM_BANKS = ADDR_UpdateGolfWarioAnimation + 0x75;
-	static constexpr uint16_t OAM_TABLE = ADDR_UpdateGolfWarioAnimation + 0x81;
-	static constexpr uint16_t FRAMESETS = ADDR_UpdateGolfWarioAnimation + 0xb1;
+	static constexpr uint16_t OAM_BANKS = ADDR_UpdateGolfWarioAnimation__OAMBanks;
+	static constexpr uint16_t OAM_TABLE = ADDR_UpdateGolfWarioAnimation__OAMTable;
+	static constexpr uint16_t FRAMESETS = ADDR_UpdateGolfWarioAnimation__Framesets;
 	Memory mem(gb);
 	Routines routines(gb);
 	uint8_t state = mem.golf_wario_state();

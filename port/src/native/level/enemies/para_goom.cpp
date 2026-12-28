@@ -231,8 +231,8 @@ private:
 		fully_thrown(side);
 	}
 
-	static constexpr uint16_t INIT = ADDR_ParaGoomFunc + 0x0a; // .Init
-	static constexpr uint16_t UPDATE = ADDR_ParaGoomFunc + 0x1e; // .Update
+	static constexpr uint16_t INIT = ADDR_ParaGoomFunc__Init;
+	static constexpr uint16_t UPDATE = ADDR_ParaGoomFunc__Update;
 	static constexpr Look SPEAR_UP{ADDR_Frameset_6844b, ADDR_Frameset_68454}, RAISE_SPEAR{ADDR_Frameset_6845d, ADDR_Frameset_6847f},
 		LOWER_SPEAR{ADDR_Frameset_6846e, ADDR_Frameset_68490}, TURN_SPEAR_UP{ADDR_Frameset_684d9, ADDR_Frameset_684e0},
 		OPEN{ADDR_Frameset_684e7, ADDR_Frameset_6850a}, OPEN_SPEAR_UP{ADDR_Frameset_6852d, ADDR_Frameset_68546},
@@ -242,13 +242,16 @@ private:
 		.turning = {ADDR_Frameset_684cb, ADDR_Frameset_684d2}};
 };
 
+static const ObjectUpdates UPDATES{
+	{OBJECT_UPDATE(ParaGoomFunc), [](GB *gb) { ParaGoom(gb).start(); }},
+	{OBJECT_UPDATE(ParaGoomFunc__Init), [](GB *gb) { ParaGoom(gb).init(); }},
+	{OBJECT_UPDATE(ParaGoomFunc__Update), [](GB *gb) { ParaGoom(gb).update(); }},
+};
+
 } // namespace wl3::level
 
 using wl3::level::ParaGoom;
 
-PORT_EX(ParaGoomFunc, 0, ALL_REGISTERS) { ParaGoom(gb).start(); }
-PORT_LOCAL_EX(ParaGoomFunc, Init, 0, ALL_REGISTERS) { ParaGoom(gb).init(); }
-PORT_LOCAL_EX(ParaGoomFunc, Update, 0, ALL_REGISTERS) { ParaGoom(gb).update(); }
 PORT_LOCAL_EX(ParaGoomFunc, Func_41439, 0, ALL_REGISTERS) { ParaGoom(gb).run(OBJSTATE_FULL_THROW_LEFT_START); }
 PORT_LOCAL_EX(ParaGoomFunc, Func_41447, 0, ALL_REGISTERS) { ParaGoom(gb).run(OBJSTATE_FULL_THROW_RIGHT_START); }
 PORT_LOCAL_EX(ParaGoomFunc, Default, 0, ALL_REGISTERS) { ParaGoom(gb).run(OBJSTATE_00); }

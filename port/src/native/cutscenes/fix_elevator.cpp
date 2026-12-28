@@ -128,7 +128,7 @@ void FixElevator::draw_scene()
 			uint8_t s = obj.state();
 			if (!s)
 				break;
-			animate(obj, frameset(ADDR_Func_9f174 + 0x50, s));
+			animate(obj, frameset(ADDR_Func_9f174__framesets, s));
 			uint8_t now = obj.state();
 			if ((now == 0x06 || now == 0x08) && next_state_when_done(obj, now == 0x06 ? 0x07 : 0x00))
 				continue;

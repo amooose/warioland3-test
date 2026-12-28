@@ -8,12 +8,12 @@ namespace wl3::level {
 
 namespace {
 
-constexpr uint16_t RESET = ADDR_TogebaFunc + 0x11; // .Func_48d9b
-constexpr uint16_t IDLE = ADDR_TogebaFunc + 0x2d; // .Func_48db7
-constexpr uint16_t FLIPPED = ADDR_TogebaFunc + 0x78; // .Func_48e02
-constexpr uint16_t RIGHTING = ADDR_TogebaFunc + 0xb4; // .Func_48e3e
-constexpr uint16_t SINKING = ADDR_TogebaFunc + 0xbc; // .Func_48e46
-constexpr uint16_t RISING = ADDR_TogebaFunc + 0x142; // .Func_48ecc
+constexpr uint16_t RESET = ADDR_TogebaFunc__Func_48d9b;
+constexpr uint16_t IDLE = ADDR_TogebaFunc__Func_48db7;
+constexpr uint16_t FLIPPED = ADDR_TogebaFunc__Func_48e02;
+constexpr uint16_t RIGHTING = ADDR_TogebaFunc__Func_48e3e;
+constexpr uint16_t SINKING = ADDR_TogebaFunc__Func_48e46;
+constexpr uint16_t RISING = ADDR_TogebaFunc__Func_48ecc;
 
 class Togeba : public Object {
 public:
@@ -156,15 +156,18 @@ void Togeba::rising()
 	set_frameset(ADDR_Frameset_69263);
 }
 
+static const ObjectUpdates UPDATES{
+	{OBJECT_UPDATE(TogebaFunc), [](GB *gb) { Togeba(gb).init(); }},
+	{OBJECT_UPDATE(TogebaFunc__Func_48db7), [](GB *gb) { Togeba(gb).idle(); }},
+	{OBJECT_UPDATE(TogebaFunc__Func_48e02), [](GB *gb) { Togeba(gb).flipped(); }},
+	{OBJECT_UPDATE(TogebaFunc__Func_48e46), [](GB *gb) { Togeba(gb).sinking(); }},
+	{OBJECT_UPDATE(TogebaFunc__Func_48ecc), [](GB *gb) { Togeba(gb).rising(); }},
+};
+
 } // namespace wl3::level
 
 using Togeba = wl3::level::Togeba;
 
-PORT_EX(TogebaFunc, 0, ALL_REGISTERS) { Togeba(gb).init(); }
 PORT_LOCAL_EX(TogebaFunc, Func_48d9b, 0, ALL_REGISTERS) { Togeba(gb).reset(); }
-PORT_LOCAL_EX(TogebaFunc, Func_48db7, 0, ALL_REGISTERS) { Togeba(gb).idle(); }
-PORT_LOCAL_EX(TogebaFunc, Func_48e02, 0, ALL_REGISTERS) { Togeba(gb).flipped(); }
 PORT_LOCAL_EX(TogebaFunc, Func_48e2b, 0, ALL_REGISTERS) { Togeba(gb).right_itself(); }
 PORT_LOCAL_EX(TogebaFunc, Func_48e3e, 0, ALL_REGISTERS) { Togeba(gb).righting(); }
-PORT_LOCAL_EX(TogebaFunc, Func_48e46, 0, ALL_REGISTERS) { Togeba(gb).sinking(); }
-PORT_LOCAL_EX(TogebaFunc, Func_48ecc, 0, ALL_REGISTERS) { Togeba(gb).rising(); }

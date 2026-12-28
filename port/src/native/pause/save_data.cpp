@@ -501,6 +501,8 @@ void SaveData::write_sums(uint8_t step, const uint16_t (&dest)[3], uint16_t sum)
 	mark(0);
 }
 
+void validate_save_data(GB *gb) { SaveData(gb).validate(); }
+
 void SaveData::switch_sram(uint8_t bank)
 {
 	wram_.sram_bank() = bank;
@@ -513,7 +515,7 @@ void SaveData::switch_sram(uint8_t bank)
 // InitGameState, FillWhiteBGPal and InitAudio, which set what they use.
 PORT_EX(ValidateSaveData, 0, ALL_REGISTERS)
 {
-	wl3::pause::SaveData(gb).validate();
+	wl3::pause::validate_save_data(gb);
 }
 
 // The routines implemented inside this module (they have no hooks).

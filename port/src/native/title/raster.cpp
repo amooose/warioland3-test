@@ -7,7 +7,7 @@
 #include "../flags.hpp"
 #include "../home/memory.hpp"
 #include "../home/system.hpp"
-#include "../home/vblank.hpp"
+#include "../home/vblank_routines.hpp"
 #include "../routines.hpp"
 #include "../video/renderer.hpp"
 #include "title.hpp"
@@ -99,6 +99,9 @@ public:
 
 } // namespace
 
+const VBlankRoutine VBLANK_TITLE{VBLANK_ROUTINE(VBlank_Title__Func, VBlank_Title__end),
+	[](GB *gb) { TitleVBlank(gb).run(); }};
+
 } // namespace wl3::title
 
 using namespace wl3::title;
@@ -128,4 +131,3 @@ PORT_EX(AdjustJapaneseTimeAttackDescriptionWindow, 0, ALL_REGISTERS & ~(R_A | R_
 		gb->cpu.f = flags::and_(gb->cpu.a);
 	}
 }
-PORT_LOCAL_EX(VBlank_Title, Func, 0, ALL_REGISTERS) { TitleVBlank(gb).run(); }

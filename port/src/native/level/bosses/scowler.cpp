@@ -9,27 +9,26 @@ namespace wl3::level {
 
 namespace {
 
-constexpr uint16_t SC(uint16_t rom) { return static_cast<uint16_t>(ADDR_ScowlerFunc + (rom - 0x44e5)); }
 
-constexpr uint16_t START = SC(0x4520); // .Func_54520
-constexpr uint16_t LEAVING = SC(0x4542); // .Func_54542
-constexpr uint16_t WALKING = SC(0x458a); // .Func_5458a
-constexpr uint16_t SINKING = SC(0x46e0); // .Func_546e0
-constexpr uint16_t UNDERWATER = SC(0x4770); // .Func_54770
-constexpr uint16_t HURT = SC(0x4806); // .Func_54806
-constexpr uint16_t HURT_SINKING = SC(0x4853); // .Func_54853
-constexpr uint16_t RISING = SC(0x487d); // .Func_5487d
-constexpr uint16_t DEFEATED_RISING = SC(0x48c5); // .Func_548c5
-constexpr uint16_t DEFEATED_SINKING = SC(0x490b); // .Func_5490b
-constexpr uint16_t DEFEATED_GONE = SC(0x4931); // .Func_54931
+constexpr uint16_t START = ADDR_ScowlerFunc__Func_54520;
+constexpr uint16_t LEAVING = ADDR_ScowlerFunc__Func_54542;
+constexpr uint16_t WALKING = ADDR_ScowlerFunc__Func_5458a;
+constexpr uint16_t SINKING = ADDR_ScowlerFunc__Func_546e0;
+constexpr uint16_t UNDERWATER = ADDR_ScowlerFunc__Func_54770;
+constexpr uint16_t HURT = ADDR_ScowlerFunc__Func_54806;
+constexpr uint16_t HURT_SINKING = ADDR_ScowlerFunc__Func_54853;
+constexpr uint16_t RISING = ADDR_ScowlerFunc__Func_5487d;
+constexpr uint16_t DEFEATED_RISING = ADDR_ScowlerFunc__Func_548c5;
+constexpr uint16_t DEFEATED_SINKING = ADDR_ScowlerFunc__Func_5490b;
+constexpr uint16_t DEFEATED_GONE = ADDR_ScowlerFunc__Func_54931;
 
-constexpr uint16_t RING_SPAWN = ADDR_FloatingRingSpawnerFunc + 0x16; // .Func_54997
-constexpr uint16_t RING_RISING = ADDR_FloatingRingFunc + 0x11; // .Func_549c7
-constexpr uint16_t RING_WAITING = ADDR_FloatingRingFunc + 0x38; // .Func_549ee
-constexpr uint16_t RING_UP = ADDR_FloatingRingFunc + 0x4c; // .Func_54a02
-constexpr uint16_t RING_DOWN = ADDR_FloatingRingFunc + 0x77; // .Func_54a2d
-constexpr uint16_t TENTACLE_UPDATE = ADDR_ScrowlerTentacleFunc + 0x27; // .Func_54a97
-constexpr uint16_t INK_VANISH = ADDR_InkFunc + 0x72; // .Func_54bf8
+constexpr uint16_t RING_SPAWN = ADDR_FloatingRingSpawnerFunc__Func_54997;
+constexpr uint16_t RING_RISING = ADDR_FloatingRingFunc__Func_549c7;
+constexpr uint16_t RING_WAITING = ADDR_FloatingRingFunc__Func_549ee;
+constexpr uint16_t RING_UP = ADDR_FloatingRingFunc__Func_54a02;
+constexpr uint16_t RING_DOWN = ADDR_FloatingRingFunc__Func_54a2d;
+constexpr uint16_t TENTACLE_UPDATE = ADDR_ScrowlerTentacleFunc__Func_54a97;
+constexpr uint16_t INK_VANISH = ADDR_InkFunc__Func_54bf8;
 
 class Scowler : public Object {
 public:
@@ -648,37 +647,40 @@ void ScowlerHelper::ink_vanish()
 	flags() = 0;
 }
 
+static const ObjectUpdates UPDATES{
+	{OBJECT_UPDATE(ScowlerFunc), [](GB *gb) { Scowler(gb).start(); }},
+	{OBJECT_UPDATE(ScowlerFunc__Func_54520), [](GB *gb) { Scowler(gb).begin(); }},
+	{OBJECT_UPDATE(ScowlerFunc__Func_54542), [](GB *gb) { Scowler(gb).leaving(); }},
+	{OBJECT_UPDATE(ScowlerFunc__Func_5458a), [](GB *gb) { Scowler(gb).walking(); }},
+	{OBJECT_UPDATE(ScowlerFunc__Func_546e0), [](GB *gb) { Scowler(gb).sinking(); }},
+	{OBJECT_UPDATE(ScowlerFunc__Func_54770), [](GB *gb) { Scowler(gb).underwater(); }},
+	{OBJECT_UPDATE(ScowlerFunc__Func_54806), [](GB *gb) { Scowler(gb).hurt(); }},
+	{OBJECT_UPDATE(ScowlerFunc__Func_54853), [](GB *gb) { Scowler(gb).hurt_sinking(); }},
+	{OBJECT_UPDATE(ScowlerFunc__Func_5487d), [](GB *gb) { Scowler(gb).rising(); }},
+	{OBJECT_UPDATE(ScowlerFunc__Func_548c5), [](GB *gb) { Scowler(gb).defeated_rising(); }},
+	{OBJECT_UPDATE(ScowlerFunc__Func_5490b), [](GB *gb) { Scowler(gb).defeated_sinking(); }},
+	{OBJECT_UPDATE(ScowlerFunc__Func_54931), [](GB *gb) { Scowler(gb).defeated_gone(); }},
+	{OBJECT_UPDATE(FloatingRingSpawnerFunc), [](GB *gb) { ScowlerHelper(gb).ring_spawner(); }},
+	{OBJECT_UPDATE(FloatingRingFunc), [](GB *gb) { ScowlerHelper(gb).ring(); }},
+	{OBJECT_UPDATE(FloatingRingFunc__Func_549c7), [](GB *gb) { ScowlerHelper(gb).ring_rising(); }},
+	{OBJECT_UPDATE(FloatingRingFunc__Func_549ee), [](GB *gb) { ScowlerHelper(gb).ring_waiting(); }},
+	{OBJECT_UPDATE(FloatingRingFunc__Func_54a02), [](GB *gb) { ScowlerHelper(gb).ring_up(); }},
+	{OBJECT_UPDATE(FloatingRingFunc__Func_54a2d), [](GB *gb) { ScowlerHelper(gb).ring_down(); }},
+	{OBJECT_UPDATE(ScrowlerTentacleFunc), [](GB *gb) { ScowlerHelper(gb).tentacle(); }},
+	{OBJECT_UPDATE(ScrowlerTentacleFunc__Func_54a97), [](GB *gb) { ScowlerHelper(gb).tentacle_update(); }},
+	{OBJECT_UPDATE(InkFunc__Right), [](GB *gb) { ScowlerHelper(gb).ink(true); }},
+	{OBJECT_UPDATE(InkFunc__Func_54bf8), [](GB *gb) { ScowlerHelper(gb).ink_vanish(); }},
+};
+
 } // namespace wl3::level
 
 using wl3::level::Scowler;
 using wl3::level::ScowlerHelper;
 
-PORT_EX(ScowlerFunc, 0, ALL_REGISTERS) { Scowler(gb).start(); }
-PORT_LOCAL_EX(ScowlerFunc, Func_54520, 0, ALL_REGISTERS) { Scowler(gb).begin(); }
-PORT_LOCAL_EX(ScowlerFunc, Func_54542, 0, ALL_REGISTERS) { Scowler(gb).leaving(); }
 PORT_LOCAL_EX(ScowlerFunc, Func_5469d, 0, ALL_REGISTERS) { Scowler(gb).down(true); }
 PORT_LOCAL_EX(ScowlerFunc, Func_546bd, 0, ALL_REGISTERS) { Scowler(gb).up(true); }
-PORT_LOCAL_EX(ScowlerFunc, Func_5458a, 0, ALL_REGISTERS) { Scowler(gb).walking(); }
-PORT_LOCAL_EX(ScowlerFunc, Func_546e0, 0, ALL_REGISTERS) { Scowler(gb).sinking(); }
-PORT_LOCAL_EX(ScowlerFunc, Func_54770, 0, ALL_REGISTERS) { Scowler(gb).underwater(); }
-PORT_LOCAL_EX(ScowlerFunc, Func_54806, 0, ALL_REGISTERS) { Scowler(gb).hurt(); }
-PORT_LOCAL_EX(ScowlerFunc, Func_54853, 0, ALL_REGISTERS) { Scowler(gb).hurt_sinking(); }
-PORT_LOCAL_EX(ScowlerFunc, Func_5487d, 0, ALL_REGISTERS) { Scowler(gb).rising(); }
-PORT_LOCAL_EX(ScowlerFunc, Func_548c5, 0, ALL_REGISTERS) { Scowler(gb).defeated_rising(); }
-PORT_LOCAL_EX(ScowlerFunc, Func_5490b, 0, ALL_REGISTERS) { Scowler(gb).defeated_sinking(); }
-PORT_LOCAL_EX(ScowlerFunc, Func_54931, 0, ALL_REGISTERS) { Scowler(gb).defeated_gone(); }
 PORT_EX(Func_54c07, 0, ALL_REGISTERS) { Scowler(gb).flashes(); }
 PORT_EX(WriteScowlerOBPals, 0, ALL_REGISTERS) { Scowler(gb).ob_pals(REG_HL(gb)); }
 PORT_EX(WriteScowlerBGPals, 0, ALL_REGISTERS) { Scowler(gb).bg_pals(REG_HL(gb)); }
 
-PORT_EX(FloatingRingSpawnerFunc, 0, ALL_REGISTERS) { ScowlerHelper(gb).ring_spawner(); }
-PORT_EX(FloatingRingFunc, 0, ALL_REGISTERS) { ScowlerHelper(gb).ring(); }
-PORT_LOCAL_EX(FloatingRingFunc, Func_549c7, 0, ALL_REGISTERS) { ScowlerHelper(gb).ring_rising(); }
-PORT_LOCAL_EX(FloatingRingFunc, Func_549ee, 0, ALL_REGISTERS) { ScowlerHelper(gb).ring_waiting(); }
-PORT_LOCAL_EX(FloatingRingFunc, Func_54a02, 0, ALL_REGISTERS) { ScowlerHelper(gb).ring_up(); }
-PORT_LOCAL_EX(FloatingRingFunc, Func_54a2d, 0, ALL_REGISTERS) { ScowlerHelper(gb).ring_down(); }
-PORT_EX(ScrowlerTentacleFunc, 0, ALL_REGISTERS) { ScowlerHelper(gb).tentacle(); }
-PORT_LOCAL_EX(ScrowlerTentacleFunc, Func_54a97, 0, ALL_REGISTERS) { ScowlerHelper(gb).tentacle_update(); }
 PORT_EX(InkFunc, 0, ALL_REGISTERS) { ScowlerHelper(gb).ink(false); }
-PORT_LOCAL_EX(InkFunc, Right, 0, ALL_REGISTERS) { ScowlerHelper(gb).ink(true); }
-PORT_LOCAL_EX(InkFunc, Func_54bf8, 0, ALL_REGISTERS) { ScowlerHelper(gb).ink_vanish(); }

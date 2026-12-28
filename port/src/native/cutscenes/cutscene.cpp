@@ -244,7 +244,7 @@ void Cutscene::animate_all(std::initializer_list<SceneObject> objects, uint16_t 
 	}
 }
 
-constexpr uint16_t FUNC_9F1F3_FRAMESETS = ADDR_Func_9f1f3 + 0x2a; // Func_9f1f3.framesets
+constexpr uint16_t FUNC_9F1F3_FRAMESETS = ADDR_Func_9f1f3__framesets;
 
 // InitCutscene02, InitCutscene04
 void Cutscene::load_north(uint16_t pals2, uint8_t pals2_bank, void (*load_gfx)(GB *gb))

@@ -7,7 +7,7 @@ namespace wl3::level {
 
 namespace {
 
-constexpr uint16_t UPDATE = ADDR_StoveFunc + 0x6f; // .Update
+constexpr uint16_t UPDATE = ADDR_StoveFunc__Update;
 
 class Stove : public SharedStates {
 public:
@@ -143,9 +143,12 @@ void Stove::land()
 	var1() = 1;
 }
 
+static const ObjectUpdates UPDATES{
+	{OBJECT_UPDATE(StoveFunc), [](GB *gb) { Stove(gb).init(); }},
+	{OBJECT_UPDATE(StoveFunc__Update), [](GB *gb) { Stove(gb).update(); }},
+};
+
 } // namespace wl3::level
 
 using Stove = wl3::level::Stove;
 
-PORT_EX(StoveFunc, 0, ALL_REGISTERS) { Stove(gb).init(); }
-PORT_LOCAL_EX(StoveFunc, Update, 0, ALL_REGISTERS) { Stove(gb).update(); }

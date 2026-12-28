@@ -113,7 +113,7 @@ void DemonsBlood::draw_scene()
 			uint8_t s = obj.state();
 			if (!s)
 				break;
-			animate(obj, frameset(ADDR_Func_9f6a2 + 0x48, s));
+			animate(obj, frameset(ADDR_Func_9f6a2__framesets, s));
 			uint8_t now = obj.state();
 			bool again = false;
 			if (now == 0x02) {

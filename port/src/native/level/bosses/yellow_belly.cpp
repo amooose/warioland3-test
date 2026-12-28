@@ -9,26 +9,25 @@ namespace wl3::level {
 
 namespace {
 
-constexpr uint16_t YB(uint16_t rom) { return static_cast<uint16_t>(ADDR_YellowBellyBodyFunc + (rom - 0x5356)); }
 constexpr uint16_t YA(uint16_t offset) { return static_cast<uint16_t>(ADDR_YellowBellyArrowFunc + offset); }
 
-constexpr uint16_t FADE_1 = YB(0x539d); // .Func_5139d
-constexpr uint16_t FADE_2 = YB(0x53bf); // .Func_513bf
-constexpr uint16_t FADE_3 = YB(0x53d9); // .Func_513d9
-constexpr uint16_t MUSIC_START = YB(0x53fb); // .Func_513fb
-constexpr uint16_t RISING = YB(0x5419); // .Func_51419
-constexpr uint16_t SHOOTING = YB(0x54a4); // .Func_514a4
-constexpr uint16_t STRANDED = YB(0x5572); // .Func_51572
-constexpr uint16_t TO_PUMP = YB(0x55dd); // .Func_515dd
-constexpr uint16_t SWIMMING = YB(0x5652); // .Func_51652
-constexpr uint16_t SINKING = YB(0x578c); // .Func_5178c
-constexpr uint16_t HURT = YB(0x57ee); // .Func_517ee
-constexpr uint16_t DEFEATED = YB(0x584a); // .Func_5184a
+constexpr uint16_t FADE_1 = ADDR_YellowBellyBodyFunc__Func_5139d;
+constexpr uint16_t FADE_2 = ADDR_YellowBellyBodyFunc__Func_513bf;
+constexpr uint16_t FADE_3 = ADDR_YellowBellyBodyFunc__Func_513d9;
+constexpr uint16_t MUSIC_START = ADDR_YellowBellyBodyFunc__Func_513fb;
+constexpr uint16_t RISING = ADDR_YellowBellyBodyFunc__Func_51419;
+constexpr uint16_t SHOOTING = ADDR_YellowBellyBodyFunc__Func_514a4;
+constexpr uint16_t STRANDED = ADDR_YellowBellyBodyFunc__Func_51572;
+constexpr uint16_t TO_PUMP = ADDR_YellowBellyBodyFunc__Func_515dd;
+constexpr uint16_t SWIMMING = ADDR_YellowBellyBodyFunc__Func_51652;
+constexpr uint16_t SINKING = ADDR_YellowBellyBodyFunc__Func_5178c;
+constexpr uint16_t HURT = ADDR_YellowBellyBodyFunc__Func_517ee;
+constexpr uint16_t DEFEATED = ADDR_YellowBellyBodyFunc__Func_5184a;
 
-constexpr uint16_t HEAD_UPDATE = ADDR_YellowBellyHeadFunc + 0x0d; // .Func_51b7b
-constexpr uint16_t PLATFORM_UPDATE = ADDR_YellowBellyPlatformFunc + 0x27; // .Func_51c3f
-constexpr uint16_t PUMP_FALLING = ADDR_PumpFunc + 0x0f; // .Func_518c6
-constexpr uint16_t PUMP_LANDED = ADDR_PumpFunc + 0x90; // .Func_51947
+constexpr uint16_t HEAD_UPDATE = ADDR_YellowBellyHeadFunc__Func_51b7b;
+constexpr uint16_t PLATFORM_UPDATE = ADDR_YellowBellyPlatformFunc__Func_51c3f;
+constexpr uint16_t PUMP_FALLING = ADDR_PumpFunc__Func_518c6;
+constexpr uint16_t PUMP_LANDED = ADDR_PumpFunc__Func_51947;
 
 class YellowBelly : public Object {
 public:
@@ -504,7 +503,7 @@ void YellowBellyHelper::arrow_flying(bool left)
 	}
 	if (s) {
 		state_duration() = 30;
-		set_update(YA(0xb1));
+		set_update(ADDR_YellowBellyArrowFunc__Func_51b16);
 		stop_boss_music(mem_);
 		return;
 	}
@@ -723,44 +722,47 @@ void YellowBellyHelper::pump_carried()
 	mem_.cur_obj_x() = arrow.x();
 }
 
+static const ObjectUpdates UPDATES{
+	{OBJECT_UPDATE(YellowBellyBodyFunc), [](GB *gb) { YellowBelly(gb).start(); }},
+	{OBJECT_UPDATE(YellowBellyBodyFunc__Func_5139d), [](GB *gb) { YellowBelly(gb).fade(FADE_2, SFX_0CA, ADDR_Pals_51c81); }},
+	{OBJECT_UPDATE(YellowBellyBodyFunc__Func_513bf), [](GB *gb) { YellowBelly(gb).fade(FADE_3, 0, ADDR_Pals_51c99); }},
+	{OBJECT_UPDATE(YellowBellyBodyFunc__Func_513d9), [](GB *gb) { YellowBelly(gb).fade(MUSIC_START, 0, ADDR_Pals_51cb1); }},
+	{OBJECT_UPDATE(YellowBellyBodyFunc__Func_513fb), [](GB *gb) { YellowBelly(gb).music_start(); }},
+	{OBJECT_UPDATE(YellowBellyBodyFunc__Func_51419), [](GB *gb) { YellowBelly(gb).rising(); }},
+	{OBJECT_UPDATE(YellowBellyBodyFunc__Func_514a4), [](GB *gb) { YellowBelly(gb).shooting(); }},
+	{OBJECT_UPDATE(YellowBellyBodyFunc__Func_51572), [](GB *gb) { YellowBelly(gb).stranded(); }},
+	{OBJECT_UPDATE(YellowBellyBodyFunc__Func_515dd), [](GB *gb) { YellowBelly(gb).to_pump(); }},
+	{OBJECT_UPDATE(YellowBellyBodyFunc__Func_51652), [](GB *gb) { YellowBelly(gb).swimming(); }},
+	{OBJECT_UPDATE(YellowBellyBodyFunc__Func_5178c), [](GB *gb) { YellowBelly(gb).sinking(); }},
+	{OBJECT_UPDATE(YellowBellyBodyFunc__Func_517ee), [](GB *gb) { YellowBelly(gb).hurt(); }},
+	{OBJECT_UPDATE(YellowBellyBodyFunc__Func_5184a), [](GB *gb) { YellowBelly(gb).defeated(); }},
+	{OBJECT_UPDATE(YellowBellyArrowFunc), [](GB *gb) { YellowBellyHelper(gb).arrow(true); }},
+	{OBJECT_UPDATE(YellowBellyArrowFunc__Right), [](GB *gb) { YellowBellyHelper(gb).arrow(false); }},
+	{OBJECT_UPDATE(YellowBellyArrowFunc__Func_51a7d), [](GB *gb) { YellowBellyHelper(gb).arrow_flying(true); }},
+	{OBJECT_UPDATE(YellowBellyArrowFunc__Func_51ad9), [](GB *gb) { YellowBellyHelper(gb).arrow_flying(false); }},
+	{OBJECT_UPDATE(YellowBellyArrowFunc__Func_51aaa), [](GB *gb) { YellowBellyHelper(gb).arrow_off(true); }},
+	{OBJECT_UPDATE(YellowBellyArrowFunc__Func_51b34), [](GB *gb) { YellowBellyHelper(gb).arrow_off(false); }},
+	{OBJECT_UPDATE(YellowBellyArrowFunc__Func_51b16), [](GB *gb) { YellowBellyHelper(gb).arrow_vanish(); }},
+	{OBJECT_UPDATE(YellowBellyHeadFunc), [](GB *gb) { YellowBellyHelper(gb).head(); }},
+	{OBJECT_UPDATE(YellowBellyHeadFunc__Func_51b7b), [](GB *gb) { YellowBellyHelper(gb).head_update(); }},
+	{OBJECT_UPDATE(YellowBellyPlatformFunc), [](GB *gb) { YellowBellyHelper(gb).platform(); }},
+	{OBJECT_UPDATE(YellowBellyPlatformFunc__Func_51c3f), [](GB *gb) { YellowBellyHelper(gb).platform_update(); }},
+	{OBJECT_UPDATE(Func_51c77), [](GB *gb) { YellowBellyHelper(gb).platform_vanish(); }},
+	{OBJECT_UPDATE(PumpFunc), [](GB *gb) { YellowBellyHelper(gb).pump(); }},
+	{OBJECT_UPDATE(PumpFunc__Func_518c6), [](GB *gb) { YellowBellyHelper(gb).pump_falling(); }},
+	{OBJECT_UPDATE(PumpFunc__Func_51947), [](GB *gb) { YellowBellyHelper(gb).pump_landed(); }},
+};
+
 } // namespace wl3::level
 
 using wl3::level::YellowBelly;
 using wl3::level::YellowBellyHelper;
 
-PORT_EX(YellowBellyBodyFunc, 0, ALL_REGISTERS) { YellowBelly(gb).start(); }
-PORT_LOCAL_EX(YellowBellyBodyFunc, Func_5139d, 0, ALL_REGISTERS) { YellowBelly(gb).fade(wl3::level::FADE_2, SFX_0CA, ADDR_Pals_51c81); }
-PORT_LOCAL_EX(YellowBellyBodyFunc, Func_513bf, 0, ALL_REGISTERS) { YellowBelly(gb).fade(wl3::level::FADE_3, 0, ADDR_Pals_51c99); }
-PORT_LOCAL_EX(YellowBellyBodyFunc, Func_513d9, 0, ALL_REGISTERS) { YellowBelly(gb).fade(wl3::level::MUSIC_START, 0, ADDR_Pals_51cb1); }
-PORT_LOCAL_EX(YellowBellyBodyFunc, Func_513fb, 0, ALL_REGISTERS) { YellowBelly(gb).music_start(); }
-PORT_LOCAL_EX(YellowBellyBodyFunc, Func_51419, 0, ALL_REGISTERS) { YellowBelly(gb).rising(); }
 PORT_LOCAL_EX(YellowBellyBodyFunc, asm_51442, 0, ALL_REGISTERS) { wl3::level::through_h(gb); YellowBelly(gb).aim(); }
 PORT_LOCAL_EX(YellowBellyBodyFunc, asm_514eb, 0, ALL_REGISTERS) { YellowBelly(gb).swim_on(); }
 PORT_LOCAL_EX(YellowBellyBodyFunc, asm_5179a, 0, ALL_REGISTERS) { YellowBelly(gb).hit(); }
-PORT_LOCAL_EX(YellowBellyBodyFunc, Func_514a4, 0, ALL_REGISTERS) { YellowBelly(gb).shooting(); }
 PORT_LOCAL_EX(YellowBellyBodyFunc, asm_5154e, 0, ALL_REGISTERS) { wl3::level::through_h(gb); YellowBelly(gb).stranded_start(); }
-PORT_LOCAL_EX(YellowBellyBodyFunc, Func_51572, 0, ALL_REGISTERS) { YellowBelly(gb).stranded(); }
 PORT_LOCAL_EX(YellowBellyBodyFunc, asm_5168e, 0, ALL_REGISTERS) { YellowBelly(gb).swim(); }
-PORT_LOCAL_EX(YellowBellyBodyFunc, Func_515dd, 0, ALL_REGISTERS) { YellowBelly(gb).to_pump(); }
-PORT_LOCAL_EX(YellowBellyBodyFunc, Func_51652, 0, ALL_REGISTERS) { YellowBelly(gb).swimming(); }
-PORT_LOCAL_EX(YellowBellyBodyFunc, Func_5178c, 0, ALL_REGISTERS) { YellowBelly(gb).sinking(); }
-PORT_LOCAL_EX(YellowBellyBodyFunc, Func_517ee, 0, ALL_REGISTERS) { YellowBelly(gb).hurt(); }
-PORT_LOCAL_EX(YellowBellyBodyFunc, Func_5184a, 0, ALL_REGISTERS) { YellowBelly(gb).defeated(); }
 
-PORT_EX(YellowBellyArrowFunc, 0, ALL_REGISTERS) { YellowBellyHelper(gb).arrow(true); }
-PORT_LOCAL_EX(YellowBellyArrowFunc, Right, 0, ALL_REGISTERS) { YellowBellyHelper(gb).arrow(false); }
-PORT_LOCAL_EX(YellowBellyArrowFunc, Func_51a7d, 0, ALL_REGISTERS) { YellowBellyHelper(gb).arrow_flying(true); }
-PORT_LOCAL_EX(YellowBellyArrowFunc, Func_51ad9, 0, ALL_REGISTERS) { YellowBellyHelper(gb).arrow_flying(false); }
-PORT_LOCAL_EX(YellowBellyArrowFunc, Func_51aaa, 0, ALL_REGISTERS) { YellowBellyHelper(gb).arrow_off(true); }
-PORT_LOCAL_EX(YellowBellyArrowFunc, Func_51b34, 0, ALL_REGISTERS) { YellowBellyHelper(gb).arrow_off(false); }
-PORT_LOCAL_EX(YellowBellyArrowFunc, Func_51b16, 0, ALL_REGISTERS) { YellowBellyHelper(gb).arrow_vanish(); }
 PORT_LOCAL_EX(YellowBellyArrowFunc, Func_51b4b, 0, ALL_REGISTERS) { YellowBellyHelper(gb).arrow_actions(); }
-PORT_EX(YellowBellyHeadFunc, 0, ALL_REGISTERS) { YellowBellyHelper(gb).head(); }
-PORT_LOCAL_EX(YellowBellyHeadFunc, Func_51b7b, 0, ALL_REGISTERS) { YellowBellyHelper(gb).head_update(); }
-PORT_EX(YellowBellyPlatformFunc, 0, ALL_REGISTERS) { YellowBellyHelper(gb).platform(); }
-PORT_LOCAL_EX(YellowBellyPlatformFunc, Func_51c3f, 0, ALL_REGISTERS) { YellowBellyHelper(gb).platform_update(); }
 PORT_EX(Func_51c62, 0, ALL_REGISTERS) { YellowBellyHelper(gb).platform_done(); }
-PORT_EX(Func_51c77, 0, ALL_REGISTERS) { YellowBellyHelper(gb).platform_vanish(); }
-PORT_EX(PumpFunc, 0, ALL_REGISTERS) { YellowBellyHelper(gb).pump(); }
-PORT_LOCAL_EX(PumpFunc, Func_518c6, 0, ALL_REGISTERS) { YellowBellyHelper(gb).pump_falling(); }
-PORT_LOCAL_EX(PumpFunc, Func_51947, 0, ALL_REGISTERS) { YellowBellyHelper(gb).pump_landed(); }

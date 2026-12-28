@@ -91,7 +91,6 @@ private:
 	void load_pals(); // LoadSaveScreenPals
 	void load_gfx(); // LoadSaveScreenGfx
 	void draw_box(uint16_t attrmap, uint16_t tilemap); // DrawSaveInProgressBox, DrawSaveCompleteBox
-	void set_vblank_func(uint16_t func, uint8_t size); // VBlank_Saving, VBlank_SaveScreen
 
 	GB *gb_;
 	Memory mem_;
@@ -145,5 +144,7 @@ private:
 	Memory mem_;
 	Wram wram_;
 };
+
+void validate_save_data(GB *gb); // ValidateSaveData, when the game starts
 
 } // namespace wl3::pause

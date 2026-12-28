@@ -241,13 +241,17 @@ static void read_ported(const char *path)
 	while (fgets(line, sizeof(line), f)) {
 		// Any PORT macro at the start of a line: PORT(Name), PORT_JUMP(Name),
 		// PORT_EX(Name, ...)
-		if (strncmp(line, "PORT", 4))
+		// or an object's update function: {OBJECT_UPDATE(Name), ...
+		const char *update = strstr(line, "{OBJECT_UPDATE(");
+		if (update)
+			memmove(line, update + 1, strlen(update));
+		else if (strncmp(line, "PORT", 4))
 			continue;
 		// PORT_LOCAL(Parent, local) ports part of Parent, which counts as
 		// ported once PORT(Parent) exists.
 		if (!strncmp(line, "PORT_LOCAL", 10))
 			continue;
-		const char *p = line + 4;
+		const char *p = line;
 		while (*p == '_' || (*p >= 'A' && *p <= 'Z'))
 			p++;
 		if (*p++ != '(')
@@ -258,6 +262,8 @@ static void read_ported(const char *path)
 			continue;
 		memcpy(name, p, n);
 		name[n] = 0;
+		if (update && strstr(name + 1, "__"))
+			continue; // a local label
 		int i = find(name);
 		if (i >= 0)
 			routines[i].ported = 1;

@@ -8,9 +8,9 @@ namespace wl3::level {
 
 namespace {
 
-constexpr uint16_t STUCK = ADDR_PrinceFroggyFunc + 0x30; // .Update_Stuck
-constexpr uint16_t SITTING = ADDR_PrinceFroggyFunc + 0xe1; // .Update_Sitting
-constexpr uint16_t VANISHING = ADDR_PrinceFroggyFunc + 0x15c; // .Func_44220
+constexpr uint16_t STUCK = ADDR_PrinceFroggyFunc__Update_Stuck;
+constexpr uint16_t SITTING = ADDR_PrinceFroggyFunc__Update_Sitting;
+constexpr uint16_t VANISHING = ADDR_PrinceFroggyFunc__Func_44220;
 
 class PrinceFroggy : public SharedStates {
 public:
@@ -133,10 +133,10 @@ void PrinceFroggy::stuck()
 		else
 			settle();
 		return;
-	case 0x28: hit(ADDR_Func_33f8); return;
-	case 0x29: hit(ADDR_Func_3407); return;
-	case 0x04: hit(ADDR_Func_3326); return;
-	case 0x05: hit(ADDR_Func_3317); return;
+	case 0x28: hit(KNOCKED_LEFT); return;
+	case 0x29: hit(KNOCKED_RIGHT); return;
+	case 0x04: hit(ATTACKED_RIGHT); return;
+	case 0x05: hit(ATTACKED_LEFT); return;
 	case 0x0a: start_vanishing(); return;
 	default: // hit: wobbles
 		state() = OBJSTATE_3B;
@@ -155,10 +155,10 @@ void PrinceFroggy::sitting()
 	case 0x11: falling(); return;
 	case 0x1b: hop(); return;
 	case 0x41: fall_standing(); return;
-	case 0x28: hit(ADDR_Func_33f8); return;
-	case 0x29: hit(ADDR_Func_3407); return;
-	case 0x04: hit(ADDR_Func_3326); return;
-	case 0x05: hit(ADDR_Func_3317); return;
+	case 0x28: hit(KNOCKED_LEFT); return;
+	case 0x29: hit(KNOCKED_RIGHT); return;
+	case 0x04: hit(ATTACKED_RIGHT); return;
+	case 0x05: hit(ATTACKED_LEFT); return;
 	case 0x13: sit(); return;
 	case 0x43: // blowing its bubble
 		if (count_down()) {
@@ -196,17 +196,20 @@ void PrinceFroggy::vanishing()
 	vanish(true);
 }
 
+static const ObjectUpdates UPDATES{
+	{OBJECT_UPDATE(GreyPrinceFroggyFunc), [](GB *gb) { PrinceFroggy(gb).grey(); }},
+	{OBJECT_UPDATE(RedPrinceFroggyFunc), [](GB *gb) { PrinceFroggy(gb).red(); }},
+	{OBJECT_UPDATE(PrinceFroggyFunc__Update_Stuck), [](GB *gb) { PrinceFroggy(gb).stuck(); }},
+	{OBJECT_UPDATE(PrinceFroggyFunc__Update_Sitting), [](GB *gb) { PrinceFroggy(gb).sitting(); }},
+	{OBJECT_UPDATE(PrinceFroggyFunc__Func_44220), [](GB *gb) { PrinceFroggy(gb).vanishing(); }},
+};
+
 } // namespace wl3::level
 
 using PrinceFroggy = wl3::level::PrinceFroggy;
 
-PORT_EX(GreyPrinceFroggyFunc, 0, ALL_REGISTERS) { PrinceFroggy(gb).grey(); }
-PORT_EX(RedPrinceFroggyFunc, 0, ALL_REGISTERS) { PrinceFroggy(gb).red(); }
-PORT_EX(PrinceFroggyFunc, 0, ALL_REGISTERS) { wl3::level::through_h(gb); PrinceFroggy(gb).hit(ADDR_Func_33f8); }
-PORT_LOCAL_EX(PrinceFroggyFunc, Func_440ca, 0, ALL_REGISTERS) { wl3::level::through_h(gb); PrinceFroggy(gb).hit(ADDR_Func_3407); }
-PORT_LOCAL_EX(PrinceFroggyFunc, Func_440d0, 0, ALL_REGISTERS) { wl3::level::through_h(gb); PrinceFroggy(gb).hit(ADDR_Func_3326); }
-PORT_LOCAL_EX(PrinceFroggyFunc, Func_440d6, 0, ALL_REGISTERS) { wl3::level::through_h(gb); PrinceFroggy(gb).hit(ADDR_Func_3317); }
-PORT_LOCAL_EX(PrinceFroggyFunc, Update_Stuck, 0, ALL_REGISTERS) { PrinceFroggy(gb).stuck(); }
-PORT_LOCAL_EX(PrinceFroggyFunc, Update_Sitting, 0, ALL_REGISTERS) { PrinceFroggy(gb).sitting(); }
+PORT_EX(PrinceFroggyFunc, 0, ALL_REGISTERS) { wl3::level::through_h(gb); PrinceFroggy(gb).hit(wl3::level::KNOCKED_LEFT); }
+PORT_LOCAL_EX(PrinceFroggyFunc, Func_440ca, 0, ALL_REGISTERS) { wl3::level::through_h(gb); PrinceFroggy(gb).hit(wl3::level::KNOCKED_RIGHT); }
+PORT_LOCAL_EX(PrinceFroggyFunc, Func_440d0, 0, ALL_REGISTERS) { wl3::level::through_h(gb); PrinceFroggy(gb).hit(wl3::level::ATTACKED_RIGHT); }
+PORT_LOCAL_EX(PrinceFroggyFunc, Func_440d6, 0, ALL_REGISTERS) { wl3::level::through_h(gb); PrinceFroggy(gb).hit(wl3::level::ATTACKED_LEFT); }
 PORT_LOCAL_EX(PrinceFroggyFunc, Func_441dc, 0, ALL_REGISTERS) { wl3::level::through_h(gb, wCurObjState); PrinceFroggy(gb).sit(); }
-PORT_LOCAL_EX(PrinceFroggyFunc, Func_44220, 0, ALL_REGISTERS) { PrinceFroggy(gb).vanishing(); }

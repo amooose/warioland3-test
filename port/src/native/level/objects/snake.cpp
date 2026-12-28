@@ -8,9 +8,9 @@ namespace wl3::level {
 
 namespace {
 
-constexpr uint16_t INIT = ADDR_SnakeFunc + 0x14; // .Init
-constexpr uint16_t UPDATE = ADDR_SnakeFunc + 0x53; // .Update
-constexpr uint16_t FIRE_UPDATE = ADDR_SnakeFireFunc + 0x13; // .Update
+constexpr uint16_t INIT = ADDR_SnakeFunc__Init;
+constexpr uint16_t UPDATE = ADDR_SnakeFunc__Update;
+constexpr uint16_t FIRE_UPDATE = ADDR_SnakeFireFunc__Update;
 constexpr uint8_t SNAKE_ID = 0x2d;
 
 class Snake : public Object {
@@ -124,15 +124,14 @@ void Snake::waiting()
 void Snake::carry_wario(bool up)
 {
 	if (!(flags() & OBJFLAG_STEPPED)) {
-		call_home(up ? ADDR_MoveObjectUp_Slow : ADDR_MoveObjectDown_Slow);
+		up ? move_up_slowly() : move_down_slowly();
 		return;
 	}
 	flags() &= ~OBJFLAG_STEPPED;
 	set_bottom(0);
 	if (!(mem_.global_counter() & 1))
 		return;
-	move_wario(up ? ADDR_MoveWarioUp : ADDR_MoveWarioDown, 1);
-	call_home(up ? ADDR_HandleUpwardsFloorTransition : ADDR_HandleDownwardsFloorTransition);
+	lift_wario(up);
 	up ? move_up() : move_down();
 }
 
@@ -314,13 +313,18 @@ void Snake::fire_update()
 		flags() = 0;
 }
 
+static const ObjectUpdates UPDATES{
+	{OBJECT_UPDATE(SnakeFunc), [](GB *gb) { Snake(gb).start(); }},
+	{OBJECT_UPDATE(SnakeFunc__Init), [](GB *gb) { Snake(gb).init(); }},
+	{OBJECT_UPDATE(SnakeFunc__Update), [](GB *gb) { Snake(gb).update(); }},
+	{OBJECT_UPDATE(SnakeFireFunc), [](GB *gb) { Snake(gb).fire(); }},
+	{OBJECT_UPDATE(SnakeFireFunc__Update), [](GB *gb) { Snake(gb).fire_update(); }},
+};
+
 } // namespace wl3::level
 
 using Snake = wl3::level::Snake;
 
-PORT_EX(SnakeFunc, 0, ALL_REGISTERS) { Snake(gb).start(); }
-PORT_LOCAL_EX(SnakeFunc, Init, 0, ALL_REGISTERS) { Snake(gb).init(); }
-PORT_LOCAL_EX(SnakeFunc, Update, 0, ALL_REGISTERS) { Snake(gb).update(); }
 PORT_LOCAL_EX(SnakeFunc, Func_49943, 0, ALL_REGISTERS) { Snake(gb).waiting(); }
 PORT_LOCAL_EX(SnakeFunc, Func_49957, 0, ALL_REGISTERS) { Snake(gb).rising(); }
 PORT_LOCAL_EX(SnakeFunc, Func_49984, 0, ALL_REGISTERS) { Snake(gb).looking(); }
@@ -332,5 +336,3 @@ PORT_LOCAL_EX(SnakeFunc, Func_49a85, 0, ALL_REGISTERS) { wl3::level::through_h(g
 PORT_LOCAL_EX(SnakeFunc, Func_49aa1, 0, ALL_REGISTERS) { Snake(gb).sinking(); }
 PORT_LOCAL_EX(SnakeFunc, Func_49af0, 0, ALL_REGISTERS) { Snake(gb).face_wario(); }
 PORT_LOCAL_EX(SnakeFunc, Func_49b76, 0, ALL_REGISTERS) { Snake(gb).check_on_screen(); }
-PORT_EX(SnakeFireFunc, 0, ALL_REGISTERS) { Snake(gb).fire(); }
-PORT_LOCAL_EX(SnakeFireFunc, Update, 0, ALL_REGISTERS) { Snake(gb).fire_update(); }

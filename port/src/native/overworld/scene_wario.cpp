@@ -100,7 +100,7 @@ constexpr uint8_t GROUPS[] = {
 	SCENEWARIO_GROUP_12, SCENEWARIO_GROUP_13,
 };
 
-constexpr uint16_t SPRITE_POINTERS = ADDR_SetSceneWarioState + 0x8e; // .WarioSpritePointers
+constexpr uint16_t SPRITE_POINTERS = ADDR_SetSceneWarioState__WarioSpritePointers;
 
 } // namespace
 

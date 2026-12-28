@@ -64,7 +64,7 @@ void TreasureMap::play()
 		return;
 	}
 	// Func_9f2cd
-	animate_all({object(2)}, ADDR_Func_9f2cd + 0x22, ADDR_OAM_bda01, {{0x01, 0x02}});
+	animate_all({object(2)}, ADDR_Func_9f2cd__framesets, ADDR_OAM_bda01, {{0x01, 0x02}});
 }
 
 } // namespace

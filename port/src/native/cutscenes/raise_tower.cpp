@@ -81,7 +81,7 @@ uint8_t RaiseTower::raise_tower_step()
 // Func_9f146: object 2 and 3, and their shadows
 void RaiseTower::draw_scene()
 {
-	animate_all({object(2), object(3)}, ADDR_Func_9f146 + 0x2a, ADDR_OAM_bd453);
+	animate_all({object(2), object(3)}, ADDR_Func_9f146__framesets, ADDR_OAM_bd453);
 	draw_shadow(object(2), SHADOW_1, 0x03, 0x05); // Func_9fb97
 	draw_shadow(object(3), SHADOW_2, 0x03, 0x06); // Func_9fba0
 }

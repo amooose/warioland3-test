@@ -117,21 +117,24 @@ private:
 		fully_thrown(side);
 	}
 
-	static constexpr uint16_t INIT = ADDR_SilkyFunc + 0x0a; // .Init
-	static constexpr uint16_t UPDATE = ADDR_SilkyFunc + 0x1e; // .Update
+	static constexpr uint16_t INIT = ADDR_SilkyFunc__Init;
+	static constexpr uint16_t UPDATE = ADDR_SilkyFunc__Update;
 	static constexpr Kind KIND{STATES_WITH_FULL_THROW, {ADDR_Frameset_68744, ADDR_Frameset_6874d}, {},
 		{ADDR_Frameset_6877a, ADDR_Frameset_68783}, ADDR_Frameset_687c6, {ADDR_Frameset_68768, ADDR_Frameset_68771}, 35, 0};
 	static constexpr Look SPIT{ADDR_Frameset_687b0, ADDR_Frameset_687bb}, SPUN{ADDR_Frameset_68756, ADDR_Frameset_6875f},
 		WOBBLING{ADDR_Frameset_6878c, ADDR_Frameset_68795}, FLYING{ADDR_Frameset_6879e, ADDR_Frameset_687a7};
 };
 
+static const ObjectUpdates UPDATES{
+	{OBJECT_UPDATE(SilkyFunc), [](GB *gb) { Silky(gb).start(); }},
+	{OBJECT_UPDATE(SilkyFunc__Init), [](GB *gb) { Silky(gb).init(); }},
+	{OBJECT_UPDATE(SilkyFunc__Update), [](GB *gb) { Silky(gb).update(); }},
+};
+
 } // namespace wl3::level
 
 using Silky = wl3::level::Silky;
 
-PORT_EX(SilkyFunc, 0, ALL_REGISTERS) { Silky(gb).start(); }
-PORT_LOCAL_EX(SilkyFunc, Init, 0, ALL_REGISTERS) { Silky(gb).init(); }
-PORT_LOCAL_EX(SilkyFunc, Update, 0, ALL_REGISTERS) { Silky(gb).update(); }
 PORT_LOCAL_EX(SilkyFunc, Default, 0, ALL_REGISTERS) { Silky(gb).run(OBJSTATE_00); }
 PORT_LOCAL_EX(SilkyFunc, Func_42dff, 0, ALL_REGISTERS) { Silky(gb).run(OBJSTATE_FULL_THROW_LEFT_START); }
 PORT_LOCAL_EX(SilkyFunc, Func_42e1b, 0, ALL_REGISTERS) { Silky(gb).run(OBJSTATE_FULL_THROW_RIGHT_START); }

@@ -74,7 +74,7 @@ void CartWheels::draw_scene()
 	uint8_t state = object(2).state();
 	if (!state)
 		return;
-	const SceneObject obj = animate(object(2), frameset(ADDR_Func_9f2f3 + 0x2a, state), 0x1a);
+	const SceneObject obj = animate(object(2), frameset(ADDR_Func_9f2f3__framesets, state), 0x1a);
 	if (object(2).state() == 0x03 && wram_.ow_animation_finished() == 0xff) // .Func_9f30e
 		play_sfx(mem_, SFX_06D);
 	draw(obj, ADDR_OAM_188279, 0x62);

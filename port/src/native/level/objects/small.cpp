@@ -10,18 +10,18 @@ namespace wl3::level {
 
 namespace {
 
-constexpr uint16_t FIRE_UPDATE = ADDR_FireFunc + 0x24; // .Update
-constexpr uint16_t KEY_UPDATE = ADDR_KeyFunc + 0x25; // .Update
-constexpr uint16_t KOBATTO_UPDATE = ADDR_KobattoFunc + 0x30; // .Update
-constexpr uint16_t WALL_CRACK_UPDATE = ADDR_WallCrackFunc + 0x16; // .Update
-constexpr uint16_t MUSICAL_COIN_UPDATE = ADDR_MusicalCoinFunc + 0x25; // .Update
-constexpr uint16_t CLEAR_GATE_UPDATE = ADDR_ClearGateFunc + 0x2e; // .Update
-constexpr uint16_t WATER_SPARK_IDLE = ADDR_WaterSparkFunc + 0x25; // .Func_4a482
-constexpr uint16_t WATER_SPARK_SPARK = ADDR_WaterSparkFunc + 0x40; // .Func_4a49d
-constexpr uint16_t SPARK_UPDATE = ADDR_SparkFunc + 0x2b; // .Update
-constexpr uint16_t FLAME_BLOCK_UPDATE = ADDR_FlameBlockFunc + 0x30; // .Update
-constexpr uint16_t FLAME_BLOCK_DESTROY = ADDR_FlameBlockFunc + 0x4b; // .Detroy
-constexpr uint16_t STINGER_UPDATE = ADDR_MuddeeStingerFunc + 0x14; // .Func_4ca2a
+constexpr uint16_t FIRE_UPDATE = ADDR_FireFunc__Update;
+constexpr uint16_t KEY_UPDATE = ADDR_KeyFunc__Update;
+constexpr uint16_t KOBATTO_UPDATE = ADDR_KobattoFunc__Update;
+constexpr uint16_t WALL_CRACK_UPDATE = ADDR_WallCrackFunc__Update;
+constexpr uint16_t MUSICAL_COIN_UPDATE = ADDR_MusicalCoinFunc__Update;
+constexpr uint16_t CLEAR_GATE_UPDATE = ADDR_ClearGateFunc__Update;
+constexpr uint16_t WATER_SPARK_IDLE = ADDR_WaterSparkFunc__Func_4a482;
+constexpr uint16_t WATER_SPARK_SPARK = ADDR_WaterSparkFunc__Func_4a49d;
+constexpr uint16_t SPARK_UPDATE = ADDR_SparkFunc__Update;
+constexpr uint16_t FLAME_BLOCK_UPDATE = ADDR_FlameBlockFunc__Update;
+constexpr uint16_t FLAME_BLOCK_DESTROY = ADDR_FlameBlockFunc__Detroy;
+constexpr uint16_t STINGER_UPDATE = ADDR_MuddeeStingerFunc__Func_4ca2a;
 
 class Small : public Object {
 public:
@@ -278,39 +278,42 @@ void Small::muddee_stinger_update()
 	x() = static_cast<uint16_t>(muddee_x + static_cast<int8_t>(offset[1]));
 }
 
+static const ObjectUpdates UPDATES{
+	{OBJECT_UPDATE(FireFunc), [](GB *gb) { Small(gb).fire(); }},
+	{OBJECT_UPDATE(FireFunc__Update), [](GB *) {}},
+	{OBJECT_UPDATE(KeyFunc), [](GB *gb) { Small(gb).key(); }},
+	{OBJECT_UPDATE(KeyFunc__Update), [](GB *gb) { Small(gb).key_update(); }},
+	{OBJECT_UPDATE(KobattoFunc), [](GB *gb) { Small(gb).kobatto(); }},
+	{OBJECT_UPDATE(KobattoFunc__Update), [](GB *gb) { Small(gb).kobatto_update(); }},
+	{OBJECT_UPDATE(WallCrackClosedFunc), [](GB *gb) { Small(gb).wall_crack(ADDR_Frameset_6a052); }},
+	{OBJECT_UPDATE(WallCrackOpenFunc), [](GB *gb) { Small(gb).wall_crack(ADDR_Frameset_6a05f); }},
+	{OBJECT_UPDATE(WallCrackFunc__Update), [](GB *gb) { Small(gb).wall_crack_update(); }},
+	{OBJECT_UPDATE(MusicalCoinFunc), [](GB *gb) { Small(gb).musical_coin(); }},
+	{OBJECT_UPDATE(MusicalCoinFunc__Update), [](GB *gb) { Small(gb).key_update(); }},
+	{OBJECT_UPDATE(ClearGate1Func), [](GB *gb) { Small(gb).clear_gate(ADDR_Frameset_698a8); }},
+	{OBJECT_UPDATE(ClearGate2Func), [](GB *gb) { Small(gb).clear_gate(ADDR_Frameset_698ab); }},
+	{OBJECT_UPDATE(ClearGate3Func), [](GB *gb) { Small(gb).clear_gate(ADDR_Frameset_698ae); }},
+	{OBJECT_UPDATE(ClearGateFunc__Update), [](GB *) {}},
+	{OBJECT_UPDATE(WaterSparkFunc), [](GB *gb) { Small(gb).water_spark(); }},
+	{OBJECT_UPDATE(WaterSparkFunc__Func_4a482), [](GB *gb) { Small(gb).water_spark_idle(); }},
+	{OBJECT_UPDATE(WaterSparkFunc__Func_4a49d), [](GB *gb) { Small(gb).water_spark_spark(); }},
+	{OBJECT_UPDATE(SparkFunc), [](GB *gb) { Small(gb).spark(); }},
+	{OBJECT_UPDATE(SparkFunc__Update), [](GB *gb) { Small(gb).spark_update(); }},
+	{OBJECT_UPDATE(StarsFunc_WithYOffset), [](GB *gb) { Small(gb).stars_at_wario(); }},
+	{OBJECT_UPDATE(StarsFunc_SetFlags), [](GB *gb) { Small(gb).stars_start(); }},
+	{OBJECT_UPDATE(StarsFunc), [](GB *gb) { Small(gb).stars(); }},
+	{OBJECT_UPDATE(Func_4c860), [](GB *gb) { Small(gb).vanishing(); }},
+	{OBJECT_UPDATE(DummyObjectFunc), [](GB *gb) { Memory mem(gb); mem.cur_obj_flags() = 0; }},
+	{OBJECT_UPDATE(FlameBlockFunc), [](GB *gb) { Small(gb).flame_block(); }},
+	{OBJECT_UPDATE(FlameBlockFunc__Update), [](GB *gb) { Small(gb).flame_block_update(); }},
+	{OBJECT_UPDATE(FlameBlockFunc__Detroy), [](GB *gb) { Small(gb).flame_block_destroy(); }},
+	{OBJECT_UPDATE(MuddeeStingerFunc), [](GB *gb) { Small(gb).muddee_stinger(); }},
+	{OBJECT_UPDATE(MuddeeStingerFunc__Func_4ca2a), [](GB *gb) { Small(gb).muddee_stinger_update(); }},
+};
+
 } // namespace wl3::level
 
 using Small = wl3::level::Small;
 
-PORT_EX(FireFunc, 0, ALL_REGISTERS) { Small(gb).fire(); }
-PORT_LOCAL_EX(FireFunc, Update, 0, ALL_REGISTERS) {}
-PORT_EX(KeyFunc, 0, ALL_REGISTERS) { Small(gb).key(); }
-PORT_LOCAL_EX(KeyFunc, Update, 0, ALL_REGISTERS) { Small(gb).key_update(); }
-PORT_EX(KobattoFunc, 0, ALL_REGISTERS) { Small(gb).kobatto(); }
-PORT_LOCAL_EX(KobattoFunc, Update, 0, ALL_REGISTERS) { Small(gb).kobatto_update(); }
-PORT_EX(WallCrackClosedFunc, 0, ALL_REGISTERS) { Small(gb).wall_crack(ADDR_Frameset_6a052); }
-PORT_EX(WallCrackOpenFunc, 0, ALL_REGISTERS) { Small(gb).wall_crack(ADDR_Frameset_6a05f); }
 PORT_EX(WallCrackFunc, 0, ALL_REGISTERS) { Small(gb).wall_crack(REG_DE(gb)); }
-PORT_LOCAL_EX(WallCrackFunc, Update, 0, ALL_REGISTERS) { Small(gb).wall_crack_update(); }
-PORT_EX(MusicalCoinFunc, 0, ALL_REGISTERS) { Small(gb).musical_coin(); }
-PORT_LOCAL_EX(MusicalCoinFunc, Update, 0, ALL_REGISTERS) { Small(gb).key_update(); }
 PORT_EX(ClearGateFunc, 0, ALL_REGISTERS) { Small(gb).clear_gate(REG_DE(gb)); }
-PORT_EX(ClearGate1Func, 0, ALL_REGISTERS) { Small(gb).clear_gate(ADDR_Frameset_698a8); }
-PORT_EX(ClearGate2Func, 0, ALL_REGISTERS) { Small(gb).clear_gate(ADDR_Frameset_698ab); }
-PORT_EX(ClearGate3Func, 0, ALL_REGISTERS) { Small(gb).clear_gate(ADDR_Frameset_698ae); }
-PORT_LOCAL_EX(ClearGateFunc, Update, 0, ALL_REGISTERS) {}
-PORT_EX(WaterSparkFunc, 0, ALL_REGISTERS) { Small(gb).water_spark(); }
-PORT_LOCAL_EX(WaterSparkFunc, Func_4a482, 0, ALL_REGISTERS) { Small(gb).water_spark_idle(); }
-PORT_LOCAL_EX(WaterSparkFunc, Func_4a49d, 0, ALL_REGISTERS) { Small(gb).water_spark_spark(); }
-PORT_EX(SparkFunc, 0, ALL_REGISTERS) { Small(gb).spark(); }
-PORT_LOCAL_EX(SparkFunc, Update, 0, ALL_REGISTERS) { Small(gb).spark_update(); }
-PORT_EX(StarsFunc_WithYOffset, 0, ALL_REGISTERS) { Small(gb).stars_at_wario(); }
-PORT_EX(StarsFunc_SetFlags, 0, ALL_REGISTERS) { Small(gb).stars_start(); }
-PORT_EX(StarsFunc, 0, ALL_REGISTERS) { Small(gb).stars(); }
-PORT_EX(Func_4c860, 0, ALL_REGISTERS) { Small(gb).vanishing(); }
-PORT_EX(DummyObjectFunc, 0, ALL_REGISTERS) { wl3::Memory mem(gb); mem.cur_obj_flags() = 0; }
-PORT_EX(FlameBlockFunc, 0, ALL_REGISTERS) { Small(gb).flame_block(); }
-PORT_LOCAL_EX(FlameBlockFunc, Update, 0, ALL_REGISTERS) { Small(gb).flame_block_update(); }
-PORT_LOCAL_EX(FlameBlockFunc, Detroy, 0, ALL_REGISTERS) { Small(gb).flame_block_destroy(); }
-PORT_EX(MuddeeStingerFunc, 0, ALL_REGISTERS) { Small(gb).muddee_stinger(); }
-PORT_LOCAL_EX(MuddeeStingerFunc, Func_4ca2a, 0, ALL_REGISTERS) { Small(gb).muddee_stinger_update(); }

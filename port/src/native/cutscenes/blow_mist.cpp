@@ -46,7 +46,7 @@ void BlowMist::play()
 	}
 	// Func_9f323
 	draw_shadow(object(2), SHADOW_1, 0x03, 0x05); // Func_9fb97
-	animate_all({object(2)}, ADDR_Func_9f323 + 0x1b, ADDR_OAM_bdabc);
+	animate_all({object(2)}, ADDR_Func_9f323__framesets, ADDR_OAM_bdabc);
 }
 
 } // namespace

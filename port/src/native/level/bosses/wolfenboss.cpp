@@ -10,29 +10,28 @@ namespace wl3::level {
 
 namespace {
 
-constexpr uint16_t WB(uint16_t offset) { return static_cast<uint16_t>(ADDR_WolfenbossFunc + offset); }
 
-constexpr uint16_t WHISP_WAITING = WB(0x3f); // .WhispWaiting
-constexpr uint16_t WHISP_RISING = WB(0x76); // .WhispRising
-constexpr uint16_t SMOKE_ENTRANCE = WB(0x9c); // .SmokeEntrance
-constexpr uint16_t EMERGE_FROM_SMOKE = WB(0xd2); // .EmergeFromSmoke
-constexpr uint16_t START_WAIT = WB(0xf3); // .StartWait
-constexpr uint16_t SMOKE_EXIT = WB(0x111); // .SmokeExit
-constexpr uint16_t DISAPPEAR = WB(0x120); // .Disappear
-constexpr uint16_t MAIN = WB(0x165); // .Main
-constexpr uint16_t DEFEAT_FALL = WB(0x35b); // .DefeatFall
+constexpr uint16_t WHISP_WAITING = ADDR_WolfenbossFunc__WhispWaiting;
+constexpr uint16_t WHISP_RISING = ADDR_WolfenbossFunc__WhispRising;
+constexpr uint16_t SMOKE_ENTRANCE = ADDR_WolfenbossFunc__SmokeEntrance;
+constexpr uint16_t EMERGE_FROM_SMOKE = ADDR_WolfenbossFunc__EmergeFromSmoke;
+constexpr uint16_t START_WAIT = ADDR_WolfenbossFunc__StartWait;
+constexpr uint16_t SMOKE_EXIT = ADDR_WolfenbossFunc__SmokeExit;
+constexpr uint16_t DISAPPEAR = ADDR_WolfenbossFunc__Disappear;
+constexpr uint16_t MAIN = ADDR_WolfenbossFunc__Main;
+constexpr uint16_t DEFEAT_FALL = ADDR_WolfenbossFunc__DefeatFall;
 
-constexpr uint16_t SPIRAL_GROW = ADDR_MagicSpiralFunc + 0x15; // .Grow
-constexpr uint16_t SPIRAL_MOVE = ADDR_MagicSpiralFunc + 0x40; // .Move
-constexpr uint16_t SPIRAL_DISAPPEAR = ADDR_MagicSpiralFunc + 0xb8; // .Disappear
-constexpr uint16_t PLATFORM_WAIT_OPEN = ADDR_WolfenbossPlatformFunc + 0x27; // .WaitOpen
-constexpr uint16_t PLATFORM_OPEN = ADDR_WolfenbossPlatformFunc + 0x41; // .Open
-constexpr uint16_t PLATFORM_DISAPPEAR = ADDR_WolfenbossPlatformFunc + 0x56; // .Disappear
-constexpr uint16_t KURI_LANDED = ADDR_KuriFunc + 0x52; // .Landed
-constexpr uint16_t KURI_LAUNCHED = ADDR_KuriFunc + 0xe0; // .Launched
-constexpr uint16_t IGAGURI_FALL = ADDR_IgaguriFunc + 0x63; // .Fall
-constexpr uint16_t IGAGURI_BOUNCE = ADDR_IgaguriFunc + 0xf1; // .Bounce
-constexpr uint16_t IGAGURI_HATCH = ADDR_IgaguriFunc + 0x149; // .Hatch
+constexpr uint16_t SPIRAL_GROW = ADDR_MagicSpiralFunc__Grow;
+constexpr uint16_t SPIRAL_MOVE = ADDR_MagicSpiralFunc__Move;
+constexpr uint16_t SPIRAL_DISAPPEAR = ADDR_MagicSpiralFunc__Disappear;
+constexpr uint16_t PLATFORM_WAIT_OPEN = ADDR_WolfenbossPlatformFunc__WaitOpen;
+constexpr uint16_t PLATFORM_OPEN = ADDR_WolfenbossPlatformFunc__Open;
+constexpr uint16_t PLATFORM_DISAPPEAR = ADDR_WolfenbossPlatformFunc__Disappear;
+constexpr uint16_t KURI_LANDED = ADDR_KuriFunc__Landed;
+constexpr uint16_t KURI_LAUNCHED = ADDR_KuriFunc__Launched;
+constexpr uint16_t IGAGURI_FALL = ADDR_IgaguriFunc__Fall;
+constexpr uint16_t IGAGURI_BOUNCE = ADDR_IgaguriFunc__Bounce;
+constexpr uint16_t IGAGURI_HATCH = ADDR_IgaguriFunc__Hatch;
 
 constexpr uint8_t SPIRAL_ATTACK_DURATION = 103;
 constexpr uint8_t IGAGURI_ATTACK_DURATION = 72;
@@ -377,7 +376,7 @@ void Wolfenboss::defeat_fall()
 	mem_.boss_state() = BOSS_DEFEATED;
 	home::update_level_music(gb_);
 	mem_.is_boss_battle() = 0;
-	call_home(ADDR_Func_56326);
+	WolfenbossHelper(gb_).platform_done();
 	if (ObjectSlot platform = mem_.active_object(WOLFENBOSS_PLATFORM))
 		platform.state() = OBJSTATE_SPECIAL_3;
 }
@@ -769,35 +768,38 @@ void WolfenbossHelper::igaguri_hatch()
 	}
 }
 
+static const ObjectUpdates UPDATES{
+	{OBJECT_UPDATE(WolfenbossFunc), [](GB *gb) { Wolfenboss(gb).start(); }},
+	{OBJECT_UPDATE(WolfenbossFunc__WhispWaiting), [](GB *gb) { Wolfenboss(gb).whisp_waiting(); }},
+	{OBJECT_UPDATE(WolfenbossFunc__WhispRising), [](GB *gb) { Wolfenboss(gb).whisp_rising(); }},
+	{OBJECT_UPDATE(WolfenbossFunc__SmokeEntrance), [](GB *gb) { Wolfenboss(gb).smoke_entrance(); }},
+	{OBJECT_UPDATE(WolfenbossFunc__EmergeFromSmoke), [](GB *gb) { Wolfenboss(gb).emerge_from_smoke(); }},
+	{OBJECT_UPDATE(WolfenbossFunc__StartWait), [](GB *gb) { Wolfenboss(gb).start_wait(); }},
+	{OBJECT_UPDATE(WolfenbossFunc__SmokeExit), [](GB *gb) { Wolfenboss(gb).smoke_exit(); }},
+	{OBJECT_UPDATE(WolfenbossFunc__Disappear), [](GB *gb) { Wolfenboss(gb).disappear(); }},
+	{OBJECT_UPDATE(WolfenbossFunc__Main), [](GB *gb) { Wolfenboss(gb).main(); }},
+	{OBJECT_UPDATE(WolfenbossFunc__DefeatFall), [](GB *gb) { Wolfenboss(gb).defeat_fall(); }},
+	{OBJECT_UPDATE(MagicSpiralFunc), [](GB *gb) { WolfenbossHelper(gb).spiral(); }},
+	{OBJECT_UPDATE(MagicSpiralFunc__Grow), [](GB *gb) { WolfenbossHelper(gb).spiral_grow(); }},
+	{OBJECT_UPDATE(MagicSpiralFunc__Move), [](GB *gb) { WolfenbossHelper(gb).spiral_move(); }},
+	{OBJECT_UPDATE(MagicSpiralFunc__Disappear), [](GB *gb) { WolfenbossHelper(gb).spiral_disappear(); }},
+	{OBJECT_UPDATE(WolfenbossPlatformFunc), [](GB *gb) { WolfenbossHelper(gb).platform(); }},
+	{OBJECT_UPDATE(WolfenbossPlatformFunc__WaitOpen), [](GB *gb) { WolfenbossHelper(gb).platform_wait_open(); }},
+	{OBJECT_UPDATE(WolfenbossPlatformFunc__Open), [](GB *gb) { WolfenbossHelper(gb).platform_open(); }},
+	{OBJECT_UPDATE(WolfenbossPlatformFunc__Disappear), [](GB *gb) { WolfenbossHelper(gb).platform_disappear(); }},
+	{OBJECT_UPDATE(KuriFunc), [](GB *gb) { WolfenbossHelper(gb).kuri(); }},
+	{OBJECT_UPDATE(KuriFunc__Landed), [](GB *gb) { WolfenbossHelper(gb).kuri_landed(); }},
+	{OBJECT_UPDATE(KuriFunc__Launched), [](GB *gb) { WolfenbossHelper(gb).kuri_launched(); }},
+	{OBJECT_UPDATE(IgaguriFunc), [](GB *gb) { WolfenbossHelper(gb).igaguri(); }},
+	{OBJECT_UPDATE(IgaguriFunc__Fall), [](GB *gb) { WolfenbossHelper(gb).igaguri_fall(); }},
+	{OBJECT_UPDATE(IgaguriFunc__Bounce), [](GB *gb) { WolfenbossHelper(gb).igaguri_bounce(); }},
+	{OBJECT_UPDATE(IgaguriFunc__Hatch), [](GB *gb) { WolfenbossHelper(gb).igaguri_hatch(); }},
+};
+
 } // namespace wl3::level
 
 using wl3::level::Wolfenboss;
 using wl3::level::WolfenbossHelper;
 
-PORT_EX(WolfenbossFunc, 0, ALL_REGISTERS) { Wolfenboss(gb).start(); }
-PORT_LOCAL_EX(WolfenbossFunc, WhispWaiting, 0, ALL_REGISTERS) { Wolfenboss(gb).whisp_waiting(); }
-PORT_LOCAL_EX(WolfenbossFunc, WhispRising, 0, ALL_REGISTERS) { Wolfenboss(gb).whisp_rising(); }
-PORT_LOCAL_EX(WolfenbossFunc, SmokeEntrance, 0, ALL_REGISTERS) { Wolfenboss(gb).smoke_entrance(); }
-PORT_LOCAL_EX(WolfenbossFunc, EmergeFromSmoke, 0, ALL_REGISTERS) { Wolfenboss(gb).emerge_from_smoke(); }
-PORT_LOCAL_EX(WolfenbossFunc, StartWait, 0, ALL_REGISTERS) { Wolfenboss(gb).start_wait(); }
-PORT_LOCAL_EX(WolfenbossFunc, SmokeExit, 0, ALL_REGISTERS) { Wolfenboss(gb).smoke_exit(); }
-PORT_LOCAL_EX(WolfenbossFunc, Disappear, 0, ALL_REGISTERS) { Wolfenboss(gb).disappear(); }
-PORT_LOCAL_EX(WolfenbossFunc, Main, 0, ALL_REGISTERS) { Wolfenboss(gb).main(); }
-PORT_LOCAL_EX(WolfenbossFunc, DefeatFall, 0, ALL_REGISTERS) { Wolfenboss(gb).defeat_fall(); }
 
-PORT_EX(MagicSpiralFunc, 0, ALL_REGISTERS) { WolfenbossHelper(gb).spiral(); }
-PORT_LOCAL_EX(MagicSpiralFunc, Grow, 0, ALL_REGISTERS) { WolfenbossHelper(gb).spiral_grow(); }
-PORT_LOCAL_EX(MagicSpiralFunc, Move, 0, ALL_REGISTERS) { WolfenbossHelper(gb).spiral_move(); }
-PORT_LOCAL_EX(MagicSpiralFunc, Disappear, 0, ALL_REGISTERS) { WolfenbossHelper(gb).spiral_disappear(); }
-PORT_EX(WolfenbossPlatformFunc, 0, ALL_REGISTERS) { WolfenbossHelper(gb).platform(); }
-PORT_LOCAL_EX(WolfenbossPlatformFunc, WaitOpen, 0, ALL_REGISTERS) { WolfenbossHelper(gb).platform_wait_open(); }
-PORT_LOCAL_EX(WolfenbossPlatformFunc, Open, 0, ALL_REGISTERS) { WolfenbossHelper(gb).platform_open(); }
-PORT_LOCAL_EX(WolfenbossPlatformFunc, Disappear, 0, ALL_REGISTERS) { WolfenbossHelper(gb).platform_disappear(); }
 PORT_EX(Func_56326, 0, ALL_REGISTERS) { WolfenbossHelper(gb).platform_done(); }
-PORT_EX(KuriFunc, 0, ALL_REGISTERS) { WolfenbossHelper(gb).kuri(); }
-PORT_LOCAL_EX(KuriFunc, Landed, 0, ALL_REGISTERS) { WolfenbossHelper(gb).kuri_landed(); }
-PORT_LOCAL_EX(KuriFunc, Launched, 0, ALL_REGISTERS) { WolfenbossHelper(gb).kuri_launched(); }
-PORT_EX(IgaguriFunc, 0, ALL_REGISTERS) { WolfenbossHelper(gb).igaguri(); }
-PORT_LOCAL_EX(IgaguriFunc, Fall, 0, ALL_REGISTERS) { WolfenbossHelper(gb).igaguri_fall(); }
-PORT_LOCAL_EX(IgaguriFunc, Bounce, 0, ALL_REGISTERS) { WolfenbossHelper(gb).igaguri_bounce(); }
-PORT_LOCAL_EX(IgaguriFunc, Hatch, 0, ALL_REGISTERS) { WolfenbossHelper(gb).igaguri_hatch(); }

@@ -173,21 +173,12 @@ private:
 	int bank_ = -1; // -1: ROM sources through the bank mapped
 };
 
-// A state table's home wrapper (GolfStateTable, PauseMenuStateTable...):
-// push_wram wram_bank, farcall the module's table (fn, as the original at
-// bank:addr), pop_wram. MainStateTable's caller reloads b to l; a and f
-// are left as pop_wram leaves them (the WRAM bank it read, the entry's
-// flags).
+// A state's code, fn (the original's is at bank:addr), with its WRAM bank
 template <class F>
 void run_state_table(GB *gb, uint8_t wram_bank, uint8_t bank, uint16_t addr, F fn)
 {
-	uint8_t flags = gb->cpu.f;
-	{
-		WramBank mapped(gb, wram_bank);
-		home::farcall(gb, bank, addr, fn);
-		gb->cpu.a = mapped.before();
-	}
-	gb->cpu.f = flags;
+	WramBank mapped(gb, wram_bank);
+	home::farcall(gb, bank, addr, fn);
 }
 
 // The play_sfx, stop_sfx and play_music2 / stop_music2 macros

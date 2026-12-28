@@ -9,25 +9,22 @@ namespace wl3::level {
 
 namespace {
 
-constexpr uint16_t M(uint16_t offset) { return static_cast<uint16_t>(ADDR_MuddeeFunc + offset); }
-constexpr uint16_t T1(uint16_t offset) { return static_cast<uint16_t>(ADDR_Turtle1Func + offset); }
-constexpr uint16_t TC(uint16_t offset) { return static_cast<uint16_t>(ADDR_TurtleCommonFunc + offset); }
 
-constexpr uint16_t HIDDEN = M(0x3d); // .Func_5564e
-constexpr uint16_t SURFACING = M(0x65); // .Func_55676
-constexpr uint16_t LURKING = M(0x85); // .Func_55696
-constexpr uint16_t LEAPING = M(0xdf); // .Func_556f0
-constexpr uint16_t FIGHTING = M(0x100); // .Func_55711
-constexpr uint16_t DEFEATED = M(0x596); // .Func_55ba7
+constexpr uint16_t HIDDEN = ADDR_MuddeeFunc__Func_5564e;
+constexpr uint16_t SURFACING = ADDR_MuddeeFunc__Func_55676;
+constexpr uint16_t LURKING = ADDR_MuddeeFunc__Func_55696;
+constexpr uint16_t LEAPING = ADDR_MuddeeFunc__Func_556f0;
+constexpr uint16_t FIGHTING = ADDR_MuddeeFunc__Func_55711;
+constexpr uint16_t DEFEATED = ADDR_MuddeeFunc__Func_55ba7;
 
-constexpr uint16_t T1_WAITING = T1(0x33); // .Func_55c7d
-constexpr uint16_t T1_SWIMMING = T1(0x47); // .Func_55c91
-constexpr uint16_t T1_STOPPED = T1(0x93); // .Func_55cdd
-constexpr uint16_t T1_DIVING = T1(0xaf); // .Func_55cf9
-constexpr uint16_t T1_UNDER = T1(0xce); // .Func_55d18
-constexpr uint16_t T1_RESURFACING = T1(0x102); // .Func_55d4c
-constexpr uint16_t TC_SWIMMING = TC(0x14); // .Func_55d90
-constexpr uint16_t TC_STOPPED = TC(0x64); // .Func_55de0
+constexpr uint16_t T1_WAITING = ADDR_Turtle1Func__Func_55c7d;
+constexpr uint16_t T1_SWIMMING = ADDR_Turtle1Func__Func_55c91;
+constexpr uint16_t T1_STOPPED = ADDR_Turtle1Func__Func_55cdd;
+constexpr uint16_t T1_DIVING = ADDR_Turtle1Func__Func_55cf9;
+constexpr uint16_t T1_UNDER = ADDR_Turtle1Func__Func_55d18;
+constexpr uint16_t T1_RESURFACING = ADDR_Turtle1Func__Func_55d4c;
+constexpr uint16_t TC_SWIMMING = ADDR_TurtleCommonFunc__Func_55d90;
+constexpr uint16_t TC_STOPPED = ADDR_TurtleCommonFunc__Func_55de0;
 
 class Muddee : public Object {
 public:
@@ -58,7 +55,9 @@ private:
 	void hit(); // .asm_557b1, w1d147 2
 	bool waited(uint16_t frameset);
 	void pos_to_h(int dy, int dx);
-	void move_by(uint16_t normal, uint16_t slow);
+	bool swimming_slowly();
+	void swim(Side side);
+	void swim_vertically(bool up);
 	bool wario_left() const;
 	void next(uint8_t move, uint16_t frameset, uint8_t offset);
 	void spawn_stingers();
@@ -269,10 +268,21 @@ void Muddee::pos_to_h(int dy, int dx)
 }
 
 // slow in the first round (substate 5)
-void Muddee::move_by(uint16_t normal, uint16_t slow)
+bool Muddee::swimming_slowly() { return (substate() & 0x0f) == 0x05; }
+
+void Muddee::swim(Side side)
 {
 	swim_sfx();
-	call_home((substate() & 0x0f) == 0x05 ? slow : normal);
+	swimming_slowly() ? move_slowly(side) : move(side);
+}
+
+void Muddee::swim_vertically(bool up)
+{
+	swim_sfx();
+	if (up)
+		swimming_slowly() ? move_up_slowly() : move_up();
+	else
+		swimming_slowly() ? move_down_slowly() : move_down();
 }
 
 bool Muddee::wario_left() const
@@ -304,7 +314,7 @@ void Muddee::swim_up()
 		return;
 	pos_to_h(-0x1c, 0);
 	if (!ceiling() && !level_with_wario()) {
-		move_by(ADDR_MoveObjectUp, ADDR_MoveObjectUp_Slow);
+		swim_vertically(true);
 		return;
 	}
 	if (wario_left())
@@ -321,7 +331,7 @@ void Muddee::swim_down()
 	pos_to_h(0x30, 0);
 	landing_floor();
 	if (!mem_.is_in_water_or_sand() && !level_with_wario()) {
-		move_by(ADDR_MoveObjectDown, ADDR_MoveObjectDown_Slow);
+		swim_vertically(false);
 		return;
 	}
 	if (wario_left())
@@ -337,10 +347,7 @@ void Muddee::swim_side(bool right)
 		return;
 	pos_to_h(0, right ? 0x18 : -0x18);
 	if (!solid()) {
-		if (right)
-			move_by(ADDR_MoveObjectRight, ADDR_MoveObjectRight_Slow);
-		else
-			move_by(ADDR_MoveObjectLeft, ADDR_MoveObjectLeft_Slow);
+		swim(right ? RIGHT : LEFT);
 		return;
 	}
 	if (above_wario())
@@ -671,17 +678,32 @@ void Turtle::paddle_sfx()
 		play_sfx(SFX_084);
 }
 
+static const ObjectUpdates UPDATES{
+	{OBJECT_UPDATE(MuddeeFunc), [](GB *gb) { Muddee(gb).start(); }},
+	{OBJECT_UPDATE(MuddeeFunc__Func_5564e), [](GB *gb) { Muddee(gb).hidden(); }},
+	{OBJECT_UPDATE(MuddeeFunc__Func_55676), [](GB *gb) { Muddee(gb).surfacing(); }},
+	{OBJECT_UPDATE(MuddeeFunc__Func_55696), [](GB *gb) { Muddee(gb).lurking(); }},
+	{OBJECT_UPDATE(MuddeeFunc__Func_556f0), [](GB *gb) { Muddee(gb).leaping(); }},
+	{OBJECT_UPDATE(MuddeeFunc__Func_55711), [](GB *gb) { Muddee(gb).fighting(); }},
+	{OBJECT_UPDATE(MuddeeFunc__Func_55ba7), [](GB *gb) { Muddee(gb).defeated(); }},
+	{OBJECT_UPDATE(Turtle1Func), [](GB *gb) { Turtle(gb).start1(); }},
+	{OBJECT_UPDATE(Turtle1Func__Func_55c7d), [](GB *gb) { Turtle(gb).wait_stepped(T1_SWIMMING); }},
+	{OBJECT_UPDATE(Turtle1Func__Func_55c91), [](GB *gb) { Turtle(gb).swimming1(); }},
+	{OBJECT_UPDATE(Turtle1Func__Func_55cdd), [](GB *gb) { Turtle(gb).stopped1(); }},
+	{OBJECT_UPDATE(Turtle1Func__Func_55cf9), [](GB *gb) { Turtle(gb).diving(); }},
+	{OBJECT_UPDATE(Turtle1Func__Func_55d18), [](GB *gb) { Turtle(gb).under(); }},
+	{OBJECT_UPDATE(Turtle1Func__Func_55d4c), [](GB *gb) { Turtle(gb).resurfacing(); }},
+	{OBJECT_UPDATE(Turtle2Func), [](GB *gb) { Turtle(gb).start2(); }},
+	{OBJECT_UPDATE(TurtleCommonFunc), [](GB *gb) { Turtle(gb).wait_stepped(TC_SWIMMING); }},
+	{OBJECT_UPDATE(TurtleCommonFunc__Func_55d90), [](GB *gb) { Turtle(gb).swimming(); }},
+	{OBJECT_UPDATE(TurtleCommonFunc__Func_55de0), [](GB *gb) { Turtle(gb).stopped(); }},
+};
+
 } // namespace wl3::level
 
 using wl3::level::Muddee;
 using wl3::level::Turtle;
 
-PORT_EX(MuddeeFunc, 0, ALL_REGISTERS) { Muddee(gb).start(); }
-PORT_LOCAL_EX(MuddeeFunc, Func_5564e, 0, ALL_REGISTERS) { Muddee(gb).hidden(); }
-PORT_LOCAL_EX(MuddeeFunc, Func_55676, 0, ALL_REGISTERS) { Muddee(gb).surfacing(); }
-PORT_LOCAL_EX(MuddeeFunc, Func_55696, 0, ALL_REGISTERS) { Muddee(gb).lurking(); }
-PORT_LOCAL_EX(MuddeeFunc, Func_556f0, 0, ALL_REGISTERS) { Muddee(gb).leaping(); }
-PORT_LOCAL_EX(MuddeeFunc, Func_55711, 0, ALL_REGISTERS) { Muddee(gb).fighting(); }
 PORT_LOCAL_EX(MuddeeFunc, Func_55861, 0, ALL_REGISTERS) { Muddee(gb).swim_up(); }
 PORT_LOCAL_EX(MuddeeFunc, Func_558d0, 0, ALL_REGISTERS) { Muddee(gb).swim_down(); }
 PORT_LOCAL_EX(MuddeeFunc, Func_55942, 0, ALL_REGISTERS) { Muddee(gb).swim_side(false); }
@@ -691,22 +713,10 @@ PORT_LOCAL_EX(MuddeeFunc, Func_55a0b, 0, ALL_REGISTERS) { Muddee(gb).sink(); }
 PORT_LOCAL_EX(MuddeeFunc, Func_55a2b, 0, ALL_REGISTERS) { Muddee(gb).follow(); }
 PORT_LOCAL_EX(MuddeeFunc, Func_55a82, 0, ALL_REGISTERS) { Muddee(gb).charge_start(); }
 PORT_LOCAL_EX(MuddeeFunc, Func_55ad9, 0, ALL_REGISTERS) { Muddee(gb).charging(); }
-PORT_LOCAL_EX(MuddeeFunc, Func_55ba7, 0, ALL_REGISTERS) { Muddee(gb).defeated(); }
 PORT_LOCAL_EX(MuddeeFunc, Func_55bd8, 0, ALL_REGISTERS) { Muddee(gb).sfx_0c1(); }
 PORT_LOCAL_EX(MuddeeFunc, Func_55be7, 0, ALL_REGISTERS) { Muddee(gb).swim_sfx(); }
 PORT_LOCAL_EX(MuddeeFunc, Func_55c11, 0, ALL_REGISTERS) { Muddee(gb).set_frameset_raw(REG_DE(gb), gb->cpu.c, gb->cpu.b); }
 PORT_LOCAL_EX(MuddeeFunc, Func_55c2b, 0, ALL_REGISTERS) { Muddee(gb).level_with_wario(); }
 PORT_LOCAL_EX(MuddeeFunc, Func_55c3a, 0, ALL_REGISTERS) { Muddee(gb).flicker(); }
 
-PORT_EX(Turtle1Func, 0, ALL_REGISTERS) { Turtle(gb).start1(); }
-PORT_LOCAL_EX(Turtle1Func, Func_55c7d, 0, ALL_REGISTERS) { Turtle(gb).wait_stepped(wl3::level::T1_SWIMMING); }
-PORT_LOCAL_EX(Turtle1Func, Func_55c91, 0, ALL_REGISTERS) { Turtle(gb).swimming1(); }
-PORT_LOCAL_EX(Turtle1Func, Func_55cdd, 0, ALL_REGISTERS) { Turtle(gb).stopped1(); }
-PORT_LOCAL_EX(Turtle1Func, Func_55cf9, 0, ALL_REGISTERS) { Turtle(gb).diving(); }
-PORT_LOCAL_EX(Turtle1Func, Func_55d18, 0, ALL_REGISTERS) { Turtle(gb).under(); }
-PORT_LOCAL_EX(Turtle1Func, Func_55d4c, 0, ALL_REGISTERS) { Turtle(gb).resurfacing(); }
-PORT_EX(Turtle2Func, 0, ALL_REGISTERS) { Turtle(gb).start2(); }
-PORT_EX(TurtleCommonFunc, 0, ALL_REGISTERS) { Turtle(gb).wait_stepped(wl3::level::TC_SWIMMING); }
-PORT_LOCAL_EX(TurtleCommonFunc, Func_55d90, 0, ALL_REGISTERS) { Turtle(gb).swimming(); }
-PORT_LOCAL_EX(TurtleCommonFunc, Func_55de0, 0, ALL_REGISTERS) { Turtle(gb).stopped(); }
 PORT_EX(Func_55e33, 0, ALL_REGISTERS) { Turtle(gb).paddle_sfx(); }

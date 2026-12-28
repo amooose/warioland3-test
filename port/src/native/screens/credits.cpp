@@ -1,14 +1,14 @@
 // The credits (src/engine/credits): the names scroll up past a music box,
 // whose key is wound at the end; see screens.hpp.
 #include "screens.hpp"
+#include "../home/vblank_routines.hpp"
+#include "../engine/states.hpp"
 
 namespace wl3::screens {
 
 namespace {
 
 constexpr uint8_t VRAM1 = BANK_v1Tiles0;
-constexpr uint16_t VBLANK_CREDITS_FUNC = ADDR_VBlank_160439 + 0x0c; // VBlank_160439.Func
-constexpr uint8_t VBLANK_CREDITS_FUNC_SIZE = 0x6c;
 constexpr uint8_t NEWLINE = 0x7f; // in the credits charmap
 
 } // namespace
@@ -44,7 +44,7 @@ void Credits::init()
 	routines_.decompress(ROM(gb_, CreditsAttrmap), v1BGMap1);
 	mem_[rVBK] = 0;
 	routines_.decompress(ROM(gb_, CreditsTilemap), v0BGMap1);
-	home::set_vblank_function(gb_, routines_.rom(VBLANK_CREDITS_FUNC), VBLANK_CREDITS_FUNC_SIZE);
+	VBLANK_CREDITS.install(gb_);
 
 	mem_[rSCX] = 0x04;
 	wram_.scx() = 0x04;
@@ -275,13 +275,15 @@ void Credits::last_state()
 		home::set_perfect_state(gb_);
 }
 
+void run_credits(GB *gb)
+{
+	run_state_table(gb, 0x03, BANK__CreditsStateTable, ADDR__CreditsStateTable, [&] { Credits(gb).run_state(); });
+}
+
 } // namespace wl3::screens
 
-// MainStateTable calls it (push_wram BANK("GFX RAM") around the table)
-PORT_EX(CreditsStateTable, 0, R_B | R_C | R_D | R_E | R_H | R_L)
-{
-	wl3::run_state_table(gb, 0x03, BANK__CreditsStateTable, ADDR__CreditsStateTable, [&] { wl3::screens::Credits(gb).run_state(); });
-}
+// MainStateTable calls it, whose caller sets every register it uses after
+PORT_EX(CreditsStateTable, 0, ALL_REGISTERS) { wl3::screens::run_credits(gb); }
 
 // The routines implemented inside this module (they have no hooks).
 PORT_COVERED(_CreditsStateTable);

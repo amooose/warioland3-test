@@ -4,15 +4,12 @@
 #include "../flags.hpp"
 #include "memory.hpp"
 #include "pals.hpp"
+#include "vblank_routines.hpp"
 
 namespace wl3::home {
 
 namespace {
 
-// The .Func of VBlank_88d and VBlank_8bf: a jp to the V-Blank function
-// proper, 3 bytes for wVBlankFunc.
-constexpr uint16_t VBLANK_88D_FUNC = ADDR_VBlank_88d + 25;
-constexpr uint16_t VBLANK_8BF_FUNC = ADDR_VBlank_8bf + 14;
 constexpr int COLOURS = 8 * PAL_SIZE; // 64: through wTempBGPals and wTempOBPals
 constexpr uint8_t PALS_END = 2 * COLOURS; // e after them
 
@@ -104,21 +101,19 @@ FadeFrame frame(GB *gb, uint8_t limit, bool unreferenced, Step step)
 	if (f.counter < 2) {
 		if (f.counter == 0) {
 			mem.unused_c186() = 1;
-			vblank_88d(gb);
+			put_aside_vblank(gb, VBLANK_STORE_PALS);
 			++mem.pal_fade_counter();
 			return f;
 		}
-		vblank_8bf(gb);
+		const WithoutInterrupts critical(gb);
+		VBLANK_APPLY_PALS.install(gb);
 	}
 	f.stepped = true;
 	step(f);
 	f.limit = limit;
 	if (++mem.pal_fade_counter() < limit)
 		return f;
-	gb->cpu.ime = false; // di
-	copy(gb, &mem.backup_vblank_func(), &mem.vblank_func(), 3);
-	gb->cpu.ime = true; // ei
-	gb->cpu.ime_delay = 0;
+	put_back_vblank(gb);
 	if (!unreferenced)
 		mem.fade_speed() = 0;
 	mem.pal_fade_counter() = 0;
@@ -144,23 +139,35 @@ void set_speed(GB *gb, uint8_t speed)
 
 } // namespace
 
-void vblank_88d(GB *gb)
-{
-	gb->cpu.ime = false; // di
-	gb->cpu.ime_delay = 0;
-	GameState state(gb);
-	copy(gb, &state.vblank_func(), &state.backup_vblank_func(), 3);
-	copy(gb, VBLANK_88D_FUNC, &state.vblank_func(), 3);
-	gb->cpu.ime = true; // ei
-}
+namespace {
 
-void vblank_8bf(GB *gb)
-{
-	gb->cpu.ime = false; // di
-	gb->cpu.ime_delay = 0;
-	copy(gb, VBLANK_8BF_FUNC, &GameState(gb).vblank_func(), 3);
-	gb->cpu.ime = true; // ei
-}
+// A fade's own V-Blank functions: the scroll, the palettes and the sprites
+class FadeVBlank : public VBlankFunction {
+public:
+	explicit FadeVBlank(GB *gb) : VBlankFunction(gb) {}
+
+	// keeps the ones on the screen
+	void store()
+	{
+		scroll();
+		store_bg_pals(gb_, mem_.shown_bg_pals());
+		store_ob_pals(gb_, mem_.shown_ob_pals());
+		transfer_sprites();
+	}
+	// shows the ones the fade works out
+	void apply()
+	{
+		scroll();
+		apply_bg_pals(gb_, mem_.shown_bg_pals());
+		apply_ob_pals(gb_, mem_.shown_ob_pals());
+		transfer_sprites();
+	}
+};
+
+} // namespace
+
+const VBlankRoutine VBLANK_STORE_PALS{VBLANK_ROUTINE(VBlank_88d__Func, VBlank_88d__end), [](GB *gb) { FadeVBlank(gb).store(); }};
+const VBlankRoutine VBLANK_APPLY_PALS{VBLANK_ROUTINE(VBlank_8bf__Func, VBlank_8bf__end), [](GB *gb) { FadeVBlank(gb).apply(); }};
 
 FadeFrame fade_bg_to_white(GB *gb, uint8_t speed)
 {
@@ -231,7 +238,7 @@ void fade_regs(GB *gb, const FadeFrame &f, uint8_t d, bool limit_in_b = true)
 {
 	wl3::Memory mem(gb);
 	if (!f.stepped) { // the first frame: VBlank_88d, then inc [hl]
-		gb->cpu.a = mem[VBLANK_88D_FUNC + 2];
+		gb->cpu.a = mem[ADDR_VBlank_88d__Func + 2];
 		gb->cpu.b = 0;
 		SET_DE(gb, wVBlankFunc + 3);
 		SET_HL(gb, wPalFadeCounter);
@@ -324,50 +331,17 @@ static void vblank_func_regs(GB *gb, uint16_t func)
 
 PORT_EX(VBlank_88d, 0, 0)
 {
-	vblank_88d(gb);
-	vblank_func_regs(gb, VBLANK_88D_FUNC);
+	put_aside_vblank(gb, VBLANK_STORE_PALS);
+	vblank_func_regs(gb, ADDR_VBlank_88d__Func);
 }
 
 PORT_EX(VBlank_8bf, 0, 0)
 {
-	vblank_8bf(gb);
-	vblank_func_regs(gb, VBLANK_8BF_FUNC);
+	const WithoutInterrupts critical(gb);
+	VBLANK_APPLY_PALS.install(gb);
+	vblank_func_regs(gb, ADDR_VBlank_8bf__Func);
 }
 
-// VBlank_88d.Func's and VBlank_8bf.Func's jp targets, run from wVBlankFunc:
-// the scroll, the palettes and the OAM (through hTransferVirtualOAM, in
-// HRAM)
-static void apply_vblank(GB *gb, uint16_t bg, uint16_t ob)
-{
-	wl3::Memory mem(gb);
-	mem[rSCY] = mem.scy();
-	mem[rSCX] = mem.scx();
-	if (!gb_switches_banks(gb)) {
-		// in play nothing reads the registers the palette routines leave
-		// (VBlank pops them all after its function): the plain routines
-		if (bg == ADDR_StoreBGPals) {
-			wl3::home::store_bg_pals(gb, mem.shown_bg_pals());
-			wl3::home::store_ob_pals(gb, mem.shown_ob_pals());
-		} else {
-			wl3::home::apply_bg_pals(gb, mem.shown_bg_pals());
-			wl3::home::apply_ob_pals(gb, mem.shown_ob_pals());
-		}
-	} else {
-		gb_call(gb, bg);
-		gb_call(gb, ob);
-	}
-	gb->cpu.a = static_cast<uint8_t>(wVirtualOAM >> 8);
-	transfer_virtual_oam(gb);
-}
-
-PORT_LOCAL_EX(VBlank_88d, asm_8a9, 0, 0)
-{
-	gb->cpu.a = wl3::Memory(gb).scx();
-	apply_vblank(gb, ADDR_StoreBGPals, ADDR_StoreOBPals);
-}
-
-PORT_LOCAL_EX(VBlank_8bf, asm_8d0, 0, 0)
-{
-	gb->cpu.a = wl3::Memory(gb).scx();
-	apply_vblank(gb, ADDR_LoadBGPalettesFromWRAM, ADDR_LoadOBPalettesFromWRAM);
-}
+// What their .Funcs jump to (their caller keeps the registers)
+PORT_LOCAL_EX(VBlank_88d, asm_8a9, 0, ALL_REGISTERS) { VBLANK_STORE_PALS.run(gb); }
+PORT_LOCAL_EX(VBlank_8bf, asm_8d0, 0, ALL_REGISTERS) { VBLANK_APPLY_PALS.run(gb); }

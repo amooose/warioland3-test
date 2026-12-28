@@ -8,7 +8,7 @@ namespace wl3::level {
 
 namespace {
 
-constexpr uint16_t UPDATE = ADDR_FutamoguFunc + 0x7f; // .Update
+constexpr uint16_t UPDATE = ADDR_FutamoguFunc__Update;
 
 class Futamogu : public Object {
 public:
@@ -176,12 +176,15 @@ void Futamogu::knocked_out()
 {
 	var2() = 8;
 	move_left_by_var2();
-	call_home(ADDR_VanishObject);
+	vanish_for_now();
 }
+
+static const ObjectUpdates UPDATES{
+	{OBJECT_UPDATE(FutamoguFunc), [](GB *gb) { Futamogu(gb).init(); }},
+	{OBJECT_UPDATE(FutamoguFunc__Update), [](GB *gb) { Futamogu(gb).update(); }},
+};
 
 } // namespace wl3::level
 
 using Futamogu = wl3::level::Futamogu;
 
-PORT_EX(FutamoguFunc, 0, ALL_REGISTERS) { Futamogu(gb).init(); }
-PORT_LOCAL_EX(FutamoguFunc, Update, 0, ALL_REGISTERS) { Futamogu(gb).update(); }

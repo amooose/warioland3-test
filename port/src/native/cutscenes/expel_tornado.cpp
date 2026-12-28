@@ -62,7 +62,7 @@ void ExpelTornado::play()
 		unrealistic();
 		return;
 	}
-	animate_all({object(3), object(2)}, ADDR_Func_9f3cd + 0x1b, ADDR_OAM_bddcf); // Func_9f3cd
+	animate_all({object(3), object(2)}, ADDR_Func_9f3cd__framesets, ADDR_OAM_bddcf); // Func_9f3cd
 }
 
 } // namespace

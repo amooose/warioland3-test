@@ -2,10 +2,6 @@
 // (Wario, the treasure found and the music boxes), the time attack result,
 // and the musical coins tally, where a pencil marks the level's square when
 // all its coins were found.
-//
-// Still C: the V-Blank functions copied to wVBlankFunc (clear/vblank.c) and
-// _CheckLevelMusicalCoinFlag, which home code calls with registers
-// (clear/musical_coin_flags.c).
 #pragma once
 
 #include "../menu_object.hpp"
@@ -30,7 +26,6 @@ private:
 	// Wario's second animation, once his first one has played once
 	void animate_wario(Byte played, uint16_t next_frameset);
 	void stop_sfx();
-	void copy_vblank(uint16_t func, uint8_t size);
 
 	// treasure_clear.asm
 	void init(); // InitClearScreen

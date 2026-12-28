@@ -355,7 +355,7 @@ void Prologue::music_box_glow()
 // a step every 2 frames), until 0x80 stops it
 void Prologue::wario_flicker()
 {
-	static constexpr uint16_t PALETTES = ADDR_Func_ae523 + 0x28; // .data_ae54b
+	static constexpr uint16_t PALETTES = ADDR_Func_ae523__data_ae54b;
 	uint8_t &flicker = mem_.unk_2d150();
 	if (!flicker)
 		return;
@@ -380,8 +380,8 @@ void Prologue::wario_flicker()
 // rises, glows and pulls him in, then drops back on its pedestal
 void Prologue::sucked_into_music_box()
 {
-	static constexpr uint16_t FALL = ADDR_Prologue_WarioSuckedIntoMusicBox + 0x1b5; // .data_ae4d1
-	static constexpr uint16_t BOUNCE = ADDR_Prologue_WarioSuckedIntoMusicBox + 0x1ed; // .data_ae509
+	static constexpr uint16_t FALL = ADDR_Prologue_WarioSuckedIntoMusicBox__data_ae4d1;
+	static constexpr uint16_t BOUNCE = ADDR_Prologue_WarioSuckedIntoMusicBox__data_ae509;
 
 	wario_flicker();
 	uint8_t frames = ++sub_frames();

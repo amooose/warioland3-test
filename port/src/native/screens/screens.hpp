@@ -2,9 +2,6 @@
 // game (src/engine/gb_incompatible), the language selection of a new game
 // (src/engine/language_selection) and the "Perfect" screen after collecting
 // everything (src/engine/perfect), and the credits (src/engine/credits).
-//
-// Their V-Blank functions, copied to wVBlankFunc, are still C
-// (src/ported/engine/language_selection/vblank.c) or home code.
 #pragma once
 
 #include "../menu_object.hpp"

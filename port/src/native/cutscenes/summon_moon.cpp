@@ -24,7 +24,7 @@ void SummonMoon::load()
 	set_bg_priority_on_top_rows_vram0(gb_);
 	place(object(3), 0x4e, 0x54, 0x01);
 	place(object(2), 0x10, 0x48, 0x03);
-	animate_all({object(2), object(3)}, ADDR_Func_9f991 + 0x28, ADDR_OAM_bf611, {{0x04, 0x03}});
+	animate_all({object(2), object(3)}, ADDR_Func_9f991__framesets, ADDR_OAM_bf611, {{0x04, 0x03}});
 }
 
 void SummonMoon::play()
@@ -97,7 +97,7 @@ void SummonMoon::play()
 		return;
 	}
 	// Func_9f991: state 4 ends in 3
-	animate_all({object(2), object(3)}, ADDR_Func_9f991 + 0x28, ADDR_OAM_bf611, {{0x04, 0x03}});
+	animate_all({object(2), object(3)}, ADDR_Func_9f991__framesets, ADDR_OAM_bf611, {{0x04, 0x03}});
 }
 
 } // namespace

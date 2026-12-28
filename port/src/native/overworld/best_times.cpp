@@ -6,6 +6,7 @@
 #include <algorithm>
 
 #include "overworld.hpp"
+#include "../home/vblank_routines.hpp"
 
 namespace wl3::overworld {
 
@@ -19,11 +20,9 @@ constexpr uint8_t DIGIT_TILES = 0xa0;
 constexpr uint8_t COLON_TILE = 0xb6;
 constexpr uint8_t TIME_WIDTH = 5;
 
-constexpr uint16_t TIME_POSITIONS = ADDR_PrintBestTimes + 0x63; // .bg_map_address_table
+constexpr uint16_t TIME_POSITIONS = ADDR_PrintBestTimes___table_width_u18; // .bg_map_address_table
 
 // _InitBestTimeList.VBlank_158a14's .func, copied to wVBlankFunc
-constexpr uint16_t VBLANK_FUNC = ADDR__InitBestTimeList + 0xb4;
-constexpr uint8_t VBLANK_FUNC_SIZE = 0x16;
 
 constexpr uint16_t SCREEN_WRAM_SIZE = 0x800; // from wCollectionRow
 
@@ -43,7 +42,7 @@ void BestTimes::init()
 	mem_[rSCY] = scy;
 	wram_.scy() = scy;
 	map_wram(gb_, 2);
-	home::set_vblank_function(gb_, routines_.rom(VBLANK_FUNC), VBLANK_FUNC_SIZE);
+	VBLANK_BEST_TIMES.install(gb_);
 	home::fill(gb_, &mem_.collection_row(), 0, SCREEN_WRAM_SIZE);
 	routines_.load_bg_pals(ROM(gb_, Pals_158b63));
 

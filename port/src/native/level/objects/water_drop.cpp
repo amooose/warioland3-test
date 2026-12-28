@@ -7,7 +7,7 @@ namespace wl3::level {
 
 namespace {
 
-constexpr uint16_t UPDATE = ADDR_WaterDropFunc + 0x1f; // .Func_49d83
+constexpr uint16_t UPDATE = ADDR_WaterDropFunc__Func_49d83;
 
 constexpr uint8_t FALLING = 0x00;
 constexpr uint8_t SPLASHING = 0x5a;
@@ -113,9 +113,12 @@ void WaterDrop::rising()
 		reset();
 }
 
+static const ObjectUpdates UPDATES{
+	{OBJECT_UPDATE(WaterDropFunc), [](GB *gb) { WaterDrop(gb).init(); }},
+	{OBJECT_UPDATE(WaterDropFunc__Func_49d83), [](GB *gb) { WaterDrop(gb).update(); }},
+};
+
 } // namespace wl3::level
 
 using WaterDrop = wl3::level::WaterDrop;
 
-PORT_EX(WaterDropFunc, 0, ALL_REGISTERS) { WaterDrop(gb).init(); }
-PORT_LOCAL_EX(WaterDropFunc, Func_49d83, 0, ALL_REGISTERS) { WaterDrop(gb).update(); }

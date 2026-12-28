@@ -6,21 +6,20 @@
 #include "treasure_collection.hpp"
 #include "overworld.hpp"
 #include "../home/system.hpp"
+#include "../home/vblank_routines.hpp"
 
 namespace wl3::overworld {
 
 namespace {
 
 constexpr uint8_t COLLECTION_BANK = 0x26; // the scene objects' framesets and OAM data
-constexpr uint16_t VBLANK_FUNC = ADDR_VBlank_TreasureCollection + 0x0c; // .Func
-constexpr uint8_t VBLANK_FUNC_SIZE = 0x16;
 // the cells' positions (tables in the routines' own code)
-constexpr uint16_t CELL_Y = ADDR_GetCollectionCellCoords + 0x1b;
-constexpr uint16_t CELL_X = ADDR_GetCollectionCellCoords + 0x1f;
-constexpr uint16_t LINK_ROW_Y = ADDR_Func_9a78e + 0x14;
-constexpr uint16_t LINK_COL_X = ADDR_Func_9a78e + 0x18;
+constexpr uint16_t CELL_Y = ADDR_GetCollectionCellCoords__y_coords;
+constexpr uint16_t CELL_X = ADDR_GetCollectionCellCoords__x_coords;
+constexpr uint16_t LINK_ROW_Y = ADDR_Func_9a78e__table_1;
+constexpr uint16_t LINK_COL_X = ADDR_Func_9a78e__table_2;
 // the low bytes of the cells' places in wTilemap
-constexpr uint16_t CELL_MAP_LOW = ADDR_ApplyPageTreasuresPals + 0x7e;
+constexpr uint16_t CELL_MAP_LOW = ADDR_ApplyPageTreasuresPals__lo_map_addresses;
 constexpr uint8_t NO_LINK = 0x80;
 
 static_assert(wCollectionCol == wCollectionRow + 1);
@@ -52,7 +51,7 @@ void TreasureCollection::init()
 	mem_[rSCY] = 0;
 	wram_.scy() = 0;
 	map_wram(gb_, 2);
-	home::set_vblank_function(gb_, routines_.rom(VBLANK_FUNC), VBLANK_FUNC_SIZE);
+	VBLANK_COLLECTION.install(gb_);
 	home::fill(gb_, &mem_.collection_row(), 0, 0x800);
 	home::fill(gb_, &object(0).y(), 0, 0x200);
 	wram_.hdma() = 0;

@@ -126,7 +126,7 @@ void SnakeDoor::draw_scene()
 			uint8_t s = obj.state();
 			if (!s)
 				break;
-			animate(obj, frameset(ADDR_Func_9f38d + 0x34, s));
+			animate(obj, frameset(ADDR_Func_9f38d__framesets, s));
 			if (obj.state() == 0x04 && next_state_when_done(obj, 0x01))
 				continue;
 			draw(obj, ADDR_OAM_bdce6);

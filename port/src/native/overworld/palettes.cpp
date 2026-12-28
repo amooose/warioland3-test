@@ -1,6 +1,7 @@
 // The map's palettes and tile updates (bank21.asm). See overworld.hpp.
 #include "palettes.hpp"
 #include "overworld.hpp"
+#include "../home/vblank_routines.hpp"
 
 namespace wl3::overworld {
 
@@ -376,7 +377,7 @@ void Palettes::load_base_and_target(uint8_t which)
 // copied to wVBlankFunc (it runs from there)
 void Palettes::transition_vblank()
 {
-	without_interrupts([&] { home::set_vblank_function(gb_, ROM(gb_, VBlank_OWPalTransition) + 0xc, 0x63 - 0xc); });
+	without_interrupts([&] { VBLANK_PAL_TRANSITION.install(gb_); });
 }
 
 // DayNightTransition.LoadBaseAndTargetPals: the night's last palettes as

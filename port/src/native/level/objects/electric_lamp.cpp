@@ -7,10 +7,10 @@ namespace wl3::level {
 
 namespace {
 
-constexpr uint16_t DISCHARGED = ADDR_ElectricLampFunc + 0x1a; // .Discharged
-constexpr uint16_t CHARGING = ADDR_ElectricLampFunc + 0x36; // .Charging
-constexpr uint16_t GO_LEFT = ADDR_ElectricLampSparkFunc + 0x5a; // .GoLeft
-constexpr uint16_t GO_RIGHT = ADDR_ElectricLampSparkFunc + 0x66; // .GoRight
+constexpr uint16_t DISCHARGED = ADDR_ElectricLampFunc__Discharged;
+constexpr uint16_t CHARGING = ADDR_ElectricLampFunc__Charging;
+constexpr uint16_t GO_LEFT = ADDR_ElectricLampSparkFunc__GoLeft;
+constexpr uint16_t GO_RIGHT = ADDR_ElectricLampSparkFunc__GoRight;
 
 class ElectricLamp : public Object {
 public:
@@ -96,13 +96,16 @@ void ElectricLamp::spark_run(bool right)
 	flags() = 0;
 }
 
+static const ObjectUpdates UPDATES{
+	{OBJECT_UPDATE(ElectricLampFunc), [](GB *gb) { ElectricLamp(gb).init(); }},
+	{OBJECT_UPDATE(ElectricLampFunc__Discharged), [](GB *gb) { ElectricLamp(gb).discharged(); }},
+	{OBJECT_UPDATE(ElectricLampFunc__Charging), [](GB *gb) { ElectricLamp(gb).charging(); }},
+	{OBJECT_UPDATE(ElectricLampSparkFunc), [](GB *gb) { ElectricLamp(gb).spark(); }},
+	{OBJECT_UPDATE(ElectricLampSparkFunc__GoLeft), [](GB *gb) { ElectricLamp(gb).spark_run(false); }},
+	{OBJECT_UPDATE(ElectricLampSparkFunc__GoRight), [](GB *gb) { ElectricLamp(gb).spark_run(true); }},
+};
+
 } // namespace wl3::level
 
 using ElectricLamp = wl3::level::ElectricLamp;
 
-PORT_EX(ElectricLampFunc, 0, ALL_REGISTERS) { ElectricLamp(gb).init(); }
-PORT_LOCAL_EX(ElectricLampFunc, Discharged, 0, ALL_REGISTERS) { ElectricLamp(gb).discharged(); }
-PORT_LOCAL_EX(ElectricLampFunc, Charging, 0, ALL_REGISTERS) { ElectricLamp(gb).charging(); }
-PORT_EX(ElectricLampSparkFunc, 0, ALL_REGISTERS) { ElectricLamp(gb).spark(); }
-PORT_LOCAL_EX(ElectricLampSparkFunc, GoLeft, 0, ALL_REGISTERS) { ElectricLamp(gb).spark_run(false); }
-PORT_LOCAL_EX(ElectricLampSparkFunc, GoRight, 0, ALL_REGISTERS) { ElectricLamp(gb).spark_run(true); }

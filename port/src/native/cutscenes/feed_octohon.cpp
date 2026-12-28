@@ -133,7 +133,7 @@ void FeedOctohon::play()
 	// Func_9fab4: the food, bubbling in state 1
 	uint8_t state = object(2).state();
 	if (state) {
-		const SceneObject obj = animate(object(2), frameset(ADDR_Func_9fab4 + 0x19, state));
+		const SceneObject obj = animate(object(2), frameset(ADDR_Func_9fab4__framesets, state));
 		if (object(2).state() == 0x01)
 			periodic_sound(object(2).unk7(), 0x30, SFX_08E); // .Func_9fad6
 		draw(obj, ADDR_OAM_bf847);
@@ -145,7 +145,7 @@ void FeedOctohon::play()
 		uint8_t s = object(3).state();
 		if (!s)
 			break;
-		const SceneObject obj = animate(object(3), frameset(ADDR_Func_9faea + 0x2a, s), 0x1a);
+		const SceneObject obj = animate(object(3), frameset(ADDR_Func_9faea__framesets, s), 0x1a);
 		uint8_t now = object(3).state();
 		if (now == 0x01)
 			periodic_sound(object(4).y(), 0x28, SFX_08F); // .Func_9fb1f

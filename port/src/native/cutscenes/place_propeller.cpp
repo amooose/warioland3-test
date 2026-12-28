@@ -67,7 +67,7 @@ void PlacePropeller::play()
 		uint8_t s = obj.state();
 		if (!s)
 			continue;
-		animate(obj, frameset(ADDR_Func_9f6f8 + 0x1f, s));
+		animate(obj, frameset(ADDR_Func_9f6f8__framesets, s));
 		if (obj.state() == 0x02)
 			loop_sound(object(2).unk7(), 0x0c, SFX_07D); // .Func_9f722
 		draw(obj, ADDR_OAM_bebef);

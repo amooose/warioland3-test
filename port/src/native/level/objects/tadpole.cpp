@@ -7,12 +7,12 @@ namespace wl3::level {
 
 namespace {
 
-constexpr uint16_t SPAWNER_WAIT = ADDR_TadpoleSpawnerFunc + 0x17; // .Func_49e4b
-constexpr uint16_t SPAWNER_DONE = ADDR_TadpoleSpawnerFunc + 0x4b; // .Func_49e7f
-constexpr uint16_t HIDDEN = ADDR_TadpoleFunc + 0x13; // .Func_49eb3
-constexpr uint16_t READY = ADDR_TadpoleFunc + 0x2e; // .Func_49ece
-constexpr uint16_t LEAPING = ADDR_TadpoleFunc + 0x94; // .Func_49f34
-constexpr uint16_t SPLASHED = ADDR_TadpoleFunc + 0x115; // .Func_49fb5
+constexpr uint16_t SPAWNER_WAIT = ADDR_TadpoleSpawnerFunc__Func_49e4b;
+constexpr uint16_t SPAWNER_DONE = ADDR_TadpoleSpawnerFunc__Func_49e7f;
+constexpr uint16_t HIDDEN = ADDR_TadpoleFunc__Func_49eb3;
+constexpr uint16_t READY = ADDR_TadpoleFunc__Func_49ece;
+constexpr uint16_t LEAPING = ADDR_TadpoleFunc__Func_49f34;
+constexpr uint16_t SPLASHED = ADDR_TadpoleFunc__Func_49fb5;
 
 class Tadpole : public SharedStates {
 public:
@@ -112,12 +112,12 @@ void Tadpole::leaping()
 	switch (s) {
 	case 0: break;
 	case 0x0b: // .asm_49efe
-		set_update(ADDR_Func_3407);
+		set_update(KNOCKED_RIGHT);
 		var3() = 0;
 		var2() = 1;
 		return;
-	case 0x08: case 0x29: case 0x04: knocked(ADDR_Func_3407); return;
-	case 0x09: case 0x28: case 0x05: knocked(ADDR_Func_33f8); return;
+	case 0x08: case 0x29: case 0x04: knocked(KNOCKED_RIGHT); return;
+	case 0x09: case 0x28: case 0x05: knocked(KNOCKED_LEFT); return;
 	case 0x0a: vanish_for_good(); return;
 	default: state() = 0; break;
 	}
@@ -152,15 +152,18 @@ void Tadpole::splashed()
 		flags() = 0;
 }
 
+static const ObjectUpdates UPDATES{
+	{OBJECT_UPDATE(TadpoleSpawnerFunc), [](GB *gb) { Tadpole(gb).spawner(); }},
+	{OBJECT_UPDATE(TadpoleSpawnerFunc__Func_49e4b), [](GB *gb) { Tadpole(gb).spawner_wait(); }},
+	{OBJECT_UPDATE(TadpoleSpawnerFunc__Func_49e7f), [](GB *gb) { Tadpole(gb).spawner_done(); }},
+	{OBJECT_UPDATE(TadpoleFunc), [](GB *gb) { Tadpole(gb).init(); }},
+	{OBJECT_UPDATE(TadpoleFunc__Func_49eb3), [](GB *gb) { Tadpole(gb).hidden(); }},
+	{OBJECT_UPDATE(TadpoleFunc__Func_49ece), [](GB *gb) { Tadpole(gb).ready(); }},
+	{OBJECT_UPDATE(TadpoleFunc__Func_49f34), [](GB *gb) { Tadpole(gb).leaping(); }},
+	{OBJECT_UPDATE(TadpoleFunc__Func_49fb5), [](GB *gb) { Tadpole(gb).splashed(); }},
+};
+
 } // namespace wl3::level
 
 using Tadpole = wl3::level::Tadpole;
 
-PORT_EX(TadpoleSpawnerFunc, 0, ALL_REGISTERS) { Tadpole(gb).spawner(); }
-PORT_LOCAL_EX(TadpoleSpawnerFunc, Func_49e4b, 0, ALL_REGISTERS) { Tadpole(gb).spawner_wait(); }
-PORT_LOCAL_EX(TadpoleSpawnerFunc, Func_49e7f, 0, ALL_REGISTERS) { Tadpole(gb).spawner_done(); }
-PORT_EX(TadpoleFunc, 0, ALL_REGISTERS) { Tadpole(gb).init(); }
-PORT_LOCAL_EX(TadpoleFunc, Func_49eb3, 0, ALL_REGISTERS) { Tadpole(gb).hidden(); }
-PORT_LOCAL_EX(TadpoleFunc, Func_49ece, 0, ALL_REGISTERS) { Tadpole(gb).ready(); }
-PORT_LOCAL_EX(TadpoleFunc, Func_49f34, 0, ALL_REGISTERS) { Tadpole(gb).leaping(); }
-PORT_LOCAL_EX(TadpoleFunc, Func_49fb5, 0, ALL_REGISTERS) { Tadpole(gb).splashed(); }

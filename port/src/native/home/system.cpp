@@ -3,6 +3,7 @@
 
 #include "../flags.hpp"
 #include "memory.hpp"
+#include "vblank_routines.hpp"
 
 #include <initializer_list>
 
@@ -10,13 +11,9 @@ namespace wl3::home {
 
 namespace {
 
-constexpr uint16_t HCALL_FUNC = ADDR_InitHRAMCallFunc + 0x0c; // .Func
+constexpr uint16_t HCALL_FUNC = ADDR_InitHRAMCallFunc__Func;
 constexpr uint8_t HCALL_FUNC_SIZE = 0x17; // .end - .Func
-constexpr uint16_t VBLANK_RET_FUNC = ADDR_VBlank_Ret + 0x0c;
-constexpr uint8_t VBLANK_RET_SIZE = 0x01;
-constexpr uint16_t VBLANK_TA_FUNC = ADDR_VBlank_TimeAttackDescription + 0x0c;
-constexpr uint8_t VBLANK_TA_SIZE = 0x10;
-constexpr uint16_t BOSS_MUSIC_IDS = ADDR_UpdateLevelMusic + 0x70; // .BossMusicIDs
+constexpr uint16_t BOSS_MUSIC_IDS = ADDR_UpdateLevelMusic__BossMusicIDs;
 
 } // namespace
 
@@ -101,16 +98,6 @@ void init_lcd(GB *gb)
 	mem[rIF] = 0;
 	mem[rIE] = static_cast<uint8_t>(mem[rIE] & ~(1 << B_IE_STAT));
 	mem[rSTAT] = static_cast<uint8_t>(mem[rSTAT] & ~(1 << B_STAT_LYC));
-}
-
-void vblank_ret(GB *gb)
-{
-	copy(gb, VBLANK_RET_FUNC, &GameState(gb).vblank_func(), VBLANK_RET_SIZE);
-}
-
-void set_default_vblank(GB *gb)
-{
-	copy(gb, VBLANK_TA_FUNC, &GameState(gb).vblank_func(), VBLANK_TA_SIZE);
 }
 
 namespace {
@@ -346,14 +333,14 @@ static void vblank_func_regs(GB *gb, uint16_t func, uint8_t size)
 
 PORT_EX(VBlank_Ret, 0, 0)
 {
-	vblank_ret(gb);
-	vblank_func_regs(gb, VBLANK_RET_FUNC, VBLANK_RET_SIZE);
+	VBLANK_NOTHING.install(gb);
+	vblank_func_regs(gb, ADDR_VBlank_Ret__Func, 0x01);
 }
 
 PORT_EX(VBlank_TimeAttackDescription, 0, 0)
 {
-	set_default_vblank(gb);
-	vblank_func_regs(gb, VBLANK_TA_FUNC, VBLANK_TA_SIZE);
+	VBLANK_SCREEN.install(gb);
+	vblank_func_regs(gb, ADDR_VBlank_TimeAttackDescription__Func, 0x10);
 }
 
 // hl is left on the ID's high byte, de the table offset. After a bank

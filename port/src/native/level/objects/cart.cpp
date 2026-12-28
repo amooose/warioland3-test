@@ -8,10 +8,10 @@ namespace wl3::level {
 
 namespace {
 
-constexpr uint16_t WAITING = ADDR_CartFunc + 0x25; // .Waiting
-constexpr uint16_t MOVING = ADDR_CartFunc + 0x3f; // .Moving
-constexpr uint16_t VARIABLE_WAITING = ADDR_CartVariableFunc + 0x3d; // .Waiting
-constexpr uint16_t VARIABLE_MOVING = ADDR_CartVariableFunc + 0x63; // .Moving
+constexpr uint16_t WAITING = ADDR_CartFunc__Waiting;
+constexpr uint16_t MOVING = ADDR_CartFunc__Moving;
+constexpr uint16_t VARIABLE_WAITING = ADDR_CartVariableFunc__Waiting;
+constexpr uint16_t VARIABLE_MOVING = ADDR_CartVariableFunc__Moving;
 
 class Cart : public Object {
 public:
@@ -104,17 +104,20 @@ void Cart::roll(bool right, uint16_t stopped)
 	flags() &= ~OBJFLAG_STEPPED;
 	if (wario_bottom_collision(right))
 		return;
-	move_wario(right ? ADDR_MoveWarioRight : ADDR_MoveWarioLeft, 0x01);
+	move_wario(right ? RIGHT : LEFT, 1);
 }
+
+static const ObjectUpdates UPDATES{
+	{OBJECT_UPDATE(CartFunc), [](GB *gb) { Cart(gb).init(); }},
+	{OBJECT_UPDATE(CartFunc__Waiting), [](GB *gb) { Cart(gb).waiting(); }},
+	{OBJECT_UPDATE(CartFunc__Moving), [](GB *gb) { Cart(gb).moving(); }},
+	{OBJECT_UPDATE(CartStoppedFunc), [](GB *gb) { home::set_one_way_platform_action(gb); }},
+	{OBJECT_UPDATE(CartVariableFunc), [](GB *gb) { Cart(gb).variable(); }},
+	{OBJECT_UPDATE(CartVariableFunc__Waiting), [](GB *gb) { Cart(gb).variable_waiting(); }},
+	{OBJECT_UPDATE(CartVariableFunc__Moving), [](GB *gb) { Cart(gb).variable_moving(); }},
+};
 
 } // namespace wl3::level
 
 using Cart = wl3::level::Cart;
 
-PORT_EX(CartFunc, 0, ALL_REGISTERS) { Cart(gb).init(); }
-PORT_LOCAL_EX(CartFunc, Waiting, 0, ALL_REGISTERS) { Cart(gb).waiting(); }
-PORT_LOCAL_EX(CartFunc, Moving, 0, ALL_REGISTERS) { Cart(gb).moving(); }
-PORT_EX(CartStoppedFunc, 0, ALL_REGISTERS) { wl3::home::set_one_way_platform_action(gb); }
-PORT_EX(CartVariableFunc, 0, ALL_REGISTERS) { Cart(gb).variable(); }
-PORT_LOCAL_EX(CartVariableFunc, Waiting, 0, ALL_REGISTERS) { Cart(gb).variable_waiting(); }
-PORT_LOCAL_EX(CartVariableFunc, Moving, 0, ALL_REGISTERS) { Cart(gb).variable_moving(); }

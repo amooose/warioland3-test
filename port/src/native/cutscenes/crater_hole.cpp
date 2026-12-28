@@ -29,7 +29,7 @@ void CraterHole::load()
 	load_cutscene_bg_maps(gb_, 40);
 	place(object(2), SCREEN_HEIGHT_PX, 0x48, 0x01);
 	place(object(3), 0x48, 0x58, 0x01);
-	animate_all({object(11), object(10), object(2)}, ADDR_Func_9f9c1 + 0x2e, ADDR_OAM_bf66d,
+	animate_all({object(11), object(10), object(2)}, ADDR_Func_9f9c1__framesets, ADDR_OAM_bf66d,
 		{{0x02, 0x01}}); // Func_9f9c1
 	draw_scene();
 }
@@ -92,7 +92,7 @@ void CraterHole::play()
 		return;
 	}
 	// Func_9f9c1: state 2 ends in 1
-	animate_all({object(11), object(10), object(2)}, ADDR_Func_9f9c1 + 0x2e, ADDR_OAM_bf66d,
+	animate_all({object(11), object(10), object(2)}, ADDR_Func_9f9c1__framesets, ADDR_OAM_bf66d,
 		{{0x02, 0x01}});
 	draw_scene();
 }
@@ -104,7 +104,7 @@ void CraterHole::draw_scene()
 	uint8_t state = object(3).state();
 	if (!state)
 		return;
-	const SceneObject obj = animate(object(3), frameset(ADDR_Func_9f9f5 + 0x1d, state), 0x1a);
+	const SceneObject obj = animate(object(3), frameset(ADDR_Func_9f9f5__framesets, state), 0x1a);
 	uint8_t now = object(3).state();
 	if (now == 0x01)
 		periodic_sound(object(3).unk7(), 0x1b, SFX_135); // .Func_9fa1b

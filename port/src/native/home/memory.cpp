@@ -70,11 +70,6 @@ uint8_t copy(GB *gb, Source src, Place dest, uint32_t count)
 	return last;
 }
 
-void set_vblank_function(GB *gb, RomPtr func, int size)
-{
-	copy(gb, func, &GameState(gb).vblank_func(), static_cast<uint32_t>(size));
-}
-
 void far_copy(GB *gb, uint16_t src, Place dest, uint32_t count)
 {
 	Memory mem(gb);

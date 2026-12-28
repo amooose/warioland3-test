@@ -286,4 +286,16 @@ void SharedStates::vanish_for_good()
 	become_stars(ADDR_Func_4c860);
 }
 
+void SharedStates::knocked(Side side, bool attacked)
+{
+	homecall(BANK_UpdateObjects, ADDR_Func_3317, [&] { fly_in_arc(side, attacked); });
+}
+
+static const ObjectUpdates UPDATES{
+	{OBJECT_UPDATE(Func_3317), [](GB *gb) { SharedStates(gb).knocked(SharedStates::LEFT, true); }},
+	{OBJECT_UPDATE(Func_3326), [](GB *gb) { SharedStates(gb).knocked(SharedStates::RIGHT, true); }},
+	{OBJECT_UPDATE(Func_33f8), [](GB *gb) { SharedStates(gb).knocked(SharedStates::LEFT, false); }},
+	{OBJECT_UPDATE(Func_3407), [](GB *gb) { SharedStates(gb).knocked(SharedStates::RIGHT, false); }},
+};
+
 } // namespace wl3::level

@@ -5,6 +5,7 @@
 #include "palettes.hpp"
 #include "events.hpp"
 #include "overworld.hpp"
+#include "../home/vblank_routines.hpp"
 
 namespace wl3::overworld {
 
@@ -17,8 +18,6 @@ constexpr uint8_t TEXT_DONE = 0x80; // wCurTextLine once the page is printed
 constexpr uint16_t SCENE_RAM_SIZE = 0x0800; // from wCollectionRow: WRAM2's second half
 constexpr uint16_t SCENE_OBJS_SIZE = wSceneObjsEnd - wSceneWario;
 constexpr uint16_t TEXT_INFO_SIZE = wTextPrintInfoEnd - wTextPrintInfo;
-constexpr uint16_t VBLANK_FUNC = ADDR_VBlank_PrologueEpilogue + 0x0c; // VBlank_PrologueEpilogue.Func
-constexpr uint8_t VBLANK_FUNC_SIZE = 0x7e;
 
 } // namespace
 
@@ -51,7 +50,7 @@ uint8_t SceneCommon::walk(bool right)
 
 void SceneCommon::clear_scene_ram() { fill(&mem_.collection_row(), SCENE_RAM_SIZE, 0); }
 void SceneCommon::clear_scene_objs() { fill(&mem_.scene_wario().y(), SCENE_OBJS_SIZE, 0); }
-void SceneCommon::set_vblank() { home::set_vblank_function(gb_, routines_.rom(VBLANK_FUNC), VBLANK_FUNC_SIZE); }
+void SceneCommon::set_vblank() { VBLANK_STORY.install(gb_); }
 
 // Func_ac9e9 (wPalConfig1), Func_ac9e4 (wPalConfig2): the config from data
 void SceneCommon::set_pal_config(const PalConfig &config, uint16_t data)

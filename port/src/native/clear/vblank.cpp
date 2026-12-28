@@ -1,6 +1,6 @@
 // clear/vblank (src/engine/clear/vblank.asm): the clear screens' V-Blank
 // functions.
-#include "../home/vblank.hpp"
+#include "../home/vblank_routines.hpp"
 
 namespace wl3::clear {
 
@@ -69,9 +69,9 @@ public:
 
 } // namespace
 
+const VBlankRoutine VBLANK_CLEAR{VBLANK_ROUTINE(VBlank_ClearScreen__Func, VBlank_ClearScreen__end),
+	[](GB *gb) { VBlank(gb).clear_screen(); }};
+const VBlankRoutine VBLANK_COINS{VBLANK_ROUTINE(VBlank_MusicalCoinsScreen__Func, VBlank_MusicalCoinsScreen__end),
+	[](GB *gb) { VBlank(gb).musical_coins(); }};
+
 } // namespace wl3::clear
-
-using wl3::clear::VBlank;
-
-PORT_LOCAL_EX(VBlank_ClearScreen, Func, 0, ALL_REGISTERS) { VBlank(gb).clear_screen(); }
-PORT_LOCAL_EX(VBlank_MusicalCoinsScreen, Func, 0, ALL_REGISTERS) { VBlank(gb).musical_coins(); }

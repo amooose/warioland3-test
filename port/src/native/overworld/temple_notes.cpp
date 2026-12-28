@@ -18,8 +18,8 @@ constexpr StepTimerFields NOTE3 = {&GameState::temple_music_box4, &GameState::te
 constexpr StepTimerFields NOTE4 = {&GameState::temple_music_box5_counter, &GameState::pal_fade2_colour3_green_unk1};
 
 // Func_15848a.data_1 and .data_2: a note's rise by frame, to $80
-constexpr uint16_t RISE_SLOW = ADDR_Func_15848a + 0x1cf;
-constexpr uint16_t RISE_FAST = ADDR_Func_15848a + 0x1f3;
+constexpr uint16_t RISE_SLOW = ADDR_Func_15848a__data_1;
+constexpr uint16_t RISE_FAST = ADDR_Func_15848a__data_2;
 constexpr uint8_t RISE_END = 0x80;
 
 constexpr uint8_t NOTE_STATE = 0x15;

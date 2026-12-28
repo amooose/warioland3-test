@@ -44,7 +44,7 @@ private:
 		mem_.temp_bank() = bank;
 		home::copy(gb_, RomPtr::unmapped(gb_, bank, src), dest, count);
 	}
-	void reset_game() { gb_tail_jump(gb_, ADDR_Init); } // no such level or room
+	void reset_game() { home::reset(gb_); } // no such level or room
 };
 
 } // namespace wl3::level

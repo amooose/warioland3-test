@@ -1,5 +1,7 @@
 // The game over screen; see title.hpp.
 #include "title.hpp"
+#include "../home/vblank_routines.hpp"
+#include "../engine/states.hpp"
 
 namespace wl3::title {
 
@@ -37,7 +39,7 @@ void GameOver::init()
 	load_pals();
 	load_gfx();
 	load_tilemap();
-	home::set_default_vblank(gb_);
+	home::VBLANK_SCREEN.install(gb_);
 
 	ram(rSCX) = 0;
 	wram_.scx() = 0;
@@ -169,15 +171,17 @@ void GameOver::load_hidden_figure_gfx()
 	routines_.decompress(ROM(gb_, HiddenFigure3Map), v0BGMap1);
 }
 
+void run_game_over(GB *gb)
+{
+	run_state_table(gb, 0x03, BANK__GameOverStateTable, ADDR__GameOverStateTable, [&] { GameOver(gb).run_state(); });
+}
+
 } // namespace wl3::title
 
 using wl3::title::GameOver;
 
-// MainStateTable calls it (push_wram BANK("GFX RAM") around the table)
-PORT_EX(GameOverStateTable, 0, R_B | R_C | R_D | R_E | R_H | R_L)
-{
-	wl3::run_state_table(gb, 0x03, BANK__GameOverStateTable, ADDR__GameOverStateTable, [&] { GameOver(gb).run_state(); });
-}
+// MainStateTable calls it, whose caller sets every register it uses after
+PORT_EX(GameOverStateTable, 0, ALL_REGISTERS) { wl3::title::run_game_over(gb); }
 
 // Farcalled from InitLevel only: there, hCallFunc's pop af gives back f,
 // a is set next, and LevelStateTable clobbers b to l.

@@ -9,10 +9,10 @@ namespace wl3::level {
 
 namespace {
 
-constexpr uint16_t SMALL_START = ADDR_SmallOctohonFunc + 0x1f; // .Func_4a4d4
-constexpr uint16_t SMALL_SWIM = ADDR_SmallOctohonFunc + 0x5a; // .Func_4a50f
-constexpr uint16_t BIG_START = ADDR_BigOctohonFunc + 0x1f; // .Func_4a6b9
-constexpr uint16_t BIG_SWIM = ADDR_BigOctohonFunc + 0x8f; // .Func_4a729
+constexpr uint16_t SMALL_START = ADDR_SmallOctohonFunc__Func_4a4d4;
+constexpr uint16_t SMALL_SWIM = ADDR_SmallOctohonFunc__Func_4a50f;
+constexpr uint16_t BIG_START = ADDR_BigOctohonFunc__Func_4a6b9;
+constexpr uint16_t BIG_SWIM = ADDR_BigOctohonFunc__Func_4a729;
 
 constexpr uint8_t LAP = 0xee; // var2 at the end of a lap
 
@@ -267,13 +267,16 @@ void Octohon::big_swim()
 	}
 }
 
+static const ObjectUpdates UPDATES{
+	{OBJECT_UPDATE(SmallOctohonFunc), [](GB *gb) { Octohon(gb).small(); }},
+	{OBJECT_UPDATE(SmallOctohonFunc__Func_4a4d4), [](GB *gb) { Octohon(gb).small_start(); }},
+	{OBJECT_UPDATE(SmallOctohonFunc__Func_4a50f), [](GB *gb) { Octohon(gb).small_swim(); }},
+	{OBJECT_UPDATE(BigOctohonFunc), [](GB *gb) { Octohon(gb).big(); }},
+	{OBJECT_UPDATE(BigOctohonFunc__Func_4a6b9), [](GB *gb) { Octohon(gb).big_start(); }},
+	{OBJECT_UPDATE(BigOctohonFunc__Func_4a729), [](GB *gb) { Octohon(gb).big_swim(); }},
+};
+
 } // namespace wl3::level
 
 using Octohon = wl3::level::Octohon;
 
-PORT_EX(SmallOctohonFunc, 0, ALL_REGISTERS) { Octohon(gb).small(); }
-PORT_LOCAL_EX(SmallOctohonFunc, Func_4a4d4, 0, ALL_REGISTERS) { Octohon(gb).small_start(); }
-PORT_LOCAL_EX(SmallOctohonFunc, Func_4a50f, 0, ALL_REGISTERS) { Octohon(gb).small_swim(); }
-PORT_EX(BigOctohonFunc, 0, ALL_REGISTERS) { Octohon(gb).big(); }
-PORT_LOCAL_EX(BigOctohonFunc, Func_4a6b9, 0, ALL_REGISTERS) { Octohon(gb).big_start(); }
-PORT_LOCAL_EX(BigOctohonFunc, Func_4a729, 0, ALL_REGISTERS) { Octohon(gb).big_swim(); }

@@ -9,12 +9,12 @@ namespace wl3::overworld {
 
 namespace {
 
-constexpr uint16_t FALLING_OFFSETS = ADDR_GetSceneFallingYOffset + 0x11; // .yoffsets
+constexpr uint16_t FALLING_OFFSETS = ADDR_GetSceneFallingYOffset__yoffsets;
 constexpr uint8_t FALLING_OFFSETS_SIZE = 0x64;
 // the volcanoes' flying rocks
 constexpr StepTimerFields ROCK_TIMER_1 = {&GameState::unk_2d122, &GameState::unk_2d123};
 constexpr StepTimerFields ROCK_TIMER_2 = {&GameState::unk_2d126, &GameState::unk_2d127};
-constexpr uint16_t LEVEL_NAMES = ADDR_LoadOWSceneLevelName + 0x25; // .MapSidePointers
+constexpr uint16_t LEVEL_NAMES = ADDR_LoadOWSceneLevelName__MapSidePointers;
 
 } // namespace
 
@@ -502,9 +502,9 @@ void MapFunctions::show_button(uint16_t block)
 // it's pressed twice: day, then night
 void MapFunctions::day_night_spell()
 {
-	static constexpr uint16_t VISIBLE = ADDR_NOWFunc_DayNightSpell + 0xe3; // .visible_button_attr
-	static constexpr uint16_t INVISIBLE = ADDR_NOWFunc_DayNightSpell + 0xeb; // .invisible_button_attr
-	static constexpr uint16_t PRESSED = ADDR_NOWFunc_DayNightSpell + 0xf3; // .pressed_button_attr
+	static constexpr uint16_t VISIBLE = ADDR_NOWFunc_DayNightSpell__visible_button_attr;
+	static constexpr uint16_t INVISIBLE = ADDR_NOWFunc_DayNightSpell__invisible_button_attr;
+	static constexpr uint16_t PRESSED = ADDR_NOWFunc_DayNightSpell__pressed_button_attr;
 
 	auto button = [this](uint8_t frames, uint8_t state, uint16_t block) {
 		if (wram_.ow_func_counter() < frames)
@@ -1818,7 +1818,7 @@ void MapFunctions::full_moon()
 // 0x18: the byte after the table)
 uint8_t MapFunctions::seed_x_offset(uint8_t &frame)
 {
-	static constexpr uint16_t X_OFFSETS = ADDR_SOWFunc_SendSeeds + 0xe5;
+	static constexpr uint16_t X_OFFSETS = ADDR_SOWFunc_SendSeeds__x_offsets;
 	uint8_t i = frame;
 	if (i < 0x18)
 		++frame;
@@ -1923,7 +1923,7 @@ void MapFunctions::freeze_tiles(IceStream ice, uint16_t offset, uint16_t update)
 // the boat (scene object 1) sails off
 void MapFunctions::freeze_sea()
 {
-	static constexpr uint16_t ICE = ADDR_EOWFunc_FreezeSea + 0x1ef; // .data
+	static constexpr uint16_t ICE = ADDR_EOWFunc_FreezeSea__data;
 
 	// .Func_b6f77: the boat, 2 right a frame, rising a pixel every 4 once
 	// past 0x60, until off the screen
@@ -2166,7 +2166,7 @@ void MapFunctions::daytime()
 // length from .data by wOWUIObj2Frame
 void MapFunctions::castle_pals()
 {
-	static constexpr uint16_t STEPS = ADDR_EOWFunc_FormCastle + 0x1bb; // .data
+	static constexpr uint16_t STEPS = ADDR_EOWFunc_FormCastle__data;
 	uint8_t &phase = mem_.owui_obj2_y_coord();
 	if (!phase)
 		return;

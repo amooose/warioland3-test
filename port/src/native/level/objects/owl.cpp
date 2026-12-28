@@ -6,10 +6,10 @@ namespace wl3::level {
 
 namespace {
 
-constexpr uint16_t SLEEP = ADDR_OwlFunc + 0x3c; // .Sleep
-constexpr uint16_t WAKE_UP = ADDR_OwlFunc + 0x66; // .WakeUp
-constexpr uint16_t FLY_UPWARDS = ADDR_OwlFunc + 0x92; // .FlyUpwards
-constexpr uint16_t FLYING = ADDR_OwlFunc + 0xe1; // .Func_492b4
+constexpr uint16_t SLEEP = ADDR_OwlFunc__Sleep;
+constexpr uint16_t WAKE_UP = ADDR_OwlFunc__WakeUp;
+constexpr uint16_t FLY_UPWARDS = ADDR_OwlFunc__FlyUpwards;
+constexpr uint16_t FLYING = ADDR_OwlFunc__Func_492b4;
 
 constexpr uint8_t GRABBED = 0x18; // the state once Wario's let go of it
 
@@ -125,12 +125,15 @@ void Owl::fly()
 	}
 }
 
+static const ObjectUpdates UPDATES{
+	{OBJECT_UPDATE(OwlFunc), [](GB *gb) { Owl(gb).init(); }},
+	{OBJECT_UPDATE(OwlFunc__Sleep), [](GB *gb) { Owl(gb).sleep(); }},
+	{OBJECT_UPDATE(OwlFunc__WakeUp), [](GB *gb) { Owl(gb).wake_up(); }},
+	{OBJECT_UPDATE(OwlFunc__FlyUpwards), [](GB *gb) { Owl(gb).fly_upwards(); }},
+	{OBJECT_UPDATE(OwlFunc__Func_492b4), [](GB *gb) { Owl(gb).fly(); }},
+};
+
 } // namespace wl3::level
 
 using Owl = wl3::level::Owl;
 
-PORT_EX(OwlFunc, 0, ALL_REGISTERS) { Owl(gb).init(); }
-PORT_LOCAL_EX(OwlFunc, Sleep, 0, ALL_REGISTERS) { Owl(gb).sleep(); }
-PORT_LOCAL_EX(OwlFunc, WakeUp, 0, ALL_REGISTERS) { Owl(gb).wake_up(); }
-PORT_LOCAL_EX(OwlFunc, FlyUpwards, 0, ALL_REGISTERS) { Owl(gb).fly_upwards(); }
-PORT_LOCAL_EX(OwlFunc, Func_492b4, 0, ALL_REGISTERS) { Owl(gb).fly(); }

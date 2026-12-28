@@ -2,6 +2,8 @@
 #include "../engine/font_counts.hpp"
 #include "../title/title.hpp"
 #include "screens.hpp"
+#include "../home/vblank_routines.hpp"
+#include "../engine/states.hpp"
 
 namespace wl3::screens {
 
@@ -9,8 +11,6 @@ namespace {
 
 constexpr uint8_t VRAM1 = BANK_v1Tiles0;
 constexpr uint8_t GFX_RAM = 0x03; // BANK("GFX RAM")
-constexpr uint16_t VBLANK_LANGUAGE_FUNC = ADDR_VBlank_LanguageSelection + 0x0c; // .Func
-constexpr uint8_t VBLANK_LANGUAGE_FUNC_SIZE = 0x53;
 
 } // namespace
 
@@ -42,7 +42,7 @@ void GBIncompatible::init()
 	routines_.clear_virtual_oam();
 	routines_.in_bank(BANK_LoadGBIncompatibleScreenGfx, ADDR_LoadGBIncompatibleScreenGfx, [&] { engine::load_gb_incompatible_screen_gfx(gb_); });
 	routines_.in_bank(BANK_LoadGBIncompatibleScreenMap, ADDR_LoadGBIncompatibleScreenMap, [&] { engine::load_gb_incompatible_screen_map(gb_); });
-	home::set_default_vblank(gb_);
+	home::VBLANK_SCREEN.install(gb_);
 
 	wram_.scx() = 0;
 	mem_[rSCX] = 0;
@@ -75,7 +75,7 @@ void LanguageSelection::init()
 	routines_.in_bank(BANK_LoadFontPals, ADDR_LoadFontPals, [&] { engine::load_font_pals(gb_); });
 	routines_.in_bank(BANK_LoadFontTiles, ADDR_LoadFontTiles, [&] { engine::load_font_tiles(gb_); });
 	routines_.in_bank(BANK_LoadLanguageSelectionText, ADDR_LoadLanguageSelectionText, [&] { engine::load_language_selection_text(gb_); });
-	home::set_vblank_function(gb_, RomPtr(gb_, BANK_VBlank_LanguageSelection, VBLANK_LANGUAGE_FUNC), VBLANK_LANGUAGE_FUNC_SIZE);
+	VBLANK_LANGUAGE_SELECTION.install(gb_);
 
 	wram_.scy() = 0;
 	mem_[rSCY] = 0;
@@ -158,7 +158,7 @@ void Perfect::init()
 	routines_.decompress(ROM(gb_, PerfectAttrmap), v0BGMap0);
 	mem_[rVBK] = 0;
 	routines_.decompress(ROM(gb_, PerfectTilemap), v0BGMap0);
-	home::set_default_vblank(gb_);
+	home::VBLANK_SCREEN.install(gb_);
 
 	mem_[rSCX] = 0;
 	wram_.scx() = 0;
@@ -233,27 +233,32 @@ void Perfect::draw_sprite()
 	object(1).load_sprite(ROM(gb_, OAM_dd710), false);
 }
 
+void run_gb_incompatible(GB *gb)
+{
+	GBIncompatible(gb).run_state();
+}
+
+void run_language_selection(GB *gb)
+{
+	WramBank mapped(gb, GFX_RAM);
+	LanguageSelection(gb).run_state();
+}
+
+void run_perfect(GB *gb)
+{
+	run_state_table(gb, 0x03, BANK__PerfectStateTable, ADDR__PerfectStateTable, [&] { Perfect(gb).run_state(); });
+}
+
 } // namespace wl3::screens
 
-// Called from MainStateTable, which returns to the main loop: it reloads
-// every register.
-PORT_EX(GBIncompatibleStateTable, 0, ALL_REGISTERS)
-{
-	wl3::screens::GBIncompatible(gb).run_state();
-}
+// MainStateTable calls it, whose caller sets every register it uses after
+PORT_EX(GBIncompatibleStateTable, 0, ALL_REGISTERS) { wl3::screens::run_gb_incompatible(gb); }
 
-PORT_EX(LanguageSelectionStateTable, 0, ALL_REGISTERS)
-{
-	wl3::Memory mem(gb);
-	wl3::WramBank mapped(gb, wl3::screens::GFX_RAM);
-	wl3::screens::LanguageSelection(gb).run_state();
-}
+// MainStateTable calls it, whose caller sets every register it uses after
+PORT_EX(LanguageSelectionStateTable, 0, ALL_REGISTERS) { wl3::screens::run_language_selection(gb); }
 
-// MainStateTable calls it (push_wram BANK("GFX RAM") around the table)
-PORT_EX(PerfectStateTable, 0, R_B | R_C | R_D | R_E | R_H | R_L)
-{
-	wl3::run_state_table(gb, 0x03, BANK__PerfectStateTable, ADDR__PerfectStateTable, [&] { wl3::screens::Perfect(gb).run_state(); });
-}
+// MainStateTable calls it, whose caller sets every register it uses after
+PORT_EX(PerfectStateTable, 0, ALL_REGISTERS) { wl3::screens::run_perfect(gb); }
 
 // The routines implemented inside this module (they have no hooks).
 PORT_COVERED(_PerfectStateTable);

@@ -6,7 +6,7 @@ namespace wl3::level {
 
 namespace {
 
-constexpr uint16_t UPDATE = ADDR_NobiiruFunc + 0x37; // .Func_4380e
+constexpr uint16_t UPDATE = ADDR_NobiiruFunc__Func_4380e;
 
 // A step: once its duration's up, the plant moves by var2 (out, or back
 // in), takes a frameset and collision box for the way it faces, and waits
@@ -118,9 +118,12 @@ void Nobiiru::step(const Step &s, uint8_t index)
 	++var1();
 }
 
+static const ObjectUpdates UPDATES{
+	{OBJECT_UPDATE(NobiiruFunc), [](GB *gb) { Nobiiru(gb).init(); }},
+	{OBJECT_UPDATE(NobiiruFunc__Func_4380e), [](GB *gb) { Nobiiru(gb).update(); }},
+};
+
 } // namespace wl3::level
 
 using Nobiiru = wl3::level::Nobiiru;
 
-PORT_EX(NobiiruFunc, 0, ALL_REGISTERS) { Nobiiru(gb).init(); }
-PORT_LOCAL_EX(NobiiruFunc, Func_4380e, 0, ALL_REGISTERS) { Nobiiru(gb).update(); }

@@ -7,10 +7,10 @@ namespace wl3::level {
 
 namespace {
 
-constexpr uint16_t LIT = ADDR_FlameBlockTorchUpdate + 0x3e; // .Update
-constexpr uint16_t NO_EMBERS = ADDR_TorchNoEmbersFunc + 0x0b; // .Update
-constexpr uint16_t BURNING = ADDR_TorchFunc + 0x28; // .Update
-constexpr uint16_t EMBER_OUT = ADDR_TorchEmberCommonFunc + 0x41; // .Destroy
+constexpr uint16_t LIT = ADDR_FlameBlockTorchUpdate__Update;
+constexpr uint16_t NO_EMBERS = ADDR_TorchNoEmbersFunc__Update;
+constexpr uint16_t BURNING = ADDR_TorchFunc__Update;
+constexpr uint16_t EMBER_OUT = ADDR_TorchEmberCommonFunc__Destroy;
 
 class Torch : public Object {
 public:
@@ -175,21 +175,24 @@ void Torch::ember_out()
 		flags() = 0;
 }
 
+static const ObjectUpdates UPDATES{
+	{OBJECT_UPDATE(TorchFunc), [](GB *gb) { Torch(gb).torch(); }},
+	{OBJECT_UPDATE(TorchFunc__Update), [](GB *gb) { Torch(gb).burning(); }},
+	{OBJECT_UPDATE(TorchNoEmbersFunc), [](GB *gb) { Torch(gb).no_embers(); }},
+	{OBJECT_UPDATE(TorchNoEmbersFunc__Update), [](GB *) {}},
+	{OBJECT_UPDATE(FlameBlockTorchFunc), [](GB *gb) { Torch(gb).flame_block_torch(); }},
+	{OBJECT_UPDATE(FlameBlockTorchUpdate), [](GB *gb) { Torch(gb).unlit(); }},
+	{OBJECT_UPDATE(FlameBlockTorchUpdate__Update), [](GB *gb) { Torch(gb).lit(); }},
+	{OBJECT_UPDATE(TorchEmberLeft1Func), [](GB *gb) { home::move_object_x(gb, -1); Torch(gb).ember(); }},
+	{OBJECT_UPDATE(TorchEmberRight1Func), [](GB *gb) { home::move_object_x(gb, 1); Torch(gb).ember(); }},
+	{OBJECT_UPDATE(TorchEmberLeft2Func), [](GB *gb) { Torch(gb).ember_drifting(-1); }},
+	{OBJECT_UPDATE(TorchEmberRight2Func), [](GB *gb) { Torch(gb).ember_drifting(1); }},
+	{OBJECT_UPDATE(TorchEmberCommonFunc__Destroy), [](GB *gb) { Torch(gb).ember_out(); }},
+};
+
 } // namespace wl3::level
 
 using Torch = wl3::level::Torch;
 
-PORT_EX(TorchFunc, 0, ALL_REGISTERS) { Torch(gb).torch(); }
-PORT_LOCAL_EX(TorchFunc, Update, 0, ALL_REGISTERS) { Torch(gb).burning(); }
-PORT_EX(TorchNoEmbersFunc, 0, ALL_REGISTERS) { Torch(gb).no_embers(); }
-PORT_LOCAL_EX(TorchNoEmbersFunc, Update, 0, ALL_REGISTERS) {}
-PORT_EX(FlameBlockTorchFunc, 0, ALL_REGISTERS) { Torch(gb).flame_block_torch(); }
-PORT_EX(FlameBlockTorchUpdate, 0, ALL_REGISTERS) { Torch(gb).unlit(); }
-PORT_LOCAL_EX(FlameBlockTorchUpdate, Update, 0, ALL_REGISTERS) { Torch(gb).lit(); }
 PORT_EX(Func_40c19, 0, ALL_REGISTERS) { Torch(gb).ember_towards_wario(); }
-PORT_EX(TorchEmberLeft1Func, 0, ALL_REGISTERS) { wl3::home::move_object_x(gb, -1); Torch(gb).ember(); }
-PORT_EX(TorchEmberRight1Func, 0, ALL_REGISTERS) { wl3::home::move_object_x(gb, 1); Torch(gb).ember(); }
-PORT_EX(TorchEmberLeft2Func, 0, ALL_REGISTERS) { Torch(gb).ember_drifting(-1); }
-PORT_EX(TorchEmberRight2Func, 0, ALL_REGISTERS) { Torch(gb).ember_drifting(1); }
 PORT_EX(TorchEmberCommonFunc, 0, ALL_REGISTERS) { Torch(gb).ember(); }
-PORT_LOCAL_EX(TorchEmberCommonFunc, Destroy, 0, ALL_REGISTERS) { Torch(gb).ember_out(); }

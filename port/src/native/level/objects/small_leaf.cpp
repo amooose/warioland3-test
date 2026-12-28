@@ -6,10 +6,10 @@ namespace wl3::level {
 
 namespace {
 
-constexpr uint16_t REGROWN = ADDR_SmallLeafFunc + 0x25; // .Update4
-constexpr uint16_t IDLE = ADDR_SmallLeafFunc + 0x31; // .Update1
-constexpr uint16_t WILTING = ADDR_SmallLeafFunc + 0x60; // .Update2
-constexpr uint16_t GONE = ADDR_SmallLeafFunc + 0x90; // .Update3
+constexpr uint16_t REGROWN = ADDR_SmallLeafFunc__Update4;
+constexpr uint16_t IDLE = ADDR_SmallLeafFunc__Update1;
+constexpr uint16_t WILTING = ADDR_SmallLeafFunc__Update2;
+constexpr uint16_t GONE = ADDR_SmallLeafFunc__Update3;
 
 class SmallLeaf : public SharedStates {
 public:
@@ -100,13 +100,16 @@ void SmallLeaf::gone()
 	set_update(REGROWN);
 }
 
+static const ObjectUpdates UPDATES{
+	{OBJECT_UPDATE(SmallLeafFunc), [](GB *gb) { SmallLeaf(gb).init(); }},
+	{OBJECT_UPDATE(SmallLeafFunc__Update4), [](GB *gb) { SmallLeaf(gb).regrown(); }},
+	{OBJECT_UPDATE(SmallLeafFunc__Update1), [](GB *gb) { SmallLeaf(gb).idle(); }},
+	{OBJECT_UPDATE(SmallLeafFunc__Update2), [](GB *gb) { SmallLeaf(gb).wilting(); }},
+	{OBJECT_UPDATE(SmallLeafFunc__Update3), [](GB *gb) { SmallLeaf(gb).gone(); }},
+};
+
 } // namespace wl3::level
 
 using SmallLeaf = wl3::level::SmallLeaf;
 
-PORT_EX(SmallLeafFunc, 0, ALL_REGISTERS) { SmallLeaf(gb).init(); }
 PORT_LOCAL_EX(SmallLeafFunc, Init, 0, ALL_REGISTERS) { wl3::level::through_h(gb); SmallLeaf(gb).reset(); }
-PORT_LOCAL_EX(SmallLeafFunc, Update4, 0, ALL_REGISTERS) { SmallLeaf(gb).regrown(); }
-PORT_LOCAL_EX(SmallLeafFunc, Update1, 0, ALL_REGISTERS) { SmallLeaf(gb).idle(); }
-PORT_LOCAL_EX(SmallLeafFunc, Update2, 0, ALL_REGISTERS) { SmallLeaf(gb).wilting(); }
-PORT_LOCAL_EX(SmallLeafFunc, Update3, 0, ALL_REGISTERS) { SmallLeaf(gb).gone(); }

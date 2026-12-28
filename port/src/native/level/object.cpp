@@ -1,9 +1,8 @@
 // The levels' objects: the object being updated. See object.hpp.
 #include "object.hpp"
+#include "object_engine/shared_states.hpp"
 #include "../home/wario.hpp"
 #include "../home/floor_transition.hpp"
-
-#include <cstdlib>
 
 namespace wl3::level {
 
@@ -12,44 +11,14 @@ void Object::set_frameset(uint16_t frameset)
 	home::set_object_frameset_ptr(gb_, frameset);
 }
 
-void Object::call_home(uint16_t routine)
+void Object::vanish()
 {
-	if (object_state(gb_, routine))
-		return;
-	bool odd = mem_.global_counter() & 1;
-	switch (routine) {
-	case ADDR_MoveObjectLeft: move_left(); break;
-	case ADDR_MoveObjectRight: move_right(); break;
-	case ADDR_MoveObjectUp: move_up(); break;
-	case ADDR_MoveObjectDown: move_down(); break;
-	case ADDR_MoveObjectLeft_Fast: home::move_object_x(gb_, -2); break;
-	case ADDR_MoveObjectRight_Fast: home::move_object_x(gb_, 2); break;
-	case ADDR_MoveObjectUp_Fast: home::move_object_y(gb_, -2); break;
-	case ADDR_MoveObjectDown_Fast: home::move_object_y(gb_, 2); break;
-	case ADDR_MoveObjectLeft_Slow: if (odd) move_left(); break;
-	case ADDR_MoveObjectRight_Slow: if (!odd) move_right(); break;
-	case ADDR_MoveObjectUp_Slow: if (odd) move_up(); break;
-	case ADDR_MoveObjectDown_Slow: if (!odd) move_down(); break;
-	case ADDR_MoveObjectLeftByVar2: move_left_by_var2(); break;
-	case ADDR_MoveObjectRightByVar2: move_right_by_var2(); break;
-	case ADDR_MoveObjectUpByVar2: move_up_by_var2(); break;
-	case ADDR_MoveObjectDownByVar2: move_down_by_var2(); break;
-	case ADDR_DecrementRemainingBossHits: decrement_boss_hits(); break;
-	case ADDR_HandleUpwardsFloorTransition: home::handle_upwards_floor_transition(gb_); break;
-	case ADDR_HandleDownwardsFloorTransition: home::handle_downwards_floor_transition(gb_); break;
-	default: routines_.call(routine); break;
-	}
+	homecall(BANK_Func_62e57, ADDR_Func_3173, [&] { SharedStates(gb_).vanish_for_good(); });
 }
 
-void Object::move_wario(uint16_t routine, uint8_t n)
+void Object::vanish_for_now()
 {
-	switch (routine) {
-	case ADDR_MoveWarioRight: home::move_wario_x(gb_, n); break;
-	case ADDR_MoveWarioLeft: home::move_wario_x(gb_, -n); break;
-	case ADDR_MoveWarioDown: home::move_wario_y(gb_, n); break;
-	case ADDR_MoveWarioUp: home::move_wario_y(gb_, -n); break;
-	default: std::abort(); // the callers pass only the four above
-	}
+	homecall(BANK__VanishObject, ADDR_VanishObject, [&] { SharedStates(gb_).vanish(true); });
 }
 
 void Object::despawn()

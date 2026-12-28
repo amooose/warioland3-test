@@ -51,16 +51,16 @@ private:
 	void attacked(Side from) override
 	{
 		if (from == LEFT)
-			knocked_down(ADDR_Frameset_6842a, ADDR_Func_3326);
+			knocked_down(ADDR_Frameset_6842a, ATTACKED_RIGHT);
 		else
-			knocked_down(ADDR_Frameset_6842d, ADDR_Func_3317);
+			knocked_down(ADDR_Frameset_6842d, ATTACKED_LEFT);
 	}
 	void flung(Side to) override
 	{
 		if (to == LEFT)
-			knocked_down(ADDR_Frameset_6842d, ADDR_Func_33f8);
+			knocked_down(ADDR_Frameset_6842d, KNOCKED_LEFT);
 		else
-			knocked_down(ADDR_Frameset_6842a, ADDR_Func_3407);
+			knocked_down(ADDR_Frameset_6842a, KNOCKED_RIGHT);
 	}
 	void start_knocked_off(Side side) override
 	{
@@ -92,9 +92,9 @@ private:
 			despawn();
 	}
 
-	static constexpr uint16_t INIT = ADDR_HebariiFunc + 0x0a; // .Init
-	static constexpr uint16_t ATTACHED = ADDR_HebariiFunc + 0x73; // .AttachedUpdate
-	static constexpr uint16_t DETACHED = ADDR_HebariiFunc + 0x157; // .DetachedUpdate
+	static constexpr uint16_t INIT = ADDR_HebariiFunc__Init;
+	static constexpr uint16_t ATTACHED = ADDR_HebariiFunc__AttachedUpdate;
+	static constexpr uint16_t DETACHED = ADDR_HebariiFunc__DetachedUpdate;
 	static constexpr Look CRAWL{ADDR_Frameset_683e4}, STOP{ADDR_Frameset_683ed};
 	static constexpr Kind KIND{.num_states = STATES_WITH_FULL_THROW, .hit = ADDR_Frameset_683fb};
 };
@@ -299,9 +299,20 @@ public:
 	}
 
 private:
-	static constexpr uint16_t SPIKE_LATERAL = ADDR_HebariiProjectileFunc + 0x3f; // .MoveWithLateral
-	static constexpr uint16_t SPIKE_DOWN = ADDR_HebariiProjectileFunc + 0x4d; // .MoveWithoutLateral
-	static constexpr uint16_t SPIKE_GONE = ADDR_HebariiProjectileFunc + 0x8c; // .Destroy
+	static constexpr uint16_t SPIKE_LATERAL = ADDR_HebariiProjectileFunc__MoveWithLateral;
+	static constexpr uint16_t SPIKE_DOWN = ADDR_HebariiProjectileFunc__MoveWithoutLateral;
+	static constexpr uint16_t SPIKE_GONE = ADDR_HebariiProjectileFunc__Destroy;
+};
+
+static const ObjectUpdates UPDATES{
+	{OBJECT_UPDATE(HebariiFunc), [](GB *gb) { Hebarii(gb).start(); }},
+	{OBJECT_UPDATE(HebariiFunc__Init), [](GB *gb) { Hebarii(gb).init(); }},
+	{OBJECT_UPDATE(HebariiFunc__AttachedUpdate), [](GB *gb) { Hebarii(gb).attached(); }},
+	{OBJECT_UPDATE(HebariiFunc__DetachedUpdate), [](GB *gb) { Hebarii(gb).detached(); }},
+	{OBJECT_UPDATE(HebariiProjectileFunc), [](GB *gb) { HebariiSpike(gb).wait(); }},
+	{OBJECT_UPDATE(HebariiProjectileFunc__MoveWithLateral), [](GB *gb) { HebariiSpike(gb).fall(true); }},
+	{OBJECT_UPDATE(HebariiProjectileFunc__MoveWithoutLateral), [](GB *gb) { HebariiSpike(gb).fall(false); }},
+	{OBJECT_UPDATE(HebariiProjectileFunc__Destroy), [](GB *gb) { HebariiSpike(gb).break_up(); }},
 };
 
 } // namespace wl3::level
@@ -309,10 +320,6 @@ private:
 using HebariiSpike = wl3::level::HebariiSpike;
 using Hebarii = wl3::level::Hebarii;
 
-PORT_EX(HebariiFunc, 0, ALL_REGISTERS) { Hebarii(gb).start(); }
-PORT_LOCAL_EX(HebariiFunc, Init, 0, ALL_REGISTERS) { Hebarii(gb).init(); }
-PORT_LOCAL_EX(HebariiFunc, AttachedUpdate, 0, ALL_REGISTERS) { Hebarii(gb).attached(); }
-PORT_LOCAL_EX(HebariiFunc, DetachedUpdate, 0, ALL_REGISTERS) { Hebarii(gb).detached(); }
 PORT_LOCAL_EX(HebariiFunc, Vanish, 0, ALL_REGISTERS) { Hebarii(gb).run(OBJSTATE_00); }
 PORT_LOCAL_EX(HebariiFunc, FallFromCeiling, 0, ALL_REGISTERS) { Hebarii(gb).run(OBJSTATE_SPECIAL_1); }
 PORT_LOCAL_EX(HebariiFunc, Func_4a224, 0, ALL_REGISTERS) { Hebarii(gb).run(OBJSTATE_TURN_AROUND_START); }
@@ -339,7 +346,3 @@ PORT_LOCAL_EX(HebariiFunc, State28, 0, ALL_REGISTERS) { Hebarii(gb).run(OBJSTATE
 PORT_LOCAL_EX(HebariiFunc, State29, 0, ALL_REGISTERS) { Hebarii(gb).run(OBJSTATE_29); }
 PORT_LOCAL_EX(HebariiFunc, AttackedRightStart, 0, ALL_REGISTERS) { Hebarii(gb).run(OBJSTATE_ATTACKED_RIGHT_START); }
 PORT_LOCAL_EX(HebariiFunc, AttackedLeftStart, 0, ALL_REGISTERS) { Hebarii(gb).run(OBJSTATE_ATTACKED_LEFT_START); }
-PORT_EX(HebariiProjectileFunc, 0, ALL_REGISTERS) { HebariiSpike(gb).wait(); }
-PORT_LOCAL_EX(HebariiProjectileFunc, MoveWithLateral, 0, ALL_REGISTERS) { HebariiSpike(gb).fall(true); }
-PORT_LOCAL_EX(HebariiProjectileFunc, MoveWithoutLateral, 0, ALL_REGISTERS) { HebariiSpike(gb).fall(false); }
-PORT_LOCAL_EX(HebariiProjectileFunc, Destroy, 0, ALL_REGISTERS) { HebariiSpike(gb).break_up(); }

@@ -25,7 +25,7 @@ void CutBalloon::load()
 	clear_temp_pals(gb_);
 	place(object(2), 0x58, 0x50, 0x01);
 	place(object(3), 0x70, 0x50, 0x02);
-	animate_all({object(2), object(3)}, ADDR_Func_9f73b + 0x1b, ADDR_OAM_becdc);
+	animate_all({object(2), object(3)}, ADDR_Func_9f73b__framesets, ADDR_OAM_becdc);
 }
 
 void CutBalloon::play()
@@ -82,7 +82,7 @@ void CutBalloon::play()
 		return;
 	}
 	// Func_9f73b
-	animate_all({object(2), object(3)}, ADDR_Func_9f73b + 0x1b, ADDR_OAM_becdc);
+	animate_all({object(2), object(3)}, ADDR_Func_9f73b__framesets, ADDR_OAM_becdc);
 }
 
 } // namespace

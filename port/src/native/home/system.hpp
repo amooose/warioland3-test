@@ -24,12 +24,13 @@ void clear_save_data(GB *gb);
 
 void wait_next_hblank(GB *gb); // WaitNextHBlank
 void init_lcd(GB *gb); // InitLCD: no LCD interrupt, wLCDFunc a reti
-void vblank_ret(GB *gb); // VBlank_Ret: wVBlankFunc a ret
-// VBlank_TimeAttackDescription and its other names (VBlank_GameOver...): the
-// menus' V-Blank function, the scroll and the sprites
-void set_default_vblank(GB *gb);
 
-// Restarting the game: these don't return
+// The game, from its boot (start sets it up) on
+void start(GB *gb);
+[[noreturn]] void play(GB *gb);
+
+// Restarting the game: these don't return (but under test, where what
+// follows isn't compared)
 void reset(GB *gb); // Init
 void debug_reset(GB *gb); // DebugReset, of the states never used
 void reset_after_demo(GB *gb); // InitWithoutDemoPowerUpReset: the next demo stays

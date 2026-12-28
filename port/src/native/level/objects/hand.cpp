@@ -7,7 +7,7 @@ namespace wl3::level {
 
 namespace {
 
-constexpr uint16_t UPDATE = ADDR_HandFunc + 0x24; // .Update
+constexpr uint16_t UPDATE = ADDR_HandFunc__Update;
 
 constexpr uint8_t HOLDING = 0x2e; // has Wario
 constexpr uint8_t GRABBED = 0x2f; // just caught him
@@ -154,12 +154,15 @@ void Hand::step(uint8_t index)
 	}
 }
 
+static const ObjectUpdates UPDATES{
+	{OBJECT_UPDATE(HandFunc), [](GB *gb) { Hand(gb).init(); }},
+	{OBJECT_UPDATE(HandFunc__Update), [](GB *gb) { Hand(gb).update(); }},
+};
+
 } // namespace wl3::level
 
 using Hand = wl3::level::Hand;
 
-PORT_EX(HandFunc, 0, ALL_REGISTERS) { Hand(gb).init(); }
-PORT_LOCAL_EX(HandFunc, Update, 0, ALL_REGISTERS) { Hand(gb).update(); }
 PORT_LOCAL_EX(HandFunc, ApplyOffsetToWario, 0, ALL_REGISTERS) { wl3::level::through_h(gb); Hand(gb).apply_offset(gb->cpu.b); }
 PORT_LOCAL_EX(HandFunc, Func_477b2, 0, ALL_REGISTERS) { Hand(gb).step(0); }
 PORT_LOCAL_EX(HandFunc, Func_477de, 0, ALL_REGISTERS) { Hand(gb).step(1); }

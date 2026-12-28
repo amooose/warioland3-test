@@ -89,7 +89,7 @@ void SummonSnakes::play()
 		return;
 	}
 	// Func_9f340
-	animate_all({object(3), object(4), object(2)}, ADDR_Func_9f340 + 0x21, ADDR_OAM_bdb06);
+	animate_all({object(3), object(4), object(2)}, ADDR_Func_9f340__framesets, ADDR_OAM_bdb06);
 }
 
 // .Func_9d967: on even frames, object 4 left a pixel; whether it got to x $18

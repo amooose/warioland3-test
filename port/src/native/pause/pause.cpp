@@ -3,6 +3,8 @@
 #include "../home/return_level.hpp"
 #include "../home/wario.hpp"
 #include "pause.hpp"
+#include "../home/vblank_routines.hpp"
+#include "../engine/states.hpp"
 
 namespace wl3::pause {
 
@@ -115,7 +117,7 @@ void PauseMenu::init_menu()
 	routines_.in_bank(BANK_Func_1f403f, ADDR_Func_1f403f, [&] { draw_maps(); });
 	print_music_coins();
 		routines_.in_bank(BANK_PrintNumberCoins, ADDR_PrintNumberCoins, [&] { engine::print_number_coins(gb_, v0BGMap1 + 15 * TILEMAP_WIDTH + 14); });
-	home::set_default_vblank(gb_);
+	home::VBLANK_SCREEN.install(gb_);
 	mem_[rSCY] = 0;
 	mem_[rSCX] = 0;
 	wram_.scy() = 0;
@@ -376,19 +378,21 @@ void return_from_action_help(GB *gb)
 		[&] { PauseMenu(gb).return_from_action_help(); });
 }
 
+void run_pause_menu(GB *gb)
+{
+	run_state_table(gb, 0x03, BANK__PauseMenuStateTable, ADDR__PauseMenuStateTable, [&] { PauseMenu(gb).run_state(); });
+}
+
 } // namespace wl3::pause
 
 using wl3::pause::PauseMenu;
 
-// MainStateTable calls it (push_wram BANK("GFX RAM") around the table)
-PORT_EX(PauseMenuStateTable, 0, R_B | R_C | R_D | R_E | R_H | R_L)
-{
-	wl3::run_state_table(gb, 0x03, BANK__PauseMenuStateTable, ADDR__PauseMenuStateTable, [&] { PauseMenu(gb).run_state(); });
-}
+// MainStateTable calls it, whose caller sets every register it uses after
+PORT_EX(PauseMenuStateTable, 0, ALL_REGISTERS) { wl3::pause::run_pause_menu(gb); }
 
 // Action Help's state table calls it (push_wram BANK("GFX RAM") around
 // _ReturnToPauseMenuFromActionHelp) and uses no register after it.
-PORT_EX(ReturnToPauseMenuFromActionHelp, 0, R_B | R_C | R_D | R_E | R_H | R_L)
+PORT_EX(ReturnToPauseMenuFromActionHelp, 0, ALL_REGISTERS)
 {
 	wl3::pause::return_from_action_help(gb);
 }

@@ -84,7 +84,7 @@ void RevealWarpedVoid::play()
 		uint8_t s = object(2).state();
 		if (!s)
 			break;
-		const SceneObject obj = animate(object(2), frameset(ADDR_Func_9f547 + 0x35, s));
+		const SceneObject obj = animate(object(2), frameset(ADDR_Func_9f547__framesets, s));
 		uint8_t now = object(2).state();
 		if (now == 0x02 && next_state_when_done(obj, 0x03))
 			continue;

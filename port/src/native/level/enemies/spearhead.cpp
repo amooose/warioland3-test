@@ -168,8 +168,8 @@ private:
 		fully_thrown(side);
 	}
 
-	static constexpr uint16_t INIT = ADDR_SpearheadFunc + 0x0e; // .Init
-	static constexpr uint16_t UPDATE = ADDR_SpearheadFunc + 0x29; // .Update
+	static constexpr uint16_t INIT = ADDR_SpearheadFunc__Init;
+	static constexpr uint16_t UPDATE = ADDR_SpearheadFunc__Update;
 	static constexpr Look SPEAR_OUT{ADDR_Frameset_68208, ADDR_Frameset_68213}, WAKE{ADDR_Frameset_6827c, ADDR_Frameset_68287},
 		TURN{ADDR_Frameset_6821e, ADDR_Frameset_68229}, BUMPED_LEFT{ADDR_Frameset_6826e, ADDR_Frameset_681f6},
 		BUMPED_RIGHT{ADDR_Frameset_681ff, ADDR_Frameset_68265}, FLYING{ADDR_Frameset_68292, ADDR_Frameset_6829b};
@@ -178,13 +178,16 @@ private:
 		.turning = {ADDR_Frameset_6824f, ADDR_Frameset_6825a}};
 };
 
+static const ObjectUpdates UPDATES{
+	{OBJECT_UPDATE(SpearheadFunc), [](GB *gb) { Spearhead(gb).start(); }},
+	{OBJECT_UPDATE(SpearheadFunc__Init), [](GB *gb) { Spearhead(gb).init(); }},
+	{OBJECT_UPDATE(SpearheadFunc__Update), [](GB *gb) { Spearhead(gb).update(); }},
+};
+
 } // namespace wl3::level
 
 using wl3::level::Spearhead;
 
-PORT_EX(SpearheadFunc, 0, ALL_REGISTERS) { Spearhead(gb).start(); }
-PORT_LOCAL_EX(SpearheadFunc, Init, 0, ALL_REGISTERS) { Spearhead(gb).init(); }
-PORT_LOCAL_EX(SpearheadFunc, Update, 0, ALL_REGISTERS) { Spearhead(gb).update(); }
 PORT_LOCAL_EX(SpearheadFunc, FullThrowLeftStart, 0, ALL_REGISTERS) { Spearhead(gb).run(OBJSTATE_FULL_THROW_LEFT_START); }
 PORT_LOCAL_EX(SpearheadFunc, FullThrowRightStart, 0, ALL_REGISTERS) { Spearhead(gb).run(OBJSTATE_FULL_THROW_RIGHT_START); }
 PORT_LOCAL_EX(SpearheadFunc, SleepStart, 0, ALL_REGISTERS) { Spearhead(gb).fall_asleep(); }

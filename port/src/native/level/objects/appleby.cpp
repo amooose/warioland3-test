@@ -7,13 +7,13 @@ namespace wl3::level {
 
 namespace {
 
-constexpr uint16_t UPDATE = ADDR_ApplebyFunc + 0x49; // .Update
-constexpr uint16_t ROLL_START_LEFT = ADDR_AppleFunc + 0x12; // .Update1_Left
-constexpr uint16_t ROLL_START_RIGHT = ADDR_AppleFunc + 0x34; // .Update1_Right
-constexpr uint16_t ROLL_LEFT = ADDR_AppleFunc + 0x56; // .Update2_Left
-constexpr uint16_t ROLL_RIGHT = ADDR_AppleFunc + 0x6d; // .Update2_Right
-constexpr uint16_t BOUNCE_LEFT = ADDR_AppleFunc + 0xba; // .Func_47bd3
-constexpr uint16_t BOUNCE_RIGHT = ADDR_AppleFunc + 0xbf; // .Func_47bd8
+constexpr uint16_t UPDATE = ADDR_ApplebyFunc__Update;
+constexpr uint16_t ROLL_START_LEFT = ADDR_AppleFunc__Update1_Left;
+constexpr uint16_t ROLL_START_RIGHT = ADDR_AppleFunc__Update1_Right;
+constexpr uint16_t ROLL_LEFT = ADDR_AppleFunc__Update2_Left;
+constexpr uint16_t ROLL_RIGHT = ADDR_AppleFunc__Update2_Right;
+constexpr uint16_t BOUNCE_LEFT = ADDR_AppleFunc__Func_47bd3;
+constexpr uint16_t BOUNCE_RIGHT = ADDR_AppleFunc__Func_47bd8;
 
 class Appleby : public Object {
 public:
@@ -128,11 +128,11 @@ void Appleby::aim()
 void Appleby::hit(uint8_t s)
 {
 	switch (s) {
-	case 0x0a: call_home(ADDR_VanishObject); return;
-	case 0x04: knocked(ADDR_Func_3326); return;
-	case 0x05: knocked(ADDR_Func_3317); return;
-	case 0x28: knocked(ADDR_Func_33f8); return;
-	case 0x29: knocked(ADDR_Func_3407); return;
+	case 0x0a: vanish_for_now(); return;
+	case 0x04: knocked(ATTACKED_RIGHT); return;
+	case 0x05: knocked(ATTACKED_LEFT); return;
+	case 0x28: knocked(KNOCKED_LEFT); return;
+	case 0x29: knocked(KNOCKED_RIGHT); return;
 	default: hide(); return;
 	}
 }
@@ -205,22 +205,26 @@ void Appleby::bounce(bool right)
 	apply_y_movement(ADDR_Data_60040);
 }
 
+static const ObjectUpdates UPDATES{
+	{OBJECT_UPDATE(ApplebyFunc), [](GB *gb) { Appleby(gb).init(); }},
+	{OBJECT_UPDATE(ApplebyFunc__Update), [](GB *gb) { Appleby(gb).update(); }},
+	{OBJECT_UPDATE(AppleFunc_Left), [](GB *gb) { Appleby(gb).apple(ROLL_START_LEFT); }},
+	{OBJECT_UPDATE(AppleFunc_Right), [](GB *gb) { Appleby(gb).apple(ROLL_START_RIGHT); }},
+	{OBJECT_UPDATE(AppleFunc__Update1_Left), [](GB *gb) { Appleby(gb).roll_start(false); }},
+	{OBJECT_UPDATE(AppleFunc__Update1_Right), [](GB *gb) { Appleby(gb).roll_start(true); }},
+	{OBJECT_UPDATE(AppleFunc__Update2_Left), [](GB *gb) { Appleby(gb).roll(false, true); }},
+	{OBJECT_UPDATE(AppleFunc__Update2_Right), [](GB *gb) { Appleby(gb).roll(true, Memory(gb).cur_obj_var1()); }},
+	{OBJECT_UPDATE(AppleFunc__Func_47bd3), [](GB *gb) { Appleby(gb).bounce(false); }},
+	{OBJECT_UPDATE(AppleFunc__Func_47bd8), [](GB *gb) { Appleby(gb).bounce(true); }},
+};
+
 } // namespace wl3::level
 
 using Appleby = wl3::level::Appleby;
 
-PORT_EX(ApplebyFunc, 0, ALL_REGISTERS) { Appleby(gb).init(); }
-PORT_LOCAL_EX(ApplebyFunc, Update, 0, ALL_REGISTERS) { Appleby(gb).update(); }
 PORT_LOCAL_EX(ApplebyFunc, Func_479e0, 0, ALL_REGISTERS) { wl3::level::through_h(gb); Appleby(gb).hidden(); }
 PORT_LOCAL_EX(ApplebyFunc, Func_47ab0, 0, ALL_REGISTERS) { wl3::level::through_h(gb, wCurObjState); Appleby(gb).hit(gb->cpu.a); }
-PORT_EX(AppleFunc_Left, 0, ALL_REGISTERS) { Appleby(gb).apple(wl3::level::ROLL_START_LEFT); }
-PORT_EX(AppleFunc_Right, 0, ALL_REGISTERS) { Appleby(gb).apple(wl3::level::ROLL_START_RIGHT); }
 PORT_EX(AppleFunc, 0, ALL_REGISTERS) { Appleby(gb).apple(static_cast<uint16_t>(gb->cpu.a << 8 | gb->cpu.b)); }
-PORT_LOCAL_EX(AppleFunc, Update1_Left, 0, ALL_REGISTERS) { Appleby(gb).roll_start(false); }
-PORT_LOCAL_EX(AppleFunc, Update1_Right, 0, ALL_REGISTERS) { Appleby(gb).roll_start(true); }
 // the asm tests the Z flag it's entered with (NZ from UpdateObject's
 // `or BANK`) where it means var1
 PORT_LOCAL_EX(AppleFunc, Update2_Left, 0, ALL_REGISTERS) { Appleby(gb).roll(false, !(gb->cpu.f & FLAG_Z)); }
-PORT_LOCAL_EX(AppleFunc, Update2_Right, 0, ALL_REGISTERS) { Appleby(gb).roll(true, wl3::Memory(gb).cur_obj_var1()); }
-PORT_LOCAL_EX(AppleFunc, Func_47bd3, 0, ALL_REGISTERS) { Appleby(gb).bounce(false); }
-PORT_LOCAL_EX(AppleFunc, Func_47bd8, 0, ALL_REGISTERS) { Appleby(gb).bounce(true); }

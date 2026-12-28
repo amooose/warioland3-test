@@ -5,9 +5,9 @@ namespace wl3::level {
 
 namespace {
 
-constexpr uint16_t CLOSED = ADDR_ChestFunc + 0x24; // .Update
-constexpr uint16_t DONE = ADDR_ChestFunc + 0x42; // .Ret
-constexpr uint16_t OPENING = ADDR_ChestFunc + 0x43; // .Open
+constexpr uint16_t CLOSED = ADDR_ChestFunc__Update;
+constexpr uint16_t DONE = ADDR_ChestFunc__Ret;
+constexpr uint16_t OPENING = ADDR_ChestFunc__Open;
 
 class Chest : public Object {
 public:
@@ -80,21 +80,24 @@ void Chest::treasure(uint16_t frameset)
 		set_frameset(frameset);
 }
 
+static const ObjectUpdates UPDATES{
+	{OBJECT_UPDATE(GreyChestFunc), [](GB *gb) { Chest(gb).chest(GREY_TREASURE); }},
+	{OBJECT_UPDATE(RedChestFunc), [](GB *gb) { Chest(gb).chest(RED_TREASURE); }},
+	{OBJECT_UPDATE(GreenChestFunc), [](GB *gb) { Chest(gb).chest(GREEN_TREASURE); }},
+	{OBJECT_UPDATE(BlueChestFunc), [](GB *gb) { Chest(gb).chest(BLUE_TREASURE); }},
+	{OBJECT_UPDATE(ChestFunc__Update), [](GB *gb) { Chest(gb).closed(); }},
+	{OBJECT_UPDATE(ChestFunc__Ret), [](GB *) {}},
+	{OBJECT_UPDATE(ChestFunc__Open), [](GB *gb) { Chest(gb).opening(); }},
+	{OBJECT_UPDATE(GreyTreasureFunc), [](GB *gb) { Chest(gb).treasure(ADDR_Frameset_681be); }},
+	{OBJECT_UPDATE(RedTreasureFunc), [](GB *gb) { Chest(gb).treasure(ADDR_Frameset_681c3); }},
+	{OBJECT_UPDATE(GreenTreasureFunc), [](GB *gb) { Chest(gb).treasure(ADDR_Frameset_681c8); }},
+	{OBJECT_UPDATE(BlueTreasureFunc), [](GB *gb) { Chest(gb).treasure(ADDR_Frameset_681cd); }},
+};
+
 } // namespace wl3::level
 
 using Chest = wl3::level::Chest;
 
 PORT_EX(DeinitChest, 0, ALL_REGISTERS) { wl3::Memory mem(gb); mem.cur_obj_flags() = 0; }
-PORT_EX(GreyChestFunc, 0, ALL_REGISTERS) { Chest(gb).chest(GREY_TREASURE); }
-PORT_EX(RedChestFunc, 0, ALL_REGISTERS) { Chest(gb).chest(RED_TREASURE); }
-PORT_EX(GreenChestFunc, 0, ALL_REGISTERS) { Chest(gb).chest(GREEN_TREASURE); }
-PORT_EX(BlueChestFunc, 0, ALL_REGISTERS) { Chest(gb).chest(BLUE_TREASURE); }
 PORT_EX(ChestFunc, 0, ALL_REGISTERS) { Chest(gb).init(); }
-PORT_LOCAL_EX(ChestFunc, Update, 0, ALL_REGISTERS) { Chest(gb).closed(); }
-PORT_LOCAL_EX(ChestFunc, Ret, 0, ALL_REGISTERS) {}
-PORT_LOCAL_EX(ChestFunc, Open, 0, ALL_REGISTERS) { Chest(gb).opening(); }
-PORT_EX(GreyTreasureFunc, 0, ALL_REGISTERS) { Chest(gb).treasure(ADDR_Frameset_681be); }
-PORT_EX(RedTreasureFunc, 0, ALL_REGISTERS) { Chest(gb).treasure(ADDR_Frameset_681c3); }
-PORT_EX(GreenTreasureFunc, 0, ALL_REGISTERS) { Chest(gb).treasure(ADDR_Frameset_681c8); }
-PORT_EX(BlueTreasureFunc, 0, ALL_REGISTERS) { Chest(gb).treasure(ADDR_Frameset_681cd); }
 PORT_EX(TreasureFunc, 0, ALL_REGISTERS) { Chest(gb).treasure(REG_DE(gb)); }

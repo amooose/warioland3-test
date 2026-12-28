@@ -89,7 +89,7 @@ void RevealCastle::play()
 		return;
 	}
 	// Func_9f1d8
-	animate_all({object(2)}, ADDR_Func_9f1d8 + 0x15, ADDR_OAM_bd615);
+	animate_all({object(2)}, ADDR_Func_9f1d8__framesets, ADDR_OAM_bd615);
 }
 
 } // namespace

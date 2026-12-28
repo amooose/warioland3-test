@@ -90,10 +90,10 @@ private:
 		}
 	}
 
-	static constexpr uint16_t INIT = ADDR_BeamBotFunc + 0x0a; // .Init
-	static constexpr uint16_t UPDATE = ADDR_BeamBotFunc + 0x1e; // .Update
-	static constexpr uint16_t BEAM_UPDATE_LEFT = ADDR_BeamFunc_Left + 0x15; // .Update
-	static constexpr uint16_t BEAM_UPDATE_RIGHT = ADDR_BeamFunc_Right + 0x15; // .Update
+	static constexpr uint16_t INIT = ADDR_BeamBotFunc__Init;
+	static constexpr uint16_t UPDATE = ADDR_BeamBotFunc__Update;
+	static constexpr uint16_t BEAM_UPDATE_LEFT = ADDR_BeamFunc_Left__Update;
+	static constexpr uint16_t BEAM_UPDATE_RIGHT = ADDR_BeamFunc_Right__Update;
 	static constexpr Kind KIND{STATES, {ADDR_Frameset_68e77, ADDR_Frameset_68e80}, {ADDR_Frameset_68eb1, ADDR_Frameset_68eb4},
 		{ADDR_Frameset_68eb7, ADDR_Frameset_68ec0}, {ADDR_Frameset_68ec9, ADDR_Frameset_68ece},
 		{ADDR_Frameset_68ed3, ADDR_Frameset_68eda}, 17, 6};
@@ -101,13 +101,20 @@ private:
 	static constexpr Look FIRED_LOOK{ADDR_Frameset_68ea3, ADDR_Frameset_68eaa};
 };
 
+static const ObjectUpdates UPDATES{
+	{OBJECT_UPDATE(BeamBotFunc), [](GB *gb) { BeamBot(gb).start(); }},
+	{OBJECT_UPDATE(BeamBotFunc__Init), [](GB *gb) { BeamBot(gb).init(); }},
+	{OBJECT_UPDATE(BeamBotFunc__Update), [](GB *gb) { BeamBot(gb).update(); }},
+	{OBJECT_UPDATE(BeamFunc_Left), [](GB *gb) { BeamBot(gb).beam_start(false); }},
+	{OBJECT_UPDATE(BeamFunc_Right), [](GB *gb) { BeamBot(gb).beam_start(true); }},
+	{OBJECT_UPDATE(BeamFunc_Left__Update), [](GB *gb) { BeamBot(gb).beam(false); }},
+	{OBJECT_UPDATE(BeamFunc_Right__Update), [](GB *gb) { BeamBot(gb).beam(true); }},
+};
+
 } // namespace wl3::level
 
 using BeamBot = wl3::level::BeamBot;
 
-PORT_EX(BeamBotFunc, 0, ALL_REGISTERS) { BeamBot(gb).start(); }
-PORT_LOCAL_EX(BeamBotFunc, Init, 0, ALL_REGISTERS) { BeamBot(gb).init(); }
-PORT_LOCAL_EX(BeamBotFunc, Update, 0, ALL_REGISTERS) { BeamBot(gb).update(); }
 PORT_LOCAL_EX(BeamBotFunc, Func_46691, 0, ALL_REGISTERS) { BeamBot(gb).run(OBJSTATE_00); }
 PORT_LOCAL_EX(BeamBotFunc, Func_466cb, 0, ALL_REGISTERS) { BeamBot(gb).run(OBJSTATE_STANDING_FALL_START); }
 PORT_LOCAL_EX(BeamBotFunc, Func_466e7, 0, ALL_REGISTERS) { BeamBot(gb).run(OBJSTATE_SPECIAL_1); }
@@ -141,8 +148,4 @@ PORT_LOCAL_EX(BeamBotFunc, Func_46aa9, 0, ALL_REGISTERS) { BeamBot(gb).run(OBJST
 PORT_LOCAL_EX(BeamBotFunc, Func_46ab9, 0, ALL_REGISTERS) { BeamBot(gb).run(OBJSTATE_18); }
 PORT_LOCAL_EX(BeamBotFunc, Func_46ada, 0, ALL_REGISTERS) { BeamBot(gb).run(OBJSTATE_48); }
 PORT_LOCAL_EX(BeamBotFunc, Func_46aeb, 0, ALL_REGISTERS) { BeamBot(gb).run(OBJSTATE_12); }
-PORT_EX(BeamFunc_Left, 0, ALL_REGISTERS) { BeamBot(gb).beam_start(false); }
-PORT_EX(BeamFunc_Right, 0, ALL_REGISTERS) { BeamBot(gb).beam_start(true); }
-PORT_LOCAL_EX(BeamFunc_Left, Update, 0, ALL_REGISTERS) { BeamBot(gb).beam(false); }
-PORT_LOCAL_EX(BeamFunc_Right, Update, 0, ALL_REGISTERS) { BeamBot(gb).beam(true); }
 PORT_EX(BeamFunc, 0, ALL_REGISTERS) { BeamBot(gb).beam_move(REG_BC(gb)); }

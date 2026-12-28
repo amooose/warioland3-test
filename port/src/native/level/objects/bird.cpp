@@ -8,11 +8,11 @@ namespace wl3::level {
 
 namespace {
 
-constexpr uint16_t INIT = ADDR_BirdFunc + 0x0a; // .Init
-constexpr uint16_t STUNNED = ADDR_BirdFunc + 0xdb; // .Func_43353
-constexpr uint16_t UPDATE = ADDR_BirdFunc + 0xea; // .Update
-constexpr uint16_t BLUE_STUNNED = ADDR_BirdFunc + 0x193; // .Func_4340b
-constexpr uint16_t BLUE_RECOVER = ADDR_BirdFunc + 0x1af; // .Func_43427
+constexpr uint16_t INIT = ADDR_BirdFunc__Init;
+constexpr uint16_t STUNNED = ADDR_BirdFunc__Func_43353;
+constexpr uint16_t UPDATE = ADDR_BirdFunc__Update;
+constexpr uint16_t BLUE_STUNNED = ADDR_BirdFunc__Func_4340b;
+constexpr uint16_t BLUE_RECOVER = ADDR_BirdFunc__Func_43427;
 
 constexpr uint8_t SWOOPING = 0x2f;
 
@@ -64,11 +64,11 @@ void Bird::update()
 	case 0x0b: hit(ADDR_ObjParams_BirdStars1); return;
 	case 0x0c: hit(ADDR_ObjParams_BirdStars2); return;
 	case 0x0a: vanish_for_good(); return;
-	case 0x28: knocked(ADDR_Func_33f8); return;
-	case 0x29: knocked(ADDR_Func_3407); return;
-	case 0x04: knocked(ADDR_Func_3326); return;
-	case 0x05: knocked(ADDR_Func_3317); return;
-	default: knocked((s & 1) ? ADDR_Func_33f8 : ADDR_Func_3407); return;
+	case 0x28: knocked(KNOCKED_LEFT); return;
+	case 0x29: knocked(KNOCKED_RIGHT); return;
+	case 0x04: knocked(ATTACKED_RIGHT); return;
+	case 0x05: knocked(ATTACKED_LEFT); return;
+	default: knocked((s & 1) ? KNOCKED_LEFT : KNOCKED_RIGHT); return;
 	}
 }
 
@@ -131,7 +131,7 @@ void Bird::hit(uint16_t stars)
 {
 	state() = 0;
 	if (flags() & OBJFLAG_NO_COLLISION) {
-		knocked(facing_right() ? ADDR_Func_33f8 : ADDR_Func_3407);
+		knocked(facing_right() ? KNOCKED_LEFT : KNOCKED_RIGHT);
 		return;
 	}
 	flags() |= OBJFLAG_NO_COLLISION;
@@ -184,15 +184,18 @@ void Bird::blue_recover()
 	}
 }
 
+static const ObjectUpdates UPDATES{
+	{OBJECT_UPDATE(BirdFunc), [](GB *gb) { Bird(gb).start(); }},
+	{OBJECT_UPDATE(BirdFunc__Init), [](GB *gb) { Bird(gb).init(); }},
+	{OBJECT_UPDATE(BirdFunc__Update), [](GB *gb) { Bird(gb).update(); }},
+	{OBJECT_UPDATE(BirdFunc__Func_43353), [](GB *gb) { Bird(gb).stunned(); }},
+	{OBJECT_UPDATE(BirdFunc__Func_4340b), [](GB *gb) { Bird(gb).blue_stunned(); }},
+	{OBJECT_UPDATE(BirdFunc__Func_43427), [](GB *gb) { Bird(gb).blue_recover(); }},
+};
+
 } // namespace wl3::level
 
 using Bird = wl3::level::Bird;
 
-PORT_EX(BirdFunc, 0, ALL_REGISTERS) { Bird(gb).start(); }
-PORT_LOCAL_EX(BirdFunc, Init, 0, ALL_REGISTERS) { Bird(gb).init(); }
-PORT_LOCAL_EX(BirdFunc, Update, 0, ALL_REGISTERS) { Bird(gb).update(); }
 PORT_LOCAL_EX(BirdFunc, Func_432c2, 0, ALL_REGISTERS) { wl3::level::through_h(gb); Bird(gb).perched(); }
 PORT_LOCAL_EX(BirdFunc, Func_43342, 0, ALL_REGISTERS) { wl3::level::through_h(gb); Bird(gb).swoop(); }
-PORT_LOCAL_EX(BirdFunc, Func_43353, 0, ALL_REGISTERS) { Bird(gb).stunned(); }
-PORT_LOCAL_EX(BirdFunc, Func_4340b, 0, ALL_REGISTERS) { Bird(gb).blue_stunned(); }
-PORT_LOCAL_EX(BirdFunc, Func_43427, 0, ALL_REGISTERS) { Bird(gb).blue_recover(); }

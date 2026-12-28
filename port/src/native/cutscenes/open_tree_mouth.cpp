@@ -100,7 +100,7 @@ void OpenTreeMouth::draw_scene()
 		uint8_t s = obj.state();
 		if (!s)
 			continue;
-		animate(obj, frameset(ADDR_Func_9f3ee + 0x20, s));
+		animate(obj, frameset(ADDR_Func_9f3ee__framesets, s));
 		if (obj.state() == 0x03 && wram_.ow_animation_finished() == 0xff) // .Func_9f414
 			play_sfx(mem_, SFX_131);
 		draw(obj, ADDR_OAM_bde69);

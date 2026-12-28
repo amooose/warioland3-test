@@ -8,9 +8,9 @@ namespace wl3::level {
 
 namespace {
 
-constexpr uint16_t RISING = ADDR_PillarPlatformFunc + 0x34; // .Func_49cc2
-constexpr uint16_t SINKING = ADDR_PillarPlatformFunc + 0x40; // .Func_49cce
-constexpr uint16_t IDLE = ADDR_PillarPlatformFunc + 0x57; // .Func_49ce5
+constexpr uint16_t RISING = ADDR_PillarPlatformFunc__Func_49cc2;
+constexpr uint16_t SINKING = ADDR_PillarPlatformFunc__Func_49cce;
+constexpr uint16_t IDLE = ADDR_PillarPlatformFunc__Func_49ce5;
 
 constexpr uint8_t HIT_FROM_BELOW = 0x2b;
 constexpr uint8_t POUNDED = 0x0a;
@@ -52,7 +52,7 @@ void PillarPlatform::moving(bool up)
 {
 	one_way_platform();
 	if (!count_down()) {
-		call_home(up ? ADDR_MoveObjectUp_Fast : ADDR_MoveObjectDown_Fast);
+		up ? move_up_fast() : move_down_fast();
 		return;
 	}
 	state() = 0;
@@ -102,17 +102,20 @@ void PillarPlatform::push_neighbours(uint8_t state, uint8_t unk01)
 	}
 }
 
+static const ObjectUpdates UPDATES{
+	{OBJECT_UPDATE(PillarPlatform1Func), [](GB *gb) { PillarPlatform(gb).init(1); }},
+	{OBJECT_UPDATE(PillarPlatform2Func), [](GB *gb) { PillarPlatform(gb).init_offset(2, -0x10); }},
+	{OBJECT_UPDATE(PillarPlatform3Func), [](GB *gb) { PillarPlatform(gb).init_offset(0, 0x10); }},
+	{OBJECT_UPDATE(PillarPlatformFunc__Func_49cc2), [](GB *gb) { PillarPlatform(gb).moving(true); }},
+	{OBJECT_UPDATE(PillarPlatformFunc__Func_49cce), [](GB *gb) { PillarPlatform(gb).moving(false); }},
+	{OBJECT_UPDATE(PillarPlatformFunc__Func_49ce5), [](GB *gb) { PillarPlatform(gb).idle(); }},
+};
+
 } // namespace wl3::level
 
 using PillarPlatform = wl3::level::PillarPlatform;
 
-PORT_EX(PillarPlatform1Func, 0, ALL_REGISTERS) { PillarPlatform(gb).init(1); }
-PORT_EX(PillarPlatform2Func, 0, ALL_REGISTERS) { PillarPlatform(gb).init_offset(2, -0x10); }
-PORT_EX(PillarPlatform3Func, 0, ALL_REGISTERS) { PillarPlatform(gb).init_offset(0, 0x10); }
 PORT_EX(PillarPlatformFunc, 0, ALL_REGISTERS) { PillarPlatform(gb).init(gb->cpu.b); }
-PORT_LOCAL_EX(PillarPlatformFunc, Func_49cc2, 0, ALL_REGISTERS) { PillarPlatform(gb).moving(true); }
-PORT_LOCAL_EX(PillarPlatformFunc, Func_49cce, 0, ALL_REGISTERS) { PillarPlatform(gb).moving(false); }
-PORT_LOCAL_EX(PillarPlatformFunc, Func_49ce5, 0, ALL_REGISTERS) { PillarPlatform(gb).idle(); }
 PORT_LOCAL_EX(PillarPlatformFunc, Func_49d43, 0, ALL_REGISTERS)
 {
 	if (gb->test.active && (gb->cpu.a || gb->cpu.b)) // from another slot

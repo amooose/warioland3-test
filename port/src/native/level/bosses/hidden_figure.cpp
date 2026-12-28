@@ -10,38 +10,34 @@ namespace wl3::level {
 
 namespace {
 
-constexpr uint16_t HF(uint16_t offset) { return static_cast<uint16_t>(ADDR_HiddenFigureFunc + offset); }
-constexpr uint16_t LH(uint16_t offset) { return static_cast<uint16_t>(ADDR_HiddenFigureLeftHandFunc + offset); }
-constexpr uint16_t RH(uint16_t offset) { return static_cast<uint16_t>(ADDR_HiddenFigureRightHandFunc + offset); }
-constexpr uint16_t FACE(uint16_t offset) { return static_cast<uint16_t>(ADDR_HiddenFigureFaceFunc + offset); }
 
-constexpr uint16_t START = HF(0x4d); // .Func_4cb9e
-constexpr uint16_t MAIN = HF(0x73); // .Func_4cbc4
-constexpr uint16_t DEFEATED = HF(0x26b); // .Func_4cdbc
-constexpr uint16_t CRUMBLE = HF(0x2b0); // .Func_4ce01
+constexpr uint16_t START = ADDR_HiddenFigureFunc__Func_4cb9e;
+constexpr uint16_t MAIN = ADDR_HiddenFigureFunc__Func_4cbc4;
+constexpr uint16_t DEFEATED = ADDR_HiddenFigureFunc__Func_4cdbc;
+constexpr uint16_t CRUMBLE = ADDR_HiddenFigureFunc__Func_4ce01;
 
-constexpr uint16_t FACE_HURT = FACE(0xcc); // .Func_4cf13
-constexpr uint16_t FACE_DEFEATED = FACE(0xf8); // .Func_4cf3f
-constexpr uint16_t FACE_LAUGH = FACE(0x10e); // .Func_4cf55
+constexpr uint16_t FACE_HURT = ADDR_HiddenFigureFaceFunc__Func_4cf13;
+constexpr uint16_t FACE_DEFEATED = ADDR_HiddenFigureFaceFunc__Func_4cf3f;
+constexpr uint16_t FACE_LAUGH = ADDR_HiddenFigureFaceFunc__Func_4cf55;
 
-constexpr uint16_t L_REST = LH(0x1c); // .Func_4d0c7
-constexpr uint16_t L_STING = LH(0xb9); // .Func_4d164
-constexpr uint16_t L_BACK = LH(0xf3); // .Func_4d19e
-constexpr uint16_t L_SLAM = LH(0x106); // .Func_4d1b1
-constexpr uint16_t L_SWEEP = LH(0x21d); // .Func_4d2c8
-constexpr uint16_t L_HOLD = LH(0x2ce); // .Func_4d379
-constexpr uint16_t L_DEFEATED = LH(0x2d4); // .Func_4d37f
-constexpr uint16_t L_RISE = LH(0x2f0); // .Func_4d39b
+constexpr uint16_t L_REST = ADDR_HiddenFigureLeftHandFunc__Func_4d0c7;
+constexpr uint16_t L_STING = ADDR_HiddenFigureLeftHandFunc__Func_4d164;
+constexpr uint16_t L_BACK = ADDR_HiddenFigureLeftHandFunc__Func_4d19e;
+constexpr uint16_t L_SLAM = ADDR_HiddenFigureLeftHandFunc__Func_4d1b1;
+constexpr uint16_t L_SWEEP = ADDR_HiddenFigureLeftHandFunc__Func_4d2c8;
+constexpr uint16_t L_HOLD = ADDR_HiddenFigureLeftHandFunc__Func_4d379;
+constexpr uint16_t L_DEFEATED = ADDR_HiddenFigureLeftHandFunc__Func_4d37f;
+constexpr uint16_t L_RISE = ADDR_HiddenFigureLeftHandFunc__Func_4d39b;
 
-constexpr uint16_t R_REST = RH(0x1c); // .Func_4d3c8
-constexpr uint16_t R_STING = RH(0xb9); // .Func_4d465
-constexpr uint16_t R_BACK = RH(0xf3); // .Func_4d49f
-constexpr uint16_t R_SLAM = RH(0x106); // .Func_4d4b2
-constexpr uint16_t R_SWEEP = RH(0x1c5); // .Func_4d571
-constexpr uint16_t R_HOLD = RH(0x276); // .Func_4d622
-constexpr uint16_t R_DEFEATED = RH(0x27c); // .Func_4d628
-constexpr uint16_t R_SINK = RH(0x298); // .Func_4d644
-constexpr uint16_t STUNNED = RH(0x2a9); // .Func_4d655
+constexpr uint16_t R_REST = ADDR_HiddenFigureRightHandFunc__Func_4d3c8;
+constexpr uint16_t R_STING = ADDR_HiddenFigureRightHandFunc__Func_4d465;
+constexpr uint16_t R_BACK = ADDR_HiddenFigureRightHandFunc__Func_4d49f;
+constexpr uint16_t R_SLAM = ADDR_HiddenFigureRightHandFunc__Func_4d4b2;
+constexpr uint16_t R_SWEEP = ADDR_HiddenFigureRightHandFunc__Func_4d571;
+constexpr uint16_t R_HOLD = ADDR_HiddenFigureRightHandFunc__Func_4d622;
+constexpr uint16_t R_DEFEATED = ADDR_HiddenFigureRightHandFunc__Func_4d628;
+constexpr uint16_t R_SINK = ADDR_HiddenFigureRightHandFunc__Func_4d644;
+constexpr uint16_t STUNNED = ADDR_HiddenFigureRightHandFunc__Func_4d655;
 
 // Its phases (var1)
 enum Phase : uint8_t { P_WAIT, P_PICK, P_LEFT_START, P_LEFT, P_RIGHT_START, P_RIGHT, P_SHAKE_START, P_SHAKE, P_RELEASE, P_LEFT_WAIT, P_RIGHT_WAIT };
@@ -956,13 +952,41 @@ void HiddenFigure::run_hand(uint8_t which)
 	}
 }
 
+static const ObjectUpdates UPDATES{
+	{OBJECT_UPDATE(HiddenFigureFunc), [](GB *gb) { HiddenFigure(gb).start(); }},
+	{OBJECT_UPDATE(HiddenFigureFunc__Func_4cb9e), [](GB *gb) { HiddenFigure(gb).wait_start(); }},
+	{OBJECT_UPDATE(HiddenFigureFunc__Func_4cbc4), [](GB *gb) { HiddenFigure(gb).main(); }},
+	{OBJECT_UPDATE(HiddenFigureFunc__Func_4cdbc), [](GB *gb) { HiddenFigure(gb).defeated(); }},
+	{OBJECT_UPDATE(HiddenFigureFunc__Func_4ce01), [](GB *gb) { HiddenFigure(gb).crumble(); }},
+	{OBJECT_UPDATE(HiddenFigureFaceFunc), [](GB *gb) { HiddenFigure(gb).face(); }},
+	{OBJECT_UPDATE(HiddenFigureFaceFunc__Func_4cf13), [](GB *gb) { HiddenFigure(gb).face_hurt(); }},
+	{OBJECT_UPDATE(HiddenFigureFaceFunc__Func_4cf3f), [](GB *gb) { HiddenFigure(gb).face_defeated(); }},
+	{OBJECT_UPDATE(HiddenFigureFaceFunc__Func_4cf55), [](GB *gb) { HiddenFigure(gb).face_laugh(); }},
+	{OBJECT_UPDATE(HiddenFigureLeftHandFunc), [](GB *gb) { HiddenFigure(gb).hand_start(false); }},
+	{OBJECT_UPDATE(HiddenFigureLeftHandFunc__Func_4d0c7), [](GB *gb) { HiddenFigure(gb).hand_rest(false); }},
+	{OBJECT_UPDATE(HiddenFigureLeftHandFunc__Func_4d164), [](GB *gb) { HiddenFigure(gb).hand_sting(false); }},
+	{OBJECT_UPDATE(HiddenFigureLeftHandFunc__Func_4d19e), [](GB *gb) { HiddenFigure(gb).hand_back(false); }},
+	{OBJECT_UPDATE(HiddenFigureLeftHandFunc__Func_4d1b1), [](GB *gb) { HiddenFigure(gb).left_slam(); }},
+	{OBJECT_UPDATE(HiddenFigureLeftHandFunc__Func_4d2c8), [](GB *gb) { HiddenFigure(gb).hand_sweep(false); }},
+	{OBJECT_UPDATE(HiddenFigureLeftHandFunc__Func_4d379), [](GB *gb) { HiddenFigure(gb).hand_hold(); }},
+	{OBJECT_UPDATE(HiddenFigureLeftHandFunc__Func_4d37f), [](GB *gb) { HiddenFigure(gb).hand_defeated(false); }},
+	{OBJECT_UPDATE(HiddenFigureLeftHandFunc__Func_4d39b), [](GB *gb) { HiddenFigure(gb).left_rise(); }},
+	{OBJECT_UPDATE(HiddenFigureRightHandFunc), [](GB *gb) { HiddenFigure(gb).hand_start(true); }},
+	{OBJECT_UPDATE(HiddenFigureRightHandFunc__Func_4d3c8), [](GB *gb) { HiddenFigure(gb).hand_rest(true); }},
+	{OBJECT_UPDATE(HiddenFigureRightHandFunc__Func_4d465), [](GB *gb) { HiddenFigure(gb).hand_sting(true); }},
+	{OBJECT_UPDATE(HiddenFigureRightHandFunc__Func_4d49f), [](GB *gb) { HiddenFigure(gb).hand_back(true); }},
+	{OBJECT_UPDATE(HiddenFigureRightHandFunc__Func_4d4b2), [](GB *gb) { HiddenFigure(gb).right_slam(); }},
+	{OBJECT_UPDATE(HiddenFigureRightHandFunc__Func_4d571), [](GB *gb) { HiddenFigure(gb).hand_sweep(true); }},
+	{OBJECT_UPDATE(HiddenFigureRightHandFunc__Func_4d622), [](GB *gb) { HiddenFigure(gb).hand_hold(); }},
+	{OBJECT_UPDATE(HiddenFigureRightHandFunc__Func_4d628), [](GB *gb) { HiddenFigure(gb).hand_defeated(true); }},
+	{OBJECT_UPDATE(HiddenFigureRightHandFunc__Func_4d644), [](GB *gb) { HiddenFigure(gb).right_sink(); }},
+	{OBJECT_UPDATE(HiddenFigureRightHandFunc__Func_4d655), [](GB *gb) { HiddenFigure(gb).stunned(); }},
+};
+
 } // namespace wl3::level
 
 using wl3::level::HiddenFigure;
 
-PORT_EX(HiddenFigureFunc, 0, ALL_REGISTERS) { HiddenFigure(gb).start(); }
-PORT_LOCAL_EX(HiddenFigureFunc, Func_4cb9e, 0, ALL_REGISTERS) { HiddenFigure(gb).wait_start(); }
-PORT_LOCAL_EX(HiddenFigureFunc, Func_4cbc4, 0, ALL_REGISTERS) { HiddenFigure(gb).main(); }
 PORT_LOCAL_EX(HiddenFigureFunc, Func_4cbe8, 0, ALL_REGISTERS) { HiddenFigure(gb).run(wl3::level::P_RELEASE); }
 PORT_LOCAL_EX(HiddenFigureFunc, Func_4cbf5, 0, ALL_REGISTERS) { HiddenFigure(gb).run(wl3::level::P_WAIT); }
 PORT_LOCAL_EX(HiddenFigureFunc, Func_4cc05, 0, ALL_REGISTERS) { HiddenFigure(gb).run(wl3::level::P_PICK); }
@@ -974,8 +998,6 @@ PORT_LOCAL_EX(HiddenFigureFunc, Func_4cd28, 0, ALL_REGISTERS) { HiddenFigure(gb)
 PORT_LOCAL_EX(HiddenFigureFunc, Func_4cd45, 0, ALL_REGISTERS) { HiddenFigure(gb).run(wl3::level::P_RIGHT_START); }
 PORT_LOCAL_EX(HiddenFigureFunc, Func_4cd59, 0, ALL_REGISTERS) { HiddenFigure(gb).run(wl3::level::P_RIGHT); }
 PORT_LOCAL_EX(HiddenFigureFunc, Func_4cd8b, 0, ALL_REGISTERS) { HiddenFigure(gb).run(wl3::level::P_RIGHT_WAIT); }
-PORT_LOCAL_EX(HiddenFigureFunc, Func_4cdbc, 0, ALL_REGISTERS) { HiddenFigure(gb).defeated(); }
-PORT_LOCAL_EX(HiddenFigureFunc, Func_4ce01, 0, ALL_REGISTERS) { HiddenFigure(gb).crumble(); }
 PORT_EX(Func_4ce39, 0, ALL_REGISTERS) { wl3::level::through_h(gb); HiddenFigure(gb).face_laugh_start(); }
 PORT_EX(Func_4cf70, 0, ALL_REGISTERS) { HiddenFigure(gb).shake_y(REG_BC(gb)); }
 PORT_EX(Func_4cf87, 0, ALL_REGISTERS) { HiddenFigure(gb).shake_x(REG_BC(gb)); }
@@ -984,31 +1006,8 @@ PORT_EX(Func_4cfbf, 0, ALL_REGISTERS) { HiddenFigure(gb).move_x(REG_BC(gb)); }
 PORT_EX(Func_4cfe0, 0, ALL_REGISTERS) { HiddenFigure(gb).flash_pals(); }
 PORT_EX(Func_4d005, 0, ALL_REGISTERS) { HiddenFigure(gb).set_pals(); }
 
-PORT_EX(HiddenFigureFaceFunc, 0, ALL_REGISTERS) { HiddenFigure(gb).face(); }
-PORT_LOCAL_EX(HiddenFigureFaceFunc, Func_4cf13, 0, ALL_REGISTERS) { HiddenFigure(gb).face_hurt(); }
-PORT_LOCAL_EX(HiddenFigureFaceFunc, Func_4cf3f, 0, ALL_REGISTERS) { HiddenFigure(gb).face_defeated(); }
-PORT_LOCAL_EX(HiddenFigureFaceFunc, Func_4cf55, 0, ALL_REGISTERS) { HiddenFigure(gb).face_laugh(); }
 
-PORT_EX(HiddenFigureLeftHandFunc, 0, ALL_REGISTERS) { HiddenFigure(gb).hand_start(false); }
-PORT_LOCAL_EX(HiddenFigureLeftHandFunc, Func_4d0c7, 0, ALL_REGISTERS) { HiddenFigure(gb).hand_rest(false); }
-PORT_LOCAL_EX(HiddenFigureLeftHandFunc, Func_4d164, 0, ALL_REGISTERS) { HiddenFigure(gb).hand_sting(false); }
-PORT_LOCAL_EX(HiddenFigureLeftHandFunc, Func_4d19e, 0, ALL_REGISTERS) { HiddenFigure(gb).hand_back(false); }
-PORT_LOCAL_EX(HiddenFigureLeftHandFunc, Func_4d1b1, 0, ALL_REGISTERS) { HiddenFigure(gb).left_slam(); }
-PORT_LOCAL_EX(HiddenFigureLeftHandFunc, Func_4d2c8, 0, ALL_REGISTERS) { HiddenFigure(gb).hand_sweep(false); }
-PORT_LOCAL_EX(HiddenFigureLeftHandFunc, Func_4d379, 0, ALL_REGISTERS) { HiddenFigure(gb).hand_hold(); }
-PORT_LOCAL_EX(HiddenFigureLeftHandFunc, Func_4d37f, 0, ALL_REGISTERS) { HiddenFigure(gb).hand_defeated(false); }
-PORT_LOCAL_EX(HiddenFigureLeftHandFunc, Func_4d39b, 0, ALL_REGISTERS) { HiddenFigure(gb).left_rise(); }
 
-PORT_EX(HiddenFigureRightHandFunc, 0, ALL_REGISTERS) { HiddenFigure(gb).hand_start(true); }
-PORT_LOCAL_EX(HiddenFigureRightHandFunc, Func_4d3c8, 0, ALL_REGISTERS) { HiddenFigure(gb).hand_rest(true); }
-PORT_LOCAL_EX(HiddenFigureRightHandFunc, Func_4d465, 0, ALL_REGISTERS) { HiddenFigure(gb).hand_sting(true); }
-PORT_LOCAL_EX(HiddenFigureRightHandFunc, Func_4d49f, 0, ALL_REGISTERS) { HiddenFigure(gb).hand_back(true); }
-PORT_LOCAL_EX(HiddenFigureRightHandFunc, Func_4d4b2, 0, ALL_REGISTERS) { HiddenFigure(gb).right_slam(); }
-PORT_LOCAL_EX(HiddenFigureRightHandFunc, Func_4d571, 0, ALL_REGISTERS) { HiddenFigure(gb).hand_sweep(true); }
-PORT_LOCAL_EX(HiddenFigureRightHandFunc, Func_4d622, 0, ALL_REGISTERS) { HiddenFigure(gb).hand_hold(); }
-PORT_LOCAL_EX(HiddenFigureRightHandFunc, Func_4d628, 0, ALL_REGISTERS) { HiddenFigure(gb).hand_defeated(true); }
-PORT_LOCAL_EX(HiddenFigureRightHandFunc, Func_4d644, 0, ALL_REGISTERS) { HiddenFigure(gb).right_sink(); }
-PORT_LOCAL_EX(HiddenFigureRightHandFunc, Func_4d655, 0, ALL_REGISTERS) { HiddenFigure(gb).stunned(); }
 PORT_LOCAL_EX(HiddenFigureRightHandFunc, Func_4d73e, 0, ALL_REGISTERS) { HiddenFigure(gb).run_hand(OBJSTATE_SPECIAL_2); }
 PORT_LOCAL_EX(HiddenFigureRightHandFunc, Func_4d750, 0, ALL_REGISTERS) { HiddenFigure(gb).run_hand(OBJSTATE_SPECIAL_1); }
 PORT_LOCAL_EX(HiddenFigureRightHandFunc, Func_4d7dc, 0, ALL_REGISTERS) { HiddenFigure(gb).run_hand(OBJSTATE_00); }

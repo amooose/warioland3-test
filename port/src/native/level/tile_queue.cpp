@@ -5,6 +5,7 @@
 #include "object_map.hpp"
 #include "bg_map.hpp"
 #include "../home/level_map.hpp"
+#include "../home/vblank_routines.hpp"
 
 namespace wl3::level {
 
@@ -359,7 +360,7 @@ void TileQueue::draw_room()
 
 void TileQueue::install_vblank()
 {
-	home::set_vblank_function(gb_, ROM(gb_, VBlank_Level) + 0x0c, 3); // jp LevelVBlankFunc
+	home::VBLANK_LEVEL.install(gb_);
 }
 
 // The game writes the copy as code, a copy for each tile:

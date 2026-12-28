@@ -1,5 +1,5 @@
-// home/musical_coin (src/home/musical_coin.asm) as plain C++, but for
-// ResumeNormalVolume's audio mod (register arguments).
+// The levels' musical coins (src/home/musical_coin.asm), and the volume
+// after their jingle.
 #include "../flags.hpp"
 #include "../routines.hpp"
 #include "memory.hpp"
@@ -17,13 +17,8 @@ bool level_musical_coins_collected(GB *gb)
 
 void resume_normal_volume(GB *gb)
 {
-	gb->cpu.a = AUDIOMOD_VOLUME;
-	gb->cpu.b = 0x40; // 1.0q6, volume modifier
-	gb->cpu.d = SFX_CHANNELS;
-	gb->cpu.e = MUSIC_CHANNELS >> 4;
-	Routines routines(gb);
-	routines.call(ADDR_ExecuteAudioMod);
-	routines.call(ADDR_UpdateAudio);
+	audio::execute_audio_mod(gb, AUDIOMOD_VOLUME, 0x40, SFX_CHANNELS, MUSIC_CHANNELS >> 4); // 1.0q6
+	audio::update(gb);
 }
 
 } // namespace wl3::home
@@ -35,4 +30,4 @@ PORT_EX(CheckLevelMusicalCoinFlag, 0, ALL_REGISTERS & ~(R_A | R_F))
 	gb->cpu.f = wl3::flags::and_(gb->cpu.a);
 }
 
-PORT_EX(ResumeNormalVolume, 0, 0) { wl3::home::resume_normal_volume(gb); }
+PORT_EX(ResumeNormalVolume, 0, ALL_REGISTERS) { wl3::home::resume_normal_volume(gb); }

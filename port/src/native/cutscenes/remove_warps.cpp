@@ -132,7 +132,7 @@ void RemoveWarps::draw_scene()
 			uint8_t s = obj.state();
 			if (!s)
 				break;
-			animate(obj, frameset(ADDR_Func_9f638 + 0x44, s));
+			animate(obj, frameset(ADDR_Func_9f638__framesets, s));
 			uint8_t now = obj.state();
 			if (now == 0x04 && next_state_when_done(obj, 0x00))
 				continue;

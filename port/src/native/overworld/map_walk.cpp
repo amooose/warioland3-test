@@ -681,7 +681,7 @@ void MapWalk::update_wario()
 // with the walking or the other sprites
 void MapWalk::set_wario_oam(uint8_t oam)
 {
-	static constexpr uint16_t FRAMESETS = ADDR_SetOWWarioOAM + 0x2d; // .framesets
+	static constexpr uint16_t FRAMESETS = ADDR_SetOWWarioOAM__framesets;
 	mem_.map_wario_pose() = oam;
 	if (!oam)
 		return;

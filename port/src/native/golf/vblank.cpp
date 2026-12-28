@@ -1,7 +1,7 @@
 // The golf game's V-Blank functions (hole_ram.asm).
 #include "../home/memory.hpp"
 #include "../home/sprites.hpp"
-#include "../home/vblank.hpp"
+#include "../home/vblank_routines.hpp"
 
 namespace wl3::golf {
 
@@ -17,6 +17,14 @@ public:
 		map_wram(gb_, BANK_wGolfHoleRAMStart);
 		if (vram1)
 			mem_[rVBK] = BANK_wGolfHoleRAMStart;
+	}
+
+	// VBlank_1c84e0.Func: the course's clear screen
+	void clear_screen()
+	{
+		map_golf_ram();
+		scroll_x();
+		transfer_sprites();
 	}
 
 	void scroll_x() { mem_[rSCX] = mem_.scx(); }
@@ -146,17 +154,27 @@ public:
 
 } // namespace
 
+const VBlankRoutine VBLANK_GOLF_CLEAR{VBLANK_ROUTINE(VBlank_1c84e0__Func, VBlank_1c84e0__end),
+	[](GB *gb) { GolfVBlank(gb).clear_screen(); }};
+const VBlankRoutine VBLANK_HOLE{VBLANK_ROUTINE(VBlank_1c9d1d__Func, VBlank_1c9d1d__end),
+	[](GB *gb) { GolfVBlank(gb).animate_flag(); }};
+const VBlankRoutine VBLANK_LOBBY{VBLANK_ROUTINE(VBlank_1c9e8d__Func, VBlank_1c9e8d__end),
+	[](GB *gb) { GolfVBlank(gb).show_lobby(); }};
+const VBlankRoutine VBLANK_HOLE_WARIO{VBLANK_ROUTINE(VBlank_1c9eb3__Func, VBlank_1c9eb3__end),
+	[](GB *gb) { GolfVBlank(gb).load_wario_tiles(); }};
+const VBlankRoutine VBLANK_HOLE_WINDOW{VBLANK_ROUTINE(VBlank_1c9ef1__Func, VBlank_1c9ef1__end),
+	[](GB *gb) { GolfVBlank(gb).load_window_tiles(); }};
+const VBlankRoutine VBLANK_LOBBY_COINS{VBLANK_ROUTINE(VBlank_1c9f36__Func, VBlank_1c9f36__end),
+	[](GB *gb) { GolfVBlank(gb).draw_coins(); }};
+const VBlankRoutine VBLANK_LOBBY_WARIO{VBLANK_ROUTINE(VBlank_1c9f7a__Func, VBlank_1c9f7a__end),
+	[](GB *gb) { GolfVBlank(gb).load_wario_tiles_only(); }};
+const VBlankRoutine VBLANK_BUILDING{VBLANK_ROUTINE(VBlank_1c9fe1__Func, VBlank_1c9fe1__end),
+	[](GB *gb) { GolfVBlank(gb).scroll_only(); }};
+const VBlankRoutine VBLANK_BUILDING_COURSE{VBLANK_ROUTINE(VBlank_1c9ffa__Func, VBlank_1c9ffa__end),
+	[](GB *gb) { GolfVBlank(gb).load_course_attrmap(); }};
+const VBlankRoutine VBLANK_BUILDING_PALS{VBLANK_ROUTINE(VBlank_1ca033__Func, VBlank_1ca033__end),
+	[](GB *gb) { GolfVBlank(gb).load_pals(); }};
+const VBlankRoutine VBLANK_BUILDING_FLAG{VBLANK_ROUTINE(VBlank_1ca056__Func, VBlank_1ca056__end),
+	[](GB *gb) { GolfVBlank(gb).load_flag_attrmap(); }};
+
 } // namespace wl3::golf
-
-using wl3::golf::GolfVBlank;
-
-PORT_LOCAL_EX(VBlank_1c9d1d, Func, 0, ALL_REGISTERS) { GolfVBlank(gb).animate_flag(); }
-PORT_LOCAL_EX(VBlank_1c9e8d, Func, 0, ALL_REGISTERS) { GolfVBlank(gb).show_lobby(); }
-PORT_LOCAL_EX(VBlank_1c9eb3, Func, 0, ALL_REGISTERS) { GolfVBlank(gb).load_wario_tiles(); }
-PORT_LOCAL_EX(VBlank_1c9ef1, Func, 0, ALL_REGISTERS) { GolfVBlank(gb).load_window_tiles(); }
-PORT_LOCAL_EX(VBlank_1c9f36, Func, 0, ALL_REGISTERS) { GolfVBlank(gb).draw_coins(); }
-PORT_LOCAL_EX(VBlank_1c9f7a, Func, 0, ALL_REGISTERS) { GolfVBlank(gb).load_wario_tiles_only(); }
-PORT_LOCAL_EX(VBlank_1c9fe1, Func, 0, ALL_REGISTERS) { GolfVBlank(gb).scroll_only(); }
-PORT_LOCAL_EX(VBlank_1c9ffa, Func, 0, ALL_REGISTERS) { GolfVBlank(gb).load_course_attrmap(); }
-PORT_LOCAL_EX(VBlank_1ca033, Func, 0, ALL_REGISTERS) { GolfVBlank(gb).load_pals(); }
-PORT_LOCAL_EX(VBlank_1ca056, Func, 0, ALL_REGISTERS) { GolfVBlank(gb).load_flag_attrmap(); }

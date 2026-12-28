@@ -7,9 +7,9 @@ namespace wl3::level {
 
 namespace {
 
-constexpr uint16_t INIT = ADDR_HaridamaFunc + 0x0a; // .Init
-constexpr uint16_t UPDATE = ADDR_HaridamaFunc + 0xed; // .Update
-constexpr uint16_t IN_WATER = ADDR_HaridamaFunc + 0x206; // .Func_490e8
+constexpr uint16_t INIT = ADDR_HaridamaFunc__Init;
+constexpr uint16_t UPDATE = ADDR_HaridamaFunc__Update;
+constexpr uint16_t IN_WATER = ADDR_HaridamaFunc__Func_490e8;
 
 constexpr uint8_t TURNING = 0x5a;
 constexpr uint8_t CURLING = 0x5b;
@@ -283,16 +283,19 @@ void Haridama::drift_right()
 	face(LEFT);
 }
 
+static const ObjectUpdates UPDATES{
+	{OBJECT_UPDATE(HaridamaFunc), [](GB *gb) { Haridama(gb).start(); }},
+	{OBJECT_UPDATE(HaridamaFunc__Init), [](GB *gb) { Haridama(gb).init(); }},
+	{OBJECT_UPDATE(HaridamaFunc__Update), [](GB *gb) { Haridama(gb).update(); }},
+	{OBJECT_UPDATE(HaridamaFunc__Func_490e8), [](GB *gb) { Haridama(gb).in_water(); }},
+};
+
 } // namespace wl3::level
 
 using Haridama = wl3::level::Haridama;
 
-PORT_EX(HaridamaFunc, 0, ALL_REGISTERS) { Haridama(gb).start(); }
-PORT_LOCAL_EX(HaridamaFunc, Init, 0, ALL_REGISTERS) { Haridama(gb).init(); }
 PORT_LOCAL_EX(HaridamaFunc, Func_48f28, 0, ALL_REGISTERS) { Haridama(gb).crawl(); }
-PORT_LOCAL_EX(HaridamaFunc, Update, 0, ALL_REGISTERS) { Haridama(gb).update(); }
 PORT_LOCAL_EX(HaridamaFunc, Func_49094, 0, ALL_REGISTERS) { Haridama(gb).floating(); }
-PORT_LOCAL_EX(HaridamaFunc, Func_490e8, 0, ALL_REGISTERS) { Haridama(gb).in_water(); }
 PORT_LOCAL_EX(HaridamaFunc, Func_49184, 0, ALL_REGISTERS) { Haridama(gb).drift_right(); }
 PORT_LOCAL_EX(HaridamaFunc, Func_49199, 0, ALL_REGISTERS) { Haridama(gb).wall(false); }
 PORT_LOCAL_EX(HaridamaFunc, Func_491b6, 0, ALL_REGISTERS) { Haridama(gb).wall(true); }

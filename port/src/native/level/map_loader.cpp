@@ -58,7 +58,7 @@ RomPtr MapLoader::find_maps()
 	const RomPtr maps = levels.with_addr(levels.word(mem_.level() * 2));
 	if (maps.addr() >> 8 != 0xff)
 		return maps;
-	gb_tail_jump(gb_, ADDR_InvalidLevelData);
+	home::reset(gb_);
 	return levels.with_addr(0);
 }
 

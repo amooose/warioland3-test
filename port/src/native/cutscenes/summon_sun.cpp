@@ -118,7 +118,7 @@ void SummonSun::play()
 		unrealistic();
 		return;
 	}
-	animate_all({object(2), object(3)}, ADDR_Func_9f225 + 0x1b, ADDR_OAM_bd911); // Func_9f225
+	animate_all({object(2), object(3)}, ADDR_Func_9f225__framesets, ADDR_OAM_bd911); // Func_9f225
 	draw_scene();
 }
 
@@ -129,7 +129,7 @@ void SummonSun::draw_scene()
 	uint8_t state = object(5).state();
 	if (!state)
 		return;
-	const SceneObject obj = animate(object(5), frameset(ADDR_Func_9f244 + 0x1e, state), 0x1a); // Func_9f0b5
+	const SceneObject obj = animate(object(5), frameset(ADDR_Func_9f244__framesets, state), 0x1a); // Func_9f0b5
 	uint8_t now = object(5).state();
 	if (now == 0x02) { // .Func_9f26b
 		if (wram_.ow_animation_finished() == 0xff)

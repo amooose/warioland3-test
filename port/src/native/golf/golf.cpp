@@ -1,7 +1,8 @@
 // The golf building, lobby and clear cutscene; see golf.hpp.
-#include "../home/vblank.hpp"
+#include "../home/vblank_routines.hpp"
 #include "../home/return_level.hpp"
 #include "golf.hpp"
+#include "../engine/states.hpp"
 
 #include <initializer_list>
 
@@ -13,10 +14,10 @@ namespace wl3::golf {
 namespace {
 
 // tables in the routines' own code (local labels, not in syms.h)
-constexpr uint16_t COURSE_DATA = ADDR_Func_1c87db + 0x2d;            // Func_1c87db.data
-constexpr uint16_t COURSE_SCROLL_X = ADDR_GetGolfCourseTargetSCX + 0x0f; // .scroll_x
-constexpr uint16_t FIRST_GOLF_HOLES = ADDR_Func_1c8911 + 0x42;        // .first_golf_holes
-constexpr uint16_t COURSE_WARIO_FRAMESETS = ADDR_Func_1c86f8 + 0xdb;  // .framesets
+constexpr uint16_t COURSE_DATA = ADDR_Func_1c87db__data;
+constexpr uint16_t COURSE_SCROLL_X = ADDR_GetGolfCourseTargetSCX__scroll_x;
+constexpr uint16_t FIRST_GOLF_HOLES = ADDR_Func_1c8911__first_golf_holes;
+constexpr uint16_t COURSE_WARIO_FRAMESETS = ADDR_Func_1c86f8__framesets;
 
 constexpr uint8_t VRAM1 = BANK_v1Tiles0;
 
@@ -436,8 +437,7 @@ void Golf::init_clear_cutscene()
 
 	object(1).y() = 0x70;
 	update_clear_cutscene_animation();
-	// VBlank_1c84e0: its V-Blank function
-	home::set_vblank_function(gb_, ROM(gb_, VBlank_1c84e0) + 0x0b, 0x0e);
+	VBLANK_GOLF_CLEAR.install(gb_);
 	reset_scroll();
 	ram(rLCDC) = LCDC_DEFAULT;
 	++wram_.sub_state();
@@ -720,31 +720,25 @@ void Golf::update_building_animations()
 	update_object(paragoom_sprite(), 0x50, 0x55, ADDR_Frameset_1cb5c3);
 }
 
+void run_golf(GB *gb)
+{
+	run_state_table(gb, 0x01, BANK__GolfStateTable, ADDR__GolfStateTable, [&] { Golf(gb).run_golf_state(); });
+}
+
+void run_golf_building(GB *gb)
+{
+	run_state_table(gb, 0x01, BANK__GolfBuildingStateTable, ADDR__GolfBuildingStateTable, [&] { Golf(gb).run_building_state(); });
+}
+
 } // namespace wl3::golf
 
 using wl3::golf::Golf;
 
-// MainStateTable calls it (push_wram BANK("Level Objects WRAM") around the table)
-PORT_EX(GolfStateTable, 0, R_B | R_C | R_D | R_E | R_H | R_L)
-{
-	wl3::run_state_table(gb, 0x01, BANK__GolfStateTable, ADDR__GolfStateTable, [&] { Golf(gb).run_golf_state(); });
-}
+// MainStateTable calls it, whose caller sets every register it uses after
+PORT_EX(GolfStateTable, 0, ALL_REGISTERS) { wl3::golf::run_golf(gb); }
 
-// MainStateTable calls it (push_wram BANK("Level Objects WRAM") around the table)
-PORT_EX(GolfBuildingStateTable, 0, R_B | R_C | R_D | R_E | R_H | R_L)
-{
-	wl3::run_state_table(gb, 0x01, BANK__GolfBuildingStateTable, ADDR__GolfBuildingStateTable, [&] { Golf(gb).run_building_state(); });
-}
-
-// VBlank_1c84e0.Func, run from wVBlankFunc (see ram_code.c): sets the golf
-// RAM bank and the scroll, then the OAM DMA.
-PORT_LOCAL_EX(VBlank_1c84e0, Func, 0, ALL_REGISTERS)
-{
-	wl3::Memory mem(gb);
-	wl3::map_wram(gb, 0x01); // BANK("Golf RAM")
-	mem[rSCX] = mem.scx();
-	wl3::home::transfer_sprites(gb);
-}
+// MainStateTable calls it, whose caller sets every register it uses after
+PORT_EX(GolfBuildingStateTable, 0, ALL_REGISTERS) { wl3::golf::run_golf_building(gb); }
 
 // The routines implemented inside this module (they have no hooks).
 PORT_COVERED(_GolfBuildingStateTable);

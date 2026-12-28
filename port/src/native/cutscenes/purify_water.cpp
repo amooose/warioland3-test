@@ -5,7 +5,7 @@ namespace wl3::cutscenes {
 
 namespace {
 
-constexpr uint16_t FUNC_9F1F3_FRAMESETS = ADDR_Func_9f1f3 + 0x2a; // Func_9f1f3.framesets
+constexpr uint16_t FUNC_9F1F3_FRAMESETS = ADDR_Func_9f1f3__framesets;
 
 // Cutscene18Func: the item rises
 class PurifyWater final : public Cutscene {

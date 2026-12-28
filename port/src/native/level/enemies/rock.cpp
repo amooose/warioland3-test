@@ -8,16 +8,19 @@ public:
 	explicit Rock(GB *gb) : Throwable(gb, BANK_RockFunc, KIND) {}
 
 private:
-	static constexpr Kind KIND{.update = ADDR_RockFunc + 0x28, .whole = ADDR_Frameset_69bfe, .broken = ADDR_Frameset_69c01,
+	static constexpr Kind KIND{.update = ADDR_RockFunc__Update, .whole = ADDR_Frameset_69bfe, .broken = ADDR_Frameset_69c01,
 		.broken_frames = 25, .bump_speed = 1};
+};
+
+static const ObjectUpdates UPDATES{
+	{OBJECT_UPDATE(RockFunc), [](GB *gb) { Rock(gb).init(); }},
+	{OBJECT_UPDATE(RockFunc__Update), [](GB *gb) { Rock(gb).update(); }},
 };
 
 } // namespace wl3::level
 
 using Rock = wl3::level::Rock;
 
-PORT_EX(RockFunc, 0, ALL_REGISTERS) { Rock(gb).init(); }
-PORT_LOCAL_EX(RockFunc, Update, 0, ALL_REGISTERS) { Rock(gb).update(); }
 PORT_LOCAL_EX(RockFunc, Destroy, 0, ALL_REGISTERS) { Rock(gb).run(OBJSTATE_00); }
 PORT_LOCAL_EX(RockFunc, Func_4aa0a, 0, ALL_REGISTERS) { Rock(gb).run(OBJSTATE_SPECIAL_3); }
 PORT_LOCAL_EX(RockFunc, Func_4aa26, 0, ALL_REGISTERS) { Rock(gb).run(OBJSTATE_TURN_AROUND_START); }

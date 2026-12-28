@@ -47,8 +47,6 @@ constexpr State STATES[] = {
 	{ADDR_Func_32ea, BANK_Func_628ea, [](SharedStates &object) { object.fall_if_no_floor(OBJSTATE_12); }},
 	{ADDR_Func_32f9, BANK_Func_629a6, [](SharedStates &object) { object.rise(); }},
 	{ADDR_Func_3308, BANK_Func_62908, [](SharedStates &object) { object.fall_if_no_floor(OBJSTATE_STANDING_FALL_START); }},
-	{ADDR_Func_3317, BANK_Func_62898, [](SharedStates &object) { object.fly_in_arc(SharedStates::LEFT, true); }},
-	{ADDR_Func_3326, BANK_Func_62840, [](SharedStates &object) { object.fly_in_arc(SharedStates::RIGHT, true); }},
 	{ADDR_Func_3335, BANK_Func_61f54, [](SharedStates &object) { object.picked_up(SharedStates::RIGHT); }},
 	{ADDR_Func_3344, BANK_Func_620a6, [](SharedStates &object) { object.picked_up(SharedStates::LEFT); }},
 	{ADDR_Func_3353, BANK_Func_621fb, [](SharedStates &object) { object.held(SharedStates::RIGHT); }},
@@ -62,8 +60,6 @@ constexpr State STATES[] = {
 	{ADDR_ObjState_FullThrowRight, BANK_Func_62768, [](SharedStates &object) { object.fully_thrown(SharedStates::RIGHT); }},
 	{ADDR_ObjState_BumpLeft, BANK__ObjState_BumpLeft, [](SharedStates &object) { object.bumped(SharedStates::RIGHT); }},
 	{ADDR_ObjState_BumpRight, BANK__ObjState_BumpRight, [](SharedStates &object) { object.bumped(SharedStates::LEFT); }},
-	{ADDR_Func_33f8, BANK_Func_62892, [](SharedStates &object) { object.fly_in_arc(SharedStates::LEFT, false); }},
-	{ADDR_Func_3407, BANK_Func_6283a, [](SharedStates &object) { object.fly_in_arc(SharedStates::RIGHT, false); }},
 };
 
 } // namespace

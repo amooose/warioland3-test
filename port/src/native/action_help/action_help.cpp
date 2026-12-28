@@ -3,6 +3,8 @@
 #include "../home/system.hpp"
 #include "../pause/pause.hpp"
 #include "demo.hpp"
+#include "../home/vblank_routines.hpp"
+#include "../engine/states.hpp"
 
 namespace wl3::action_help {
 
@@ -15,8 +17,6 @@ constexpr uint8_t SLOT_SIZE = 2; // tiles wide and high
 constexpr uint16_t BAR_ATTRS = v1BGMap1 + 16 * TILEMAP_WIDTH;
 constexpr uint16_t BAR_TILES = v0BGMap1 + 16 * TILEMAP_WIDTH;
 constexpr uint8_t NUM_BAR_SLOTS = 10;
-constexpr uint16_t VBLANK_FUNC = ADDR_VBlank_1fb6b7 + 0x0c; // VBlank_1fb6b7.Func
-constexpr uint8_t VBLANK_FUNC_SIZE = 0x34;
 
 // writes a 2x2 tile block at addr, in the VRAM bank mapped
 void fill_2x2(Memory mem, uint16_t addr, uint8_t value)
@@ -228,7 +228,7 @@ void ActionHelp::run_special_power_up()
 
 void ActionHelp::set_vblank()
 {
-	home::set_vblank_function(gb_, RomPtr(gb_, BANK_VBlank_1fb6b7, VBLANK_FUNC), VBLANK_FUNC_SIZE);
+	VBLANK_ACTION_HELP.install(gb_);
 }
 
 // Left and right move between the power-ups Wario can see: the one left
@@ -354,13 +354,15 @@ void ActionHelp::load_sprite(MenuObject obj)
 		[&] { obj.load_sprite(ROM(gb_, OAM_1e697c)); });
 }
 
+void run_action_help(GB *gb)
+{
+	run_state_table(gb, 0x03, BANK__ActionHelpStateTable, ADDR__ActionHelpStateTable, [&] { ActionHelp(gb).run_state(); });
+}
+
 } // namespace wl3::action_help
 
-// MainStateTable calls it (push_wram BANK("GFX RAM") around the table)
-PORT_EX(ActionHelpStateTable, 0, R_B | R_C | R_D | R_E | R_H | R_L)
-{
-	wl3::run_state_table(gb, 0x03, BANK__ActionHelpStateTable, ADDR__ActionHelpStateTable, [&] { wl3::action_help::ActionHelp(gb).run_state(); });
-}
+// MainStateTable calls it, whose caller sets every register it uses after
+PORT_EX(ActionHelpStateTable, 0, ALL_REGISTERS) { wl3::action_help::run_action_help(gb); }
 
 // The routines implemented inside this module (they have no hooks).
 PORT_COVERED(_ActionHelpStateTable);

@@ -112,7 +112,7 @@ void RaiseIceBlocks::draw_scene()
 			uint8_t s = obj.state();
 			if (!s)
 				break;
-			animate(obj, frameset(ADDR_Func_9f5a0 + 0x3d, s));
+			animate(obj, frameset(ADDR_Func_9f5a0__framesets, s));
 			if (obj.state() == 0x02) {
 				// .Func_9f5e5
 				uint8_t frame = object(2).frame();

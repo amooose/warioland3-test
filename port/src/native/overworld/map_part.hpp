@@ -39,10 +39,8 @@ protected:
 	template <class F>
 	void without_interrupts(F fn)
 	{
-		gb_->cpu.ime = false;
+		const home::WithoutInterrupts critical(gb_);
 		fn();
-		gb_->cpu.ime = true;
-		gb_->cpu.ime_delay = 0;
 	}
 
 	void set_vram1(bool on) { mem_[rVBK] = on ? 1 : 0; }

@@ -62,10 +62,8 @@ protected:
 	// Has the next V-Blank draw what's in the tile queue
 	void send_tile_queue()
 	{
-		gb_->cpu.ime = false;
+		const home::WithoutInterrupts critical(gb_);
 		set_tile_queue_processing_functions(gb_);
-		gb_->cpu.ime = true;
-		gb_->cpu.ime_delay = 0;
 	}
 	// Resuming a level saved part way: most of it is as it was
 	bool resuming() const { return mem_.unk_ceef() & 0x3c; }

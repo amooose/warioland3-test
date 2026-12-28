@@ -118,9 +118,9 @@ void ParagoomCage::play()
 	// Func_9f7a2: the Paragoom (bank $1a's animations, bank $60's sprites)
 	uint8_t state = object(3).state();
 	if (state)
-		draw(animate(object(3), frameset(ADDR_Func_9f7a2 + 0x15, state), 0x1a), ADDR_OAM_180b43, 0x60);
+		draw(animate(object(3), frameset(ADDR_Func_9f7a2__framesets, state), 0x1a), ADDR_OAM_180b43, 0x60);
 	// Func_9f75c: states 2 and 4 end in 0, state 6 in 7
-	animate_all({object(2), object(4)}, ADDR_Func_9f75c + 0x38, ADDR_OAM_bed42,
+	animate_all({object(2), object(4)}, ADDR_Func_9f75c__framesets, ADDR_OAM_bed42,
 		{{0x02, 0x00}, {0x04, 0x00}, {0x06, 0x07}});
 }
 

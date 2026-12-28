@@ -16,7 +16,7 @@ public:
 	}
 
 private:
-	static constexpr uint16_t INIT = ADDR_FireBotFunc + 0x0a, UPDATE = ADDR_FireBotFunc + 0x1e;
+	static constexpr uint16_t INIT = ADDR_FireBotFunc__Init, UPDATE = ADDR_FireBotFunc__Update;
 	static constexpr Kind KIND{STATES, {ADDR_Frameset_6893d, ADDR_Frameset_68946}, {ADDR_Frameset_68983, ADDR_Frameset_68986},
 		{ADDR_Frameset_68989, ADDR_Frameset_68992}, {ADDR_Frameset_6899b, ADDR_Frameset_689a0},
 		{ADDR_Frameset_689a5, ADDR_Frameset_689ac}, 26, 9};
@@ -32,13 +32,16 @@ private:
 	}
 };
 
+static const ObjectUpdates UPDATES{
+	{OBJECT_UPDATE(FireBotFunc), [](GB *gb) { FireBot(gb).start(); }},
+	{OBJECT_UPDATE(FireBotFunc__Init), [](GB *gb) { FireBot(gb).init(); }},
+	{OBJECT_UPDATE(FireBotFunc__Update), [](GB *gb) { FireBot(gb).update(); }},
+};
+
 } // namespace wl3::level
 
 using FireBot = wl3::level::FireBot;
 
-PORT_EX(FireBotFunc, 0, ALL_REGISTERS) { FireBot(gb).start(); }
-PORT_LOCAL_EX(FireBotFunc, Init, 0, ALL_REGISTERS) { FireBot(gb).init(); }
-PORT_LOCAL_EX(FireBotFunc, Update, 0, ALL_REGISTERS) { FireBot(gb).update(); }
 PORT_LOCAL_EX(FireBotFunc, Func_46c42, 0, ALL_REGISTERS) { FireBot(gb).run(OBJSTATE_00); }
 PORT_LOCAL_EX(FireBotFunc, Func_46c7e, 0, ALL_REGISTERS) { FireBot(gb).run(OBJSTATE_STANDING_FALL_START); }
 PORT_LOCAL_EX(FireBotFunc, Func_46cc6, 0, ALL_REGISTERS) { FireBot(gb).run(OBJSTATE_STANDING_FALL); }

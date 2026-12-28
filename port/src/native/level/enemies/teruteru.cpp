@@ -195,19 +195,22 @@ private:
 	void start_turning() override { reset(); }
 	void turning() override { reset(); }
 
-	static constexpr uint16_t INIT = ADDR_TeruteruFunc + 0x0a; // .Init
-	static constexpr uint16_t UPDATE = ADDR_TeruteruFunc + 0x2c; // .Update
+	static constexpr uint16_t INIT = ADDR_TeruteruFunc__Init;
+	static constexpr uint16_t UPDATE = ADDR_TeruteruFunc__Update;
 	static constexpr Kind KIND{.num_states = STATES, .standing = {ADDR_Frameset_68b64, ADDR_Frameset_68b6d},
 		.hit = ADDR_Frameset_68ba5, .knocked = ADDR_Frameset_68ba2, .turning = {ADDR_Frameset_68b76, ADDR_Frameset_68b7d}};
+};
+
+static const ObjectUpdates UPDATES{
+	{OBJECT_UPDATE(TeruteruFunc), [](GB *gb) { Teruteru(gb).start(); }},
+	{OBJECT_UPDATE(TeruteruFunc__Init), [](GB *gb) { Teruteru(gb).init(); }},
+	{OBJECT_UPDATE(TeruteruFunc__Update), [](GB *gb) { Teruteru(gb).update(); }},
 };
 
 } // namespace wl3::level
 
 using Teruteru = wl3::level::Teruteru;
 
-PORT_EX(TeruteruFunc, 0, ALL_REGISTERS) { Teruteru(gb).start(); }
-PORT_LOCAL_EX(TeruteruFunc, Init, 0, ALL_REGISTERS) { Teruteru(gb).init(); }
-PORT_LOCAL_EX(TeruteruFunc, Update, 0, ALL_REGISTERS) { Teruteru(gb).update(); }
 PORT_LOCAL_EX(TeruteruFunc, Func_449d1, 0, ALL_REGISTERS) { Teruteru(gb).run(OBJSTATE_0E); }
 PORT_LOCAL_EX(TeruteruFunc, Func_449d7, 0, ALL_REGISTERS) { Teruteru(gb).run(OBJSTATE_5B); }
 PORT_LOCAL_EX(TeruteruFunc, Func_44a09, 0, ALL_REGISTERS) { Teruteru(gb).run(OBJSTATE_SPECIAL_1); }

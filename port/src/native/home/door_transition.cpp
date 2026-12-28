@@ -7,6 +7,7 @@
 // inside the V-Blank handler's pushes: the hooks clobber all registers.
 #include "door_transition.hpp"
 #include "memory.hpp"
+#include "vblank_routines.hpp"
 
 namespace wl3::home {
 
@@ -23,13 +24,6 @@ public:
 	void effect(); // VBlank_DoorTransition.DoTransitionEffect
 
 private:
-	void copy3(const uint8_t *src, uint8_t *dest)
-	{
-		gb_->cpu.ime = false; // di
-		copy(gb_, src, dest, 3);
-		gb_->cpu.ime = true; // ei
-		gb_->cpu.ime_delay = 0;
-	}
 	void prepare_next_step();
 	void cover_tile(uint16_t at);
 	uint16_t fill_upwards(uint16_t at, uint8_t n);
@@ -39,15 +33,7 @@ private:
 	Memory mem_;
 };
 
-// backs up wVBlankFunc and puts .Func's jp to DoTransitionEffect there
-void DoorTransition::set_vblank()
-{
-	gb_->cpu.ime = false; // di
-	copy(gb_, &mem_.vblank_func(), &mem_.backup_vblank_func(), 3);
-	copy(gb_, ADDR_VBlank_DoorTransition + 0x19, &mem_.vblank_func(), 3); // .Func, .end - .Func
-	gb_->cpu.ime = true; // ei
-	gb_->cpu.ime_delay = 0;
-}
+void DoorTransition::set_vblank() { put_aside_vblank(gb_, VBLANK_DOOR); }
 
 // .PrepareNextStepInTransitionEffect: 2 more tiles each way, from one
 // tile down and left (wrapping in the BG map), for 16 steps
@@ -87,7 +73,7 @@ void DoorTransition::update()
 	} else if (mem_.door_transition_orientation() ^= 1) { // .already_started
 		prepare_next_step();
 	} else if (++mem_.door_transition_counter() >= 17) { // .skip_incr_step
-		copy3(&mem_.backup_vblank_func(), &mem_.vblank_func());
+		put_back_vblank(gb_);
 		mem_.door_transition_counter() = 0;
 		mem_.unused_c186() = 0;
 		mem_.door_transition_orientation() = 0;
@@ -151,6 +137,9 @@ void DoorTransition::effect()
 }
 
 } // namespace
+
+const VBlankRoutine VBLANK_DOOR{VBLANK_ROUTINE(VBlank_DoorTransition__Func, VBlank_DoorTransition__end),
+	[](GB *gb) { DoorTransition(gb).effect(); }};
 
 void update_door_transition(GB *gb) { DoorTransition(gb).update(); }
 

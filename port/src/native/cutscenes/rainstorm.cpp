@@ -112,7 +112,7 @@ void Rainstorm::draw_scene()
 		uint8_t s = obj.state();
 		if (!s)
 			return;
-		animate(obj, frameset(ADDR_Func_9f11e + 0x22, s));
+		animate(obj, frameset(ADDR_Func_9f11e__framesets, s));
 		if (obj.state() != 0x02 || !next_state_when_done(obj, 0x03))
 			break;
 	}

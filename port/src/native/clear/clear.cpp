@@ -6,6 +6,8 @@
 #include "../overworld/level_treasures.hpp"
 #include "../title/title.hpp"
 #include "clear.hpp"
+#include "../home/vblank_routines.hpp"
+#include "../engine/states.hpp"
 
 namespace wl3::clear {
 
@@ -13,10 +15,6 @@ namespace {
 
 constexpr uint8_t VRAM1 = BANK_v1Tiles0;
 constexpr uint8_t PAUSE_OBJECTS_BANK = 0x7c; // the coin box's framesets
-constexpr uint16_t VBLANK_CLEAR_FUNC = ADDR_VBlank_ClearScreen + 0x0c; // .Func
-constexpr uint8_t VBLANK_CLEAR_FUNC_SIZE = 0x37;
-constexpr uint16_t VBLANK_COINS_FUNC = ADDR_VBlank_MusicalCoinsScreen + 0x0c; // .Func
-constexpr uint8_t VBLANK_COINS_FUNC_SIZE = 0x3e;
 // the treasure's position and frameset by colour, right before Func_1e028a
 constexpr uint16_t TREASURE_PARAMS = ADDR_Func_1e028a - 16;
 
@@ -123,11 +121,6 @@ void ClearScreen::stop_sfx()
 	mem_.sfx().lo() = 0x00;
 }
 
-void ClearScreen::copy_vblank(uint16_t func, uint8_t size)
-{
-	home::set_vblank_function(gb_, RomPtr(gb_, BANK_VBlank_ClearScreen, func), size); // both screens' functions in its bank
-}
-
 // ---------------------------------------------------------------------------
 // The treasure screen
 
@@ -171,7 +164,7 @@ void ClearScreen::init()
 		}
 
 	update_num_collected_treasures();
-	copy_vblank(VBLANK_CLEAR_FUNC, VBLANK_CLEAR_FUNC_SIZE);
+	VBLANK_CLEAR.install(gb_);
 	wram_.scx() = 0;
 	mem_[rSCX] = 0;
 	wram_.scy() = 0x04;
@@ -362,7 +355,7 @@ void ClearScreen::init_time_attack()
 	});
 	routines_.in_bank(BANK_LoadClearScreenGfx, ADDR_LoadClearScreenGfx, [&] { load_gfx(); });
 	routines_.in_bank(BANK_Func_1e005f, ADDR_Func_1e005f, [&] { time_attack_result(); });
-	copy_vblank(VBLANK_CLEAR_FUNC, VBLANK_CLEAR_FUNC_SIZE);
+	VBLANK_CLEAR.install(gb_);
 	wram_.scx() = 0;
 	mem_[rSCX] = 0;
 	wram_.scy() = 0x04;
@@ -475,7 +468,7 @@ void ClearScreen::init_musical_coins()
 	wram_.all_musical_coins_level() = 0xff;
 	if (wram_.num_musical_coins() == NUM_LEVEL_MUSICAL_COINS)
 		set_musical_coin_flag();
-	copy_vblank(VBLANK_COINS_FUNC, VBLANK_COINS_FUNC_SIZE);
+	VBLANK_COINS.install(gb_);
 	wram_.scx() = 0;
 	mem_[rSCX] = 0;
 	wram_.scy() = 0;
@@ -672,13 +665,15 @@ void ClearScreen::set_musical_coin_flag()
 		set_bit(flags, bit);
 }
 
+void run_clear_screen(GB *gb)
+{
+	run_state_table(gb, 0x03, BANK__ClearScreenStateTable, ADDR__ClearScreenStateTable, [&] { ClearScreen(gb).run_state(); });
+}
+
 } // namespace wl3::clear
 
-// MainStateTable calls it (push_wram BANK("GFX RAM") around the table)
-PORT_EX(ClearScreenStateTable, 0, R_B | R_C | R_D | R_E | R_H | R_L)
-{
-	wl3::run_state_table(gb, 0x03, BANK__ClearScreenStateTable, ADDR__ClearScreenStateTable, [&] { wl3::clear::ClearScreen(gb).run_state(); });
-}
+// MainStateTable calls it, whose caller sets every register it uses after
+PORT_EX(ClearScreenStateTable, 0, ALL_REGISTERS) { wl3::clear::run_clear_screen(gb); }
 
 // The routines implemented inside this module (they have no hooks).
 PORT_COVERED(_ClearScreenStateTable);

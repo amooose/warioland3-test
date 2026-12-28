@@ -165,7 +165,6 @@ private:
 	bool animate_overlay_text(uint16_t frameset); // whether it finished
 	bool animate_overlay_text_1cb016();
 	void set_coin_sprites(); // Func_1c9fbd
-	void copy_vblank_func(uint16_t func, uint8_t length);
 	void set_attrmap_dma();
 };
 

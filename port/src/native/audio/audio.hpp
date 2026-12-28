@@ -10,6 +10,7 @@
 
 namespace wl3::audio {
 
+void init(GB *gb);                                  // InitAudio
 void play_sfx(GB *gb, uint16_t id);                 // PlaySFX
 void play_new_music(GB *gb, uint16_t id);           // PlayNewMusic
 void play_new_music_set_noise(GB *gb, uint16_t id); // PlayNewMusic_SetNoise

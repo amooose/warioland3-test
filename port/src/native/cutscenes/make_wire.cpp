@@ -153,7 +153,7 @@ void MakeWire::draw_scene()
 		uint8_t s = obj.state();
 		if (!s)
 			continue;
-		animate(obj, frameset(ADDR_Func_9f49c + 0x2f, s));
+		animate(obj, frameset(ADDR_Func_9f49c__framesets, s));
 		uint8_t now = obj.state();
 		if (now == 0x01 || now == 0x02)
 			periodic_sound(object(2).unk7(), 0x0c, SFX_133); // .Func_9f4d8

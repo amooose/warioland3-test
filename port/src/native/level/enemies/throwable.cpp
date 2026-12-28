@@ -30,10 +30,10 @@ void Throwable::run(uint8_t which)
 	case OBJSTATE_WOBBLE_RIGHT_START: start_bumped(side); return;
 	case OBJSTATE_BUMP_LEFT:
 	case OBJSTATE_BUMP_RIGHT: bumped(other(side)); return;
-	case OBJSTATE_ATTACKED_LEFT_START: knock_away(RIGHT, ADDR_Func_3326); return;
-	case OBJSTATE_ATTACKED_RIGHT_START: knock_away(LEFT, ADDR_Func_3317); return;
-	case OBJSTATE_28: knock_away(LEFT, ADDR_Func_33f8); return;
-	case OBJSTATE_29: knock_away(RIGHT, ADDR_Func_3407); return;
+	case OBJSTATE_ATTACKED_LEFT_START: knock_away(RIGHT, ATTACKED_RIGHT); return;
+	case OBJSTATE_ATTACKED_RIGHT_START: knock_away(LEFT, ATTACKED_LEFT); return;
+	case OBJSTATE_28: knock_away(LEFT, KNOCKED_LEFT); return;
+	case OBJSTATE_29: knock_away(RIGHT, KNOCKED_RIGHT); return;
 	case OBJSTATE_VANISH_TOUCH: vanish_for_good(); return;
 
 	case OBJSTATE_PICKED_UP_LEFT_START:

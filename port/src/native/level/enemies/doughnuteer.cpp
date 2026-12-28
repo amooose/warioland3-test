@@ -17,9 +17,9 @@ public:
 private:
 	bool holds_one(uint8_t frame) const override { return frame < 6 || frame >= 36; }
 
-	static constexpr uint16_t INIT = ADDR_DoughnuteerFunc + 0x0a; // .Init
-	static constexpr uint16_t UPDATE = ADDR_DoughnuteerFunc + 0x1e; // .Update
-	static constexpr uint16_t DOUGHNUT_UP_UPDATE = ADDR_DoughnutFunc_Up + 0x11; // .Update
+	static constexpr uint16_t INIT = ADDR_DoughnuteerFunc__Init;
+	static constexpr uint16_t UPDATE = ADDR_DoughnuteerFunc__Update;
+	static constexpr uint16_t DOUGHNUT_UP_UPDATE = ADDR_DoughnutFunc_Up__Update;
 	static constexpr Kind KIND{.num_states = STATES, .standing = {ADDR_Frameset_68562, ADDR_Frameset_6856b},
 		.bumped = {ADDR_Frameset_685a8, ADDR_Frameset_685ad}, .hit = {ADDR_Frameset_685b2, ADDR_Frameset_685bb},
 		.knocked = {ADDR_Frameset_685b2, ADDR_Frameset_685bb}, .turning = {ADDR_Frameset_685f0, ADDR_Frameset_685f7},
@@ -40,15 +40,15 @@ public:
 	void aim(); // DoughnutFunc
 	void destroy() { flags() = 0; } // DoughnutFunc_Destroy
 	void fly(); // DoughnutFunc_LeftRight
-	void fly_after(uint16_t move) { call_home(move); fly(); } // DoughnutFunc_Left / _Right
+	void fly_to(Side side) { move_fast(side); fly(); } // DoughnutFunc_Left / _Right
 	void up(); // DoughnutFunc_Up
 	void moving(uint16_t movement); // DoughnutFunc_Up.Update and the rest of DoughnutFunc_LeftRight
-	void at_wario(uint16_t move); // DoughnutFunc.Update_Left / _Right
+	void at_wario(Side side); // DoughnutFunc.Update_Left / _Right
 
 private:
-	static constexpr uint16_t DOUGHNUT_UPDATE_LEFT = ADDR_DoughnutFunc + 0x21; // .Update_Left
-	static constexpr uint16_t DOUGHNUT_UPDATE_RIGHT = ADDR_DoughnutFunc + 0x26; // .Update_Right
-	static constexpr uint16_t DOUGHNUT_UP_UPDATE = ADDR_DoughnutFunc_Up + 0x11; // .Update
+	static constexpr uint16_t DOUGHNUT_UPDATE_LEFT = ADDR_DoughnutFunc__Update_Left;
+	static constexpr uint16_t DOUGHNUT_UPDATE_RIGHT = ADDR_DoughnutFunc__Update_Right;
+	static constexpr uint16_t DOUGHNUT_UP_UPDATE = ADDR_DoughnutFunc_Up__Update;
 };
 
 void Doughnut::aim()
@@ -86,21 +86,30 @@ void Doughnut::moving(uint16_t movement)
 	apply_y_movement(movement);
 }
 
-void Doughnut::at_wario(uint16_t move)
+void Doughnut::at_wario(Side side)
 {
-	call_home(move);
+	move(side);
 	no_actions();
 	apply_y_movement(ADDR_Data_60040);
 }
+
+static const ObjectUpdates UPDATES{
+	{OBJECT_UPDATE(DoughnuteerFunc), [](GB *gb) { Doughnuteer(gb).start(); }},
+	{OBJECT_UPDATE(DoughnuteerFunc__Init), [](GB *gb) { Doughnuteer(gb).init(); }},
+	{OBJECT_UPDATE(DoughnuteerFunc__Update), [](GB *gb) { Doughnuteer(gb).update(); }},
+	{OBJECT_UPDATE(DoughnutFunc__Update_Left), [](GB *gb) { Doughnut(gb).at_wario(Doughnut::LEFT); }},
+	{OBJECT_UPDATE(DoughnutFunc__Update_Right), [](GB *gb) { Doughnut(gb).at_wario(Doughnut::RIGHT); }},
+	{OBJECT_UPDATE(DoughnutFunc_Left), [](GB *gb) { Doughnut(gb).fly_to(Doughnut::LEFT); }},
+	{OBJECT_UPDATE(DoughnutFunc_Right), [](GB *gb) { Doughnut(gb).fly_to(Doughnut::RIGHT); }},
+	{OBJECT_UPDATE(DoughnutFunc_Up), [](GB *gb) { Doughnut(gb).up(); }},
+	{OBJECT_UPDATE(DoughnutFunc_Up__Update), [](GB *gb) { Doughnut(gb).moving(ADDR_Data_60540); }},
+};
 
 } // namespace wl3::level
 
 using wl3::level::Doughnuteer;
 using wl3::level::Doughnut;
 
-PORT_EX(DoughnuteerFunc, 0, ALL_REGISTERS) { Doughnuteer(gb).start(); }
-PORT_LOCAL_EX(DoughnuteerFunc, Init, 0, ALL_REGISTERS) { Doughnuteer(gb).init(); }
-PORT_LOCAL_EX(DoughnuteerFunc, Update, 0, ALL_REGISTERS) { Doughnuteer(gb).update(); }
 PORT_LOCAL_EX(DoughnuteerFunc, Func_41b58, 0, ALL_REGISTERS) { Doughnuteer(gb).run(OBJSTATE_5A); }
 PORT_LOCAL_EX(DoughnuteerFunc, Func_41bae, 0, ALL_REGISTERS) { Doughnuteer(gb).run(OBJSTATE_2B); }
 PORT_LOCAL_EX(DoughnuteerFunc, Func_41bdc, 0, ALL_REGISTERS) { Doughnuteer(gb).run(OBJSTATE_5B); }
@@ -142,10 +151,4 @@ PORT_LOCAL_EX(DoughnuteerFunc, Func_420e3, 0, ALL_REGISTERS) { Doughnuteer(gb).r
 
 PORT_EX(DoughnutFunc_Destroy, 0, ALL_REGISTERS) { Doughnut(gb).destroy(); }
 PORT_EX(DoughnutFunc, 0, ALL_REGISTERS) { Doughnut(gb).aim(); }
-PORT_LOCAL_EX(DoughnutFunc, Update_Left, 0, ALL_REGISTERS) { Doughnut(gb).at_wario(ADDR_MoveObjectLeft); }
-PORT_LOCAL_EX(DoughnutFunc, Update_Right, 0, ALL_REGISTERS) { Doughnut(gb).at_wario(ADDR_MoveObjectRight); }
-PORT_EX(DoughnutFunc_Left, 0, ALL_REGISTERS) { Doughnut(gb).fly_after(ADDR_MoveObjectLeft_Fast); }
-PORT_EX(DoughnutFunc_Right, 0, ALL_REGISTERS) { Doughnut(gb).fly_after(ADDR_MoveObjectRight_Fast); }
 PORT_EX(DoughnutFunc_LeftRight, 0, ALL_REGISTERS) { wl3::level::through_h(gb); Doughnut(gb).fly(); }
-PORT_EX(DoughnutFunc_Up, 0, ALL_REGISTERS) { Doughnut(gb).up(); }
-PORT_LOCAL_EX(DoughnutFunc_Up, Update, 0, ALL_REGISTERS) { Doughnut(gb).moving(ADDR_Data_60540); }

@@ -7,13 +7,13 @@ namespace wl3::level {
 
 namespace {
 
-constexpr uint16_t SPAWNER_WAIT = ADDR_FallingSnowSpawnerFunc + 0x17; // .Func_49544
-constexpr uint16_t SPAWNER_DROPPED = ADDR_FallingSnowSpawnerFunc + 0x39; // .Func_49566
-constexpr uint16_t SPAWNER_FLURRY = ADDR_FallingSnowSpawnerFunc + 0x70; // .Func_4959d
-constexpr uint16_t SNOW_FORMING = ADDR_FallingSnowFunc + 0x2d; // .Func_495ef
-constexpr uint16_t SNOW_FALLING = ADDR_FallingSnowFunc + 0x4e; // .Func_49610
-constexpr uint16_t SNOW_HIT = ADDR_FallingSnowFunc + 0xb3; // .Func_49675
-constexpr uint16_t SNOW_GONE = ADDR_FallingSnowFunc + 0xec; // .Func_496ae
+constexpr uint16_t SPAWNER_WAIT = ADDR_FallingSnowSpawnerFunc__Func_49544;
+constexpr uint16_t SPAWNER_DROPPED = ADDR_FallingSnowSpawnerFunc__Func_49566;
+constexpr uint16_t SPAWNER_FLURRY = ADDR_FallingSnowSpawnerFunc__Func_4959d;
+constexpr uint16_t SNOW_FORMING = ADDR_FallingSnowFunc__Func_495ef;
+constexpr uint16_t SNOW_FALLING = ADDR_FallingSnowFunc__Func_49610;
+constexpr uint16_t SNOW_HIT = ADDR_FallingSnowFunc__Func_49675;
+constexpr uint16_t SNOW_GONE = ADDR_FallingSnowFunc__Func_496ae;
 
 class FallingSnow : public Object {
 public:
@@ -168,16 +168,19 @@ void FallingSnow::gone()
 		flags() = 0;
 }
 
+static const ObjectUpdates UPDATES{
+	{OBJECT_UPDATE(FallingSnowSpawnerFunc), [](GB *gb) { FallingSnow(gb).spawner(); }},
+	{OBJECT_UPDATE(FallingSnowSpawnerFunc__Func_49544), [](GB *gb) { FallingSnow(gb).spawner_wait(); }},
+	{OBJECT_UPDATE(FallingSnowSpawnerFunc__Func_49566), [](GB *gb) { FallingSnow(gb).spawner_dropped(); }},
+	{OBJECT_UPDATE(FallingSnowSpawnerFunc__Func_4959d), [](GB *gb) { FallingSnow(gb).spawner_flurry(); }},
+	{OBJECT_UPDATE(FallingSnowFunc), [](GB *gb) { FallingSnow(gb).snow(); }},
+	{OBJECT_UPDATE(FallingSnowFunc__Func_495ef), [](GB *gb) { FallingSnow(gb).forming(); }},
+	{OBJECT_UPDATE(FallingSnowFunc__Func_49610), [](GB *gb) { FallingSnow(gb).falling(); }},
+	{OBJECT_UPDATE(FallingSnowFunc__Func_49675), [](GB *gb) { FallingSnow(gb).hit(); }},
+	{OBJECT_UPDATE(FallingSnowFunc__Func_496ae), [](GB *gb) { FallingSnow(gb).gone(); }},
+};
+
 } // namespace wl3::level
 
 using FallingSnow = wl3::level::FallingSnow;
 
-PORT_EX(FallingSnowSpawnerFunc, 0, ALL_REGISTERS) { FallingSnow(gb).spawner(); }
-PORT_LOCAL_EX(FallingSnowSpawnerFunc, Func_49544, 0, ALL_REGISTERS) { FallingSnow(gb).spawner_wait(); }
-PORT_LOCAL_EX(FallingSnowSpawnerFunc, Func_49566, 0, ALL_REGISTERS) { FallingSnow(gb).spawner_dropped(); }
-PORT_LOCAL_EX(FallingSnowSpawnerFunc, Func_4959d, 0, ALL_REGISTERS) { FallingSnow(gb).spawner_flurry(); }
-PORT_EX(FallingSnowFunc, 0, ALL_REGISTERS) { FallingSnow(gb).snow(); }
-PORT_LOCAL_EX(FallingSnowFunc, Func_495ef, 0, ALL_REGISTERS) { FallingSnow(gb).forming(); }
-PORT_LOCAL_EX(FallingSnowFunc, Func_49610, 0, ALL_REGISTERS) { FallingSnow(gb).falling(); }
-PORT_LOCAL_EX(FallingSnowFunc, Func_49675, 0, ALL_REGISTERS) { FallingSnow(gb).hit(); }
-PORT_LOCAL_EX(FallingSnowFunc, Func_496ae, 0, ALL_REGISTERS) { FallingSnow(gb).gone(); }

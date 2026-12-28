@@ -92,21 +92,24 @@ private:
 			state() = OBJSTATE_TURN_AROUND_START;
 	}
 
-	static constexpr uint16_t INIT = ADDR_HammerBotFunc + 0x0a; // .Init
-	static constexpr uint16_t UPDATE = ADDR_HammerBotFunc + 0x1e; // .Update
+	static constexpr uint16_t INIT = ADDR_HammerBotFunc__Init;
+	static constexpr uint16_t UPDATE = ADDR_HammerBotFunc__Update;
 	static constexpr Kind KIND{STATES, {ADDR_Frameset_68b12, ADDR_Frameset_68b17}, {ADDR_Frameset_68b58, ADDR_Frameset_68b5b},
 		{ADDR_Frameset_68b2e, ADDR_Frameset_68b37}, {ADDR_Frameset_68b40, ADDR_Frameset_68b45},
 		{ADDR_Frameset_68b4a, ADDR_Frameset_68b51}, 26, 9, true};
 	static constexpr Look SWING{ADDR_Frameset_68b1c, ADDR_Frameset_68b25};
 };
 
+static const ObjectUpdates UPDATES{
+	{OBJECT_UPDATE(HammerBotFunc), [](GB *gb) { HammerBot(gb).start(); }},
+	{OBJECT_UPDATE(HammerBotFunc__Init), [](GB *gb) { HammerBot(gb).init(); }},
+	{OBJECT_UPDATE(HammerBotFunc__Update), [](GB *gb) { HammerBot(gb).update(); }},
+};
+
 } // namespace wl3::level
 
 using HammerBot = wl3::level::HammerBot;
 
-PORT_EX(HammerBotFunc, 0, ALL_REGISTERS) { HammerBot(gb).start(); }
-PORT_LOCAL_EX(HammerBotFunc, Init, 0, ALL_REGISTERS) { HammerBot(gb).init(); }
-PORT_LOCAL_EX(HammerBotFunc, Update, 0, ALL_REGISTERS) { HammerBot(gb).update(); }
 PORT_LOCAL_EX(HammerBotFunc, Func_44317, 0, ALL_REGISTERS) { HammerBot(gb).run(OBJSTATE_VANISH_TOUCH); }
 PORT_LOCAL_EX(HammerBotFunc, Func_4434f, 0, ALL_REGISTERS) { HammerBot(gb).run(OBJSTATE_00); }
 PORT_LOCAL_EX(HammerBotFunc, Func_4438b, 0, ALL_REGISTERS) { HammerBot(gb).run(OBJSTATE_STANDING_FALL_START); }

@@ -1,83 +1,100 @@
-// home/level_vblank (src/home/level_vblank.asm), converted from the register-level
-// C port by tools/c2cpp.py: the same logic, as a class over AsmModule,
-// keeping the original's registers, flags and return addresses for its
-// callers (see src/native/asm_module.hpp).
-#include "../asm_module.hpp"
+// The level's V-Blank function (src/home/level_vblank.asm): a pending copy
+// to the VRAM, or else the tiles queued for the BG map (level/tile_queue.cpp).
+#include "memory.hpp"
+#include "sprites.hpp"
+#include "vblank_routines.hpp"
+
+#include <algorithm>
 
 namespace wl3::home {
 
 namespace {
 
-class HomeLevelVblank : public AsmModule {
+class LevelVBlank : public VBlankFunction {
 public:
-	using AsmModule::AsmModule;
+	explicit LevelVBlank(GB *gb) : VBlankFunction(gb) {}
 
-	// apply scroll X and Y, including shake effect, then push OAM (a and f
-	// as hTransferVirtualOAM leaves them: its dec loop keeps the carry of
-	// the shake's add)
-	void apply_scroll_and_oam()
+	void run()
 	{
-		uint8_t scy = mem_.scy(), shake = mem_.scy_shake();
-		alu_.add(scy, shake); // the add's flags
-		mem_[rSCY] = static_cast<uint8_t>(scy + shake);
-		mem_[rSCX] = mem_.scx();
-		cpu_.a = static_cast<uint8_t>(wVirtualOAM >> 8);
-		transfer_virtual_oam(gb_);
-	}
-
-	// called during level V-Blank: the pending DMA, or the tile queue (the
-	// RAM code at wVBlankFunc + $10 takes hl and bc)
-	void port_LevelVBlankFunc()
-	{
-		if (!mem_.is_dma_transfer_pending()) {
-			mem_[rRAMB + 0x100] = 0; // SRAM0
-			apply_scroll_and_oam();
-			// the tiles in wBGMapTileVRAM0Queue to the addresses in
-			// wBGMapAddressQueue
-			SET_HL(gb_, wBGMapAddressQueue);
-			SET_BC(gb_, wBGMapTileVRAM0Queue);
-			gb_tail_jump(gb_, wVBlankFunc + 0x10);
+		if (mem_.is_dma_transfer_pending()) {
+			pending_vram_dma(gb_);
+			mem_.is_dma_transfer_pending() = 0;
+			shake_and_scroll();
+			transfer_sprites();
+			clear_queue();
 			return;
 		}
-		pending_vram_dma(gb_);
-		mem_.is_dma_transfer_pending() = 0;
-		apply_scroll_and_oam();
-		mem_.bg_map_tile_queue_size() = 0;
-		mem_.bg_map_address_queue_size() = 0;
-		// the asm's c, hl (the shake's, ld hl, wSCYShake / add [hl]) and
-		// xor a
-		cpu_.c = static_cast<uint8_t>(rVDMA_LEN);
-		SET_HL(gb_, wSCYShake);
-		cpu_.a = 0;
-		cpu_.f = FLAG_Z;
+		mem_[rRAMB + 0x100] = 0; // SRAM0
+		shake_and_scroll();
+		transfer_sprites();
+		draw_queued_tiles();
 	}
 
-	// called within level V-Blank: the RAM code at wVBlankFuncExtended
-	// takes hl and bc
-	void port_ProcessLevelTileQueue_VRAM1()
+	// The original writes the copies as code, from a fixed place on, one for
+	// each tile (TileQueue::build_vblank_code): it says how many to draw.
+	void draw_queued_tiles()
 	{
-		cpu_.a = BANK_v1Tiles0; // BANK("VRAM1")
-		mem_[rVBK] = cpu_.a;
-		SET_HL(gb_, wBGMapAddressQueue);
-		SET_BC(gb_, wBGMapTileVRAM1Queue);
-		gb_tail_jump(gb_, wVBlankFuncExtended);
+		if (draw(&mem_.vblank_func() + 0x10, &mem_.bg_map_tile_vram0_queue()))
+			draw_queued_attributes();
+		else
+			clear_queue();
 	}
-
-	void port_ClearLevelTileQueue()
+	void draw_queued_attributes()
 	{
-		cpu_.a = 0;
-		cpu_.f = FLAG_Z; // xor a
+		mem_[rVBK] = 1;
+		draw(&mem_.vblank_func_extended(), &mem_.bg_map_tile_vram1_queue());
+		clear_queue();
+	}
+	void clear_queue()
+	{
 		mem_.bg_map_tile_queue_size() = 0;
 		mem_.bg_map_address_queue_size() = 0;
 	}
+
+private:
+	void shake_and_scroll()
+	{
+		mem_[rSCY] = static_cast<uint8_t>(mem_.scy() + mem_.scy_shake());
+		mem_[rSCX] = mem_.scx();
+	}
+
+	static bool is_copy(const uint8_t *code)
+	{
+		// ld a, [hli] / ld d, a / ld a, [hli] / ld e, a / ld a, [bc] / ld [de], a / inc c
+		static constexpr uint8_t COPY[COPY_SIZE] = {0x2a, 0x57, 0x2a, 0x5f, 0x0a, 0x12, 0x0c};
+		return std::equal(COPY, COPY + COPY_SIZE, code);
+	}
+	int count_copies(const uint8_t *code) const
+	{
+		int count = 0;
+		while (count < 0x100 && is_copy(code + count * COPY_SIZE))
+			count++;
+		return count;
+	}
+
+	// The tiles, each to its place in wBGMapAddressQueue; how many
+	int draw(const uint8_t *code, uint8_t *tiles)
+	{
+		const int count = count_copies(code);
+		const uint8_t *at = &mem_.bg_map_address_queue();
+		for (int i = 0; i < count; i++, at += 2)
+			mem_[static_cast<uint16_t>(at[0] << 8 | at[1])] = mem_.in_page(tiles, i);
+		return count;
+	}
+
+	static constexpr int COPY_SIZE = 7;
 };
 
 } // namespace
 
+const VBlankRoutine VBLANK_LEVEL{VBLANK_ROUTINE(VBlank_Level__Func, VBlank_Level__end), [](GB *gb) { LevelVBlank(gb).run(); }};
+
 } // namespace wl3::home
 
-using wl3::home::HomeLevelVblank;
+using wl3::home::LevelVBlank;
 
-PORT_EX(LevelVBlankFunc, 0, 0) { HomeLevelVblank(gb).port_LevelVBlankFunc(); }
-PORT_EX(ProcessLevelTileQueue_VRAM1, 0, 0) { HomeLevelVblank(gb).port_ProcessLevelTileQueue_VRAM1(); }
-PORT_EX(ClearLevelTileQueue, 0, 0) { HomeLevelVblank(gb).port_ClearLevelTileQueue(); }
+// The original reaches these within its V-Blank function, whose caller keeps
+// the registers
+PORT_EX(LevelVBlankFunc, 0, ALL_REGISTERS) { LevelVBlank(gb).run(); }
+PORT_EX(ProcessLevelTileQueue_VRAM1, 0, ALL_REGISTERS) { LevelVBlank(gb).draw_queued_attributes(); }
+PORT_EX(ClearLevelTileQueue, 0, ALL_REGISTERS) { LevelVBlank(gb).clear_queue(); }

@@ -2,7 +2,7 @@
 // copies to wVBlankFunc.
 #include "pals.hpp"
 
-#include "../home/vblank.hpp"
+#include "../home/vblank_routines.hpp"
 #include "../home/memory.hpp"
 #include "../home/pals.hpp"
 #include "../home/sprites.hpp"
@@ -130,11 +130,11 @@ public:
 
 } // namespace
 
+const VBlankRoutine VBLANK_ACTION_HELP{VBLANK_ROUTINE(VBlank_1fb6b7__Func, VBlank_1fb6b7__end),
+	[](GB *gb) { ActionHelpVBlank(gb).run(); }};
+
 } // namespace wl3::action_help
 
-using wl3::action_help::ActionHelpVBlank;
-
-PORT_LOCAL_EX(VBlank_1fb6b7, Func, 0, ALL_REGISTERS) { ActionHelpVBlank(gb).run(); }
 
 // unreferenced: hl = a sprite's y (on the BG map), x, frame and attributes,
 // drawn from OAM_1e6bab

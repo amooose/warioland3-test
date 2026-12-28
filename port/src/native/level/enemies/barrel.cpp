@@ -9,7 +9,7 @@ public:
 	explicit Barrel(GB *gb) : Throwable(gb, BANK_Barrel2Func, KIND) {}
 
 private:
-	static constexpr Kind KIND{.update = ADDR_Barrel2Func + 0x28, .whole = ADDR_Frameset_68a78, .broken = ADDR_Frameset_68a8b,
+	static constexpr Kind KIND{.update = ADDR_Barrel2Func__Update, .whole = ADDR_Frameset_68a78, .broken = ADDR_Frameset_68a8b,
 		.broken_frames = 14, .bump_speed = 2, .rolling_left = ADDR_Frameset_68a6f, .rolling_right = ADDR_Frameset_68a66};
 };
 
@@ -57,8 +57,16 @@ public:
 
 private:
 	static constexpr uint8_t STEPPED_FRAMES = 10;
-	static constexpr uint16_t FLOAT_IDLE = ADDR_Barrel1Func + 0x28; // .Update1
-	static constexpr uint16_t FLOAT_SINKING = ADDR_Barrel1Func + 0x51; // .Update2
+	static constexpr uint16_t FLOAT_IDLE = ADDR_Barrel1Func__Update1;
+	static constexpr uint16_t FLOAT_SINKING = ADDR_Barrel1Func__Update2;
+};
+
+static const ObjectUpdates UPDATES{
+	{OBJECT_UPDATE(Barrel1Func), [](GB *gb) { FloatingBarrel(gb).init(); }},
+	{OBJECT_UPDATE(Barrel1Func__Update1), [](GB *gb) { FloatingBarrel(gb).wait(); }},
+	{OBJECT_UPDATE(Barrel1Func__Update2), [](GB *gb) { FloatingBarrel(gb).sink(); }},
+	{OBJECT_UPDATE(Barrel2Func), [](GB *gb) { Barrel(gb).init(); }},
+	{OBJECT_UPDATE(Barrel2Func__Update), [](GB *gb) { Barrel(gb).update(); }},
 };
 
 } // namespace wl3::level
@@ -66,11 +74,6 @@ private:
 using FloatingBarrel = wl3::level::FloatingBarrel;
 using Barrel = wl3::level::Barrel;
 
-PORT_EX(Barrel1Func, 0, ALL_REGISTERS) { FloatingBarrel(gb).init(); }
-PORT_LOCAL_EX(Barrel1Func, Update1, 0, ALL_REGISTERS) { FloatingBarrel(gb).wait(); }
-PORT_LOCAL_EX(Barrel1Func, Update2, 0, ALL_REGISTERS) { FloatingBarrel(gb).sink(); }
-PORT_EX(Barrel2Func, 0, ALL_REGISTERS) { Barrel(gb).init(); }
-PORT_LOCAL_EX(Barrel2Func, Update, 0, ALL_REGISTERS) { Barrel(gb).update(); }
 PORT_LOCAL_EX(Barrel2Func, Func_435a6, 0, ALL_REGISTERS) { Barrel(gb).run(OBJSTATE_00); }
 PORT_LOCAL_EX(Barrel2Func, Func_435c2, 0, ALL_REGISTERS) { Barrel(gb).run(OBJSTATE_SPECIAL_3); }
 PORT_LOCAL_EX(Barrel2Func, Func_435de, 0, ALL_REGISTERS) { Barrel(gb).run(OBJSTATE_TURN_AROUND_START); }

@@ -9,16 +9,11 @@ namespace wl3::level {
 
 namespace {
 
-constexpr uint16_t DS(uint16_t offset) { return static_cast<uint16_t>(ADDR_DragonflySpawnerFunc + offset); }
-constexpr uint16_t D1(uint16_t offset) { return static_cast<uint16_t>(ADDR_Dragonfly1Func + offset); }
-constexpr uint16_t D2(uint16_t offset) { return static_cast<uint16_t>(ADDR_Dragonfly2Func + offset); }
-constexpr uint16_t FS(uint16_t offset) { return static_cast<uint16_t>(ADDR_FlySpawnerFunc + offset); }
-constexpr uint16_t PE(uint16_t rom) { return static_cast<uint16_t>(ADDR_PesceFunc + (rom - 0x5d2e)); }
 
-constexpr uint16_t CURRENT_UPDATE = ADDR_StrongWaterCurrentFunc + 0x34; // .Func_51d2d
-constexpr uint16_t PESCE_UPDATE = PE(0x5e28); // .Func_51e28
-constexpr uint16_t PESCE_BEATEN = PE(0x61d0); // .Func_521d0
-constexpr uint16_t FLY_UPDATE = ADDR_FlyFunc + 0x20; // .Func_52533
+constexpr uint16_t CURRENT_UPDATE = ADDR_StrongWaterCurrentFunc__Func_51d2d;
+constexpr uint16_t PESCE_UPDATE = ADDR_PesceFunc__Func_51e28;
+constexpr uint16_t PESCE_BEATEN = ADDR_PesceFunc__Func_521d0;
+constexpr uint16_t FLY_UPDATE = ADDR_FlyFunc__Func_52533;
 
 class Pesce : public Object {
 public:
@@ -54,7 +49,7 @@ public:
 	void dragonfly_wait(); // .Func_52282
 	void dragonfly_spawning(); // .Func_5229a
 	void dragonfly_done(); // .Func_522d9
-	void dragonfly1() { set_update(D1(0x0a)); } // Dragonfly1Func
+	void dragonfly1() { set_update(ADDR_Dragonfly1Func__Func_52321); } // Dragonfly1Func
 	void dragonfly1_down(); // .Func_52321
 	void dragonfly1_flying(); // .Func_5233b
 	void dragonfly1_off(); // .Func_523b1
@@ -72,7 +67,7 @@ public:
 private:
 	void spawner_frame();
 	void spawner_done(uint8_t e);
-	void move_wario_on(uint16_t routine, uint16_t then);
+	void carry_wario(bool up);
 };
 
 } // namespace
@@ -447,7 +442,7 @@ void PesceHelper::spawner_done(uint8_t e)
 
 void PesceHelper::dragonfly_spawner()
 {
-	set_update(DS(0x17));
+	set_update(ADDR_DragonflySpawnerFunc__Func_52282);
 	flags() |= OBJFLAG_NO_COLLISION;
 	substate() &= ~OBJSUBFLAG_UNINITIALISED;
 	state_duration() = 60;
@@ -458,7 +453,7 @@ void PesceHelper::dragonfly_wait()
 	spawner_frame();
 	if (!count_down())
 		return;
-	set_update(DS(0x2f));
+	set_update(ADDR_DragonflySpawnerFunc__Func_5229a);
 }
 
 // a dragonfly whenever there's none, until Pesce's beaten
@@ -466,7 +461,7 @@ void PesceHelper::dragonfly_spawning()
 {
 	spawner_frame();
 	if (mem_.unk_1d147() == 0x03) {
-		set_update(DS(0x6e));
+		set_update(ADDR_DragonflySpawnerFunc__Func_522d9);
 		return;
 	}
 	if (mem_.active_object(DRAGONFLY1))
@@ -498,7 +493,7 @@ void PesceHelper::dragonfly1_down()
 	}
 	state_duration() = 112;
 	var1() = 0;
-	set_update(D1(0x24));
+	set_update(ADDR_Dragonfly1Func__Func_5233b);
 }
 
 // back and forth over the pool, carrying Wario
@@ -512,7 +507,7 @@ void PesceHelper::dragonfly1_flying()
 		return;
 	}
 	if (mem_.unk_1d147() == 0x03) {
-		set_update(D1(0x9a));
+		set_update(ADDR_Dragonfly1Func__Func_523b1);
 		no_actions();
 		return;
 	}
@@ -528,7 +523,7 @@ void PesceHelper::dragonfly1_flying()
 	if (!(flags() & OBJFLAG_STEPPED))
 		return;
 	flags() &= ~OBJFLAG_STEPPED;
-	move_wario(right ? ADDR_MoveWarioRight : ADDR_MoveWarioLeft, 0x01);
+	move_wario(right ? RIGHT : LEFT, 1);
 }
 
 void PesceHelper::dragonfly1_off()
@@ -541,7 +536,7 @@ void PesceHelper::dragonfly2()
 {
 	set_frameset(ADDR_Frameset_699d0);
 	state_duration() = 40;
-	set_update(D2(0x32));
+	set_update(ADDR_Dragonfly2Func__Func_523f2);
 	substate() = (substate() & ~OBJSUBFLAG_UNINITIALISED) | OBJSUBFLAG_UNK_4;
 	set_sides(-7, 6);
 	set_bottom(-7);
@@ -558,17 +553,16 @@ void PesceHelper::dragonfly2_wait()
 		return;
 	state_duration() = 80;
 	var1() = 0;
-	set_update(D2(0x4f));
+	set_update(ADDR_Dragonfly2Func__Func_5240f);
 	flags() &= ~OBJFLAG_INVISIBLE;
 }
 
-void PesceHelper::move_wario_on(uint16_t routine, uint16_t then)
+void PesceHelper::carry_wario(bool up)
 {
 	if (!(flags() & OBJFLAG_STEPPED))
 		return;
 	flags() &= ~OBJFLAG_STEPPED;
-	move_wario(routine, 0x01);
-	call_home(then);
+	lift_wario(up);
 }
 
 // up and down (var1 1 up), carrying Wario
@@ -586,16 +580,13 @@ void PesceHelper::dragonfly2_flying()
 		var1() = up ? 0 : 1;
 		return;
 	}
-	call_home(up ? ADDR_MoveObjectUp : ADDR_MoveObjectDown);
-	if (up)
-		move_wario_on(ADDR_MoveWarioUp, ADDR_HandleUpwardsFloorTransition);
-	else
-		move_wario_on(ADDR_MoveWarioDown, ADDR_HandleDownwardsFloorTransition);
+	up ? move_up() : move_down();
+	carry_wario(up);
 }
 
 void PesceHelper::fly_spawner()
 {
-	set_update(FS(0x17));
+	set_update(ADDR_FlySpawnerFunc__Func_52475);
 	flags() |= OBJFLAG_NO_COLLISION;
 	substate() &= ~OBJSUBFLAG_UNINITIALISED;
 	state_duration() = 200;
@@ -608,7 +599,7 @@ void PesceHelper::fly_wait()
 		return;
 	if (!count_down())
 		return;
-	set_update(FS(0x39));
+	set_update(ADDR_FlySpawnerFunc__Func_52497);
 	mem_.doll_boy_active_barrels() = 0;
 }
 
@@ -617,7 +608,7 @@ void PesceHelper::fly_spawning()
 {
 	spawner_frame();
 	if (mem_.unk_1d147() == 0x03) {
-		set_update(FS(0x8d));
+		set_update(ADDR_FlySpawnerFunc__Func_524eb);
 		return;
 	}
 	if (mem_.doll_boy_active_barrels() || mem_.transformation())
@@ -683,7 +674,7 @@ void PesceHelper::fly_update()
 		return;
 	default: { // hit: drops the cheese
 		bool left = left_of_wario();
-		set_update(left ? ADDR_Func_33f8 : ADDR_Func_3407);
+		set_update(left ? KNOCKED_LEFT : KNOCKED_RIGHT);
 		var3() = 0;
 		var2() = 1;
 		if (mem_.doll_boy_active_barrels())
@@ -739,13 +730,36 @@ void PesceHelper::cheese()
 	mem_.cur_obj_x() = fly_obj.x();
 }
 
+static const ObjectUpdates UPDATES{
+	{OBJECT_UPDATE(PesceFunc), [](GB *gb) { Pesce(gb).start(); }},
+	{OBJECT_UPDATE(PesceFunc__Func_51e28), [](GB *gb) { Pesce(gb).update(); }},
+	{OBJECT_UPDATE(PesceFunc__Func_521d0), [](GB *gb) { Pesce(gb).beaten(); }},
+	{OBJECT_UPDATE(StrongWaterCurrentFunc), [](GB *gb) { PesceHelper(gb).current(); }},
+	{OBJECT_UPDATE(DragonflySpawnerFunc), [](GB *gb) { PesceHelper(gb).dragonfly_spawner(); }},
+	{OBJECT_UPDATE(DragonflySpawnerFunc__Func_52282), [](GB *gb) { PesceHelper(gb).dragonfly_wait(); }},
+	{OBJECT_UPDATE(DragonflySpawnerFunc__Func_5229a), [](GB *gb) { PesceHelper(gb).dragonfly_spawning(); }},
+	{OBJECT_UPDATE(DragonflySpawnerFunc__Func_522d9), [](GB *gb) { PesceHelper(gb).dragonfly_done(); }},
+	{OBJECT_UPDATE(Dragonfly1Func), [](GB *gb) { PesceHelper(gb).dragonfly1(); }},
+	{OBJECT_UPDATE(Dragonfly1Func__Func_52321), [](GB *gb) { PesceHelper(gb).dragonfly1_down(); }},
+	{OBJECT_UPDATE(Dragonfly1Func__Func_5233b), [](GB *gb) { PesceHelper(gb).dragonfly1_flying(); }},
+	{OBJECT_UPDATE(Dragonfly1Func__Func_523b1), [](GB *gb) { PesceHelper(gb).dragonfly1_off(); }},
+	{OBJECT_UPDATE(Dragonfly2Func), [](GB *gb) { PesceHelper(gb).dragonfly2(); }},
+	{OBJECT_UPDATE(Dragonfly2Func__Func_523f2), [](GB *gb) { PesceHelper(gb).dragonfly2_wait(); }},
+	{OBJECT_UPDATE(Dragonfly2Func__Func_5240f), [](GB *gb) { PesceHelper(gb).dragonfly2_flying(); }},
+	{OBJECT_UPDATE(FlySpawnerFunc), [](GB *gb) { PesceHelper(gb).fly_spawner(); }},
+	{OBJECT_UPDATE(FlySpawnerFunc__Func_52475), [](GB *gb) { PesceHelper(gb).fly_wait(); }},
+	{OBJECT_UPDATE(FlySpawnerFunc__Func_52497), [](GB *gb) { PesceHelper(gb).fly_spawning(); }},
+	{OBJECT_UPDATE(FlySpawnerFunc__Func_524eb), [](GB *gb) { PesceHelper(gb).fly_done(); }},
+	{OBJECT_UPDATE(FlyFunc), [](GB *gb) { PesceHelper(gb).fly(); }},
+	{OBJECT_UPDATE(FlyFunc__Func_52533), [](GB *gb) { PesceHelper(gb).fly_update(); }},
+	{OBJECT_UPDATE(CheeseFunc), [](GB *gb) { PesceHelper(gb).cheese(); }},
+};
+
 } // namespace wl3::level
 
 using wl3::level::Pesce;
 using wl3::level::PesceHelper;
 
-PORT_EX(PesceFunc, 0, ALL_REGISTERS) { Pesce(gb).start(); }
-PORT_LOCAL_EX(PesceFunc, Func_51e28, 0, ALL_REGISTERS) { Pesce(gb).update(); }
 PORT_LOCAL_EX(PesceFunc, asm_51d76, 0, ALL_REGISTERS) { wl3::level::through_h(gb, wCurObjState); Pesce(gb).knocked(); }
 PORT_LOCAL_EX(PesceFunc, asm_51dcb, 0, ALL_REGISTERS) { wl3::level::through_h(gb, wCurObjState); Pesce(gb).swallow(); }
 PORT_LOCAL_EX(PesceFunc, asm_51e5d, 0, ALL_REGISTERS) { wl3::level::through_h(gb); Pesce(gb).spit_wait(); }
@@ -758,24 +772,4 @@ PORT_LOCAL_EX(PesceFunc, asm_52068, 0, ALL_REGISTERS) { wl3::level::through_h(gb
 PORT_LOCAL_EX(PesceFunc, asm_520c5, 0, ALL_REGISTERS) { Pesce(gb).lunge(); }
 PORT_LOCAL_EX(PesceFunc, asm_52108, 0, ALL_REGISTERS) { Pesce(gb).bite(); }
 PORT_LOCAL_EX(PesceFunc, asm_52155, 0, ALL_REGISTERS) { Pesce(gb).swim_frameset(); }
-PORT_LOCAL_EX(PesceFunc, Func_521d0, 0, ALL_REGISTERS) { Pesce(gb).beaten(); }
 
-PORT_EX(StrongWaterCurrentFunc, 0, ALL_REGISTERS) { PesceHelper(gb).current(); }
-PORT_EX(DragonflySpawnerFunc, 0, ALL_REGISTERS) { PesceHelper(gb).dragonfly_spawner(); }
-PORT_LOCAL_EX(DragonflySpawnerFunc, Func_52282, 0, ALL_REGISTERS) { PesceHelper(gb).dragonfly_wait(); }
-PORT_LOCAL_EX(DragonflySpawnerFunc, Func_5229a, 0, ALL_REGISTERS) { PesceHelper(gb).dragonfly_spawning(); }
-PORT_LOCAL_EX(DragonflySpawnerFunc, Func_522d9, 0, ALL_REGISTERS) { PesceHelper(gb).dragonfly_done(); }
-PORT_EX(Dragonfly1Func, 0, ALL_REGISTERS) { PesceHelper(gb).dragonfly1(); }
-PORT_LOCAL_EX(Dragonfly1Func, Func_52321, 0, ALL_REGISTERS) { PesceHelper(gb).dragonfly1_down(); }
-PORT_LOCAL_EX(Dragonfly1Func, Func_5233b, 0, ALL_REGISTERS) { PesceHelper(gb).dragonfly1_flying(); }
-PORT_LOCAL_EX(Dragonfly1Func, Func_523b1, 0, ALL_REGISTERS) { PesceHelper(gb).dragonfly1_off(); }
-PORT_EX(Dragonfly2Func, 0, ALL_REGISTERS) { PesceHelper(gb).dragonfly2(); }
-PORT_LOCAL_EX(Dragonfly2Func, Func_523f2, 0, ALL_REGISTERS) { PesceHelper(gb).dragonfly2_wait(); }
-PORT_LOCAL_EX(Dragonfly2Func, Func_5240f, 0, ALL_REGISTERS) { PesceHelper(gb).dragonfly2_flying(); }
-PORT_EX(FlySpawnerFunc, 0, ALL_REGISTERS) { PesceHelper(gb).fly_spawner(); }
-PORT_LOCAL_EX(FlySpawnerFunc, Func_52475, 0, ALL_REGISTERS) { PesceHelper(gb).fly_wait(); }
-PORT_LOCAL_EX(FlySpawnerFunc, Func_52497, 0, ALL_REGISTERS) { PesceHelper(gb).fly_spawning(); }
-PORT_LOCAL_EX(FlySpawnerFunc, Func_524eb, 0, ALL_REGISTERS) { PesceHelper(gb).fly_done(); }
-PORT_EX(FlyFunc, 0, ALL_REGISTERS) { PesceHelper(gb).fly(); }
-PORT_LOCAL_EX(FlyFunc, Func_52533, 0, ALL_REGISTERS) { PesceHelper(gb).fly_update(); }
-PORT_EX(CheeseFunc, 0, ALL_REGISTERS) { PesceHelper(gb).cheese(); }

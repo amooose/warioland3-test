@@ -8,11 +8,11 @@ namespace wl3::level {
 
 namespace {
 
-constexpr uint16_t SWIMMING = ADDR_MizuuoFunc + 0x23; // .Update1
-constexpr uint16_t SURFACING = ADDR_MizuuoFunc + 0x8f; // .Update2
-constexpr uint16_t SPITTING = ADDR_MizuuoFunc + 0xb6; // .Update3
-constexpr uint16_t DIVING = ADDR_MizuuoFunc + 0xff; // .Update4
-constexpr uint16_t SPLAT = ADDR_MizzouProjectileFunc + 0x72; // .Update
+constexpr uint16_t SWIMMING = ADDR_MizuuoFunc__Update1;
+constexpr uint16_t SURFACING = ADDR_MizuuoFunc__Update2;
+constexpr uint16_t SPITTING = ADDR_MizuuoFunc__Update3;
+constexpr uint16_t DIVING = ADDR_MizuuoFunc__Update4;
+constexpr uint16_t SPLAT = ADDR_MizzouProjectileFunc__Update;
 
 constexpr uint8_t SURFACE = 0x5f; // var1 at which it surfaces
 
@@ -156,24 +156,19 @@ void Mizuuo::splat()
 		flags() = 0;
 }
 
+static const ObjectUpdates UPDATES{
+	{OBJECT_UPDATE(MizuuoFunc), [](GB *gb) { Mizuuo(gb).init(); }},
+	{OBJECT_UPDATE(MizuuoFunc__Update1), [](GB *gb) { Mizuuo(gb).swimming(); }},
+	{OBJECT_UPDATE(MizuuoFunc__Update2), [](GB *gb) { Mizuuo(gb).surfacing(); }},
+	{OBJECT_UPDATE(MizuuoFunc__Update3), [](GB *gb) { Mizuuo(gb).spitting(); }},
+	{OBJECT_UPDATE(MizuuoFunc__Update4), [](GB *gb) { Mizuuo(gb).diving(); }},
+	{OBJECT_UPDATE(MizzouProjectileFunc_Left), [](GB *gb) { home::move_object_x(gb, -2); Mizuuo(gb).spit(); }},
+	{OBJECT_UPDATE(MizzouProjectileFunc_Right), [](GB *gb) { home::move_object_x(gb, 2); Mizuuo(gb).spit(); }},
+	{OBJECT_UPDATE(MizzouProjectileFunc__Update), [](GB *gb) { Mizuuo(gb).splat(); }},
+};
+
 } // namespace wl3::level
 
 using Mizuuo = wl3::level::Mizuuo;
 
-PORT_EX(MizuuoFunc, 0, ALL_REGISTERS) { Mizuuo(gb).init(); }
-PORT_LOCAL_EX(MizuuoFunc, Update1, 0, ALL_REGISTERS) { Mizuuo(gb).swimming(); }
-PORT_LOCAL_EX(MizuuoFunc, Update2, 0, ALL_REGISTERS) { Mizuuo(gb).surfacing(); }
-PORT_LOCAL_EX(MizuuoFunc, Update3, 0, ALL_REGISTERS) { Mizuuo(gb).spitting(); }
-PORT_LOCAL_EX(MizuuoFunc, Update4, 0, ALL_REGISTERS) { Mizuuo(gb).diving(); }
-PORT_EX(MizzouProjectileFunc_Left, 0, ALL_REGISTERS)
-{
-	wl3::home::move_object_x(gb, -2);
-	Mizuuo(gb).spit();
-}
-PORT_EX(MizzouProjectileFunc_Right, 0, ALL_REGISTERS)
-{
-	wl3::home::move_object_x(gb, 2);
-	Mizuuo(gb).spit();
-}
 PORT_EX(MizzouProjectileFunc, 0, ALL_REGISTERS) { wl3::level::through_h(gb); Mizuuo(gb).spit(); }
-PORT_LOCAL_EX(MizzouProjectileFunc, Update, 0, ALL_REGISTERS) { Mizuuo(gb).splat(); }

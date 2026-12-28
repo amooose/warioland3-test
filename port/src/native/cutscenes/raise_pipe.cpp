@@ -58,7 +58,7 @@ void RaisePipe::play()
 	uint8_t state = object(2).state();
 	if (!state)
 		return;
-	const SceneObject obj = animate(object(2), frameset(ADDR_Func_9f607 + 0x19, state));
+	const SceneObject obj = animate(object(2), frameset(ADDR_Func_9f607__framesets, state));
 	if (object(2).state() == 0x02 && wram_.ow_animation_finished() == 0xff) // .Func_9f629
 		play_sfx(mem_, SFX_085);
 	draw(obj, ADDR_OAM_be8fe);

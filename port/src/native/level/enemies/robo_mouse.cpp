@@ -55,8 +55,8 @@ private:
 		return !state_duration();
 	}
 
-	static constexpr uint16_t APPEAR = ADDR_RoboMouseFunc + 0x1b; // .Func_488f7
-	static constexpr uint16_t UPDATE = ADDR_RoboMouseFunc + 0x4e; // .Func_4892a
+	static constexpr uint16_t APPEAR = ADDR_RoboMouseFunc__Func_488f7;
+	static constexpr uint16_t UPDATE = ADDR_RoboMouseFunc__Func_4892a;
 };
 
 void RoboMouse::init()
@@ -275,13 +275,16 @@ void RoboMouse::sink()
 		state() = on_its_back() ? OBJSTATE_TURN_AROUND_START : OBJSTATE_WALK;
 }
 
+static const ObjectUpdates UPDATES{
+	{OBJECT_UPDATE(RoboMouseFunc), [](GB *gb) { RoboMouse(gb).init(); }},
+	{OBJECT_UPDATE(RoboMouseFunc__Func_488f7), [](GB *gb) { RoboMouse(gb).appear(); }},
+	{OBJECT_UPDATE(RoboMouseFunc__Func_4892a), [](GB *gb) { RoboMouse(gb).update(); }},
+};
+
 } // namespace wl3::level
 
 using RoboMouse = wl3::level::RoboMouse;
 
-PORT_EX(RoboMouseFunc, 0, ALL_REGISTERS) { RoboMouse(gb).init(); }
-PORT_LOCAL_EX(RoboMouseFunc, Func_488f7, 0, ALL_REGISTERS) { RoboMouse(gb).appear(); }
-PORT_LOCAL_EX(RoboMouseFunc, Func_4892a, 0, ALL_REGISTERS) { RoboMouse(gb).update(); }
 PORT_LOCAL_EX(RoboMouseFunc, Func_48cec, 0, ALL_REGISTERS) { RoboMouse(gb).break_blocks(RoboMouse::LEFT, 0x0e); }
 PORT_LOCAL_EX(RoboMouseFunc, Func_489e8, 0, ALL_REGISTERS) { RoboMouse(gb).run(OBJSTATE_ACTIVATE); }
 PORT_LOCAL_EX(RoboMouseFunc, Func_489fe, 0, ALL_REGISTERS) { RoboMouse(gb).run(OBJSTATE_5A); }

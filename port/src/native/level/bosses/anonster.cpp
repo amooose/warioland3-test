@@ -9,40 +9,38 @@ namespace wl3::level {
 
 namespace {
 
-constexpr uint16_t A(uint16_t offset) { return static_cast<uint16_t>(ADDR_AnonsterFunc + offset); }
-constexpr uint16_t L(uint16_t offset) { return static_cast<uint16_t>(ADDR_AnonsterSilkFunc + offset); }
 
-constexpr uint16_t ENTER = A(0x24); // .Func_50024
-constexpr uint16_t HIDDEN = A(0x5e); // .Func_5005e
-constexpr uint16_t WALK = A(0x7f); // .Func_5007f
-constexpr uint16_t SILK_TIME = A(0x16f); // .Func_5016f
-constexpr uint16_t DROP_SILK1 = A(0x1c4); // .Func_501c4
-constexpr uint16_t DROP_SILK2 = A(0x200); // .Func_50200
-constexpr uint16_t DROP_SILK3 = A(0x23d); // .Func_5023d
-constexpr uint16_t CLIMB_START = A(0x282); // .Func_50282
-constexpr uint16_t CLIMB = A(0x293); // .Func_50293
-constexpr uint16_t RUN_TO_WARIO = A(0x2d1); // .Func_502d1
-constexpr uint16_t DROP = A(0x34c); // .Func_5034c
-constexpr uint16_t LAND = A(0x397); // .Func_50397
-constexpr uint16_t GROUND = A(0x41d); // .Func_5041d
-constexpr uint16_t HURT = A(0x5be); // .Func_505be
-constexpr uint16_t HURT2 = A(0x5f4); // .Func_505f4
-constexpr uint16_t HURT3 = A(0x610); // .Func_50610
-constexpr uint16_t CLIMB_BACK = A(0x635); // .Func_50635
-constexpr uint16_t TANGLED = A(0x650); // .Func_50650
-constexpr uint16_t TANGLED2 = A(0x66c); // .Func_5066c
-constexpr uint16_t DEFEATED = A(0x689); // .Func_50689
-constexpr uint16_t FALL_AWAY = A(0x705); // .Func_50705
+constexpr uint16_t ENTER = ADDR_AnonsterFunc__Func_50024;
+constexpr uint16_t HIDDEN = ADDR_AnonsterFunc__Func_5005e;
+constexpr uint16_t WALK = ADDR_AnonsterFunc__Func_5007f;
+constexpr uint16_t SILK_TIME = ADDR_AnonsterFunc__Func_5016f;
+constexpr uint16_t DROP_SILK1 = ADDR_AnonsterFunc__Func_501c4;
+constexpr uint16_t DROP_SILK2 = ADDR_AnonsterFunc__Func_50200;
+constexpr uint16_t DROP_SILK3 = ADDR_AnonsterFunc__Func_5023d;
+constexpr uint16_t CLIMB_START = ADDR_AnonsterFunc__Func_50282;
+constexpr uint16_t CLIMB = ADDR_AnonsterFunc__Func_50293;
+constexpr uint16_t RUN_TO_WARIO = ADDR_AnonsterFunc__Func_502d1;
+constexpr uint16_t DROP = ADDR_AnonsterFunc__Func_5034c;
+constexpr uint16_t LAND = ADDR_AnonsterFunc__Func_50397;
+constexpr uint16_t GROUND = ADDR_AnonsterFunc__Func_5041d;
+constexpr uint16_t HURT = ADDR_AnonsterFunc__Func_505be;
+constexpr uint16_t HURT2 = ADDR_AnonsterFunc__Func_505f4;
+constexpr uint16_t HURT3 = ADDR_AnonsterFunc__Func_50610;
+constexpr uint16_t CLIMB_BACK = ADDR_AnonsterFunc__Func_50635;
+constexpr uint16_t TANGLED = ADDR_AnonsterFunc__Func_50650;
+constexpr uint16_t TANGLED2 = ADDR_AnonsterFunc__Func_5066c;
+constexpr uint16_t DEFEATED = ADDR_AnonsterFunc__Func_50689;
+constexpr uint16_t FALL_AWAY = ADDR_AnonsterFunc__Func_50705;
 
-constexpr uint16_t PLATFORMS_CREATE3 = ADDR_SilkPlatformsFunc + 0x16; // .CreatePlatform3
-constexpr uint16_t PLATFORMS_CREATE2 = ADDR_SilkPlatformsFunc + 0x1e; // .CreatePlatform2
-constexpr uint16_t PLATFORMS_CREATE1 = ADDR_SilkPlatformsFunc + 0x26; // .CreatePlatform1
-constexpr uint16_t PLATFORMS_WAIT = ADDR_SilkPlatformsFunc + 0x47; // .Wait
+constexpr uint16_t PLATFORMS_CREATE3 = ADDR_SilkPlatformsFunc__CreatePlatform3;
+constexpr uint16_t PLATFORMS_CREATE2 = ADDR_SilkPlatformsFunc__CreatePlatform2;
+constexpr uint16_t PLATFORMS_CREATE1 = ADDR_SilkPlatformsFunc__CreatePlatform1;
+constexpr uint16_t PLATFORMS_WAIT = ADDR_SilkPlatformsFunc__Wait;
 
-constexpr uint16_t FLOAT_LEFT = L(0x0); // .FloatLeft
-constexpr uint16_t FLOAT_RIGHT = L(0x3f); // .FloatRight
-constexpr uint16_t VANISHING = L(0x145); // .Func_508be
-constexpr uint16_t LANDED = L(0x154); // .Func_508cd
+constexpr uint16_t FLOAT_LEFT = ADDR_AnonsterSilkFunc__FloatLeft;
+constexpr uint16_t FLOAT_RIGHT = ADDR_AnonsterSilkFunc__FloatRight;
+constexpr uint16_t VANISHING = ADDR_AnonsterSilkFunc__Func_508be;
+constexpr uint16_t LANDED = ADDR_AnonsterSilkFunc__Func_508cd;
 
 class Anonster : public SharedStates {
 public:
@@ -627,9 +625,9 @@ void Anonster::update_pal()
 	uint8_t hits = substate() & 0x0f;
 	uint16_t pals;
 	if (hits == 0x03)
-		pals = ADDR_UpdateAnonsterPal + 0x1e; // .Pals_50ab4
+		pals = ADDR_UpdateAnonsterPal__Pals_50ab4;
 	else if (hits == 0x02)
-		pals = ADDR_UpdateAnonsterPal + 0x26; // .Pals_50abc
+		pals = ADDR_UpdateAnonsterPal__Pals_50abc;
 	else
 		return;
 	copy_and_apply_ob_pals(pals, mem_.ob_pals(7), 1, 7);
@@ -891,77 +889,54 @@ void AnonsterHelper::run(uint8_t which)
 	}
 }
 
+static const ObjectUpdates UPDATES{
+	{OBJECT_UPDATE(AnonsterFunc), [](GB *gb) { Anonster(gb).start(); }},
+	{OBJECT_UPDATE(AnonsterFunc__Func_50024), [](GB *gb) { Anonster(gb).enter(); }},
+	{OBJECT_UPDATE(AnonsterFunc__Func_5005e), [](GB *gb) { Anonster(gb).hidden(); }},
+	{OBJECT_UPDATE(AnonsterFunc__Func_5007f), [](GB *gb) { Anonster(gb).walk(); }},
+	{OBJECT_UPDATE(AnonsterFunc__Func_5016f), [](GB *gb) { Anonster(gb).silk_time(); }},
+	{OBJECT_UPDATE(AnonsterFunc__Func_501c4), [](GB *gb) { Anonster(gb).drop_silk(ADDR_ObjParams_AnonsterSilk1Left, ADDR_ObjParams_AnonsterSilk1Right, 0x04, DROP_SILK2); }},
+	{OBJECT_UPDATE(AnonsterFunc__Func_50200), [](GB *gb) { Anonster(gb).drop_silk(ADDR_ObjParams_AnonsterSilk2Left, ADDR_ObjParams_AnonsterSilk2Right, 0x03, DROP_SILK3); }},
+	{OBJECT_UPDATE(AnonsterFunc__Func_5023d), [](GB *gb) { Anonster(gb).drop_silk(ADDR_ObjParams_AnonsterSilk3Left, ADDR_ObjParams_AnonsterSilk3Right, 0, 0); }},
+	{OBJECT_UPDATE(AnonsterFunc__Func_50282), [](GB *gb) { Anonster(gb).climb_start(); }},
+	{OBJECT_UPDATE(AnonsterFunc__Func_50293), [](GB *gb) { Anonster(gb).climb(); }},
+	{OBJECT_UPDATE(AnonsterFunc__Func_502d1), [](GB *gb) { Anonster(gb).run_to_wario(); }},
+	{OBJECT_UPDATE(AnonsterFunc__Func_5034c), [](GB *gb) { Anonster(gb).drop(); }},
+	{OBJECT_UPDATE(AnonsterFunc__Func_50397), [](GB *gb) { Anonster(gb).land(); }},
+	{OBJECT_UPDATE(AnonsterFunc__Func_5041d), [](GB *gb) { Anonster(gb).ground(); }},
+	{OBJECT_UPDATE(AnonsterFunc__Func_505be), [](GB *gb) { Anonster(gb).hurt(); }},
+	{OBJECT_UPDATE(AnonsterFunc__Func_505f4), [](GB *gb) { Anonster(gb).hurt2(); }},
+	{OBJECT_UPDATE(AnonsterFunc__Func_50610), [](GB *gb) { Anonster(gb).hurt3(); }},
+	{OBJECT_UPDATE(AnonsterFunc__Func_50635), [](GB *gb) { Anonster(gb).climb_back(); }},
+	{OBJECT_UPDATE(AnonsterFunc__Func_50650), [](GB *gb) { Anonster(gb).tangled(); }},
+	{OBJECT_UPDATE(AnonsterFunc__Func_5066c), [](GB *gb) { Anonster(gb).tangled2(); }},
+	{OBJECT_UPDATE(AnonsterFunc__Func_50689), [](GB *gb) { Anonster(gb).defeated(); }},
+	{OBJECT_UPDATE(AnonsterFunc__Func_50705), [](GB *gb) { Anonster(gb).fall_away(); }},
+	{OBJECT_UPDATE(SilkPlatformsFunc), [](GB *gb) { AnonsterHelper(gb).platforms(); }},
+	{OBJECT_UPDATE(SilkPlatformsFunc__CreatePlatform3), [](GB *gb) { AnonsterHelper(gb).create_platform(ADDR_ObjParams_SilkPlatform3, PLATFORMS_WAIT); }},
+	{OBJECT_UPDATE(SilkPlatformsFunc__CreatePlatform2), [](GB *gb) { AnonsterHelper(gb).create_platform(ADDR_ObjParams_SilkPlatform2, PLATFORMS_CREATE3); }},
+	{OBJECT_UPDATE(SilkPlatformsFunc__CreatePlatform1), [](GB *gb) { AnonsterHelper(gb).create_platform(ADDR_ObjParams_SilkPlatform1, PLATFORMS_CREATE2); }},
+	{OBJECT_UPDATE(SilkPlatformsFunc__Wait), [](GB *gb) { AnonsterHelper(gb).platforms_wait(); }},
+	{OBJECT_UPDATE(SilkPlatformFunc), [](GB *gb) { AnonsterHelper(gb).platform(); }},
+	{OBJECT_UPDATE(AnonsteWaveLFunc_Left), [](GB *gb) { home::move_object_x(gb, -2); AnonsterHelper(gb).wave(); }},
+	{OBJECT_UPDATE(AnonsterWaveFunc_Right), [](GB *gb) { home::move_object_x(gb, 2); AnonsterHelper(gb).wave(); }},
+	{OBJECT_UPDATE(AnonsterSilkFunc), [](GB *gb) { AnonsterHelper(gb).silk_float(false); }},
+	{OBJECT_UPDATE(AnonsterSilkFunc__FloatRight), [](GB *gb) { AnonsterHelper(gb).silk_float(true); }},
+	{OBJECT_UPDATE(AnonsterSilkFunc__Func_508be), [](GB *gb) { AnonsterHelper(gb).vanishing(); }},
+	{OBJECT_UPDATE(AnonsterSilkFunc__Func_508cd), [](GB *gb) { AnonsterHelper(gb).landed(); }},
+};
+
 } // namespace wl3::level
 
 using wl3::level::Anonster;
 using wl3::level::AnonsterHelper;
 
-PORT_EX(AnonsterFunc, 0, ALL_REGISTERS) { Anonster(gb).start(); }
-PORT_LOCAL_EX(AnonsterFunc, Func_50024, 0, ALL_REGISTERS) { Anonster(gb).enter(); }
-PORT_LOCAL_EX(AnonsterFunc, Func_5005e, 0, ALL_REGISTERS) { Anonster(gb).hidden(); }
-PORT_LOCAL_EX(AnonsterFunc, Func_5007f, 0, ALL_REGISTERS) { Anonster(gb).walk(); }
-PORT_LOCAL_EX(AnonsterFunc, Func_5016f, 0, ALL_REGISTERS) { Anonster(gb).silk_time(); }
-PORT_LOCAL_EX(AnonsterFunc, Func_501c4, 0, ALL_REGISTERS)
-{
-	Anonster(gb).drop_silk(ADDR_ObjParams_AnonsterSilk1Left, ADDR_ObjParams_AnonsterSilk1Right, 0x04, wl3::level::DROP_SILK2);
-}
-PORT_LOCAL_EX(AnonsterFunc, Func_50200, 0, ALL_REGISTERS)
-{
-	Anonster(gb).drop_silk(ADDR_ObjParams_AnonsterSilk2Left, ADDR_ObjParams_AnonsterSilk2Right, 0x03, wl3::level::DROP_SILK3);
-}
-PORT_LOCAL_EX(AnonsterFunc, Func_5023d, 0, ALL_REGISTERS)
-{
-	Anonster(gb).drop_silk(ADDR_ObjParams_AnonsterSilk3Left, ADDR_ObjParams_AnonsterSilk3Right, 0, 0);
-}
-PORT_LOCAL_EX(AnonsterFunc, Func_50282, 0, ALL_REGISTERS) { Anonster(gb).climb_start(); }
-PORT_LOCAL_EX(AnonsterFunc, Func_50293, 0, ALL_REGISTERS) { Anonster(gb).climb(); }
-PORT_LOCAL_EX(AnonsterFunc, Func_502d1, 0, ALL_REGISTERS) { Anonster(gb).run_to_wario(); }
-PORT_LOCAL_EX(AnonsterFunc, Func_5034c, 0, ALL_REGISTERS) { Anonster(gb).drop(); }
-PORT_LOCAL_EX(AnonsterFunc, Func_50397, 0, ALL_REGISTERS) { Anonster(gb).land(); }
-PORT_LOCAL_EX(AnonsterFunc, Func_5041d, 0, ALL_REGISTERS) { Anonster(gb).ground(); }
-PORT_LOCAL_EX(AnonsterFunc, Func_505be, 0, ALL_REGISTERS) { Anonster(gb).hurt(); }
-PORT_LOCAL_EX(AnonsterFunc, Func_505f4, 0, ALL_REGISTERS) { Anonster(gb).hurt2(); }
-PORT_LOCAL_EX(AnonsterFunc, Func_50610, 0, ALL_REGISTERS) { Anonster(gb).hurt3(); }
-PORT_LOCAL_EX(AnonsterFunc, Func_50635, 0, ALL_REGISTERS) { Anonster(gb).climb_back(); }
-PORT_LOCAL_EX(AnonsterFunc, Func_50650, 0, ALL_REGISTERS) { Anonster(gb).tangled(); }
-PORT_LOCAL_EX(AnonsterFunc, Func_5066c, 0, ALL_REGISTERS) { Anonster(gb).tangled2(); }
-PORT_LOCAL_EX(AnonsterFunc, Func_50689, 0, ALL_REGISTERS) { Anonster(gb).defeated(); }
-PORT_LOCAL_EX(AnonsterFunc, Func_50705, 0, ALL_REGISTERS) { Anonster(gb).fall_away(); }
 PORT_EX(UpdateAnonsterPal, 0, ALL_REGISTERS) { Anonster(gb).update_pal(); }
 
-PORT_EX(SilkPlatformsFunc, 0, ALL_REGISTERS) { AnonsterHelper(gb).platforms(); }
-PORT_LOCAL_EX(SilkPlatformsFunc, CreatePlatform3, 0, ALL_REGISTERS)
-{
-	AnonsterHelper(gb).create_platform(ADDR_ObjParams_SilkPlatform3, wl3::level::PLATFORMS_WAIT);
-}
-PORT_LOCAL_EX(SilkPlatformsFunc, CreatePlatform2, 0, ALL_REGISTERS)
-{
-	AnonsterHelper(gb).create_platform(ADDR_ObjParams_SilkPlatform2, wl3::level::PLATFORMS_CREATE3);
-}
-PORT_LOCAL_EX(SilkPlatformsFunc, CreatePlatform1, 0, ALL_REGISTERS)
-{
-	AnonsterHelper(gb).create_platform(ADDR_ObjParams_SilkPlatform1, wl3::level::PLATFORMS_CREATE2);
-}
-PORT_LOCAL_EX(SilkPlatformsFunc, Wait, 0, ALL_REGISTERS) { AnonsterHelper(gb).platforms_wait(); }
-PORT_EX(SilkPlatformFunc, 0, ALL_REGISTERS) { AnonsterHelper(gb).platform(); }
-PORT_EX(AnonsteWaveLFunc_Left, 0, ALL_REGISTERS)
-{
-	wl3::home::move_object_x(gb, -2);
-	AnonsterHelper(gb).wave();
-}
-PORT_EX(AnonsterWaveFunc_Right, 0, ALL_REGISTERS)
-{
-	wl3::home::move_object_x(gb, 2);
-	AnonsterHelper(gb).wave();
-}
 PORT_EX(AnonsteWaveFunc, 0, ALL_REGISTERS) { AnonsterHelper(gb).wave(); }
 
-PORT_EX(AnonsterSilkFunc, 0, ALL_REGISTERS) { AnonsterHelper(gb).silk_float(false); }
-PORT_LOCAL_EX(AnonsterSilkFunc, FloatRight, 0, ALL_REGISTERS) { AnonsterHelper(gb).silk_float(true); }
 PORT_LOCAL_EX(AnonsterSilkFunc, Func_50898, 0, ALL_REGISTERS) { AnonsterHelper(gb).run(OBJSTATE_LAND); }
-PORT_LOCAL_EX(AnonsterSilkFunc, Func_508be, 0, ALL_REGISTERS) { AnonsterHelper(gb).vanishing(); }
 PORT_LOCAL_EX(AnonsterSilkFunc, destroy, 0, ALL_REGISTERS) { AnonsterHelper(gb).destroy(); }
-PORT_LOCAL_EX(AnonsterSilkFunc, Func_508cd, 0, ALL_REGISTERS) { AnonsterHelper(gb).landed(); }
 PORT_LOCAL_EX(AnonsterSilkFunc, Func_50995, 0, ALL_REGISTERS) { AnonsterHelper(gb).run(OBJSTATE_14); }
 PORT_LOCAL_EX(AnonsterSilkFunc, Func_5099d, 0, ALL_REGISTERS) { AnonsterHelper(gb).run(OBJSTATE_15); }
 PORT_LOCAL_EX(AnonsterSilkFunc, Func_509ab, 0, ALL_REGISTERS) { AnonsterHelper(gb).run(OBJSTATE_00); }

@@ -1,6 +1,7 @@
 // The save screen and saving (src/engine/pause/save/save.asm); see
 // pause.hpp.
 #include "pause.hpp"
+#include "../home/vblank_routines.hpp"
 
 namespace wl3::pause {
 
@@ -13,10 +14,6 @@ constexpr uint8_t LEVEL_OBJECTS_WRAM_BANK = 0x01;
 constexpr uint8_t TREASURES_SIZE = static_cast<uint8_t>((wOWLevel - wTreasuresCollected) + 2);
 
 // the V-Blank functions' .Func and their sizes
-constexpr uint16_t VBLANK_SAVING = ADDR_VBlank_Saving + 0x0c;
-constexpr uint8_t VBLANK_SAVING_SIZE = 0x06; // OAM only, while writing to SRAM
-constexpr uint16_t VBLANK_SAVE_SCREEN = ADDR_VBlank_SaveScreen + 0x0c;
-constexpr uint8_t VBLANK_SAVE_SCREEN_SIZE = 0x23; // with the progress bar's tile
 
 } // namespace
 
@@ -89,7 +86,7 @@ void SaveScreen::init(bool backup)
 	routines_.in_bank(BANK_LoadSaveScreenGfx, ADDR_LoadSaveScreenGfx, [&] { load_gfx(); });
 	routines_.in_bank(BANK_DrawSaveInProgressBox, ADDR_DrawSaveInProgressBox,
 		[&] { draw_box(ADDR_SaveInProgressBoxAttrmap, ADDR_SaveInProgressBoxTilemap); });
-	set_vblank_func(VBLANK_SAVE_SCREEN, VBLANK_SAVE_SCREEN_SIZE);
+	VBLANK_SAVE_SCREEN.install(gb_);
 	wram_.scy() = 0;
 	mem_[rSCY] = 0;
 	wram_.scx() = 0;
@@ -185,7 +182,7 @@ void SaveScreen::switch_sram(uint8_t bank)
 // the "save complete" box, LCD on
 void SaveScreen::show_complete_box()
 {
-	set_vblank_func(VBLANK_SAVING, VBLANK_SAVING_SIZE);
+	VBLANK_SAVING.install(gb_);
 	routines_.in_bank(BANK_LoadSaveScreenPals, ADDR_LoadSaveScreenPals, [&] { load_pals(); });
 	routines_.in_bank(BANK_DrawSaveCompleteBox, ADDR_DrawSaveCompleteBox,
 		[&] { draw_box(ADDR_SaveCompleteBoxAttrmap, ADDR_SaveCompleteBoxTilemap); });
@@ -216,15 +213,6 @@ void SaveScreen::draw_box(uint16_t attrmap, uint16_t tilemap)
 	routines_.decompress(RomPtr(gb_, BANK_SaveInProgressBoxAttrmap, attrmap), v0BGMap0);
 	mem_[rVBK] = 0;
 	routines_.decompress(RomPtr(gb_, BANK_SaveInProgressBoxAttrmap, tilemap), v0BGMap0);
-}
-
-// ---- vblank.asm ----
-
-// VBlank_Saving, VBlank_SaveScreen: their .Func (save/vblank.cpp) to
-// wVBlankFunc
-void SaveScreen::set_vblank_func(uint16_t func, uint8_t size)
-{
-	home::set_vblank_function(gb_, RomPtr(gb_, BANK_VBlank_SaveScreen, func), size); // both in its bank
 }
 
 // The game's progress, in SRAM and its backup, each with its checksum.

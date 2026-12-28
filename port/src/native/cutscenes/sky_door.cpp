@@ -23,7 +23,7 @@ void SkyDoor::load()
 	load_cutscene_bg_maps(gb_, 17);
 	place(object(2), 0x40, 0xb0, 0x02);
 	place(object(3), 0x44, 0x50, 0x01);
-	animate_all({object(2), object(3)}, ADDR_Func_9f7bb + 0x1b, ADDR_OAM_bee6e);
+	animate_all({object(2), object(3)}, ADDR_Func_9f7bb__framesets, ADDR_OAM_bee6e);
 }
 
 void SkyDoor::play()
@@ -66,7 +66,7 @@ void SkyDoor::play()
 		return;
 	}
 	// Func_9f7bb
-	animate_all({object(2), object(3)}, ADDR_Func_9f7bb + 0x1b, ADDR_OAM_bee6e);
+	animate_all({object(2), object(3)}, ADDR_Func_9f7bb__framesets, ADDR_OAM_bee6e);
 }
 
 } // namespace

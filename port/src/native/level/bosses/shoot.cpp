@@ -10,23 +10,21 @@ namespace wl3::level {
 
 namespace {
 
-constexpr uint16_t SH(uint16_t offset) { return static_cast<uint16_t>(ADDR_ShootFunc + offset); }
-constexpr uint16_t GK(uint16_t offset) { return static_cast<uint16_t>(ADDR_GKTortoiseFunc + offset); }
 
-constexpr uint16_t START_WAIT = SH(0x55); // .StartWait
-constexpr uint16_t TAUNT = SH(0x64); // .Taunt
-constexpr uint16_t MAIN = SH(0x106); // .Main
-constexpr uint16_t BALL_FORM = SH(0x40b); // .BallForm
-constexpr uint16_t DEFEAT_RISE = SH(0x777); // .DefeatRise
-constexpr uint16_t DEFEAT_SUSPEND = SH(0x79e); // .DefeatSuspendAndFall
+constexpr uint16_t START_WAIT = ADDR_ShootFunc__StartWait;
+constexpr uint16_t TAUNT = ADDR_ShootFunc__Taunt;
+constexpr uint16_t MAIN = ADDR_ShootFunc__Main;
+constexpr uint16_t BALL_FORM = ADDR_ShootFunc__BallForm;
+constexpr uint16_t DEFEAT_RISE = ADDR_ShootFunc__DefeatRise;
+constexpr uint16_t DEFEAT_SUSPEND = ADDR_ShootFunc__DefeatSuspendAndFall;
 
-constexpr uint16_t GK_MAIN = GK(0x42); // .Main
+constexpr uint16_t GK_MAIN = ADDR_GKTortoiseFunc__Main;
 
-constexpr uint16_t PLATFORM_MOVE_LEFT = ADDR_GKTortoisePlatformFunc + 0x35; // .MoveLeft
-constexpr uint16_t PLATFORM_MOVE_UP_AND_DOWN = ADDR_GKTortoisePlatformFunc + 0x58; // .MoveUpAndDown
+constexpr uint16_t PLATFORM_MOVE_LEFT = ADDR_GKTortoisePlatformFunc__MoveLeft;
+constexpr uint16_t PLATFORM_MOVE_UP_AND_DOWN = ADDR_GKTortoisePlatformFunc__MoveUpAndDown;
 
-constexpr uint16_t SHOOT_UPDATE_SCORE = ADDR_ShootGoalCounterFunc + 0x20; // .UpdateScore
-constexpr uint16_t WARIO_UPDATE_SCORE = ADDR_WarioGoalCounterFunc + 0x20; // .UpdateScore
+constexpr uint16_t SHOOT_UPDATE_SCORE = ADDR_ShootGoalCounterFunc__UpdateScore;
+constexpr uint16_t WARIO_UPDATE_SCORE = ADDR_WarioGoalCounterFunc__UpdateScore;
 
 // wShootBallState
 constexpr uint8_t SHOOTBALL_WARIO_KICKED = 5;
@@ -1196,15 +1194,30 @@ void GKTortoise::platform_move_up_and_down()
 	move_up();
 }
 
+static const ObjectUpdates UPDATES{
+	{OBJECT_UPDATE(ShootFunc), [](GB *gb) { Shoot(gb).start(); }},
+	{OBJECT_UPDATE(ShootFunc__StartWait), [](GB *gb) { Shoot(gb).start_wait(); }},
+	{OBJECT_UPDATE(ShootFunc__Taunt), [](GB *gb) { Shoot(gb).taunt(); }},
+	{OBJECT_UPDATE(ShootFunc__Main), [](GB *gb) { Shoot(gb).main(); }},
+	{OBJECT_UPDATE(ShootFunc__BallForm), [](GB *gb) { Shoot(gb).ball_form(); }},
+	{OBJECT_UPDATE(ShootFunc__DefeatRise), [](GB *gb) { Shoot(gb).defeat_rise(); }},
+	{OBJECT_UPDATE(ShootFunc__DefeatSuspendAndFall), [](GB *gb) { Shoot(gb).defeat_suspend(); }},
+	{OBJECT_UPDATE(ShootGoalCounterFunc), [](GB *gb) { Shoot(gb).goal_counter(SHOOT_UPDATE_SCORE); }},
+	{OBJECT_UPDATE(WarioGoalCounterFunc), [](GB *gb) { Shoot(gb).goal_counter(WARIO_UPDATE_SCORE); }},
+	{OBJECT_UPDATE(ShootGoalCounterFunc__UpdateScore), [](GB *gb) { Shoot(gb).update_score(wShootGoals, true); }},
+	{OBJECT_UPDATE(WarioGoalCounterFunc__UpdateScore), [](GB *gb) { Shoot(gb).update_score(wWarioGoals, false); }},
+	{OBJECT_UPDATE(GKTortoiseFunc), [](GB *gb) { GKTortoise(gb).start(); }},
+	{OBJECT_UPDATE(GKTortoiseFunc__Main), [](GB *gb) { GKTortoise(gb).main(); }},
+	{OBJECT_UPDATE(GKTortoisePlatformFunc), [](GB *gb) { GKTortoise(gb).platform(); }},
+	{OBJECT_UPDATE(GKTortoisePlatformFunc__MoveLeft), [](GB *gb) { GKTortoise(gb).platform_move_left(); }},
+	{OBJECT_UPDATE(GKTortoisePlatformFunc__MoveUpAndDown), [](GB *gb) { GKTortoise(gb).platform_move_up_and_down(); }},
+};
+
 } // namespace wl3::level
 
 using wl3::level::GKTortoise;
 using wl3::level::Shoot;
 
-PORT_EX(ShootFunc, 0, ALL_REGISTERS) { Shoot(gb).start(); }
-PORT_LOCAL_EX(ShootFunc, StartWait, 0, ALL_REGISTERS) { Shoot(gb).start_wait(); }
-PORT_LOCAL_EX(ShootFunc, Taunt, 0, ALL_REGISTERS) { Shoot(gb).taunt(); }
-PORT_LOCAL_EX(ShootFunc, Main, 0, ALL_REGISTERS) { Shoot(gb).main(); }
 PORT_LOCAL_EX(ShootFunc, Standing, 0, ALL_REGISTERS) { Shoot(gb).run(wl3::level::SHOOTPHASE_STANDING); }
 PORT_LOCAL_EX(ShootFunc, JumpingUp, 0, ALL_REGISTERS) { Shoot(gb).run(wl3::level::SHOOTPHASE_JUMPING_UP); }
 PORT_LOCAL_EX(ShootFunc, JumpingDown, 0, ALL_REGISTERS) { Shoot(gb).run(wl3::level::SHOOTPHASE_JUMPING_DOWN); }
@@ -1218,7 +1231,6 @@ PORT_LOCAL_EX(ShootFunc, Won, 0, ALL_REGISTERS) { Shoot(gb).run(wl3::level::SHOO
 PORT_LOCAL_EX(ShootFunc, MoveWarioBallAfterKick, 0, ALL_REGISTERS) { Shoot(gb).move_wario_ball_after_kick(); }
 PORT_LOCAL_EX(ShootFunc, DoPreKickingXMovement, 0, ALL_REGISTERS) { Shoot(gb).prekick_x_movement(); }
 PORT_LOCAL_EX(ShootFunc, MoveLeftOrRight, 0, ALL_REGISTERS) { Shoot(gb).move_left_or_right(); }
-PORT_LOCAL_EX(ShootFunc, BallForm, 0, ALL_REGISTERS) { Shoot(gb).ball_form(); }
 PORT_LOCAL_EX(ShootFunc, Func_56af0, 0, ALL_REGISTERS) { Shoot(gb).run_ball(OBJSTATE_28); }
 PORT_LOCAL_EX(ShootFunc, Func_56b20, 0, ALL_REGISTERS) { Shoot(gb).run_ball(OBJSTATE_00); }
 PORT_LOCAL_EX(ShootFunc, Func_56b2a, 0, ALL_REGISTERS) { Shoot(gb).run_ball(OBJSTATE_LAND); }
@@ -1238,18 +1250,10 @@ PORT_LOCAL_EX(ShootFunc, Func_56c3d, 0, ALL_REGISTERS) { Shoot(gb).run_ball(OBJS
 PORT_LOCAL_EX(ShootFunc, Func_56c49, 0, ALL_REGISTERS) { Shoot(gb).run_ball(OBJSTATE_ATTACKED_LEFT); }
 PORT_LOCAL_EX(ShootFunc, Func_56cdb, 0, ALL_REGISTERS) { Shoot(gb).ball_move(); }
 PORT_LOCAL_EX(ShootFunc, Func_56d1c, 0, ALL_REGISTERS) { Shoot(gb).run_ball(OBJSTATE_SPECIAL_1); }
-PORT_LOCAL_EX(ShootFunc, DefeatRise, 0, ALL_REGISTERS) { Shoot(gb).defeat_rise(); }
-PORT_LOCAL_EX(ShootFunc, DefeatSuspendAndFall, 0, ALL_REGISTERS) { Shoot(gb).defeat_suspend(); }
 PORT_EX(DoPreKickingJumpYMovement, 0, ALL_REGISTERS) { Shoot(gb).prekick_y_movement(REG_BC(gb)); }
 PORT_EX(ApplyYOffsetOnKickedWarioBall, 0, ALL_REGISTERS) { Shoot(gb).kicked_ball_y_offset(REG_BC(gb)); }
 PORT_EX(Func_5725b, 0, ALL_REGISTERS) { Shoot(gb).move_wario_up_by_neg(gb->cpu.b); }
-PORT_EX(ShootGoalCounterFunc, 0, ALL_REGISTERS) { Shoot(gb).goal_counter(wl3::level::SHOOT_UPDATE_SCORE); }
-PORT_EX(WarioGoalCounterFunc, 0, ALL_REGISTERS) { Shoot(gb).goal_counter(wl3::level::WARIO_UPDATE_SCORE); }
-PORT_LOCAL_EX(ShootGoalCounterFunc, UpdateScore, 0, ALL_REGISTERS) { Shoot(gb).update_score(wShootGoals, true); }
-PORT_LOCAL_EX(WarioGoalCounterFunc, UpdateScore, 0, ALL_REGISTERS) { Shoot(gb).update_score(wWarioGoals, false); }
 
-PORT_EX(GKTortoiseFunc, 0, ALL_REGISTERS) { GKTortoise(gb).start(); }
-PORT_LOCAL_EX(GKTortoiseFunc, Main, 0, ALL_REGISTERS) { GKTortoise(gb).main(); }
 PORT_LOCAL_EX(GKTortoiseFunc, Func_56edd, 0, ALL_REGISTERS) { GKTortoise(gb).run(wl3::level::GK_DEFEATED); }
 PORT_LOCAL_EX(GKTortoiseFunc, Ducking, 0, ALL_REGISTERS) { GKTortoise(gb).run(wl3::level::GK_DUCKING); }
 PORT_LOCAL_EX(GKTortoiseFunc, Func_56f27, 0, ALL_REGISTERS) { GKTortoise(gb).run(wl3::level::GK_WAITING); }
@@ -1260,6 +1264,3 @@ PORT_LOCAL_EX(GKTortoiseFunc, Func_57039, 0, ALL_REGISTERS) { GKTortoise(gb).run
 PORT_LOCAL_EX(GKTortoiseFunc, Func_5707b, 0, ALL_REGISTERS) { GKTortoise(gb).run(wl3::level::GK_CARRY_SHOOT); }
 PORT_LOCAL_EX(GKTortoiseFunc, Func_5710f, 0, ALL_REGISTERS) { GKTortoise(gb).run(wl3::level::GK_THROW_SHOOT); }
 PORT_LOCAL_EX(GKTortoiseFunc, Func_57198, 0, ALL_REGISTERS) { GKTortoise(gb).run(wl3::level::GK_CARRY_WARIO); }
-PORT_EX(GKTortoisePlatformFunc, 0, ALL_REGISTERS) { GKTortoise(gb).platform(); }
-PORT_LOCAL_EX(GKTortoisePlatformFunc, MoveLeft, 0, ALL_REGISTERS) { GKTortoise(gb).platform_move_left(); }
-PORT_LOCAL_EX(GKTortoisePlatformFunc, MoveUpAndDown, 0, ALL_REGISTERS) { GKTortoise(gb).platform_move_up_and_down(); }

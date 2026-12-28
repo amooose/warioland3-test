@@ -5,7 +5,7 @@ namespace wl3::cutscenes {
 
 namespace {
 
-constexpr uint16_t FUNC_9F0E0_FRAMESETS = ADDR_Func_9f0e0 + 0x30; // Func_9f0e0.framesets
+constexpr uint16_t FUNC_9F0E0_FRAMESETS = ADDR_Func_9f0e0__framesets;
 
 // Cutscene03Func: the north gate opens
 class OpenNorthGate final : public Cutscene {

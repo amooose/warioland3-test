@@ -217,7 +217,7 @@ constexpr Script script(const ObjAnim (&a)[N])
 }
 constexpr Script SCRIPTS[4] = {script(NORTH_SCRIPT), script(WEST_SCRIPT), script(SOUTH_SCRIPT), script(EAST_SCRIPT)};
 
-constexpr uint16_t BG_PAL5_LIT = ADDR_Func_b4f58 + 0x22; // Func_b4f58.pal
+constexpr uint16_t BG_PAL5_LIT = ADDR_Func_b4f58__pal;
 
 } // namespace
 

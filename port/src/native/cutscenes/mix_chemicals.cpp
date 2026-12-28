@@ -91,7 +91,7 @@ void MixChemicals::draw_scene()
 		uint8_t s = obj.state();
 		if (!s)
 			continue;
-		animate(obj, frameset(ADDR_Func_9f8da + 0x3f, s));
+		animate(obj, frameset(ADDR_Func_9f8da__framesets, s));
 		if (obj.state() != 0x03) {
 			draw(obj, ADDR_OAM_bf2ab);
 			continue;

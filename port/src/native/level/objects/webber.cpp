@@ -8,8 +8,8 @@ namespace wl3::level {
 
 namespace {
 
-constexpr uint16_t UPDATE = ADDR_WebberFunc + 0x70; // .Update
-constexpr uint16_t WEB_GONE = ADDR_WebberProjectileFunc + 0x54; // .Destroy
+constexpr uint16_t UPDATE = ADDR_WebberFunc__Update;
+constexpr uint16_t WEB_GONE = ADDR_WebberProjectileFunc__Destroy;
 
 // the modes (the substate's low bits)
 enum : uint8_t {
@@ -121,17 +121,17 @@ void Webber::update()
 {
 	uint8_t s = state();
 	if (s == OBJSTATE_ATTACKED_LEFT_START) {
-		knocked(ADDR_Func_3326, ADDR_Frameset_682c2);
+		knocked(ATTACKED_RIGHT, ADDR_Frameset_682c2);
 		return;
 	}
 	if (s == OBJSTATE_ATTACKED_RIGHT_START) {
-		knocked(ADDR_Func_3317, ADDR_Frameset_682c5);
+		knocked(ATTACKED_LEFT, ADDR_Frameset_682c5);
 		return;
 	}
 	if (s == OBJSTATE_VANISH_TOUCH) { // .set_smash_attacked
 		state() = 0;
 		if (facing_right()) { // already down
-			call_home(ADDR_VanishObject);
+			vanish_for_now();
 			return;
 		}
 		set_mode(SMASHED);
@@ -187,8 +187,7 @@ void Webber::move_vertically(bool up)
 		flags() &= ~OBJFLAG_STEPPED;
 		if (!(mem_.global_counter() & 1))
 			return;
-		move_wario(up ? ADDR_MoveWarioUp : ADDR_MoveWarioDown, 1);
-		call_home(up ? ADDR_HandleUpwardsFloorTransition : ADDR_HandleDownwardsFloorTransition);
+		lift_wario(up);
 	} else if (frame_duration()) { // the animation at double speed
 		--frame_duration();
 	}
@@ -263,7 +262,7 @@ void Webber::smashed()
 	if (!landed())
 		return;
 	if (super_jump_slam) {
-		call_home(ADDR_VanishObject);
+		vanish_for_now();
 		return;
 	}
 	stand_on_floor();
@@ -333,12 +332,17 @@ void Webber::web_gone()
 		flags() = 0;
 }
 
+static const ObjectUpdates UPDATES{
+	{OBJECT_UPDATE(WebberFunc), [](GB *gb) { Webber(gb).init(); }},
+	{OBJECT_UPDATE(WebberFunc__Update), [](GB *gb) { Webber(gb).update(); }},
+	{OBJECT_UPDATE(WebberProjectileFunc), [](GB *gb) { Webber(gb).web(); }},
+	{OBJECT_UPDATE(WebberProjectileFunc__Destroy), [](GB *gb) { Webber(gb).web_gone(); }},
+};
+
 } // namespace wl3::level
 
 using Webber = wl3::level::Webber;
 
-PORT_EX(WebberFunc, 0, ALL_REGISTERS) { Webber(gb).init(); }
-PORT_LOCAL_EX(WebberFunc, Update, 0, ALL_REGISTERS) { Webber(gb).update(); }
 PORT_LOCAL_EX(WebberFunc, MoveBackToStartPosition, 0, ALL_REGISTERS) { Webber(gb).returning(); }
 PORT_LOCAL_EX(WebberFunc, Shake, 0, ALL_REGISTERS) { Webber(gb).shaking(); }
 PORT_LOCAL_EX(WebberFunc, Idle, 0, ALL_REGISTERS) { Webber(gb).idle(); }
@@ -347,5 +351,3 @@ PORT_LOCAL_EX(WebberFunc, SmashAttacked, 0, ALL_REGISTERS) { Webber(gb).smashed(
 PORT_LOCAL_EX(WebberFunc, FireProjectile, 0, ALL_REGISTERS) { Webber(gb).firing(); }
 PORT_LOCAL_EX(WebberFunc, Climb, 0, ALL_REGISTERS) { Webber(gb).climbing(); }
 PORT_LOCAL_EX(WebberFunc, SpecialIdle, 0, ALL_REGISTERS) { Webber(gb).resting(); }
-PORT_EX(WebberProjectileFunc, 0, ALL_REGISTERS) { Webber(gb).web(); }
-PORT_LOCAL_EX(WebberProjectileFunc, Destroy, 0, ALL_REGISTERS) { Webber(gb).web_gone(); }

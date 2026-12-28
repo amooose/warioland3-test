@@ -29,7 +29,7 @@ enum Step : uint8_t {
 
 constexpr uint8_t OW_ANIMATION_BANK = 0x2a;
 
-constexpr uint16_t ARROW_FRAMESETS = ADDR_Func_81714 + 0x6f; // Func_81714.framesets
+constexpr uint16_t ARROW_FRAMESETS = ADDR_Func_81714__framesets;
 
 } // namespace
 

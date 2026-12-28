@@ -8,13 +8,13 @@ namespace wl3::level {
 
 namespace {
 
-constexpr uint16_t INIT = ADDR_ZombieFunc + 0x1f; // .Init
-constexpr uint16_t UNDERGROUND = ADDR_ZombieFunc + 0x4f; // .OnUnderground
-constexpr uint16_t START_RISE = ADDR_ZombieFunc + 0x127; // .StartRise
-constexpr uint16_t RISING = ADDR_ZombieFunc + 0x16f; // .Rising
-constexpr uint16_t ON_SURFACE = ADDR_ZombieFunc + 0x1a9; // .OnSurface
-constexpr uint16_t HEADLESS = ADDR_ZombieFunc + 0x371; // .Headless
-constexpr uint16_t HEAD_FLICKER = ADDR_ZombieHeadFunc + 0x2e; // .Flicker
+constexpr uint16_t INIT = ADDR_ZombieFunc__Init;
+constexpr uint16_t UNDERGROUND = ADDR_ZombieFunc__OnUnderground;
+constexpr uint16_t START_RISE = ADDR_ZombieFunc__StartRise;
+constexpr uint16_t RISING = ADDR_ZombieFunc__Rising;
+constexpr uint16_t ON_SURFACE = ADDR_ZombieFunc__OnSurface;
+constexpr uint16_t HEADLESS = ADDR_ZombieFunc__Headless;
+constexpr uint16_t HEAD_FLICKER = ADDR_ZombieHeadFunc__Flicker;
 
 enum : uint8_t {
 	WALKING = 1, // .Func_45ce2 (0 too)
@@ -210,7 +210,7 @@ void Zombie::knocked()
 	var3() = 0;
 	var2() = 2;
 	play_sfx(SFX_017);
-	uint16_t routine = wario_to_right() ? ADDR_Func_33f8 : ADDR_Func_3407;
+	uint16_t routine = wario_to_right() ? KNOCKED_LEFT : KNOCKED_RIGHT;
 	set_update(routine);
 }
 
@@ -357,22 +357,25 @@ void Zombie::head_flicker()
 		flags() = 0;
 }
 
+static const ObjectUpdates UPDATES{
+	{OBJECT_UPDATE(ZombieFunc), [](GB *gb) { Zombie(gb).start(); }},
+	{OBJECT_UPDATE(ZombieFunc__Init), [](GB *gb) { Zombie(gb).init(); }},
+	{OBJECT_UPDATE(ZombieFunc__OnUnderground), [](GB *gb) { Zombie(gb).underground(); }},
+	{OBJECT_UPDATE(ZombieFunc__StartRise), [](GB *gb) { Zombie(gb).start_rise(); }},
+	{OBJECT_UPDATE(ZombieFunc__Rising), [](GB *gb) { Zombie(gb).rising(); }},
+	{OBJECT_UPDATE(ZombieFunc__OnSurface), [](GB *gb) { Zombie(gb).on_surface(); }},
+	{OBJECT_UPDATE(ZombieFunc__Headless), [](GB *gb) { Zombie(gb).headless(); }},
+	{OBJECT_UPDATE(ZombieHeadFunc_Left), [](GB *gb) { Zombie(gb).head(false); }},
+	{OBJECT_UPDATE(ZombieHeadFunc_Right), [](GB *gb) { Zombie(gb).head(true); }},
+	{OBJECT_UPDATE(ZombieHeadFunc__Flicker), [](GB *gb) { Zombie(gb).head_flicker(); }},
+};
+
 } // namespace wl3::level
 
 using Zombie = wl3::level::Zombie;
 
-PORT_EX(ZombieFunc, 0, ALL_REGISTERS) { Zombie(gb).start(); }
-PORT_LOCAL_EX(ZombieFunc, Init, 0, ALL_REGISTERS) { Zombie(gb).init(); }
-PORT_LOCAL_EX(ZombieFunc, OnUnderground, 0, ALL_REGISTERS) { Zombie(gb).underground(); }
-PORT_LOCAL_EX(ZombieFunc, StartRise, 0, ALL_REGISTERS) { Zombie(gb).start_rise(); }
-PORT_LOCAL_EX(ZombieFunc, Rising, 0, ALL_REGISTERS) { Zombie(gb).rising(); }
 PORT_LOCAL_EX(ZombieFunc, asm_45c83, 0, ALL_REGISTERS) { wl3::level::through_h(gb); Zombie(gb).knocked(); }
-PORT_LOCAL_EX(ZombieFunc, OnSurface, 0, ALL_REGISTERS) { Zombie(gb).on_surface(); }
 PORT_LOCAL_EX(ZombieFunc, Func_45ce2, 0, ALL_REGISTERS) { Zombie(gb).walking(); }
 PORT_LOCAL_EX(ZombieFunc, Func_45ddc, 0, ALL_REGISTERS) { Zombie(gb).turning(); }
 PORT_LOCAL_EX(ZombieFunc, ThrowHead, 0, ALL_REGISTERS) { Zombie(gb).throwing(); }
-PORT_LOCAL_EX(ZombieFunc, Headless, 0, ALL_REGISTERS) { Zombie(gb).headless(); }
-PORT_EX(ZombieHeadFunc_Left, 0, ALL_REGISTERS) { Zombie(gb).head(false); }
-PORT_EX(ZombieHeadFunc_Right, 0, ALL_REGISTERS) { Zombie(gb).head(true); }
 PORT_EX(ZombieHeadFunc, 0, ALL_REGISTERS) { Zombie(gb).head_fly(REG_BC(gb)); }
-PORT_LOCAL_EX(ZombieHeadFunc, Flicker, 0, ALL_REGISTERS) { Zombie(gb).head_flicker(); }

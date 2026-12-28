@@ -9,27 +9,26 @@ namespace wl3::level {
 
 namespace {
 
-constexpr uint16_t DB(uint16_t offset) { return static_cast<uint16_t>(ADDR_DollBoyFunc + offset); }
 
-constexpr uint16_t INIT = DB(0x34); // .Init
-constexpr uint16_t BARREL_PHASE = DB(0x65); // .BarrelPhase
-constexpr uint16_t INIT_WALKING_PHASE = DB(0x1ab); // .InitWalkingPhase
-constexpr uint16_t WALKING_PHASE = DB(0x2c4); // .WalkingPhase
-constexpr uint16_t HIT_WARIO = DB(0x485); // .HitWario
-constexpr uint16_t WAIT_THEN_DO_NOTHING = DB(0x4ca); // .WaitThenDoNothing
-constexpr uint16_t DO_NOTHING = DB(0x4e9); // .DoNothing
-constexpr uint16_t DEFEATED = DB(0x4ef); // .Defeated
+constexpr uint16_t INIT = ADDR_DollBoyFunc__Init;
+constexpr uint16_t BARREL_PHASE = ADDR_DollBoyFunc__BarrelPhase;
+constexpr uint16_t INIT_WALKING_PHASE = ADDR_DollBoyFunc__InitWalkingPhase;
+constexpr uint16_t WALKING_PHASE = ADDR_DollBoyFunc__WalkingPhase;
+constexpr uint16_t HIT_WARIO = ADDR_DollBoyFunc__HitWario;
+constexpr uint16_t WAIT_THEN_DO_NOTHING = ADDR_DollBoyFunc__WaitThenDoNothing;
+constexpr uint16_t DO_NOTHING = ADDR_DollBoyFunc__DoNothing;
+constexpr uint16_t DEFEATED = ADDR_DollBoyFunc__Defeated;
 
-constexpr uint16_t BARREL_START_DELAY = ADDR_DollBoyBarrelFunc + 0x2c; // .StartDelay
-constexpr uint16_t BARREL_MAIN = ADDR_DollBoyBarrelFunc + 0x40; // .Main
-constexpr uint16_t HAMMER_INIT = ADDR_DollBoyHammerFunc + 0x0e; // .Init
-constexpr uint16_t HAMMER_UPDATE = ADDR_DollBoyHammerFunc + 0x2a; // .Update
-constexpr uint16_t HAMMER_HIT_LEFT = ADDR_DollBoyHammerFunc + 0x92; // .HitLeft
-constexpr uint16_t HAMMER_HIT_RIGHT = ADDR_DollBoyHammerFunc + 0x97; // .HitRight
-constexpr uint16_t SPAWNER_SPAWN = ADDR_HammerPlatformSpawnerFunc + 0x16; // .SpawnHammerPlatform
-constexpr uint16_t SPAWNER_DO_NOTHING = ADDR_HammerPlatformSpawnerFunc + 0x2a; // .DoNothing
-constexpr uint16_t PLATFORM_MOVE_DOWN = ADDR_HammerPlatformFunc + 0x13; // .MoveDown
-constexpr uint16_t PLATFORM_MOVE_UP = ADDR_HammerPlatformFunc + 0x48; // .MoveUp
+constexpr uint16_t BARREL_START_DELAY = ADDR_DollBoyBarrelFunc__StartDelay;
+constexpr uint16_t BARREL_MAIN = ADDR_DollBoyBarrelFunc__Main;
+constexpr uint16_t HAMMER_INIT = ADDR_DollBoyHammerFunc__Init;
+constexpr uint16_t HAMMER_UPDATE = ADDR_DollBoyHammerFunc__Update;
+constexpr uint16_t HAMMER_HIT_LEFT = ADDR_DollBoyHammerFunc__HitLeft;
+constexpr uint16_t HAMMER_HIT_RIGHT = ADDR_DollBoyHammerFunc__HitRight;
+constexpr uint16_t SPAWNER_SPAWN = ADDR_HammerPlatformSpawnerFunc__SpawnHammerPlatform;
+constexpr uint16_t SPAWNER_DO_NOTHING = ADDR_HammerPlatformSpawnerFunc__DoNothing;
+constexpr uint16_t PLATFORM_MOVE_DOWN = ADDR_HammerPlatformFunc__MoveDown;
+constexpr uint16_t PLATFORM_MOVE_UP = ADDR_HammerPlatformFunc__MoveUp;
 
 // wDollBoyActiveBarrels flags
 constexpr uint8_t DOLLBOY_BARREL1 = 1 << 0; // top barrel
@@ -96,7 +95,7 @@ public:
 	void hammer(); // DollBoyHammerFunc
 	void hammer_init(); // .Init
 	void hammer_update(); // .Update
-	void hammer_hit(uint16_t move); // .HitLeft / .HitRight
+	void hammer_hit(Side side); // .HitLeft / .HitRight
 	void platform(); // HammerPlatformFunc
 	void platform_down(); // .MoveDown
 	void platform_up(); // .MoveUp
@@ -626,7 +625,7 @@ void DollBoyHelper::barrel_main()
 			var3() = 0;
 			var2() = 1;
 			set_frameset(ADDR_Frameset_6969f);
-			set_update(ADDR_Func_3317);
+			set_update(ATTACKED_LEFT);
 			play_sfx(SFX_017);
 			uint8_t id = mem_.cur_obj_id();
 			uint8_t knocked, remaining;
@@ -708,9 +707,9 @@ void DollBoyHelper::hammer_update()
 	apply_x_movement(movement);
 }
 
-void DollBoyHelper::hammer_hit(uint16_t move)
+void DollBoyHelper::hammer_hit(Side side)
 {
-	call_home(move);
+	move(side);
 	no_actions();
 	apply_y_movement(ADDR_Data_60040);
 }
@@ -790,37 +789,40 @@ void DollBoyHelper::spawner_do_nothing()
 	no_actions();
 }
 
+static const ObjectUpdates UPDATES{
+	{OBJECT_UPDATE(DollBoyFunc), [](GB *gb) { DollBoy(gb).start(); }},
+	{OBJECT_UPDATE(DollBoyFunc__Init), [](GB *gb) { DollBoy(gb).init(); }},
+	{OBJECT_UPDATE(DollBoyFunc__BarrelPhase), [](GB *gb) { DollBoy(gb).barrel_phase(); }},
+	{OBJECT_UPDATE(DollBoyFunc__InitWalkingPhase), [](GB *gb) { DollBoy(gb).init_walking_phase(); }},
+	{OBJECT_UPDATE(DollBoyFunc__WalkingPhase), [](GB *gb) { DollBoy(gb).walking_phase(); }},
+	{OBJECT_UPDATE(DollBoyFunc__HitWario), [](GB *gb) { DollBoy(gb).hit_wario(); }},
+	{OBJECT_UPDATE(DollBoyFunc__WaitThenDoNothing), [](GB *gb) { DollBoy(gb).wait_then_do_nothing(); }},
+	{OBJECT_UPDATE(DollBoyFunc__DoNothing), [](GB *gb) { DollBoy(gb).do_nothing(); }},
+	{OBJECT_UPDATE(DollBoyFunc__Defeated), [](GB *gb) { DollBoy(gb).defeated(); }},
+	{OBJECT_UPDATE(DollBoyBarrel1Func), [](GB *gb) { DollBoyHelper(gb).barrel(0x03); }},
+	{OBJECT_UPDATE(DollBoyBarrel2Func), [](GB *gb) { DollBoyHelper(gb).barrel(0x02); }},
+	{OBJECT_UPDATE(DollBoyBarrel3Func), [](GB *gb) { DollBoyHelper(gb).barrel(0x01); }},
+	{OBJECT_UPDATE(DollBoyBarrelFunc__StartDelay), [](GB *gb) { DollBoyHelper(gb).barrel_start_delay(); }},
+	{OBJECT_UPDATE(DollBoyBarrelFunc__Main), [](GB *gb) { DollBoyHelper(gb).barrel_main(); }},
+	{OBJECT_UPDATE(DollBoyHammerFunc), [](GB *gb) { DollBoyHelper(gb).hammer(); }},
+	{OBJECT_UPDATE(DollBoyHammerFunc__Init), [](GB *gb) { DollBoyHelper(gb).hammer_init(); }},
+	{OBJECT_UPDATE(DollBoyHammerFunc__Update), [](GB *gb) { DollBoyHelper(gb).hammer_update(); }},
+	{OBJECT_UPDATE(DollBoyHammerFunc__HitLeft), [](GB *gb) { DollBoyHelper(gb).hammer_hit(DollBoyHelper::LEFT); }},
+	{OBJECT_UPDATE(DollBoyHammerFunc__HitRight), [](GB *gb) { DollBoyHelper(gb).hammer_hit(DollBoyHelper::RIGHT); }},
+	{OBJECT_UPDATE(HammerPlatformFunc), [](GB *gb) { DollBoyHelper(gb).platform(); }},
+	{OBJECT_UPDATE(HammerPlatformFunc__MoveDown), [](GB *gb) { DollBoyHelper(gb).platform_down(); }},
+	{OBJECT_UPDATE(HammerPlatformFunc__MoveUp), [](GB *gb) { DollBoyHelper(gb).platform_up(); }},
+	{OBJECT_UPDATE(HammerPlatformSpawnerFunc), [](GB *gb) { DollBoyHelper(gb).spawner(); }},
+	{OBJECT_UPDATE(HammerPlatformSpawnerFunc__SpawnHammerPlatform), [](GB *gb) { DollBoyHelper(gb).spawner_spawn(); }},
+	{OBJECT_UPDATE(HammerPlatformSpawnerFunc__DoNothing), [](GB *gb) { DollBoyHelper(gb).spawner_do_nothing(); }},
+};
+
 } // namespace wl3::level
 
 using wl3::level::DollBoy;
 using wl3::level::DollBoyHelper;
 
-PORT_EX(DollBoyFunc, 0, ALL_REGISTERS) { DollBoy(gb).start(); }
-PORT_LOCAL_EX(DollBoyFunc, Init, 0, ALL_REGISTERS) { DollBoy(gb).init(); }
-PORT_LOCAL_EX(DollBoyFunc, BarrelPhase, 0, ALL_REGISTERS) { DollBoy(gb).barrel_phase(); }
-PORT_LOCAL_EX(DollBoyFunc, InitWalkingPhase, 0, ALL_REGISTERS) { DollBoy(gb).init_walking_phase(); }
-PORT_LOCAL_EX(DollBoyFunc, WalkingPhase, 0, ALL_REGISTERS) { DollBoy(gb).walking_phase(); }
-PORT_LOCAL_EX(DollBoyFunc, HitWario, 0, ALL_REGISTERS) { DollBoy(gb).hit_wario(); }
-PORT_LOCAL_EX(DollBoyFunc, WaitThenDoNothing, 0, ALL_REGISTERS) { DollBoy(gb).wait_then_do_nothing(); }
-PORT_LOCAL_EX(DollBoyFunc, DoNothing, 0, ALL_REGISTERS) { DollBoy(gb).do_nothing(); }
-PORT_LOCAL_EX(DollBoyFunc, Defeated, 0, ALL_REGISTERS) { DollBoy(gb).defeated(); }
 PORT_EX(UpdateDollBoyRemainingParts, 0, ALL_REGISTERS) { DollBoy(gb).update_remaining_parts(); }
 PORT_EX(DollBoyGroundShake, 0, ALL_REGISTERS) { DollBoy(gb).ground_shake(); }
 
 PORT_EX(DollBoyBarrelFunc, 0, ALL_REGISTERS) { DollBoyHelper(gb).barrel(gb->cpu.a); }
-PORT_EX(DollBoyBarrel1Func, 0, ALL_REGISTERS) { DollBoyHelper(gb).barrel(0x03); }
-PORT_EX(DollBoyBarrel2Func, 0, ALL_REGISTERS) { DollBoyHelper(gb).barrel(0x02); }
-PORT_EX(DollBoyBarrel3Func, 0, ALL_REGISTERS) { DollBoyHelper(gb).barrel(0x01); }
-PORT_LOCAL_EX(DollBoyBarrelFunc, StartDelay, 0, ALL_REGISTERS) { DollBoyHelper(gb).barrel_start_delay(); }
-PORT_LOCAL_EX(DollBoyBarrelFunc, Main, 0, ALL_REGISTERS) { DollBoyHelper(gb).barrel_main(); }
-PORT_EX(DollBoyHammerFunc, 0, ALL_REGISTERS) { DollBoyHelper(gb).hammer(); }
-PORT_LOCAL_EX(DollBoyHammerFunc, Init, 0, ALL_REGISTERS) { DollBoyHelper(gb).hammer_init(); }
-PORT_LOCAL_EX(DollBoyHammerFunc, Update, 0, ALL_REGISTERS) { DollBoyHelper(gb).hammer_update(); }
-PORT_LOCAL_EX(DollBoyHammerFunc, HitLeft, 0, ALL_REGISTERS) { DollBoyHelper(gb).hammer_hit(ADDR_MoveObjectLeft); }
-PORT_LOCAL_EX(DollBoyHammerFunc, HitRight, 0, ALL_REGISTERS) { DollBoyHelper(gb).hammer_hit(ADDR_MoveObjectRight); }
-PORT_EX(HammerPlatformFunc, 0, ALL_REGISTERS) { DollBoyHelper(gb).platform(); }
-PORT_LOCAL_EX(HammerPlatformFunc, MoveDown, 0, ALL_REGISTERS) { DollBoyHelper(gb).platform_down(); }
-PORT_LOCAL_EX(HammerPlatformFunc, MoveUp, 0, ALL_REGISTERS) { DollBoyHelper(gb).platform_up(); }
-PORT_EX(HammerPlatformSpawnerFunc, 0, ALL_REGISTERS) { DollBoyHelper(gb).spawner(); }
-PORT_LOCAL_EX(HammerPlatformSpawnerFunc, SpawnHammerPlatform, 0, ALL_REGISTERS) { DollBoyHelper(gb).spawner_spawn(); }
-PORT_LOCAL_EX(HammerPlatformSpawnerFunc, DoNothing, 0, ALL_REGISTERS) { DollBoyHelper(gb).spawner_do_nothing(); }
