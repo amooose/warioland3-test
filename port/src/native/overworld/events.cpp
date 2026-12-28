@@ -30,14 +30,14 @@ Events::Found Events::event_with_treasure(uint8_t treasure)
 	}
 }
 
-// LoadEventTreasures: the event's three treasures, to w2dfff, w2dffe and
-// w2dffd
+// LoadEventTreasures: the event's three treasures, to event_treasure1, event_treasure2 and
+// event_treasure3
 void Events::load_event_treasures(uint8_t event)
 {
 	RomPtr entry = ROM(gb_, EventTreasures) + event * 3;
-	mem_.unk_2dfff() = entry[0];
-	mem_.unk_2dffe() = entry[1];
-	mem_.unk_2dffd() = entry[2];
+	mem_.event_treasure1() = entry[0];
+	mem_.event_treasure2() = entry[1];
+	mem_.event_treasure3() = entry[2];
 }
 
 // CheckIfEventIsUnlocked: whether the event's treasures are all collected
@@ -47,7 +47,7 @@ Events::Unlocked Events::event_unlocked(uint8_t event)
 {
 	load_event_treasures(event);
 	Unlocked result = {true, true};
-	for (uint8_t treasure : {mem_.unk_2dffd(), mem_.unk_2dffe(), mem_.unk_2dfff()}) { // CheckEventTreasure
+	for (uint8_t treasure : {mem_.event_treasure3(), mem_.event_treasure2(), mem_.event_treasure1()}) { // CheckEventTreasure
 		if (treasure == INVALID_TREASURE)
 			continue;
 		if (treasure == wram_.last_transition_param()) {
@@ -154,7 +154,7 @@ void Events::show_missing_treasure_indicators()
 {
 	if (!wram_.missing_treasure_indicators_enabled())
 		return;
-	mem_.unk_2dffd() = wram_.ow_level();
+	mem_.event_treasure3() = wram_.ow_level();
 	wram_.ow_level() = ROM(gb_, MapSideInitialLevels)[wram_.cur_map_side()];
 	uint8_t count;
 	switch (wram_.next_map_side()) {
@@ -163,15 +163,15 @@ void Events::show_missing_treasure_indicators()
 	case EAST: count = NUM_EAST_LEVELS; break;
 	default: count = NUM_NORTH_LEVELS; break;
 	}
-	mem_.unk_2dfff() = count;
-	mem_.unk_2dffe() = 0;
+	mem_.event_treasure1() = count;
+	mem_.event_treasure2() = 0;
 	bool skip = !wram_.ow_level(); // the temple
 	do {
 		if (!skip) {
 			LevelTreasures(gb_).load_flags();
 			if ((wram_.key_and_treasure_flags() & TREASURES_MASK) != TREASURES_MASK) {
 				// .PlaceTreasureMissingIndicator
-				uint16_t coords = map_level_coords(gb_, mem_.unk_2dffe());
+				uint16_t coords = map_level_coords(gb_, mem_.event_treasure2());
 				wram_.owy_coord1() = mem_[coords];
 				wram_.owx_coord1() = mem_[coords + 1];
 				uint8_t *tile = home::ow_map_tile(gb_, wram_.owy_coord1(), wram_.owx_coord1());
@@ -181,9 +181,9 @@ void Events::show_missing_treasure_indicators()
 		}
 		skip = false;
 		++wram_.ow_level();
-		++mem_.unk_2dffe();
-	} while (mem_.unk_2dffe() != mem_.unk_2dfff());
-	wram_.ow_level() = mem_.unk_2dffd();
+		++mem_.event_treasure2();
+	} while (mem_.event_treasure2() != mem_.event_treasure1());
+	wram_.ow_level() = mem_.event_treasure3();
 }
 
 // ---------------------------------------------------------------------------

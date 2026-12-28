@@ -91,7 +91,7 @@ void clear_transformation_values(GB *gb)
 		apply_pals(gb, GameState(gb).ob_pals(3), rOBPD, 4);
 	}
 	zero(mem.invincible_counter(), mem.transformation(), mem.transformation_progress(), mem.sting_touch_state(),
-		mem.touch_state(), mem.unk_ca94(), mem.is_intangible(), mem.auto_move_state(), mem.invisible_frame(),
+		mem.touch_state(), mem.spike_reaction(), mem.is_intangible(), mem.auto_move_state(), mem.invisible_frame(),
 		mem.swimming_direction_input());
 	mem.transformation_duration() = 0;
 }

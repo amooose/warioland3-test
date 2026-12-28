@@ -107,7 +107,7 @@ void Scowler::start()
 	var1() = 0;
 	var2() = 0;
 	mem_.doll_boy_active_barrels() = 0;
-	mem_.unk_1d147() = 0;
+	mem_.scowler_flash_frames() = 0;
 }
 
 void Scowler::begin()
@@ -214,7 +214,7 @@ void Scowler::walking()
 			set_frameset(facing_right() ? ADDR_Frameset_69a68 : ADDR_Frameset_69a5f);
 			return;
 		}
-		if (!mem_.unk_1d147() && !--var3()) {
+		if (!mem_.scowler_flash_frames() && !--var3()) {
 			reset_var3();
 			if (screen_y() >= mem_.wario_screen_y_pos()) {
 				state() = OBJSTATE_SPECIAL_3;
@@ -405,8 +405,8 @@ void Scowler::defeated_gone()
 		mem_.boss_state() = BOSS_DEFEATED;
 		home::update_level_music(gb_);
 		mem_.is_boss_battle() = 0;
-		if (mem_.unk_1d147()) {
-			mem_.unk_1d147() = 0;
+		if (mem_.scowler_flash_frames()) {
+			mem_.scowler_flash_frames() = 0;
 			ob_pals(ADDR_Pals_54c87);
 			bg_pals(ADDR_Pals_54cb7);
 		}
@@ -415,18 +415,18 @@ void Scowler::defeated_gone()
 	apply_x_movement_loop(ADDR_Data_60a90);
 }
 
-// the palettes' flashes after a hit, timed by w1d147 (paused while
+// the palettes' flashes after a hit, timed by scowler_flash_frames (paused while
 // wDollBoyActiveBarrels counts down)
 void Scowler::flashes()
 {
-	uint8_t t = mem_.unk_1d147();
+	uint8_t t = mem_.scowler_flash_frames();
 	if (!t)
 		return;
 	if (mem_.doll_boy_active_barrels()) {
 		--mem_.doll_boy_active_barrels();
 		return;
 	}
-	++mem_.unk_1d147();
+	++mem_.scowler_flash_frames();
 	if (t == 0x02 || t == 0x3d) {
 		play_sfx(t == 0x02 ? SFX_0B5 : SFX_0B7);
 		ob_pals(ADDR_Pals_54c9f);
@@ -443,7 +443,7 @@ void Scowler::flashes()
 	if (t != 0x78)
 		return;
 	play_sfx(SFX_0B8);
-	mem_.unk_1d147() = 0;
+	mem_.scowler_flash_frames() = 0;
 	ob_pals(ADDR_Pals_54c87);
 	bg_pals(ADDR_Pals_54cb7);
 }
@@ -623,7 +623,7 @@ void ScowlerHelper::ink(bool right)
 		move_slowly(wario_side());
 	}
 	if (state()) {
-		mem_.unk_1d147() = 0x01;
+		mem_.scowler_flash_frames() = 0x01;
 	} else {
 		look_at(y() - 0x10, x());
 		ceiling();

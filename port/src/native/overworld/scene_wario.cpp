@@ -123,7 +123,7 @@ void SceneWario::set_state(uint8_t state)
 	}
 	mem_.scene_wario_duration() = 0;
 	mem_.owui_obj1_frameset_offset() = 0;
-	mem_.unk_2d14c() = 0;
+	mem_.scene_wario_sounds() = 0;
 }
 
 // UpdateSceneWario: his animation, and his sprite (with the scroll, or
@@ -162,13 +162,13 @@ void SceneWario::animate()
 	case Extra::WALK: footsteps(); return;
 	case Extra::PANIC_RUN: panic_steps(); return;
 	case Extra::SLEEP: // the snoring
-		mem_.unk_2d14e() = mem_.ow_animation_finished();
+		mem_.scene_wario_animation_finished() = mem_.ow_animation_finished();
 		if (finished)
 			play_sfx(mem_, SFX_SNORE);
 		return;
 	case Extra::JUMP_AND_BOW: // .Func_ac7b7
-		if (mem_.scene_wario_frame() == 0x07 && !mem_.scene_wario_unk7()) {
-			mem_.scene_wario_unk7() = 0x01;
+		if (mem_.scene_wario_frame() == 0x07 && !mem_.scene_wario_script_var()) {
+			mem_.scene_wario_script_var() = 0x01;
 			play_sfx(mem_, SFX_LAND);
 		}
 		break;
@@ -192,7 +192,7 @@ void SceneWario::animate()
 // Func_ac4fa: a footstep every 0x24 frames
 void SceneWario::footsteps()
 {
-	uint8_t &steps = mem_.unk_2d14c();
+	uint8_t &steps = mem_.scene_wario_sounds();
 	if (!steps)
 		play_sfx(mem_, SFX_12A);
 	++steps;
@@ -203,7 +203,7 @@ void SceneWario::footsteps()
 // Func_ac515: and a panicked one every 8
 void SceneWario::panic_steps()
 {
-	uint8_t &steps = mem_.unk_2d14c();
+	uint8_t &steps = mem_.scene_wario_sounds();
 	++steps;
 	if (steps < 0x08)
 		return;
@@ -212,14 +212,14 @@ void SceneWario::panic_steps()
 }
 
 // UpdateSceneWario.asm_ac65f: looking around, a sound as he turns (frames
-// 0 and 4), once each (w2d14c)
+// 0 and 4), once each (scene_wario_sounds)
 void SceneWario::look_around_sounds()
 {
 	if (mem_.scene_wario_state() == SCENEWARIO_LOOK_BACK)
 		return;
 	uint8_t frame = mem_.scene_wario_frame();
 	bool turning = frame == 0x00 || frame == 0x04;
-	uint8_t &played = mem_.unk_2d14c();
+	uint8_t &played = mem_.scene_wario_sounds();
 	if (played == 0) {
 		if (turning) {
 			play_sfx(mem_, SFX_0F1);
@@ -236,7 +236,7 @@ void SceneWario::look_up_sounds()
 	if (mem_.scene_wario_state() == SCENEWARIO_IDLE_RIGHT)
 		return;
 	uint8_t frame = mem_.scene_wario_frame();
-	uint8_t &played = mem_.unk_2d14c();
+	uint8_t &played = mem_.scene_wario_sounds();
 	switch (played) {
 	case 0:
 		if (frame == 0x0c) {

@@ -1,7 +1,7 @@
 // The epilogue (bank2b.asm): the old man's thanks, the music boxes, the
 // transformation, the crowd, the gift, and Wario thrown out of the
-// castle with its treasure. Steps in w2d013 (frames in w2d014); most
-// have sub-steps in w2d890 (frames in w2d891).
+// castle with its treasure. Steps in scene_step (frames in scene_frames); most
+// have sub-steps in scene_sub_step (frames in scene_sub_frames).
 #pragma once
 
 #include "stepped_scene.hpp"

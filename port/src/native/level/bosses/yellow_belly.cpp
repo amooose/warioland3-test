@@ -99,7 +99,7 @@ void YellowBelly::start()
 	set_sides(-8, 7);
 	set_bottom(10);
 	mem_.doll_boy_active_barrels() = 0;
-	mem_.unk_1d147() = 0;
+	mem_.yellow_belly_hit() = 0;
 	mem_.doll_boy_hammer_range() = 0;
 	mem_.is_boss_battle() = TRUE;
 	stop_music2(mem_);
@@ -190,7 +190,7 @@ void YellowBelly::aim()
 // the arrow shot partway through
 void YellowBelly::shooting()
 {
-	if (mem_.unk_1d147()) {
+	if (mem_.yellow_belly_hit()) {
 		hit();
 		return;
 	}
@@ -286,7 +286,7 @@ void YellowBelly::to_pump()
 		swim_on();
 		return;
 	}
-	if (mem_.unk_1d147()) {
+	if (mem_.yellow_belly_hit()) {
 		hit();
 		return;
 	}
@@ -315,7 +315,7 @@ void YellowBelly::swimming()
 		state() = 0;
 		return;
 	}
-	if (mem_.unk_1d147()) {
+	if (mem_.yellow_belly_hit()) {
 		hit();
 		return;
 	}
@@ -392,7 +392,7 @@ void YellowBelly::sinking()
 // hurt, or beaten on the last hit
 void YellowBelly::hit()
 {
-	mem_.unk_1d147() = 0;
+	mem_.yellow_belly_hit() = 0;
 	set_update(HURT);
 	decrement_boss_hits();
 	if ((substate() & 0x0f) != 1) {
@@ -670,7 +670,7 @@ void YellowBellyHelper::pump_landed()
 	}
 	if (s == OBJSTATE_VANISH_TOUCH) {
 		state() = OBJSTATE_3A;
-		mem_.unk_1d147() = 0x3a;
+		mem_.yellow_belly_hit() = 0x3a;
 		mem_.doll_boy_hammer_range() = 0;
 		set_frameset(ADDR_Frameset_69882);
 		state_duration() = 29;

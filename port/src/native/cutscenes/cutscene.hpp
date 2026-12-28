@@ -56,7 +56,7 @@ protected:
 	// a second or third sprite with obj, kept in the current object's place
 	enum Shadow { SHADOW_1, SHADOW_2 };
 	void draw_shadow(SceneObject obj, Shadow shadow, uint8_t y_check, uint8_t frame); // Func_9fb53
-	// a sound looping every period frames, counted in counter (an unk7)
+	// a sound looping every period frames, counted in counter (an script_var)
 	void loop_sound(uint8_t &counter, uint8_t period, uint16_t sfx);
 	// the sound when counter reaches period, then from 0 again
 	void periodic_sound(uint8_t &counter, uint8_t period, uint16_t sfx);

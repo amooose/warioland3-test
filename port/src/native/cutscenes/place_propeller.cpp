@@ -69,7 +69,7 @@ void PlacePropeller::play()
 			continue;
 		animate(obj, frameset(ADDR_Func_9f6f8__framesets, s));
 		if (obj.state() == 0x02)
-			loop_sound(object(2).unk7(), 0x0c, SFX_07D); // .Func_9f722
+			loop_sound(object(2).script_var(), 0x0c, SFX_07D); // .Func_9f722
 		draw(obj, ADDR_OAM_bebef);
 	}
 }

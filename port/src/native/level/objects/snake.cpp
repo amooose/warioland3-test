@@ -304,9 +304,9 @@ void Snake::fire()
 // OBJ_UNK_01/02) is breathing (mode 6)
 void Snake::fire_update()
 {
-	uint8_t unk01 = mem_.cur_obj_unk01(), unk02 = mem_.cur_obj_unk02();
+	uint8_t map_spot_lo = mem_.cur_obj_map_spot_lo(), map_spot_hi = mem_.cur_obj_map_spot_hi();
 	ObjectSlot snake = mem_.find_object([&](ObjectSlot o) {
-		return o.unk02() == unk02 && o.unk01() == unk01
+		return o.map_spot_hi() == map_spot_hi && o.map_spot_lo() == map_spot_lo
 			&& (o.flags() & (OBJFLAG_ACTIVE | OBJFLAG_TRANSIENT)) == OBJFLAG_ACTIVE && o.id() == SNAKE_ID;
 	});
 	if (!snake || (snake.sub_state() & 0x0f) != 6)

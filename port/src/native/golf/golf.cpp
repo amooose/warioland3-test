@@ -113,9 +113,9 @@ void Golf::init_lobby()
 {
 	routines_.disable_lcd();
 	routines_.clear_virtual_oam();
-	if (!wram_.unk_1d800())
+	if (!wram_.golf_area())
 		routines_.save_backup_vram();
-	wram_.unk_1d800() = 0x02;
+	wram_.golf_area() = 0x02;
 	wram_.room_animated_tiles_enabled() = 0;
 	clear_golf_ram_from(&mem_.predetermined_golf_hole());
 	routines_.load_bg_pals(ROM(gb_, Pals_1ca1cf));
@@ -362,7 +362,7 @@ void Golf::lobby_entering_door()
 		wram_.golf_counter() = static_cast<uint8_t>(counter + 1);
 		return;
 	}
-	wram_.unk_1d800() = 0;
+	wram_.golf_area() = 0;
 	wram_.golf_menu_option() = 0;
 	stop_music2(mem_);
 	wram_.sub_state() = SST_GOLF_EXIT;
@@ -491,15 +491,15 @@ void Golf::init_building()
 	wram_.animated_tiles_frame_count() = 0;
 	wram_.animated_tiles_frame() = 0;
 	wram_.room_animated_tiles_enabled() = 1;
-	if (!wram_.unk_1d800())
+	if (!wram_.golf_area())
 		routines_.save_backup_vram();
 	if (!wram_.golf_menu_option())
-		wram_.unk_1d800() = 0x01;
+		wram_.golf_area() = 0x01;
 	clear_golf_ram_from(&mem_.predetermined_golf_hole());
 	wram_.has_all_musical_coin_flags() = routines_.check_has_all_musical_coin_flags();
 
 	draw_course_menu();
-	routines_.load_bg_pals(&mem_.unk_1db00());
+	routines_.load_bg_pals(&mem_.golf_bg_pals());
 	routines_.load_ob_pals(ROM(gb_, Pals_1ca34f));
 	mem_.golf_num_coins() = mem_.num_coins();
 	update_building_animations();
@@ -576,13 +576,13 @@ void Golf::draw_course_menu()
 	}
 }
 
-// The course's tilemap (to wGolfCourseTileMap) and palettes (to w1db00)
+// The course's tilemap (to wGolfCourseTileMap) and palettes (to golf_bg_pals)
 void Golf::load_course()
 {
 	wram_.temp_bank() = BANK_GolfBuildingCourse1Tilemap; // BANK("Golf Gfx 2")
 	uint16_t entry = static_cast<uint16_t>(COURSE_DATA + static_cast<uint8_t>(wram_.golf_course() * 4));
 	routines_.far_copy(GOLF(entry).word(), &mem_.golf_course_tile_map(), 7 * TILEMAP_WIDTH);
-	routines_.copy(GOLF(GOLF(static_cast<uint16_t>(entry + 2)).word()), &mem_.unk_1db00(), 8 * 8);
+	routines_.copy(GOLF(GOLF(static_cast<uint16_t>(entry + 2)).word()), &mem_.golf_bg_pals(), 8 * 8);
 }
 
 void Golf::set_course_target_scx()
@@ -592,7 +592,7 @@ void Golf::set_course_target_scx()
 
 void Golf::handle_building()
 {
-	switch (wram_.unk_1dc00()) {
+	switch (wram_.golf_building_state()) {
 	case 0: handle_course_menu(); break;
 	case 1: scroll_to_course(); break;
 	case 2: stop_scrolling(); break;
@@ -603,7 +603,7 @@ void Golf::handle_building()
 	routines_.clear_unused_virtual_oam();
 	if (wram_.sub_state() == 0x08) {
 		// leaving
-		wram_.unk_1d800() = 0;
+		wram_.golf_area() = 0;
 		wram_.golf_menu_option() = 0;
 	}
 	GolfHole(gb_).set_building_vblank();
@@ -622,7 +622,7 @@ void Golf::handle_course_menu()
 		bool borrow;
 		mem_.num_coins().lo() = bcd_sub(mem_.num_coins().lo(), GOLF_BUILDING_PRICE, borrow);
 		mem_.num_coins().hi() = static_cast<uint8_t>(mem_.num_coins().hi() - borrow);
-		wram_.unk_1dc00() = 0x03;
+		wram_.golf_building_state() = 0x03;
 		return;
 	}
 	if (pressed & PAD_B) {
@@ -650,7 +650,7 @@ void Golf::handle_course_menu()
 	}
 
 	play_sfx(mem_, SFX_0E2);
-	wram_.unk_1dc00() = 0x01;
+	wram_.golf_building_state() = 0x01;
 	wram_.golf_vblank_mode() = 0x01;
 	wram_.golf_course() = option;
 	load_course();
@@ -664,7 +664,7 @@ void Golf::scroll_to_course()
 	bool left = wram_.golf_menu_scrolling_dir();
 	uint8_t scx = wram_.scx();
 	if (scx == target) {
-		wram_.unk_1dc00() = 0x02;
+		wram_.golf_building_state() = 0x02;
 		wram_.golf_vblank_mode() = 0x02;
 		return;
 	}
@@ -673,7 +673,7 @@ void Golf::scroll_to_course()
 
 void Golf::stop_scrolling()
 {
-	wram_.unk_1dc00() = 0;
+	wram_.golf_building_state() = 0;
 	wram_.golf_vblank_mode() = 0x03;
 }
 
@@ -701,7 +701,7 @@ void Golf::update_building_animations()
 	update_object(object(1), 0x42, 0x58, ADDR_Frameset_1cb59b);
 	update_object(object(3), 0x2a, 0x58, ADDR_Frameset_1cb598);
 	update_object(object(4), SCREEN_WIDTH_PX, 0x58, ADDR_Frameset_1cb59e);
-	if (wram_.unk_1dc00())
+	if (wram_.golf_building_state())
 		return;
 	update_object(object(5), 0x76, 0x6c, ADDR_Frameset_1cb5a1);
 

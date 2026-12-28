@@ -66,7 +66,7 @@ protected:
 		set_tile_queue_processing_functions(gb_);
 	}
 	// Resuming a level saved part way: most of it is as it was
-	bool resuming() const { return mem_.unk_ceef() & 0x3c; }
+	bool resuming() const { return mem_.restored_save_copies() & 0x3c; }
 
 	GB *gb_;
 	Memory mem_;

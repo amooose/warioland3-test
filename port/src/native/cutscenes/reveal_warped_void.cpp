@@ -89,7 +89,7 @@ void RevealWarpedVoid::play()
 		if (now == 0x02 && next_state_when_done(obj, 0x03))
 			continue;
 		if (now == 0x03)
-			loop_sound(object(2).unk7(), 0x10, SFX_040); // .Func_9f587
+			loop_sound(object(2).script_var(), 0x10, SFX_040); // .Func_9f587
 		draw(obj, ADDR_OAM_be3ce);
 		break;
 	}

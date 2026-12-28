@@ -127,7 +127,7 @@ void Togeba::sinking()
 		state() = 0;
 		set_frameset(ADDR_Frameset_6927c);
 		state_duration() = 10;
-		if (mem_.cur_obj_unk1d() & 0x80) {
+		if (mem_.cur_obj_touched_side() & 0x80) {
 			set_update(RISING);
 			return;
 		}

@@ -91,7 +91,7 @@ void SnakeDoor::play()
 		wait(40);
 		break;
 	case 7: { // .Func_9dac9: apart a pixel every 8 frames, rumbling
-		uint8_t &rumble = object(4).unk7(); // .Func_9daf0
+		uint8_t &rumble = object(4).script_var(); // .Func_9daf0
 		++rumble;
 		if (rumble >= 0x11) {
 			rumble = 0;

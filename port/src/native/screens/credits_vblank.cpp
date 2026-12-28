@@ -13,13 +13,13 @@ public:
 
 	// VBlank_160439.Func, as copied to wVBlankFunc, plain over memory: the
 	// V-Blank handler pushes and pops every register around it. The
-	// scroll, then the step wcee4 bit 7 asks for: 1 the text line, 2 the
+	// scroll, then the step clear_tiles_queued bit 7 asks for: 1 the text line, 2 the
 	// palettes and the window, else the line's attributes and blanks (then
 	// step 1); hTransferVirtualOAM (a = wVirtualOAM's page) at the end.
 	void run()
 	{
 		scroll();
-		uint8_t step = mem_.unk_cee4();
+		uint8_t step = mem_.clear_tiles_queued();
 		if (step & 0x80) {
 			uint16_t bg_map = mem_.credits_next_row();
 			switch (step & 0x7f) {
@@ -31,20 +31,20 @@ public:
 					mem_[bg_map] = c;
 					bg_map = static_cast<uint16_t>((bg_map & 0xff00) | static_cast<uint8_t>(bg_map + 1));
 				}
-				mem_.unk_cee4() &= 0x7f;
+				mem_.clear_tiles_queued() &= 0x7f;
 				break;
 			case 2: // .asm_160499
 				home::apply_bg_pals(gb_, mem_.bg_pals());
 				home::apply_ob_pals(gb_, mem_.ob_pals());
 				mem_[rLCDC] |= LCDC_WIN_ON | LCDC_WIN_9C00;
-				mem_.unk_cee4() &= 0x7f;
+				mem_.clear_tiles_queued() &= 0x7f;
 				break;
 			default:
 				mem_[rVBK] = 1; // BANK("VRAM1")
 				home::copy(gb_, &mem_.credits_text_pals(), bg_map, CREDITS_TEXT_LENGTH);
 				mem_[rVBK] = 0;
 				home::fill(gb_, bg_map, 0x7e, CREDITS_TEXT_LENGTH);
-				mem_.unk_cee4() = 0x01 | (1 << 7);
+				mem_.clear_tiles_queued() = 0x01 | (1 << 7);
 				break;
 			}
 		}

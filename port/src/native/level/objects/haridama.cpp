@@ -163,7 +163,7 @@ void Haridama::update()
 	}
 	switch (s & 0xfe) {
 	case 0x08: // pounded
-		if (!(mem_.cur_obj_unk1d() & 0x80)) {
+		if (!(mem_.cur_obj_touched_side() & 0x80)) {
 			hit_from(facing_right());
 			return;
 		}

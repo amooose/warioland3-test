@@ -16,7 +16,7 @@ void InSand::enter_sinking()
 	stand_collision_box();
 	zero(mem_.jump_vel_index(), mem_.jump_vel_table(), mem_.wario_state_counter(), mem_.wario_state_cycles(),
 		mem_.is_smash_attacking(), mem_.attack_counter(), mem_.is_rolling(), mem_.swim_vel_index(),
-		mem_.is_crouching(), mem_.unk_c0e0());
+		mem_.is_crouching(), mem_.unused_c0e0());
 	set_pal(ADDR_WarioDefaultPal);
 	animate(AIRBORNE_LOOK, AFLOAT);
 }

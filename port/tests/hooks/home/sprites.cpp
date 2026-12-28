@@ -123,7 +123,7 @@ PORT_EX(Func_e31, 0, 0)
 	gb->cpu.d = 0;
 	gb->cpu.e = at;
 	SET_HL(gb, static_cast<uint16_t>(entry + 1));
-	gb->cpu.a = mem.unk_c19e();
+	gb->cpu.a = mem.changed_blocks_end();
 	gb->cpu.f = flags::and_(gb->cpu.a);
 }
 

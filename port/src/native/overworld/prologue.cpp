@@ -13,10 +13,10 @@ void Prologue::far_copy(uint8_t bank, uint16_t src, uint8_t *dest, uint8_t count
 	home::copy_far_bytes(gb_, bank, src, dest, count);
 }
 
-// Prologue.Func_ae009: the next fade's palettes (PrologueFade, by w2d880)
+// Prologue.Func_ae009: the next fade's palettes (PrologueFade, by prologue_fade)
 void Prologue::set_fade(uint8_t fade)
 {
-	mem_.unk_2d880() = fade;
+	mem_.prologue_fade() = fade;
 	wram_.pal_config1_total_steps() = 0;
 	mem_.pal_config2_total_steps() = 0;
 	next_step();
@@ -126,7 +126,7 @@ void Prologue::step()
 		object(2).y() = 187;
 		object(1).x() = 120;
 		object(2).x() = 120;
-		mem_.unk_2d8b0() = 0;
+		mem_.music_box_glow_step() = 0;
 		set_state(object(1), 0x00);
 		play_music2(mem_, MUSIC_MUSIC_BOX_CAVE);
 		set_fade(0x06);
@@ -220,7 +220,7 @@ void Prologue::step()
 }
 
 // ---------------------------------------------------------------------------
-// The sub-scenes, their sub-steps in w2d890 (frames in w2d891)
+// The sub-scenes, their sub-steps in scene_sub_step (frames in scene_sub_frames)
 
 // Func_ae1de: the music box's close-up: two sparkles
 void Prologue::music_box_close_up()
@@ -267,13 +267,13 @@ void Prologue::enter_cave()
 	case 1: { // .WarioMoveRightTo64, the glow on the way (.Func_ae26c)
 		uint8_t x = walk_right();
 		if (x == 50)
-			mem_.unk_2d8b0() = 0x01;
+			mem_.music_box_glow_step() = 0x01;
 		else if (x == 64)
 			stop_at(x);
 		return;
 	}
 	case 2: // .Func_ae272
-		if (!mem_.unk_2d8b0())
+		if (!mem_.music_box_glow_step())
 			next_sub();
 		return;
 	case 3: // .ShowEmote
@@ -297,7 +297,7 @@ void Prologue::enter_cave()
 	case 8: { // .Func_ae2b8: the glow again
 		uint8_t frames = sub_frames();
 		if (frames == 0x14)
-			mem_.unk_2d8b0() = 0x03;
+			mem_.music_box_glow_step() = 0x03;
 		else if (frames >= 0x3c)
 			next_sub();
 		return;
@@ -316,13 +316,13 @@ void Prologue::enter_cave()
 	}
 }
 
-// Func_ae2dd: the music box's glow (scene object 1) by w2d8b0: once, or
+// Func_ae2dd: the music box's glow (scene object 1) by music_box_glow_step: once, or
 // (from 3) twice
 void Prologue::music_box_glow()
 {
-	uint8_t &glow = mem_.unk_2d8b0();
+	uint8_t &glow = mem_.music_box_glow_step();
 	auto next = [&] { // Func_ae2f5
-		mem_.unk_2d8b1() = 0;
+		mem_.music_box_glow_frames() = 0;
 		++glow;
 	};
 	switch (glow) {
@@ -335,14 +335,14 @@ void Prologue::music_box_glow()
 		if (object(1).state())
 			return;
 		glow = 0;
-		mem_.unk_2d8b1() = 0;
+		mem_.music_box_glow_frames() = 0;
 		return;
 	case 4: // Func_ae2fc
 		if (!object(1).state())
 			next();
 		return;
 	case 5: // Func_ae30e: again after 20 frames
-		if (++mem_.unk_2d8b1() >= 0x14)
+		if (++mem_.music_box_glow_frames() >= 0x14)
 			glow -= 2;
 		return;
 	default:
@@ -351,12 +351,12 @@ void Prologue::music_box_glow()
 	}
 }
 
-// Func_ae523: Wario flickering through the palettes (w2d150 counting them,
+// Func_ae523: Wario flickering through the palettes (wario_flicker_step counting them,
 // a step every 2 frames), until 0x80 stops it
 void Prologue::wario_flicker()
 {
 	static constexpr uint16_t PALETTES = ADDR_Func_ae523__data_ae54b;
-	uint8_t &flicker = mem_.unk_2d150();
+	uint8_t &flicker = mem_.wario_flicker_step();
 	if (!flicker)
 		return;
 	if (flicker == 0x80) {
@@ -364,7 +364,7 @@ void Prologue::wario_flicker()
 		flicker = 0;
 		return;
 	}
-	uint8_t &frames = mem_.unk_2d151();
+	uint8_t &frames = mem_.wario_flicker_frames();
 	++frames;
 	if (frames < 0x02)
 		return;
@@ -426,7 +426,7 @@ void Prologue::sucked_into_music_box()
 		object(2).y() = static_cast<uint8_t>(y - 8);
 		if (y == 180) {
 			set_state(object(2), 0x0c);
-			mem_.unk_2d150() = 0x01;
+			mem_.wario_flicker_step() = 0x01;
 		} else if (y == 165) {
 			next_sub();
 		}
@@ -446,7 +446,7 @@ void Prologue::sucked_into_music_box()
 	case 10: // .Func_ae3fa
 		if (cur_object().state())
 			return;
-		mem_.unk_2d150() = 0x80;
+		mem_.wario_flicker_step() = 0x80;
 		next_sub();
 		return;
 	case 11: { // .Func_ae407: Wario turned into a light, OB palette 0
@@ -553,7 +553,7 @@ void Prologue::wake_up()
 	};
 	switch (sub_step()) {
 	case 0: // Func_ae585: the fade done
-		if (mem_.unk_2d14e() == 0xff)
+		if (mem_.scene_wario_animation_finished() == 0xff)
 			next_sub();
 		return;
 	case 1: after(0x4b, SCENEWARIO_WAKE_UP); return; // Func_ae58d
@@ -612,7 +612,7 @@ void Prologue::bow()
 	case 0: wait_wario(SCENEWARIO_LOOK_FORWARD); return; // Func_ae652
 	case 1: // Func_ae657
 		set_wario_state(SCENEWARIO_JUMP_AND_BOW);
-		mem_.scene_wario_unk7() = 0;
+		mem_.scene_wario_script_var() = 0;
 		next_sub();
 		return;
 	case 2: wait_wario(SCENEWARIO_LOOK_BACK); return; // Func_ae663
@@ -673,13 +673,13 @@ void Prologue::fall_from_plane()
 		mem_.scene_wario_x_coord() = 240;
 		set_wario_state(SCENEWARIO_ON_FIRE);
 		play_sfx(mem_, SFX_THROW);
-		mem_.unk_2d894() = 0;
-		mem_.unk_2d892() = 0;
+		mem_.wario_bounce_shake() = 0;
+		mem_.wario_bounce_step() = 0;
 		next_sub();
 		return;
 	case 2: // .WarioBounce
 		bounce();
-		if (mem_.unk_2d892() == 0x80)
+		if (mem_.wario_bounce_step() == 0x80)
 			next_sub();
 		return;
 	case 3: wait_sub(60); return; // .Wait60
@@ -701,17 +701,17 @@ void Prologue::fall_from_plane()
 }
 
 // Prologue_WarioFallFromPlane.DoBounce: his flight (Data_aed06, every
-// frame of 4 but the first) and landings (w2d892's steps)
+// frame of 4 but the first) and landings (wario_bounce_step's steps)
 void Prologue::bounce()
 {
-	if (mem_.unk_2d894() && (sub_frames() & 0x03)) {
+	if (mem_.wario_bounce_shake() && (sub_frames() & 0x03)) {
 		if (home::apply_ow_movement(gb_, mem_.scene_wario(), ADDR_Data_aed06, false, mem_.code_bank()).finished)
-			mem_.unk_2d894() = 0;
+			mem_.wario_bounce_shake() = 0;
 	}
-	uint8_t &action = mem_.unk_2d892();
+	uint8_t &action = mem_.wario_bounce_step();
 	auto next = [&] { // .asm_ae768
 		++action;
-		mem_.unk_2d893() = 0;
+		mem_.wario_bounce_frames() = 0;
 	};
 	auto land = [&](uint8_t state, bool stars) { // on the ground, at 96
 		if (mem_.scene_wario_y_coord() != 96)
@@ -727,12 +727,12 @@ void Prologue::bounce()
 	};
 	switch (action) {
 	case 0: // .asm_ae763
-		mem_.unk_2d894() = 0x01;
+		mem_.wario_bounce_shake() = 0x01;
 		next();
 		return;
 	case 1: land(SCENEWARIO_STUNNED_RIGHT, true); return; // .asm_ae771
 	case 2: case 5: // .asm_ae794
-		if (++mem_.unk_2d893() >= 0x04)
+		if (++mem_.wario_bounce_frames() >= 0x04)
 			next();
 		return;
 	case 3: // .asm_ae79e
@@ -746,7 +746,7 @@ void Prologue::bounce()
 			next();
 		return;
 	case 8: // .asm_ae7d4
-		if (++mem_.unk_2d893() < 0x3e)
+		if (++mem_.wario_bounce_frames() < 0x3e)
 			return;
 		set_wario_state(SCENEWARIO_IDLE_RIGHT);
 		play_sfx(mem_, SFX_12A);
@@ -882,7 +882,7 @@ void Prologue::plane_parts()
 {
 	for (int i = 0; i < 4; i++)
 		plane_part(i);
-	const StepTimer starts = {mem_.unk_2d8a0(), mem_.unk_2d8a1()};
+	const StepTimer starts = {mem_.plane_parts_step(), mem_.plane_parts_frames()};
 	++starts.frames;
 	uint8_t part = starts.step;
 	if (part == 4) // .Func_ae8d8: all started

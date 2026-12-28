@@ -125,7 +125,7 @@ void init_cutscene(GB *gb)
 	mem.scy() = 0;
 	mem[rSCX] = 0;
 	mem.scx() = 0;
-	mem.unk_2d801() = 0;
+	mem.unused_2d801() = 0;
 	mem.scene_step() = 0; // the scene's step and its frames
 	mem.scene_frames() = 0;
 	mem.pal_config1_total_steps() = 0;

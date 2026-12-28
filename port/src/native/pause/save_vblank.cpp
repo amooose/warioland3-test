@@ -14,17 +14,17 @@ public:
 	// every register around them.
 	void saving() { transfer_sprites(); }
 
-	// VBlank_SaveScreen.Func: the queued tile (wcee4 bit 7; its big-endian
+	// VBlank_SaveScreen.Func: the queued tile (clear_tiles_queued bit 7; its big-endian
 	// address in wBGMapTileVRAM0Queue): tile $02, palette 5
 	void save_screen()
 	{
-		if (mem_.unk_cee4() & 0x80) {
+		if (mem_.clear_tiles_queued() & 0x80) {
 			uint16_t at = mem_.queued_tile(0).at;
 			mem_[rVBK] = 1; // BANK("VRAM1")
 			mem_[at] = 0x05; // pal
 			mem_[rVBK] = 0;
 			mem_[at] = 0x02;
-			mem_.unk_cee4() &= 0x7f;
+			mem_.clear_tiles_queued() &= 0x7f;
 		}
 		transfer_sprites();
 	}

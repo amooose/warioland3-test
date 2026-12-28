@@ -96,7 +96,7 @@ void ExtinguishFire::draw_scene()
 		if (now == 0x02 && next_state_when_done(obj, 0x03))
 			continue;
 		if (now == 0x03)
-			periodic_sound(object(2).unk7(), 0x1a, SFX_076); // .Func_9f80d
+			periodic_sound(object(2).script_var(), 0x1a, SFX_076); // .Func_9f80d
 		draw(obj, ADDR_OAM_befd5);
 		break;
 	}
@@ -107,7 +107,7 @@ void ExtinguishFire::draw_scene()
 		return;
 	const SceneObject obj = animate(object(3), frameset(ADDR_Func_9f821__framesets, state), 0x1a);
 	if (object(3).state() == 0x01)
-		periodic_sound(object(3).unk7(), 0x0e, SFX_01E); // .Func_9f843
+		periodic_sound(object(3).script_var(), 0x0e, SFX_01E); // .Func_9f843
 	draw(obj, ADDR_OAM_18aba0, 0x62);
 }
 

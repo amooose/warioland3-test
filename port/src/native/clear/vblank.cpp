@@ -48,11 +48,11 @@ public:
 	}
 
 	// VBlank_MusicalCoinsScreen.Func: the scroll, and the queued writes
-	// (wcee4 bit 7): an attribute (with its low bits set) or two tiles
+	// (clear_tiles_queued bit 7): an attribute (with its low bits set) or two tiles
 	void musical_coins()
 	{
 		scroll();
-		uint8_t queued = mem_.unk_cee4();
+		uint8_t queued = mem_.clear_tiles_queued();
 		if (queued & 0x80) {
 			if (queued & 0x7f) { // .asm_d47d9
 				mem_[rVBK] = 1; // BANK("VRAM1")
@@ -61,7 +61,7 @@ public:
 				write_queued(0);
 				write_queued(1);
 			}
-			mem_.unk_cee4() &= 0x7f;
+			mem_.clear_tiles_queued() &= 0x7f;
 		}
 		transfer_sprites();
 	}

@@ -16,7 +16,6 @@ public:
 
 private:
 	struct Peek {
-		StepTimerFields timer; // out or not, and how long it's waited
 		uint8_t level_a, level_b; // the map's levels it shows at
 		int obj;
 		uint8_t hide, show;

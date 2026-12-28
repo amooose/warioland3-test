@@ -116,7 +116,7 @@ void RaiseIceBlocks::draw_scene()
 			if (obj.state() == 0x02) {
 				// .Func_9f5e5
 				uint8_t frame = object(2).frame();
-				uint8_t &hit = object(2).unk7();
+				uint8_t &hit = object(2).script_var();
 				if (!hit) {
 					if (frame == 0x03) {
 						play_sfx(mem_, SFX_0BA);

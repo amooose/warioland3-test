@@ -122,7 +122,7 @@ PORT(ExecuteAudioMod)
 {
 	uint8_t mod = gb->cpu.a, b = gb->cpu.b, c = gb->cpu.c, d = gb->cpu.d, e = gb->cpu.e;
 	Memory mem(gb);
-	mem.unk_ffac() = mod;
+	mem.audio_mod() = mod;
 	if (!engine_hook(gb, ADDR_AudioFunc_ExecuteAudioMod, [&](Engine &en) { en.execute_audio_mod(mod, b, c, d, e); }) ||
 		mod >= NUM_AUDIOMOD_FUNCTIONS)
 		return;
@@ -147,7 +147,7 @@ PORT(UnreferencedMusicFadeOut)
 {
 	uint8_t period = gb->cpu.a;
 	Memory mem(gb);
-	mem.unk_ffac() = period;
+	mem.audio_mod() = period;
 	engine_hook(gb, ADDR_AudioFunc_MusicFadeOut, [&](Engine &e) { e.set_music_fade_out(period); });
 }
 
@@ -157,7 +157,7 @@ PORT(UnreferencedGetPlayingSoundID)
 {
 	uint8_t which = gb->cpu.a;
 	Memory mem(gb);
-	mem.unk_ffac() = which;
+	mem.audio_mod() = which;
 	uint16_t id = 0;
 	if (engine_hook(gb, ADDR_AudioFunc_GetPlayingSoundID, [&](Engine &e) { id = e.playing_sound_id(which); }))
 		SET_BC(gb, id);

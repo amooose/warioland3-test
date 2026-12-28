@@ -23,7 +23,7 @@ private:
 	void hide_trail(int first); // Func_8150c.Func_81609
 	void draw_arrows(); // Func_81714
 	void draw_arrow(SceneObject obj);
-	SceneObject arrow() const; // the one being moved; its unk7 is its step
+	SceneObject arrow() const; // the one being moved; its script_var is its step
 	SceneObject arrow(int n) const; // in its slot, 0 to 3
 	Little16 &level_paths() const { return mem_.preview_level_paths(); } // Func_82111
 	void set_wario_oam(uint8_t oam);

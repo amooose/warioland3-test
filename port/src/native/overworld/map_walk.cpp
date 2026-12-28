@@ -1,6 +1,6 @@
 // Wario on a side of the map (bank20.asm, Func_80e89): standing on a level
 // or walking its paths to the next one, entering levels, and leaving the
-// side by its exits. w2d013 is the state, w2d014 counts its frames. See
+// side by its exits. scene_step is the state, scene_frames counts its frames. See
 // overworld.hpp.
 #include "map_walk.hpp"
 #include "scene_objects.hpp"
@@ -142,7 +142,7 @@ void MapWalk::start_on_level()
 	}
 	update_objects();
 	wram_.level_arrow_directions1() = 0;
-	wram_.unk_2d10e() = 0;
+	wram_.map_run() = 0;
 	next_state();
 }
 
@@ -226,11 +226,11 @@ void MapWalk::start_walk()
 }
 
 // Func_8115c: a step along the path (two, running: a direction held for
-// 6 frames sets w2d10e's bit 7)
+// 6 frames sets map_run's bit 7)
 void MapWalk::walk()
 {
 	path_step();
-	uint8_t &run = wram_.unk_2d10e();
+	uint8_t &run = wram_.map_run();
 	if (!has_bit(run, 7) && (wram_.joypad_down() & PAD_CTRL_PAD)) {
 		++run;
 		if (run >= 6)
@@ -315,17 +315,17 @@ void MapWalk::temple()
 }
 
 // Func_8137a: at the temple, the hint for the next treasure: the level it
-// is in, named, until a button closes it. w2d0e4 is the step, w2d0e5
+// is in, named, until a button closes it. temple_visit_step is the step, temple_visit_frames
 // counts its frames.
 void MapWalk::temple_step()
 {
-	++wram_.unk_2d0e5();
+	++wram_.temple_visit_frames();
 	switch (wram_.temple_visit_step()) {
 	case 0: // Func_81398
 		break;
 	case 1: // Func_8139f
 	case 8:
-		if (wram_.unk_2d0e5() < 8)
+		if (wram_.temple_visit_frames() < 8)
 			return;
 		wram_.level_name_state() = 3;
 		break;
@@ -365,7 +365,7 @@ void MapWalk::temple_step()
 		return;
 	}
 	// Func_81398: the next step
-	wram_.unk_2d0e5() = 0;
+	wram_.temple_visit_frames() = 0;
 	++wram_.temple_visit_step();
 }
 
@@ -428,7 +428,7 @@ bool MapWalk::go_to_temple()
 		return false;
 	if (wram_.next_treasure() == TREASURES_END && has_bit(wram_.game_mode_flags(), MODE_GAME_CLEARED_F))
 		return false;
-	home::fill(gb_, &mem_.unk_2d0c0(), 0, 0x10); // Func_3c76
+	home::fill(gb_, &mem_.unused_2d0c0(), 0, 0x10); // Func_3c76
 	set_wario_oam(OWWARIO_UP);
 	play_sfx(mem_, SFX_113);
 	wram_.scene_step() = TEMPLE;
@@ -454,7 +454,7 @@ uint16_t MapWalk::map_level_coords(uint8_t level)
 	return overworld::map_level_coords(gb_, level);
 }
 
-// Func_8212c: Wario at the level, w2d069 / w2d06a its coords
+// Func_8212c: Wario at the level, wario_level_y / wario_level_x its coords
 void MapWalk::place_on_level()
 {
 	uint8_t level = wram_.map_side_level_id();
@@ -497,7 +497,7 @@ void MapWalk::get_allowed_dpad_input()
 	wram_.ow_allowed_d_pad_input() = allowed;
 }
 
-// Func_820e6: the level (w2d068) and path shape in wLevelArrowDirections1's
+// Func_820e6: the level (wario_map_level) and path shape in wLevelArrowDirections1's
 // direction, from the level's paths (Func_82111)
 void MapWalk::set_next_level()
 {
@@ -513,7 +513,7 @@ void MapWalk::set_next_level()
 	uint16_t entry = static_cast<uint16_t>(paths + i);
 	wram_.wario_map_level() = mem_[entry];
 	wram_.ow_path_shape() = mem_[static_cast<uint16_t>(entry + 4)];
-	wram_.unk_2d072() = 0;
+	wram_.path_leg() = 0;
 }
 
 // Func_810fc: the path's next leg; its new shape (0, 1 or 2), or $ff at its
@@ -523,9 +523,9 @@ uint8_t MapWalk::next_path_leg()
 	uint8_t &shape = mem_.ow_path_shape();
 	switch (shape) {
 	case PATH_NONE: // the end (marked in the byte after)
-		mem_.unk_2d072() = 0xff;
+		mem_.path_leg() = 0xff;
 		return 0xff;
-	case PATH_BEELINE: // to (w2d06f, w2d070)
+	case PATH_BEELINE: // to (path_target_y, path_target_x)
 		wram_.owy_coord2() = wram_.path_target_y();
 		wram_.owx_coord2() = wram_.path_target_x();
 		shape = 0;
@@ -552,9 +552,9 @@ uint8_t MapWalk::next_path_leg()
 }
 
 // Func_821a1: the leg's distances (wOWYDistance, wOWXDistance) from
-// wOWCoords1 to wOWCoords2, and the line's step: w2d0a0's bit 0 when x's
-// is the longer, bits 1 and 2 going up or left; w2d0a1 the steps left,
-// w2d0a3 the shorter axis' accumulator, w2d0a5/6 the y and x steps
+// wOWCoords1 to wOWCoords2, and the line's step: path_line_flags's bit 0 when x's
+// is the longer, bits 1 and 2 going up or left; path_line_steps_left the steps left,
+// path_line_accumulated the shorter axis' accumulator, path_line_step_y and _x the steps
 void MapWalk::path_distances()
 {
 	uint8_t &flags = mem_.path_line_flags();
@@ -577,12 +577,12 @@ void MapWalk::path_distances()
 		bits |= 1;
 	}
 	mem_.path_line_steps_left() = longer;
-	mem_.unk_2d0a2() = longer;
-	mem_.unk_2d0a3() = shorter;
-	mem_.unk_2d0a4() = shorter;
+	mem_.path_line_longer() = longer;
+	mem_.path_line_accumulated() = shorter;
+	mem_.path_line_shorter() = shorter;
 	flags = bits;
-	mem_.unk_2d0a5() = (bits & (1 << 1)) ? 0xff : 0x01;
-	mem_.unk_2d0a6() = (bits & (1 << 2)) ? 0xff : 0x01;
+	mem_.path_line_step_y() = (bits & (1 << 1)) ? 0xff : 0x01;
+	mem_.path_line_step_x() = (bits & (1 << 2)) ? 0xff : 0x01;
 }
 
 // Func_82208: a step along the leg: the longer axis each time, the
@@ -595,13 +595,13 @@ void MapWalk::path_step()
 	--left;
 	auto step = [this](bool x) { // .asm_82234
 		if (x)
-			wram_.owx_coord1() += mem_.unk_2d0a6();
+			wram_.owx_coord1() += mem_.path_line_step_x();
 		else
-			wram_.owy_coord1() += mem_.unk_2d0a5();
+			wram_.owy_coord1() += mem_.path_line_step_y();
 	};
-	uint8_t longer = mem_.unk_2d0a2();
-	uint8_t &accumulated = mem_.unk_2d0a3();
-	accumulated = static_cast<uint8_t>(mem_.unk_2d0a4() + accumulated);
+	uint8_t longer = mem_.path_line_longer();
+	uint8_t &accumulated = mem_.path_line_accumulated();
+	accumulated = static_cast<uint8_t>(mem_.path_line_shorter() + accumulated);
 	bool x_longer = mem_.path_line_flags() & 1;
 	if (accumulated >= longer) { // .Func_82224
 		accumulated = static_cast<uint8_t>(accumulated - longer);
@@ -650,21 +650,21 @@ void MapWalk::update_objects()
 // the way he goes
 void MapWalk::update_wario()
 {
-	uint8_t &steps = wram_.unk_2d10d();
+	uint8_t &steps = wram_.map_step_sfx_frames();
 	bool reset = wram_.wario_map_level() == wram_.map_side_level_id();
 	if (!reset) {
 		if (!steps)
 			play_sfx(mem_, SFX_12A);
 		++steps;
-		uint8_t period = has_bit(wram_.unk_2d10e(), 7) ? STEP_SFX_FRAMES / 4 : STEP_SFX_FRAMES;
+		uint8_t period = has_bit(wram_.map_run(), 7) ? STEP_SFX_FRAMES / 4 : STEP_SFX_FRAMES;
 		reset = steps >= period;
 	}
 	if (reset)
 		steps = 0;
 
 	uint8_t arrows = wram_.level_arrow_directions1();
-	if (arrows != wram_.unk_2d10c()) {
-		wram_.unk_2d10c() = arrows;
+	if (arrows != wram_.shown_level_arrows()) {
+		wram_.shown_level_arrows() = arrows;
 		uint8_t oam = OWWARIO_DOWN;
 		if (arrows & PAD_UP)
 			oam = OWWARIO_UP;

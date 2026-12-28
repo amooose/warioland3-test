@@ -1,6 +1,6 @@
 // The prologue (bank2b.asm, PrologueFunc's cutscene): Wario falls from
 // the plane, finds the cave and the music box, is sucked in and wakes in
-// the temple. Steps in w2d013 (frames in w2d014).
+// the temple. Steps in scene_step (frames in scene_frames).
 #pragma once
 
 #include "stepped_scene.hpp"

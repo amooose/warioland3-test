@@ -63,6 +63,12 @@ adds the hooks.
   `mem_.wario_x()`), structs.hpp (`ObjectSlot` and the like), `RomPtr` /
   `ROM(gb, Label)` (the game's data by its label).
 
+A field's name comes from the disassembly's label (`wFooBar` is
+`foo_bar()`), or from the table in `tools/gen.c` where that says little
+(`w2d013`). A byte used for different things in different places has a name
+for each. `object_timer(n)` is the step and frames the map's scenes keep for
+scene object n. `unused_*` is written and never read.
+
 The state is laid out as the original's RAM. That is what lets the tests
 compare it byte for byte, and what keeps save files and save states the
 same between the game and the original.

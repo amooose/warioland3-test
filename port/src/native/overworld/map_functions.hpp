@@ -1,5 +1,5 @@
 // The map's functions (bank2d.asm, _DoOWFunction's NOWFunc_* and the
-// like): the events' scenes on each side, step by step (w2d062, its frames
+// like): the events' scenes on each side, step by step (map_function_step, its frames
 // in wOWFuncCounter). Each is hooked at its own address, so they convert
 // one at a time.
 #pragma once
@@ -76,7 +76,7 @@ private:
 	void magic_seed(const Seed &seed);
 	struct Snake {
 		uint8_t wait; // before the level name
-		int flag_obj; // the scene object with the notes moving (its unk7)
+		int flag_obj; // the scene object with the notes moving (its script_var)
 		uint8_t notes_x; // where the snake comes out
 		int obj; // the snake
 		uint8_t state, out_frame;
@@ -97,7 +97,6 @@ private:
 	uint8_t seed_x_offset(uint8_t &frame);
 	void castle_pals();
 	struct Fountain {
-		StepTimerFields timer;
 		int obj;
 		uint8_t start; // its state
 		int done; // the object's state when it's up, or -1
@@ -121,7 +120,6 @@ private:
 		uint8_t y, x, state;
 	};
 	struct Rock {
-		StepTimerFields timer;
 		int obj;
 		int8_t dx;
 		uint8_t phases; // 8, or 2 for a single place

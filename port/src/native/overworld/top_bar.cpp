@@ -130,7 +130,7 @@ void TopBar::open()
 	uint8_t &scy = wram_.scy();
 	scy -= 2;
 	if (scy == 0xec) {
-		wram_.unk_2d02c() = wram_.transition_param();
+		wram_.bar_transition_param() = wram_.transition_param();
 		++wram_.ow_bars_state();
 	}
 	draw();

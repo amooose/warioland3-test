@@ -24,7 +24,7 @@ void ObjectMap::put_object_at(home::ObjMapBlock block, uint8_t object)
 		pair = static_cast<uint8_t>((pair & 0xf0) | object);
 }
 
-// The object map's block at hPos, its SRAM bank mapped (and in wccec)
+// The object map's block at hPos, its SRAM bank mapped (and in object_map_bank)
 home::ObjMapBlock ObjectMap::map_block_at_hpos()
 {
 	home::ObjMapBlock block = home::obj_map_block(gb_, mem_.point());
@@ -64,14 +64,14 @@ void ObjectMap::spawn(uint8_t object, uint16_t block)
 
 // ---- A room's start ----
 
-// Within the room's limits (wc0c4 to wc0c7)
+// Within the room's limits (room_top_edge and so on)
 bool ObjectMap::in_room(home::ObjMapBlock block) const
 {
-	const uint8_t left = mem_.unk_c0c6(), right = mem_.unk_c0c7();
+	const uint8_t left = mem_.room_left_edge(), right = mem_.room_right_edge();
 	if (static_cast<uint8_t>(right - 1) < block.col || left > block.col)
 		return false;
 	const uint8_t above = mem_.object_map_bank() == BANK_sLevelBlockObjectMap ? 0 : MAP_END - MAP_TOP;
-	const uint8_t top = static_cast<uint8_t>(mem_.unk_c0c5() - above), bottom = static_cast<uint8_t>(mem_.unk_c0c4() - above - 1);
+	const uint8_t top = static_cast<uint8_t>(mem_.room_top_edge() - above), bottom = static_cast<uint8_t>(mem_.room_bottom_edge() - above - 1);
 	return bottom >= block.row && top <= block.row;
 }
 
@@ -167,10 +167,10 @@ void ObjectMap::spawn_row()
 
 ObjectMap::Place ObjectMap::place_of(ObjectSlot object) const
 {
-	uint8_t bank = BANK_sLevelBlockObjectMap, page = object.unk02();
+	uint8_t bank = BANK_sLevelBlockObjectMap, page = object.map_spot_hi();
 	for (; bank < BANK_sLevelBlockObjectMap + 2 && page >= MAP_END; bank++)
 		page = static_cast<uint8_t>(page - (MAP_END - MAP_TOP));
-	return {bank, static_cast<uint16_t>(page << 8 | object.unk01())};
+	return {bank, static_cast<uint16_t>(page << 8 | object.map_spot_lo())};
 }
 
 home::ObjMapBlock ObjectMap::map_block_of(ObjectSlot object)

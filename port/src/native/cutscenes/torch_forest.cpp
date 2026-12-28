@@ -54,7 +54,7 @@ void TorchForest::play()
 		return;
 	const SceneObject obj = animate(object(2), frameset(ADDR_Func_9f508__framesets, state));
 	if (object(2).state() == 0x01)
-		loop_sound(object(2).unk7(), 0x0e, SFX_01E); // .Func_9f52e
+		loop_sound(object(2).script_var(), 0x0e, SFX_01E); // .Func_9f52e
 	draw(obj, ADDR_OAM_be2d9);
 }
 

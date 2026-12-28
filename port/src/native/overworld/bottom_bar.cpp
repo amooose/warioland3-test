@@ -42,7 +42,7 @@ void BottomBar::handle()
 {
 	if (wram_.wario_map_level() != wram_.map_side_level_id()) {
 		// Wario left the level: close the bar
-		wram_.unk_2d096() = 0;
+		wram_.unused_2d096() = 0;
 		uint8_t action = wram_.bottom_bar_action();
 		if (action == BOTBAR_CLOSED)
 			return;
@@ -122,7 +122,7 @@ void BottomBar::open()
 	case 0: // .InitBar
 		set_bit(wram_.bottom_bar_flags(), FLAG_OPEN);
 		wram_.hdma() = 0;
-		wram_.unk_2d0b5() = 0;
+		wram_.queued_vdma() = 0;
 		++state;
 		return;
 	case 1: { // .OpenWindow
@@ -200,7 +200,7 @@ void BottomBar::close()
 		uint8_t &flags = wram_.bottom_bar_flags();
 		flags &= 1 << FLAG_ALL_TREASURES;
 		wram_.compass_obj_state() = 0;
-		wram_.compass_obj_unk7() = 0;
+		wram_.compass_obj_script_var() = 0;
 		wram_.bottom_bar_action() = BOTBAR_CLOSED;
 		state = 0;
 		wram_.magnifying_glass_counter() = 0;
@@ -241,8 +241,8 @@ void BottomBar::draw()
 // and the 8 coin as the treasures have them
 void BottomBar::draw_best_time()
 {
-	uint8_t hi = wram_.unk_2d0ee();
-	uint8_t lo = wram_.unk_2d0ef();
+	uint8_t hi = wram_.time_attack_score_hi();
+	uint8_t lo = wram_.time_attack_score_lo();
 	load_sprite(HIGH_ROW, 0x50, static_cast<uint8_t>((hi >> 4) + DIGIT_TILES), 0x00);
 	load_sprite(HIGH_ROW, 0x58, static_cast<uint8_t>((hi & 0x0f) + DIGIT_TILES), 0x00);
 	load_sprite(HIGH_ROW, 0x68, static_cast<uint8_t>((lo >> 4) + DIGIT_TILES), 0x00);

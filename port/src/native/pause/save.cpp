@@ -37,13 +37,13 @@ void SaveScreen::fill_bar()
 	if (++wram_.timer() < 0x04)
 		return;
 	wram_.timer() = 0;
-	uint8_t step = static_cast<uint8_t>(wram_.unk_cee4() + 1);
+	uint8_t step = static_cast<uint8_t>(wram_.save_bar_step() + 1);
 	if (step != 0x0a) {
-		wram_.unk_cee4() = static_cast<uint8_t>(step | (1 << 7));
+		wram_.save_bar_step() = static_cast<uint8_t>(step | (1 << 7));
 		++mem_.queued_tile(0).at.lo();
 		return;
 	}
-	wram_.unk_cee4() = 0;
+	wram_.save_bar_step() = 0;
 	++wram_.sub_state();
 }
 
@@ -91,7 +91,7 @@ void SaveScreen::init(bool backup)
 	wram_.scx() = 0;
 	mem_[rSCX] = 0;
 	wram_.pal_fade_counter() = 0;
-	wram_.unk_cee4() = 0;
+	wram_.save_bar_step() = 0;
 	wram_.timer() = 0;
 	// the progress bar's first tile
 	mem_.queued_tile(0).at = v0BGMap0 + 0x164;
@@ -247,7 +247,7 @@ void SaveScreen::save_level()
 	routines_.disable_lcd();
 	{
 		WramBank mapped(gb_, BANK_w3d280);
-		routines_.copy(&mem_.unk_3d280() + 12 * PAL_SIZE, &mem_.unk_caa1(), 4 * PAL_SIZE); // palettes 12 to 15
+		routines_.copy(&mem_.backup_bg_pals() + 12 * PAL_SIZE, &mem_.level_ob_pals(), 4 * PAL_SIZE); // palettes 12 to 15
 	}
 	SaveData(gb_).increment_save_counter();
 	uint8_t sram_bank = wram_.sram_bank();

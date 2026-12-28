@@ -179,7 +179,7 @@ void SharedStates::fly_thrown(Side side, bool fully)
 		mem_.touched_floor() = FALSE;
 		next_block();
 		const bool landed = landing_floor();
-		mem_.unk_ffa0() = 3;
+		mem_.obj_fall_speed() = 3;
 		if (landed) {
 			land_tumbling(side);
 			return;
@@ -215,7 +215,7 @@ void SharedStates::move_y_thrown(uint16_t steep, uint16_t flat)
 {
 	const uint16_t table = var2() == 1 ? steep : flat;
 	const uint8_t speed = next_y_speed({table, static_cast<uint16_t>(table + 0x20)});
-	mem_.unk_ffa0() = speed;
+	mem_.obj_fall_speed() = speed;
 	if (!speed)
 		return;
 	move_y(speed);

@@ -175,7 +175,7 @@ void ActionHelp::close()
 	wram_.animated_tiles_gfx() = 0;
 	wram_.animated_tiles_frame_count() = 0;
 	wram_.animated_tiles_frame() = 0;
-	wram_.unk_3d50d() = 0;
+	wram_.unused_3d50d() = 0;
 	home::resume_normal_volume(gb_);
 	++wram_.sub_state();
 }

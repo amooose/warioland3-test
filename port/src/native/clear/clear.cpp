@@ -512,7 +512,7 @@ void ClearScreen::count_coins()
 		mem_.queued_tile(0).tile = tile;
 		mem_.queued_tile(1).at = v0BGMap0 + 0x8b + TILEMAP_WIDTH;
 		mem_.queued_tile(1).tile = static_cast<uint8_t>(tile + 1);
-		wram_.unk_cee4() = 0x80;
+		wram_.clear_tiles_queued() = 0x80;
 		return;
 	}
 	if (wram_.all_musical_coins_level() == 0xff) {
@@ -589,7 +589,7 @@ void ClearScreen::pencil_scribbles()
 	uint16_t addr = static_cast<uint16_t>(v0BGMap0 + (9 + row) * TILEMAP_WIDTH + 8 + column);
 	mem_.queued_tile(0).at = addr;
 	mem_.queued_tile(0).tile = pal;
-	wram_.unk_cee4() = 0x81;
+	wram_.clear_tiles_queued() = 0x81;
 }
 
 void ClearScreen::draw_pencil()
@@ -622,7 +622,7 @@ void ClearScreen::draw_coin_flags()
 {
 	mem_[rVBK] = VRAM1;
 	uint16_t dest = v0BGMap0 + 9 * TILEMAP_WIDTH + 8;
-	uint8_t &level = hram_.unk_ffa0();
+	uint8_t &level = hram_.flagged_level();
 	level = 0xff;
 	for (int byte = 0; byte < NUM_LEVELS / 8; byte++) {
 		uint8_t flags = mem_.musical_coin_flags(byte);

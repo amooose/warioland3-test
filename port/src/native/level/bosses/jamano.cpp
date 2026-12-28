@@ -100,7 +100,7 @@ private:
 	void fall(); // .asm_553a8
 };
 
-bool fight_on(Memory mem) { return mem.unk_1d149() || mem.doll_boy_hammer_range(); }
+bool fight_on(Memory mem) { return mem.jamano_skulls_out() || mem.doll_boy_hammer_range(); }
 
 } // namespace
 
@@ -148,7 +148,7 @@ void Jamano::starting()
 	var1() = 0;
 	var2() = 0;
 	var3() = 0;
-	mem_.unk_1d149() = 0;
+	mem_.jamano_skulls_out() = 0;
 	bool right = left_of_wario();
 	if (right)
 		substate() |= 1 << 7;
@@ -371,7 +371,7 @@ void Jamano::hammer_frame(uint8_t range, ObjectSlot hammer)
 // the active Jamano's hammer, unless it's turning
 void Jamano::find_jamano()
 {
-	if (mem_.unk_1d149())
+	if (mem_.jamano_skulls_out())
 		return;
 	ObjectSlot jamano = mem_.active_object(JAMANO);
 	if (jamano && !jamano.state_duration())
@@ -394,11 +394,11 @@ void Jamano::range_changed(bool more, bool frame, uint16_t pals)
 	set_bg_pals(pals, 8, 0);
 }
 
-// the hammer by the skulls out (w1d147): longer as they go, shorter as
+// the hammer by the skulls out (jamano_circling_skulls): longer as they go, shorter as
 // they're knocked back
 void Jamano::hammer_range()
 {
-	uint8_t skulls = mem_.unk_1d147();
+	uint8_t skulls = mem_.jamano_circling_skulls();
 	switch (static_cast<uint8_t>(mem_.doll_boy_hammer_range())) {
 	case 0:
 		if (skulls == 0x01)
@@ -525,9 +525,9 @@ void Skull::spawner_start()
 		create_object_at_offset(params);
 	}
 	mem_.jamano_active_skulls() = 0x0f; // JAMANO_SKULL1 | JAMANO_SKULL2 | JAMANO_SKULL3 | JAMANO_SKULL4
-	mem_.unk_1d147() = 0;
+	mem_.jamano_circling_skulls() = 0;
 	mem_.doll_boy_hammer_range() = 0;
-	mem_.unk_1d149() = 0x01;
+	mem_.jamano_skulls_out() = 0x01;
 }
 
 // respawns lost skulls (one a frame) while the fight's on
@@ -603,7 +603,7 @@ void Skull::flying_out()
 	if (screen_x() == (right ? SCREEN_WIDTH_PX : 0x10)) {
 		set_update(SKULL_AT_EDGE);
 		state_duration() = 39;
-		++mem_.unk_1d147();
+		++mem_.jamano_circling_skulls();
 		return;
 	}
 	move(right ? RIGHT : LEFT);
@@ -628,7 +628,7 @@ void Skull::at_edge()
 // until Wario knocks it (states 4 and 5)
 void Skull::circling()
 {
-	if (mem_.unk_1d149()) {
+	if (mem_.jamano_skulls_out()) {
 		no_actions();
 		flicker();
 		return;
@@ -648,7 +648,7 @@ void Skull::circling()
 	state_duration() = 255;
 	no_actions();
 	play_sfx(SFX_017);
-	--mem_.unk_1d147();
+	--mem_.jamano_circling_skulls();
 }
 
 void Skull::attacked(Side side)

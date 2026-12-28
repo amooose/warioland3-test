@@ -108,8 +108,8 @@ void TreasureCollection::load_page_gfx()
 // hidden.
 void TreasureCollection::apply_page_pals()
 {
-	uint8_t &cell = mem_.unk_2dffe();
-	uint8_t &treasure = mem_.unk_2dfff();
+	uint8_t &cell = mem_.pal_cell();
+	uint8_t &treasure = mem_.pal_treasure();
 	cell = 0;
 	treasure = static_cast<uint8_t>(wram_.collection_page() * NUM_COLLECTION_CELLS + 1);
 	do {

@@ -1,8 +1,8 @@
 // Holding B on a level (bank20.asm, Func_81477): Wario turns into arrows,
 // and an arrow runs along each path out of the level, up to the next one.
-// w2d0e3 is the step, w2d0e2 counts its frames. Each of the four arrows
-// (right, left, up, down) keeps its state in a $20-byte slot from w2d800,
-// swapped in and out of the path walking's variables (w2d880, w2d0a0,
+// path_preview_step is the step, path_preview_frames counts its frames. Each of the four arrows
+// (right, left, up, down) keeps its state in a $20-byte slot from preview_arrows,
+// swapped in and out of the path walking's variables (preview_arrow, path_line_flags,
 // wOWCoords1) to move along its path as Wario does. See overworld.hpp.
 #include "path_preview.hpp"
 
@@ -42,10 +42,10 @@ void PathPreview::update()
 			return;
 		if (wram_.map_wario_pose() != OWWARIO_DOWN)
 			set_wario_oam(OWWARIO_DOWN);
-		uint8_t y = mem_.unk_2d88e();
+		uint8_t y = mem_.preview_wario_y();
 		wram_.owy_coord1() = y;
 		wram_.map_wario_y() = y;
-		uint8_t x = mem_.unk_2d88f();
+		uint8_t x = mem_.preview_wario_x();
 		wram_.owx_coord1() = x;
 		wram_.map_wario_x() = x;
 		wram_.path_preview_step() = 0;
@@ -54,8 +54,8 @@ void PathPreview::update()
 	++wram_.path_preview_frames();
 	switch (wram_.path_preview_step()) {
 	case 0: // Func_814b2
-		mem_.unk_2d88e() = wram_.map_wario_y();
-		mem_.unk_2d88f() = wram_.map_wario_x();
+		mem_.preview_wario_y() = wram_.map_wario_y();
+		mem_.preview_wario_x() = wram_.map_wario_x();
 		break;
 	case 1: // Func_814c4: after 10 frames, the arrows on the level
 		if (wram_.path_preview_frames() < 10)
@@ -104,7 +104,7 @@ void PathPreview::move_arrows()
 	for (uint8_t i = 0; i < 4; i++) {
 		swap_arrow(i, true); // .Func_81576
 		step_arrow(); // .Func_81615
-		swap_arrow(mem_.unk_2d88b(), false); // .Func_81595
+		swap_arrow(mem_.preview_arrow_index(), false); // .Func_81595
 	}
 	// the trails: copies of the arrows' first 8 bytes, at 20 and 40
 	// frames, each shown from 4 frames later
@@ -120,7 +120,7 @@ void PathPreview::move_arrows()
 	draw_arrows(); // Func_81714
 
 	for (int n = 0; n < 4; n++) {
-		if (arrow(n).unk7() != DONE)
+		if (arrow(n).script_var() != DONE)
 			return;
 	}
 	--wram_.path_preview_step(); // all done: again from the level
@@ -131,12 +131,12 @@ void PathPreview::move_arrows()
 void PathPreview::swap_arrow(uint8_t index, bool in)
 {
 	if (in)
-		mem_.unk_2d88b() = index;
+		mem_.preview_arrow_index() = index;
 	uint8_t *slot = mem_.preview_arrow_slot(index & 0x07); // garbage: the asm's rotates
 	const struct {
 		uint8_t *vars;
 		int size;
-	} parts[3] = {{&mem_.unk_2d880(), 9}, {&mem_.path_line_flags(), 7}, {&mem_.owy_coord1(), 8}};
+	} parts[3] = {{&mem_.moved_preview_arrow(), 9}, {&mem_.path_line_flags(), 7}, {&mem_.owy_coord1(), 8}};
 	if (index > 7)
 		unrealistic();
 	for (auto part : parts) {
@@ -151,10 +151,10 @@ void PathPreview::swap_arrow(uint8_t index, bool in)
 // .Func_81615: the arrow's step
 void PathPreview::step_arrow()
 {
-	uint8_t &step = arrow().unk7();
+	uint8_t &step = arrow().script_var();
 	switch (step) {
 	case START: { // .Func_81625: a tile off the level, if there's a path
-		uint8_t index = mem_.unk_2d88b();
+		uint8_t index = mem_.preview_arrow_index();
 		uint8_t y = wram_.map_wario_y();
 		uint8_t x = wram_.map_wario_x();
 		uint8_t n = static_cast<uint8_t>(index + 1);
@@ -190,7 +190,7 @@ void PathPreview::step_arrow()
 			step = DONE;
 			return;
 		}
-		uint16_t entry = static_cast<uint16_t>(level_paths() + mem_.unk_2d88b());
+		uint16_t entry = static_cast<uint16_t>(level_paths() + mem_.preview_arrow_index());
 		uint8_t level = mem_[entry];
 		wram_.ow_path_shape() = mem_[static_cast<uint16_t>(entry + 4)];
 		if (level == 0x80) {

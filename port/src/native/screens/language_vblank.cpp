@@ -12,18 +12,18 @@ public:
 
 	// VBlank_LanguageSelection.Func, as copied to wVBlankFunc, plain over
 	// memory (the V-Blank handler pushes and pops every register around
-	// it): the queued palette change (wcee4 bit 7) puts the chosen
+	// it): the queued palette change (clear_tiles_queued bit 7) puts the chosen
 	// language's row in palette 7 and the other in 6, then the scroll and
 	// hTransferVirtualOAM (a = wVirtualOAM's page)
 	void run()
 	{
-		uint8_t queued = mem_.unk_cee4();
+		uint8_t queued = mem_.clear_tiles_queued();
 		if (queued & 0x80) {
 			bool japanese = static_cast<uint8_t>((queued & 0x7f) - 1) != 0;
 			mem_[rVBK] = 1; // BANK("VRAM1")
 			home::fill(gb_, v0BGMap0 + 7 * TILEMAP_WIDTH + 5, japanese ? 0x07 : 0x06, 13);
 			home::fill(gb_, v0BGMap0 + 9 * TILEMAP_WIDTH + 5, japanese ? 0x06 : 0x07, 13);
-			mem_.unk_cee4() &= 0x7f;
+			mem_.clear_tiles_queued() &= 0x7f;
 		}
 		scroll();
 		transfer_sprites();

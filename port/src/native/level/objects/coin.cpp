@@ -58,7 +58,7 @@ public:
 
 private:
 	void spin();
-	void velocity(uint16_t table); // y by the next velocity (saved in hffa0)
+	void velocity(uint16_t table); // y by the next velocity (saved in obj_fall_speed)
 	void pos_to_hram(int dy, int dx);
 	void in_water();
 };
@@ -172,7 +172,7 @@ void Coin::velocity(uint16_t table)
 		v = mem_[static_cast<uint16_t>((table & 0xff00) | static_cast<uint8_t>(c - 1))];
 	else
 		++var3();
-	mem_.unk_ffa0() = v;
+	mem_.obj_fall_speed() = v;
 	y() = static_cast<uint16_t>(y() + static_cast<int8_t>(v));
 }
 
@@ -227,7 +227,7 @@ void Coin::fall(bool right, bool start)
 	stand_on_floor();
 	if (var2())
 		--var2();
-	uint8_t speed = mem_.unk_ffa0();
+	uint8_t speed = mem_.obj_fall_speed();
 	if (speed < 2)
 		state() = right ? 0x11 : 0x10;
 	else if (speed < 3)

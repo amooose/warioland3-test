@@ -56,7 +56,7 @@ void Crazy::enter_staggering()
 	mem_.wario_state() = WST_CRAZY;
 	mem_.touch_state() = TOUCH_BUMP;
 	mem_.sting_touch_state() = TOUCH_VULNERABLE;
-	mem_.unk_ca94() = 0x01;
+	mem_.spike_reaction() = 0x01;
 	mem_.walk_vel_index() = 0;
 	reset_state_counters();
 	reset_jump();

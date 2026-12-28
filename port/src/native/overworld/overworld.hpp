@@ -16,7 +16,7 @@ void set_vblank_cutscene(GB *gb);
 // GetMapLevelCoords: where a level of the current map side is (its y and
 // x), from MapLevelCoords
 uint16_t map_level_coords(GB *gb, uint8_t level);
-// Func_1d8c2c: the overworld tilemap's attributes, and the VDMA at w2d044
+// Func_1d8c2c: the overworld tilemap's attributes, and the VDMA at cliffs_gfx
 void update_ow_tilemap_vdma(GB *gb);
 
 void switch_day_night(GB *gb); // SwitchDayNight: wDayNight's bit 4
@@ -70,7 +70,7 @@ private:
 	void copy_level_name_gfx(uint16_t dest);
 
 	// init.asm: loading
-	// LoadBGMapsToWRAM: the tilemap to w3d500, the attrmap to wAttrmap
+	// LoadBGMapsToWRAM: the tilemap to backup_scy, the attrmap to wAttrmap
 	void load_bg_maps(uint8_t tilemap_bank, uint16_t tilemap, uint8_t attrmap_bank, uint16_t attrmap);
 	void load_common_gfx(); // LoadOverworldCommonGfx
 	void load_glow_gfx(); // LoadOverworldGlowGfx

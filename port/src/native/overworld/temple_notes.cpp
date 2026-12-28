@@ -11,7 +11,7 @@ namespace {
 // The notes' steps and frames. The asm's labels for the third and fifth
 // are one byte off the wTempleMusicBox structs (wPlanePart2Counter,
 // wTempleMusicBox5Counter): those are the bytes it uses.
-constexpr StepTimerFields STAFF = {&GameState::unk_2d8a0, &GameState::unk_2d8a1};
+constexpr StepTimerFields STAFF = {&GameState::note_staff_step, &GameState::note_staff_frames};
 constexpr StepTimerFields NOTE1 = {&GameState::temple_music_box1, &GameState::temple_music_box1_counter};
 constexpr StepTimerFields NOTE2 = {&GameState::plane_part2_counter, &GameState::temple_music_box3};
 constexpr StepTimerFields NOTE3 = {&GameState::temple_music_box4, &GameState::temple_music_box4_counter};
@@ -54,12 +54,12 @@ struct PrologueObject {
 };
 // in the order Func_15868e runs them
 constexpr PrologueObject PROLOGUE_OBJECTS[6] = {
-	{&GameState::unk_2d150, 2, false, {IDLE, AT_87B, PATH_897, AT_869, PATH_8DE, AT_889, PATH_925, AGAIN}},
-	{&GameState::unk_2d151, 3, true, {IDLE, AT_882, PATH_897, AT_869, PATH_8DE, AT_890, PATH_925, AGAIN}},
-	{&GameState::unk_d152, 5, false, {IDLE, AT_869, PATH_8DE, AT_889, PATH_925, AT_87B, PATH_897, AGAIN}},
-	{&GameState::unk_d153, 8, true, {IDLE, AT_869, PATH_8DE, AT_890, PATH_925, AT_882, PATH_897, AGAIN}},
-	{&GameState::unk_d154, 9, false, {IDLE, AT_889, PATH_925, AT_87B, PATH_897, AT_869, PATH_8DE, AGAIN}},
-	{&GameState::unk_d155, 10, true, {IDLE, AT_890, PATH_925, AT_882, PATH_897, AT_869, PATH_8DE, AGAIN}},
+	{&GameState::prologue_note1, 2, false, {IDLE, AT_87B, PATH_897, AT_869, PATH_8DE, AT_889, PATH_925, AGAIN}},
+	{&GameState::prologue_note2, 3, true, {IDLE, AT_882, PATH_897, AT_869, PATH_8DE, AT_890, PATH_925, AGAIN}},
+	{&GameState::prologue_note3, 5, false, {IDLE, AT_869, PATH_8DE, AT_889, PATH_925, AT_87B, PATH_897, AGAIN}},
+	{&GameState::prologue_note4, 8, true, {IDLE, AT_869, PATH_8DE, AT_890, PATH_925, AT_882, PATH_897, AGAIN}},
+	{&GameState::prologue_note5, 9, false, {IDLE, AT_889, PATH_925, AT_87B, PATH_897, AT_869, PATH_8DE, AGAIN}},
+	{&GameState::prologue_note6, 10, true, {IDLE, AT_890, PATH_925, AT_882, PATH_897, AT_869, PATH_8DE, AGAIN}},
 };
 constexpr uint8_t PROLOGUE_OBJ_STATE = 0x29;
 

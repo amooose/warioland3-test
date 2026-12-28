@@ -26,10 +26,10 @@ bool Interactions::can_become(uint8_t transformation)
 	return true;
 }
 
-void Interactions::transform(uint8_t transformation, uint8_t touch, uint8_t unk_ca94)
+void Interactions::transform(uint8_t transformation, uint8_t touch, uint8_t spike_reaction)
 {
 	mem_.transformation() = transformation;
-	touch_states(touch, unk_ca94);
+	touch_states(touch, spike_reaction);
 }
 
 // A sting ends it

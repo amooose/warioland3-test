@@ -37,7 +37,7 @@ void SideAnimations::update()
 // levels (.Func_b7a5a and the like) every 0x78 frames, while the map's idle
 void SideAnimations::peek(const Peek &peek)
 {
-	const StepTimer timer = mem_[peek.timer]; // out (step 1) or not
+	const StepTimer timer = mem_.object_timer(peek.obj); // out (step 1) or not
 	auto idle = [&] {
 		if (wram_.cur_event() || timer.step)
 			return false;
@@ -73,7 +73,7 @@ void SideAnimations::north(uint8_t state)
 		play_sfx(mem_, SFX_BLOCK_BREAK);
 		return;
 	case 0x0e: // .Func_b7a32: the snake
-		peek({{&GameState::unk_2d124, &GameState::unk_2d125}, 0x02, 0x07, 2, 0x1d, 0x0d});
+		peek({0x02, 0x07, 2, 0x1d, 0x0d});
 		return;
 	case 0x10: case 0x11: case 0x12: case 0x13:
 		fall_leaves();
@@ -106,8 +106,8 @@ void SideAnimations::north(uint8_t state)
 // they're off it
 void SideAnimations::fall_leaves()
 {
-	leaf({mem_.unk_2d12c(), mem_.unk_2d12d()}, object(6)); // .Func_b5435
-	leaf({mem_.unk_2d12e(), mem_.unk_2d12f()}, object(7)); // .Func_b54ba
+	leaf({mem_.object_timer(6).step, mem_.object_timer(6).frames}, object(6)); // .Func_b5435
+	leaf({mem_.object_timer(7).step, mem_.object_timer(7).frames}, object(7)); // .Func_b54ba
 }
 
 void SideAnimations::leaf(StepTimer timer, SceneObject obj)
@@ -178,7 +178,7 @@ void SideAnimations::west(uint8_t state)
 	case 0x06: { // Func_b7ac0: the elevator, by night
 		if (wram_.cur_event())
 			return;
-		uint8_t &waiting = object(8).unk7();
+		uint8_t &waiting = object(8).script_var();
 		if (!waiting) {
 			if (object(7).state() || mem_.ow_pal_transition_state())
 				return;
@@ -199,7 +199,7 @@ void SideAnimations::west(uint8_t state)
 	case 0x08: { // Func_b7afb: and by day
 		if (wram_.cur_event())
 			return;
-		uint8_t &waiting = object(8).unk7();
+		uint8_t &waiting = object(8).script_var();
 		if (!waiting) {
 			if (mem_.ow_pal_transition_state())
 				return;
@@ -213,7 +213,7 @@ void SideAnimations::west(uint8_t state)
 		return;
 	}
 	case 0x11: // Func_b7b26
-		peek({{&GameState::unk_2d12a, &GameState::unk_2d12b}, 0x01, 0x02, 5, 0x13, 0x10});
+		peek({0x01, 0x02, 5, 0x13, 0x10});
 		return;
 	default:
 		if (state >= 36)
@@ -230,7 +230,7 @@ void SideAnimations::south(uint8_t state)
 {
 	switch (state) {
 	case 0x15: // Func_b7c5c
-		peek({{&GameState::unk_2d12e, &GameState::unk_2d12f}, 0x00, 0x01, 7, 0x1d, 0x14});
+		peek({0x00, 0x01, 7, 0x1d, 0x14});
 		return;
 	case 0x1e: // Func_b7c97
 		if (by_day())
@@ -251,14 +251,14 @@ void SideAnimations::south(uint8_t state)
 }
 
 // Func_b7cb3: the moon (scene object 14) rising up-right, a pixel every
-// 4 frames: once to 0x80 (w2d07c), or again and again to 0x88
+// 4 frames: once to 0x80 (moon_rising), or again and again to 0x88
 void SideAnimations::moon()
 {
 	if (wram_.cur_event())
 		return;
 	uint8_t x = object(14).x();
-	uint8_t &started = mem_.unk_2d07d();
-	if (mem_.unk_2d07c()) { // .asm_b7cc0
+	uint8_t &started = mem_.moon_moving();
+	if (mem_.moon_rising()) { // .asm_b7cc0
 		if (x == 0x80)
 			return;
 		if (!started) { // .Func_b7cda
@@ -320,7 +320,7 @@ void SideAnimations::east(uint8_t state)
 	case 0x19: // Func_b7c05: every 256 frames
 		if (wram_.cur_event())
 			return;
-		if (++mem_.unk_2d12b())
+		if (++mem_.object_timer(5).frames)
 			return;
 		set_state(object(5), 0x1a);
 		return;

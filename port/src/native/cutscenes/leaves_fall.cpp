@@ -103,7 +103,7 @@ void LeavesFall::draw_scene()
 			if (now == 0x02) {
 				// .Func_9f45a
 				uint8_t frame = object(3).frame();
-				uint8_t &foot = object(3).unk7();
+				uint8_t &foot = object(3).script_var();
 				if (frame == (foot ? 0x08 : 0x07)) {
 					foot = static_cast<uint8_t>(foot ^ 1);
 					play_sfx(mem_, SFX_FAT_WALK);
@@ -111,7 +111,7 @@ void LeavesFall::draw_scene()
 				if (next_state_when_done(obj, 0x03))
 					continue;
 			} else if (now == 0x03) {
-				loop_sound(object(3).unk7(), 0x1a, SFX_076); // .Func_9f483
+				loop_sound(object(3).script_var(), 0x1a, SFX_076); // .Func_9f483
 			}
 			draw(obj, ADDR_OAM_bdfa5);
 			break;

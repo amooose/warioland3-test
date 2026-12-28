@@ -39,7 +39,7 @@ void RemoveWarps::load()
 void RemoveWarps::play()
 {
 	if (object(7).state() == 0x03) // .Func_9e153
-		loop_sound(object(7).unk7(), 0x1b, SFX_080);
+		loop_sound(object(7).script_var(), 0x1b, SFX_080);
 	uint8_t step = wram_.scene_step();
 	if (step >= 8 && step < 20) {
 		// .Func_9e108 and the like: each warp at its frame $0a goes (state 4)
@@ -137,7 +137,7 @@ void RemoveWarps::draw_scene()
 			if (now == 0x04 && next_state_when_done(obj, 0x00))
 				continue;
 			if (now == 0x02)
-				loop_sound(object(3).unk7(), 0x48, SFX_10E); // .Func_9f689
+				loop_sound(object(3).script_var(), 0x48, SFX_10E); // .Func_9f689
 			draw(obj, ADDR_OAM_bea06);
 			break;
 		}

@@ -61,7 +61,7 @@ public:
 	uint8_t &duration() const { return byte(4); }
 	uint8_t &frameset_offset() const { return byte(5); }
 	uint8_t &state() const { return byte(6); }
-	uint8_t &unk7() const { return byte(7); } // a counter, for most
+	uint8_t &script_var() const { return byte(7); } // a counter, for most
 
 	// state, from its first frame
 	void copy_from(const SceneObject &from) const { for (int i = 0; i < LENGTH; i++) byte(i) = from.byte(i); }
@@ -130,8 +130,8 @@ public:
 	}
 
 	uint8_t &flags() const { return byte(OBJ_FLAGS); } // OBJFLAG_*
-	uint8_t &unk01() const { return byte(OBJ_UNK_01); }
-	uint8_t &unk02() const { return byte(OBJ_UNK_02); }
+	uint8_t &map_spot_lo() const { return byte(OBJ_UNK_01); }
+	uint8_t &map_spot_hi() const { return byte(OBJ_UNK_02); }
 	Little16 &y() const { return word(OBJ_Y_POS); }
 	Little16 &x() const { return word(OBJ_X_POS); }
 	uint8_t &id() const { return byte(OBJ_ID); }
@@ -154,7 +154,7 @@ public:
 	uint8_t &sub_state() const { return byte(OBJ_SUBSTATE); } // and OBJSUBFLAG_*
 	uint8_t &state() const { return byte(OBJ_STATE); }
 	uint8_t &action() const { return byte(OBJ_ACTION); }
-	uint8_t &unk1d() const { return byte(OBJ_UNK_1D); }
+	uint8_t &touched_side() const { return byte(OBJ_UNK_1D); }
 	Little16 &update_function() const { return word(OBJ_UPDATE_FUNCTION); }
 	// high byte first, as the asm does through h's page (which may point at
 	// the MBC's registers, where the order shows)

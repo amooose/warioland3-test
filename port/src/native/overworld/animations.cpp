@@ -40,11 +40,11 @@ bool CommonAnimations::tick(const TileAnimation &animation)
 }
 
 // Two tiles of gfx to the animated tiles at dest, dest_offset bytes on; bit
-// of w2d031 says which changed.
+// of animated_tiles_to_copy says which changed.
 void CommonAnimations::copy_tiles(uint16_t src, uint8_t *dest, uint8_t dest_offset, int bit)
 {
 	copy_gfx(mem_, src, dest + dest_offset, 2 * TILE_SIZE);
-	set_bit(wram_.unk_2d031(), bit);
+	set_bit(wram_.animated_tiles_to_copy(), bit);
 }
 
 // The big clouds, by cloud type: 4 frames, $80 bytes each.
@@ -77,7 +77,7 @@ void CommonAnimations::update_sea()
 		step = rotate_left(step);
 	else if (step != 5)
 		step = rotate_left(rotate_left(step));
-	uint16_t gfx = static_cast<uint16_t>(ADDR_OverworldSeaGfx + (wram_.unk_2d049() << 8) + ((step & 0x0c) << 4));
+	uint16_t gfx = static_cast<uint16_t>(ADDR_OverworldSeaGfx + (wram_.sea_shaking() << 8) + ((step & 0x0c) << 4));
 	copy_tiles(gfx, mem_.map_tile_gfx(SEA_TILES), 0x00, 1);
 }
 
@@ -89,26 +89,26 @@ void CommonAnimations::update_small_clouds()
 		return;
 	uint8_t &frame = animation.frame();
 	frame = (frame + 1) & 0x03;
-	uint16_t gfx = static_cast<uint16_t>(ADDR_OverworldSeaGfx + (wram_.unk_2d049() << 8) + frame * 0x40 + 0x20);
+	uint16_t gfx = static_cast<uint16_t>(ADDR_OverworldSeaGfx + (wram_.sea_shaking() << 8) + frame * 0x40 + 0x20);
 	copy_tiles(gfx, mem_.map_tile_gfx(SEA_TILES), 0x20, 1);
 }
 
 void CommonAnimations::update()
 {
-	wram_.unk_2d031() = 0;
+	wram_.animated_tiles_to_copy() = 0;
 	for (int n = 0; n < 4; n++)
 		update_big_clouds(n);
 	update_sea();
 	update_small_clouds();
 
-	// the cliffs: a frame number for the V-Blank DMA (w2d044, 0 for none)
-	mem_.unk_2d044().hi() = 0;
+	// the cliffs: a frame number for the V-Blank DMA (cliffs_gfx, 0 for none)
+	mem_.cliffs_gfx().hi() = 0;
 	if (!tick(cliffs(gb_)))
 		return;
 	uint8_t &frame = cliffs(gb_).frame();
 	frame = frame == 3 ? 0 : static_cast<uint8_t>(frame + 1);
-	mem_.unk_2d044().hi() = static_cast<uint8_t>(frame + (ADDR_OverworldCliffs1Gfx >> 8));
-	mem_.unk_2d044().lo() = static_cast<uint8_t>(frame >> 2 | frame << 6);
+	mem_.cliffs_gfx().hi() = static_cast<uint8_t>(frame + (ADDR_OverworldCliffs1Gfx >> 8));
+	mem_.cliffs_gfx().lo() = static_cast<uint8_t>(frame >> 2 | frame << 6);
 }
 
 // The clouds of the map's type and the sea, to VRAM and wTilemap.

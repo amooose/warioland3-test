@@ -52,7 +52,7 @@ public:
 	void flicker(); // .Func_55c3a
 
 private:
-	void hit(); // .asm_557b1, w1d147 2
+	void hit(); // .asm_557b1, muddee_hit_state 2
 	bool waited(uint16_t frameset);
 	void pos_to_h(int dy, int dx);
 	bool swimming_slowly();
@@ -142,7 +142,7 @@ void Muddee::lurking()
 	flags() &= ~OBJFLAG_INVISIBLE;
 	mem_.boss_state() = BOSS_REGULAR;
 	home::update_level_music(gb_);
-	mem_.unk_1d147() = 0;
+	mem_.muddee_hit_state() = 0;
 	spawn_stingers();
 }
 
@@ -179,7 +179,7 @@ void Muddee::fighting()
 		}
 		set_interaction(type);
 	}
-	uint8_t hit_state = mem_.unk_1d147();
+	uint8_t hit_state = mem_.muddee_hit_state();
 	if (!hit_state) {
 		switch (var1()) {
 		case 0: swim_up(); return;
@@ -199,7 +199,7 @@ void Muddee::fighting()
 		return;
 	}
 	play_sfx(SFX_VANISH);
-	mem_.unk_1d147() = 0x02;
+	mem_.muddee_hit_state() = 0x02;
 	uint8_t type = interaction();
 	if (type == 0x48)
 		set_frameset(ADDR_Frameset_69d48);
@@ -244,7 +244,7 @@ void Muddee::hit()
 		apply_y_movement(ADDR_Data_60d40);
 		return;
 	}
-	mem_.unk_1d147() = 0;
+	mem_.muddee_hit_state() = 0;
 	set_frameset(ADDR_Frameset_69dc0);
 	state_duration() = 44;
 	var1() = 4;

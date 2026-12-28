@@ -60,7 +60,7 @@ constexpr uint8_t Y_VELOCITIES[0x2c] = {
 	3, 3, 3, 3,
 };
 
-// HandleTempleScreenShake's steps, from w2d896 = 1: wSCX's move, every
+// HandleTempleScreenShake's steps, from temple_shake_step = 1: wSCX's move, every
 // other frame (0: .Init or .Next), whether it starts the sound, whether it
 // goes back 7 steps after
 struct ShakeStep {
@@ -96,13 +96,13 @@ void TempleRocks::update()
 }
 
 // HandleTempleScreenShake: wSCX one or two pixels left and right, every
-// other frame; w2d896 is the step (0 for none), w2d897 its frames
+// other frame; temple_shake_step is the step (0 for none), temple_shake_frames its frames
 void TempleRocks::shake()
 {
-	uint8_t step = wram_.unk_2d896();
+	uint8_t step = wram_.temple_shake_step();
 	if (!step)
 		return;
-	uint8_t &frames = wram_.unk_2d897();
+	uint8_t &frames = wram_.temple_shake_frames();
 	++frames;
 	step = static_cast<uint8_t>(step - 1);
 	if (step >= 20) {
@@ -111,7 +111,7 @@ void TempleRocks::shake()
 	}
 	if (step == SHAKE_INIT) {
 		frames = 0;
-		wram_.unk_2d896() = 0;
+		wram_.temple_shake_step() = 0;
 		wram_.scx() = 0;
 		wram_.scy() = 0;
 		return;
@@ -128,7 +128,7 @@ void TempleRocks::shake()
 	wram_.scx() += static_cast<uint8_t>(s.dx);
 	if (s.repeat) {
 		frames = 0;
-		wram_.unk_2d896() -= 7;
+		wram_.temple_shake_step() -= 7;
 		return;
 	}
 	next_shake_step();
@@ -137,8 +137,8 @@ void TempleRocks::shake()
 // HandleTempleScreenShake.Next
 void TempleRocks::next_shake_step()
 {
-	wram_.unk_2d897() = 0;
-	++wram_.unk_2d896();
+	wram_.temple_shake_frames() = 0;
+	++wram_.temple_shake_step();
 }
 
 // temple_rock_fall

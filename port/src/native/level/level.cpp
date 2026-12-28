@@ -79,7 +79,7 @@ void LevelState::start()
 	RoomStart(gb_).from_level_start();
 	home::update_level_music(gb_);
 	mem_.room_animated_tiles_enabled() = TRUE;
-	mem_.unk_ceef() = 0;
+	mem_.restored_save_copies() = 0;
 
 	// The level isn't saved part way any more
 	in_sram(BANK_s0a000, [&] {
@@ -105,7 +105,7 @@ void LevelState::load_graphics()
 void LevelState::start_hidden_figure_window()
 {
 	title::GameOver(gb_).load_hidden_figure_gfx();
-	mem_.unk_c08d() = 0x88;
+	mem_.hidden_figure_wy() = 0x88;
 	mem_[rWY] = 0x88;
 	mem_[rWX] = WX_OFS;
 	mem_[rLCDC] = LCDC_ON | LCDC_WIN_9C00 | LCDC_WIN_ON | LCDC_OBJ_16 | LCDC_OBJ_ON | LCDC_BG_ON;

@@ -1,6 +1,6 @@
 // The map scenes' objects at their start (bank2d.asm, _InitOWObjects): each
 // side's events place their scene objects (and tiles, palettes, graphics)
-// by w2d065: 0 before the event, 0x80 to play it, 1 after.
+// by event_status: 0 before the event, 0x80 to play it, 1 after.
 #pragma once
 
 #include "map_part.hpp"

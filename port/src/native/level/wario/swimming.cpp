@@ -68,7 +68,7 @@ void Swimming::enter_diving()
 	mem_.collision_box_left() = static_cast<uint8_t>(-9);
 	mem_.collision_box_right() = 9;
 	zero(mem_.is_smash_attacking(), mem_.attack_counter(), mem_.is_rolling(), mem_.swim_vel_index(),
-		mem_.is_crouching(), mem_.unk_c0e0());
+		mem_.is_crouching(), mem_.unused_c0e0());
 	reset_jump();
 	reset_state_counters();
 	set_pal(ADDR_WarioDefaultPal);
@@ -120,7 +120,7 @@ void Swimming::enter_on_surface()
 	mem_.wario_state() = WST_WATER_SURFACE_IDLING;
 	stand_collision_box();
 	reset_state_counters();
-	zero(mem_.swim_vel_index(), mem_.unk_c0e0(), mem_.swimming_direction_input());
+	zero(mem_.swim_vel_index(), mem_.unused_c0e0(), mem_.swimming_direction_input());
 	if (!mem_.water_interaction())
 		mem_.water_interaction() = SUBMERSIBLE_WATER;
 	animate(SURFACE);
@@ -250,7 +250,7 @@ void Swimming::enter_submerged()
 {
 	mem_.wario_state() = WST_SUBMERGED;
 	reset_state_counters();
-	zero(mem_.swim_vel_index(), mem_.unk_c0e0(), mem_.swimming_direction_input());
+	zero(mem_.swim_vel_index(), mem_.unused_c0e0(), mem_.swimming_direction_input());
 	const bool can_swim = has(SWIMMING_FLIPPERS) && mem_.water_interaction() != NON_SUBMERSIBLE_WATER;
 	if (can_swim)
 		crouch_collision_box();
@@ -493,7 +493,7 @@ void Swimming::enter_knock_back()
 	play_sfx(SFX_BUMP);
 	mem_.wario_state() = WST_SWIM_KNOCK_BACK;
 	reset_state_counters();
-	zero(mem_.swim_vel_index(), mem_.swimming_direction_input(), mem_.unk_c0e0());
+	zero(mem_.swim_vel_index(), mem_.swimming_direction_input(), mem_.unused_c0e0());
 	load_gfx(SWIMMING_LOOK.gfx_bank, SWIMMING_LOOK.gfx);
 	animate(KNOCKED_BACK);
 }

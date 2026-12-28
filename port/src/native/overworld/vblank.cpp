@@ -25,8 +25,8 @@ void update_ow_tilemap_vdma(GB *gb)
 	Memory mem(gb);
 	mem[rVBK] = 1;
 	home::vram_dma(gb, mem.map_tile_gfx(0x24), 0x1700, 0x0b);
-	if (uint8_t hi = mem.unk_2d044().hi()) // a source in this routine's bank
-		home::vram_dma(gb, RomPtr(gb, BANK_Func_1d8c2c, static_cast<uint16_t>(hi << 8 | mem.unk_2d044().lo())), 0x0ec0, 0x13);
+	if (uint8_t hi = mem.cliffs_gfx().hi()) // a source in this routine's bank
+		home::vram_dma(gb, RomPtr(gb, BANK_Func_1d8c2c, static_cast<uint16_t>(hi << 8 | mem.cliffs_gfx().lo())), 0x0ec0, 0x13);
 	mem[rVBK] = 0;
 }
 
@@ -122,7 +122,7 @@ void VBlank::overworld()
 	const uint8_t bank = mem_.hdma_bank();
 	if (mem_.hdma())
 		hdma_from(bank, mem_.scene_hdma());
-	if (mem_.unk_2d0b5()) {
+	if (mem_.queued_vdma()) {
 		mem_[rVBK] = 1;
 		hdma_from(bank, mem_.name_hdma());
 	}

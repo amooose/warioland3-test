@@ -120,7 +120,7 @@ void Camera::follow_vertically()
 
 	if (const uint8_t moved = mem_.camera_y_delta()) {
 		// A pixel faster while he's still getting away from it
-		mem_.unk_c0d4() = 0;
+		mem_.camera_y_wait() = 0;
 		if (moved & 0x80)
 			up(static_cast<uint8_t>(-moved + (before > now)));
 		else
@@ -133,7 +133,7 @@ void Camera::follow_vertically()
 	const uint8_t state = mem_.wario_state();
 	if (state == WST_LADDER_SCRATCHING || (state >= WST_LADDER_CLIMBING && state <= WST_LADDER_SLIDING))
 		return;
-	if (first_frame(mem_.unk_c0d4()))
+	if (first_frame(mem_.camera_y_wait()))
 		return;
 
 	// Off slopes only once he's 8 pixels off, and then by 7
@@ -157,7 +157,7 @@ void Camera::follow_horizontally()
 
 	if (const uint8_t moved = mem_.camera_x_delta()) {
 		// A pixel faster while it brings him to his spacing, else slower
-		mem_.unk_c0d5() = 0;
+		mem_.camera_x_wait() = 0;
 		const bool leftwards = moved & 0x80;
 		uint8_t by = leftwards ? static_cast<uint8_t>(-moved) : moved;
 		if (now != wanted)
@@ -171,7 +171,7 @@ void Camera::follow_horizontally()
 
 	if (mem_.transformation() == TRANSFORMATION_FLAT_WARIO && mem_.jump_vel_table())
 		return; // drifting down
-	if (first_frame(mem_.unk_c0d5()))
+	if (first_frame(mem_.camera_x_wait()))
 		return;
 	if (now > wanted)
 		right(1);
@@ -183,8 +183,8 @@ void Camera::follow_horizontally()
 void Camera::update_wario_screen_pos()
 {
 	const bool hidden_figure = mem_.camera_config_flags() == HIDDEN_FIGURE_CAMCONFIG;
-	const uint8_t scy = hidden_figure ? static_cast<uint8_t>(mem_.unk_c08a() + mem_.scy_shake()) : mem_.scy();
-	const uint8_t scx = hidden_figure ? mem_.unk_c08c() : mem_.scx();
+	const uint8_t scy = hidden_figure ? static_cast<uint8_t>(mem_.hidden_figure_scy() + mem_.scy_shake()) : mem_.scy();
+	const uint8_t scx = hidden_figure ? mem_.hidden_figure_scx() : mem_.scx();
 	mem_.wario_screen_y_pos() = static_cast<uint8_t>(mem_.wario_y().lo() + OAM_Y_OFS - scy);
 	mem_.wario_screen_x_pos() = static_cast<uint8_t>(mem_.wario_x().lo() + OAM_X_OFS - scx);
 }

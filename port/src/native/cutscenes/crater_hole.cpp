@@ -107,9 +107,9 @@ void CraterHole::draw_scene()
 	const SceneObject obj = animate(object(3), frameset(ADDR_Func_9f9f5__framesets, state), 0x1a);
 	uint8_t now = object(3).state();
 	if (now == 0x01)
-		periodic_sound(object(3).unk7(), 0x1b, SFX_135); // .Func_9fa1b
+		periodic_sound(object(3).script_var(), 0x1b, SFX_135); // .Func_9fa1b
 	else if (now == 0x02)
-		periodic_sound(object(3).unk7(), 0x1b, SFX_080); // .Func_9fa34
+		periodic_sound(object(3).script_var(), 0x1b, SFX_080); // .Func_9fa34
 	draw(obj, ADDR_OAM_18c806, 0x63); // Func_9f0cb
 }
 

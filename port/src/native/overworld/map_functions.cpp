@@ -1,6 +1,7 @@
 // The map's functions (bank2d.asm): the scenes each side's events play
 // (_DoOWFunction runs them). See overworld.hpp.
 #include "map_functions.hpp"
+#include "animations.hpp"
 #include "temple_notes.hpp"
 #include "palettes.hpp"
 #include "overworld.hpp"
@@ -12,8 +13,6 @@ namespace {
 constexpr uint16_t FALLING_OFFSETS = ADDR_GetSceneFallingYOffset__yoffsets;
 constexpr uint8_t FALLING_OFFSETS_SIZE = 0x64;
 // the volcanoes' flying rocks
-constexpr StepTimerFields ROCK_TIMER_1 = {&GameState::unk_2d122, &GameState::unk_2d123};
-constexpr StepTimerFields ROCK_TIMER_2 = {&GameState::unk_2d126, &GameState::unk_2d127};
 constexpr uint16_t LEVEL_NAMES = ADDR_LoadOWSceneLevelName__MapSidePointers;
 
 } // namespace
@@ -226,7 +225,7 @@ void MapFunctions::north_magic_seed() { magic_seed({0x4c, 0x08, 0x09, 0x0a, 0x0b
 void MapFunctions::summon_snake(const Snake &snake)
 {
 	// .MoveNotes: a pixel a frame, until off the screen
-	uint8_t &notes_moving = object(snake.flag_obj).unk7();
+	uint8_t &notes_moving = object(snake.flag_obj).script_var();
 	if (notes_moving) {
 		uint8_t x = --object(1).x();
 		if (static_cast<uint8_t>(x + 0x18) >= 0xf0)
@@ -277,10 +276,10 @@ void MapFunctions::north_summon_snake()
 // NOWFunc_FallLeaves: two leaves lift and blow away, each splitting in two
 void MapFunctions::fall_leaves()
 {
-	move_leaf(mem_.unk_2d12c(), object(6), object(8), mem_.unk_2d130(), false); // .HandleLeaf1Movement
-	move_leaf(mem_.unk_2d12e(), object(7), object(9), mem_.unk_2d132(), true); // .HandleLeaf3Movement
-	move_twin(mem_.unk_2d130(), object(8)); // .HandleLeaf2Movement
-	move_twin(mem_.unk_2d132(), object(9)); // .HandleLeaf4Movement
+	move_leaf(mem_.object_timer(6).step, object(6), object(8), mem_.object_timer(8).step, false); // .HandleLeaf1Movement
+	move_leaf(mem_.object_timer(7).step, object(7), object(9), mem_.object_timer(9).step, true); // .HandleLeaf3Movement
+	move_twin(mem_.object_timer(8).step, object(8)); // .HandleLeaf2Movement
+	move_twin(mem_.object_timer(9).step, object(9)); // .HandleLeaf4Movement
 	switch (step()) {
 	case 0: next_step(); return;
 	case 1: wait(20); return; // .Wait1
@@ -292,17 +291,17 @@ void MapFunctions::fall_leaves()
 		next_step();
 		return;
 	case 6: // .StartLeaf1MovementAndPlaySFX
-		mem_.unk_2d12c() = 0x01;
+		mem_.object_timer(6).step = 0x01;
 		play_sfx(mem_, SFX_08E);
 		next_step();
 		return;
 	case 7: wait(8); return; // .Wait2
 	case 8: // .StartLeaf3Movement
-		mem_.unk_2d12e() = 0x01;
+		mem_.object_timer(7).step = 0x01;
 		next_step();
 		return;
 	case 9: // .WaitLeafMovement
-		if (!mem_.unk_2d12e())
+		if (!mem_.object_timer(7).step)
 			next_step();
 		return;
 	case 10: wait(40); return; // .Wait3
@@ -392,7 +391,7 @@ void MapFunctions::crayon()
 	case 7: wait(10); return; // .Wait3
 	case 8: { // .Scribble
 		move(object(5), ADDR_Data_b6294);
-		uint8_t scribble = object(5).unk7();
+		uint8_t scribble = object(5).script_var();
 		if (scribble == 0x0a) {
 			play_sfx(mem_, SFX_12D);
 			return;
@@ -614,15 +613,15 @@ void MapFunctions::prologue()
 	case 6: // .Func_b59a5
 		if (wram_.ow_func_counter() < 6)
 			return;
-		mem_.unk_2d150() = 0x01;
+		mem_.prologue_note1() = 0x01;
 		mem_.owui_obj2_attributes() = 0x01;
 		next_step();
 		return;
-	case 7: note(mem_.unk_d153()); return; // .Func_b59ca
-	case 8: note(mem_.unk_d152()); return; // .Func_b59c5
-	case 9: note(mem_.unk_d155()); return; // .Func_b59d4
-	case 10: note(mem_.unk_d154()); return; // .Func_b59cf
-	case 11: note(mem_.unk_2d151()); return; // .Func_b59b6
+	case 7: note(mem_.prologue_note4()); return; // .Func_b59ca
+	case 8: note(mem_.prologue_note3()); return; // .Func_b59c5
+	case 9: note(mem_.prologue_note6()); return; // .Func_b59d4
+	case 10: note(mem_.prologue_note5()); return; // .Func_b59cf
+	case 11: note(mem_.prologue_note2()); return; // .Func_b59b6
 	case 12: case 13: wait(120); return; // .Func_b59d9
 	case 14: // .Func_b59de
 		mem_.owui_obj2_attributes() = 0;
@@ -771,8 +770,8 @@ void MapFunctions::tile_update(uint16_t data)
 void MapFunctions::rain()
 {
 	rain_pals();
-	// .PlayThunderSFX: every 0x1a frames while w2d13f
-	uint8_t &thunder = mem_.unk_2d13f();
+	// .PlayThunderSFX: every 0x1a frames while object 15's frames
+	uint8_t &thunder = mem_.object_timer(15).frames;
 	if (thunder) {
 		++thunder;
 		if (thunder >= 0x1b) {
@@ -784,7 +783,7 @@ void MapFunctions::rain()
 	case 0: next_step(); return;
 	case 1: // .InitPalConfig
 		wram_.pal_config1_total_steps() = 0x5a;
-		mem_.unk_2d13f() = 0x01;
+		mem_.object_timer(15).frames = 0x01;
 		next_step();
 		return;
 	case 2: wait(180); return; // .Wait1
@@ -808,7 +807,7 @@ void MapFunctions::rain()
 		if (steps < 0x3c)
 			return;
 		steps = 0;
-		mem_.unk_2d13f() = 0;
+		mem_.object_timer(15).frames = 0;
 		set_state(object(14), 0x04);
 		next_step();
 		return;
@@ -861,7 +860,7 @@ void MapFunctions::clear_tornado()
 	case 0: next_step(); return;
 	case 1: { // .ShowTornado
 		update_tornado();
-		uint8_t moving = object(1).unk7();
+		uint8_t moving = object(1).script_var();
 		if (moving == 0x01) {
 			play_sfx(mem_, SFX_11D);
 			return;
@@ -942,25 +941,21 @@ void MapFunctions::flash(uint8_t *colours, uint8_t count)
 }
 
 // The volcano and the earthquakes' shaking (Func_b71fc runs it): the
-// shaking object's script, the two scene objects' and w2d03e's quake
+// shaking object's script, the two scene objects' and the sea's quake
 void MapFunctions::start_shaking(uint8_t script)
 {
 	mem_.owui_obj1_y_coord() = script;
 	set_state(object(11), 0x17);
 	set_state(object(10), 0x19);
-	mem_.unk_2d049() = 0x01;
-	mem_.unk_2d03e() = 0x03;
-	mem_.unk_2d03f() = 0;
-	mem_.unk_2d040() = 0;
+	mem_.sea_shaking() = 0x01;
+	sea(gb_).start(0x03);
 }
 
 void MapFunctions::stop_shaking()
 {
 	set_state(object(10), 0x1a);
-	mem_.unk_2d03e() = 0x0e;
-	mem_.unk_2d03f() = 0;
-	mem_.unk_2d040() = 0;
-	mem_.unk_2d049() = 0;
+	sea(gb_).start(0x0e);
+	mem_.sea_shaking() = 0;
 }
 
 // Func_b6055: the thunder every 0x1a frames while wOWUIObj2Attributes
@@ -981,7 +976,7 @@ void MapFunctions::rumble()
 // it at places[value / 2], even ones move it dx and 2 or 4 down.
 void MapFunctions::fly_rock(const Rock &rock)
 {
-	const StepTimer timer = mem_[rock.timer];
+	const StepTimer timer = mem_.object_timer(rock.obj);
 	uint8_t &phase = timer.step;
 	if (!phase)
 		return;
@@ -1089,11 +1084,11 @@ void MapFunctions::crumble_cliffs()
 // throws rocks
 void MapFunctions::west_volcano()
 {
-	static constexpr Rock LEFT_ROCK = {ROCK_TIMER_1, 1, -2, 8,
+	static constexpr Rock LEFT_ROCK = {1, -2, 8,
 		{{8, 46, 0x1c}, {8, 75, 0x1c}, {8, 46, 0x1f}, {8, 75, 0x1f}}};
-	static constexpr Rock RIGHT_ROCK = {ROCK_TIMER_2, 3, 2, 8,
+	static constexpr Rock RIGHT_ROCK = {3, 2, 8,
 		{{8, 98, 0x1d}, {8, 93, 0x1d}, {8, 98, 0x20}, {8, 93, 0x20}}};
-	static constexpr Rock BIG_ROCK = {{&GameState::unk_2d12c, &GameState::unk_2d12d}, 6, -2, 2, {{8, 0x2e, 0x1c}}};
+	static constexpr Rock BIG_ROCK = {6, -2, 2, {{8, 0x2e, 0x1c}}};
 
 	shake();
 	fly_rock(LEFT_ROCK); // .Func_b5f58
@@ -1157,24 +1152,22 @@ void MapFunctions::west_volcano()
 		show_ob_pals(mem_.ob_pals());
 		next_step();
 		return;
-	case 9: throw_rock(0, mem_.unk_2d126(), 0x03); return; // .Func_b5eb7
-	case 10: throw_rock(12, mem_.unk_2d122(), 0x03); return; // .Func_b5ec7
-	case 11: throw_rock(36, mem_.unk_2d12c(), 0x01); return; // .Func_b5ed4
-	case 12: throw_rock(12, mem_.unk_2d126(), 0x03); return; // .Func_b5ee1
-	case 13: throw_rock(20, mem_.unk_2d122(), 0x03); return; // .Func_b5eee
-	case 14: throw_rock(38, mem_.unk_2d126(), 0x01); return; // .Func_b5efb
+	case 9: throw_rock(0, mem_.object_timer(3).step, 0x03); return; // .Func_b5eb7
+	case 10: throw_rock(12, mem_.object_timer(1).step, 0x03); return; // .Func_b5ec7
+	case 11: throw_rock(36, mem_.object_timer(6).step, 0x01); return; // .Func_b5ed4
+	case 12: throw_rock(12, mem_.object_timer(3).step, 0x03); return; // .Func_b5ee1
+	case 13: throw_rock(20, mem_.object_timer(1).step, 0x03); return; // .Func_b5eee
+	case 14: throw_rock(38, mem_.object_timer(3).step, 0x01); return; // .Func_b5efb
 	case 15: // .Func_b5f08
-		if (!mem_.unk_2d126())
+		if (!mem_.object_timer(3).step)
 			next_step();
 		return;
 	case 16: wait(16); return; // .Func_b5f10
 	case 17: // .Func_b5f15
 		mem_.owui_obj1_y_coord() = 0x08;
 		set_state(object(10), 0x19);
-		mem_.unk_2d049() = 0x01;
-		mem_.unk_2d03e() = 0x03;
-		mem_.unk_2d03f() = 0;
-		mem_.unk_2d040() = 0;
+		mem_.sea_shaking() = 0x01;
+		sea(gb_).start(0x03);
 		next_step();
 		return;
 	case 18: // .Func_b5f33
@@ -1198,7 +1191,7 @@ void MapFunctions::west_volcano()
 void MapFunctions::red_music_box()
 {
 	// .Func_b608a
-	uint8_t &thunder = object(6).unk7();
+	uint8_t &thunder = object(6).script_var();
 	if (thunder) {
 		if (thunder == 0x01)
 			play_sfx(mem_, SFX_076);
@@ -1217,7 +1210,7 @@ void MapFunctions::red_music_box()
 	case 4: // .Func_b60ba
 		set_state(object(6), 0x20);
 		tile_update(ADDR_Data_8556e);
-		object(6).unk7() = 0x01;
+		object(6).script_var() = 0x01;
 		next_step();
 		return;
 	case 5: wait(23); return; // .Func_b60d0
@@ -1234,7 +1227,7 @@ void MapFunctions::red_music_box()
 	case 9: // .Func_b60f4
 		if (wram_.ow_func_counter() < 106)
 			return;
-		object(6).unk7() = 0;
+		object(6).script_var() = 0;
 		next_step();
 		return;
 	case 10: finish(); return;
@@ -1320,11 +1313,11 @@ void MapFunctions::canyon_thunder()
 		return;
 	case 8: wait(30); return; // .Func_b681b
 	case 9: // .Func_b6820
-		mem_.unk_2d124() = 0x01;
+		mem_.object_timer(2).step = 0x01;
 		next_step();
 		return;
 	case 10: // .Func_b6828
-		if (mem_.unk_2d124() >= 0x07)
+		if (mem_.object_timer(2).step >= 0x07)
 			next_step();
 		return;
 	case 11: wait(7); return; // .Func_b6831
@@ -1410,8 +1403,8 @@ void MapFunctions::canyon_white()
 	show_bg_pals(mem_.shown_bg_pals());
 }
 
-// SOWFunc_CanyonThunder.Func_b68cd: the bolts, while w2d124 (counting
-// frames in w2d125): a strike, then 8 frames of its flash, four times, then
+// SOWFunc_CanyonThunder.Func_b68cd: the bolts, while object 2's timer (counting
+// its frames): a strike, then 8 frames of its flash, four times, then
 // the last
 void MapFunctions::canyon_bolts()
 {
@@ -1425,10 +1418,10 @@ void MapFunctions::canyon_bolts()
 		{1, 0x3e, 0x38, 0x12}, // .Func_b6942
 		{10, 0x3b, 0x1f, 0x12}, // .Func_b694c
 	};
-	uint8_t &bolt = mem_.unk_2d124();
+	uint8_t &bolt = mem_.object_timer(2).step;
 	if (!bolt)
 		return;
-	uint8_t &frames = mem_.unk_2d125();
+	uint8_t &frames = mem_.object_timer(2).frames;
 	++frames;
 	uint8_t i = bolt - 1;
 	if (i == 10) { // .Func_b6960
@@ -1555,8 +1548,8 @@ bool MapFunctions::blow_gusts(StepTimer timer, SceneObject obj)
 void MapFunctions::fan()
 {
 	// .Func_b6af2
-	uint8_t &gusts1 = mem_.unk_2d122();
-	if (gusts1 && blow_gusts({gusts1, mem_.unk_2d123()}, object(1))) {
+	uint8_t &gusts1 = mem_.object_timer(1).step;
+	if (gusts1 && blow_gusts({gusts1, mem_.object_timer(1).frames}, object(1))) {
 		if (gusts1 == 7) { // .Func_b6b3b
 			set_state(object(1), 0x00);
 			gusts1 = 0;
@@ -1565,9 +1558,9 @@ void MapFunctions::fan()
 		}
 	}
 	// .Func_b6b48
-	uint8_t &gusts2 = mem_.unk_2d124();
-	if (gusts2 && blow_gusts({gusts2, mem_.unk_2d125()}, object(2))) {
-		uint8_t &frames = mem_.unk_2d125();
+	uint8_t &gusts2 = mem_.object_timer(2).step;
+	if (gusts2 && blow_gusts({gusts2, mem_.object_timer(2).frames}, object(2))) {
+		uint8_t &frames = mem_.object_timer(2).frames;
 		switch (gusts2) {
 		case 7: // .Func_b6b95
 			set_state(object(2), 0x00);
@@ -1602,13 +1595,13 @@ void MapFunctions::fan()
 		return;
 	case 3: wait(24); return; // .Func_b6aa3
 	case 4: // .Func_b6aa8
-		mem_.unk_2d122() = 0x01;
+		mem_.object_timer(1).step = 0x01;
 		next_step();
 		return;
 	case 5: // .Func_b6ab0
 		if (wram_.ow_func_counter() != 0x0a)
 			return;
-		mem_.unk_2d124() = 0x01;
+		mem_.object_timer(2).step = 0x01;
 		next_step();
 		return;
 	case 6: // .Func_b6abe
@@ -1630,7 +1623,7 @@ void MapFunctions::fan()
 		return;
 	}
 	case 9: // .Func_b6aea
-		if (!mem_.unk_2d124())
+		if (!mem_.object_timer(2).step)
 			next_step();
 		return;
 	case 10: wait(20); return; // .Func_b6a8b
@@ -1639,13 +1632,11 @@ void MapFunctions::fan()
 	}
 }
 
-// w2d03e and w2d049: the map's quake on (from 3) or off (from 0x0e)
+// the sea: the map's quake on (from 3) or off (from 0x0e)
 void MapFunctions::quake(bool on)
 {
-	mem_.unk_2d03e() = on ? 0x03 : 0x0e;
-	mem_.unk_2d03f() = 0;
-	mem_.unk_2d040() = 0;
-	mem_.unk_2d049() = on ? 0x01 : 0x00;
+	sea(gb_).start(on ? 0x03 : 0x0e);
+	mem_.sea_shaking() = on ? 0x01 : 0x00;
 }
 
 // SOWFunc_Earthquake: the ground shakes and the rocks (scene object 2)
@@ -1842,7 +1833,7 @@ void MapFunctions::send_seeds()
 	case 3: case 5: case 7: wait(30); return; // .WaitShowSeed
 	case 4: show(object(2)); return; // .ShowSeed2
 	case 6: // .ShowSeed3
-		mem_.unk_2d125() = 0x01;
+		mem_.object_timer(2).frames = 0x01;
 		show(object(3));
 		return;
 	case 8: // .PlayFlyingSFX
@@ -1850,36 +1841,36 @@ void MapFunctions::send_seeds()
 		next_step();
 		return;
 	case 9: { // .MoveSeeds
-		if (mem_.unk_2d125()) { // .MoveSeed2
-			uint8_t dx = seed_x_offset(mem_.unk_2d125());
+		if (mem_.object_timer(2).frames) { // .MoveSeed2
+			uint8_t dx = seed_x_offset(mem_.object_timer(2).frames);
 			object(2).x() -= dx;
 			uint8_t &y = object(2).y();
 			y -= 3;
 			if (y == 0x1a) {
-				mem_.unk_2d129() = 0x01;
+				mem_.object_timer(4).frames = 0x01;
 				play_sfx(mem_, SFX_07F);
 			} else if (y >= 0xf0) {
-				mem_.unk_2d125() = 0;
+				mem_.object_timer(2).frames = 0;
 			}
 		}
-		if (mem_.unk_2d129()) { // .MoveSeed1
+		if (mem_.object_timer(4).frames) { // .MoveSeed1
 			uint8_t &y = object(4).y();
 			y -= 3;
 			if (y == 0x1a) {
-				mem_.unk_2d127() = 0x01;
+				mem_.object_timer(3).frames = 0x01;
 				play_sfx(mem_, SFX_07F);
 			} else if (y >= 0xf0) {
-				mem_.unk_2d129() = 0;
+				mem_.object_timer(4).frames = 0;
 			}
 		}
-		if (mem_.unk_2d127()) { // .MoveSeed3
-			uint8_t dx = seed_x_offset(mem_.unk_2d127());
+		if (mem_.object_timer(3).frames) { // .MoveSeed3
+			uint8_t dx = seed_x_offset(mem_.object_timer(3).frames);
 			object(3).x() += dx;
 			object(3).y() -= 3;
 		}
 		if (object(3).x() < 0xf0)
 			return;
-		mem_.unk_2d127() = 0;
+		mem_.object_timer(3).frames = 0;
 		next_step();
 		return;
 	}
@@ -1927,12 +1918,12 @@ void MapFunctions::freeze_sea()
 
 	// .Func_b6f77: the boat, 2 right a frame, rising a pixel every 4 once
 	// past 0x60, until off the screen
-	uint8_t &boat = object(1).unk7();
+	uint8_t &boat = object(1).script_var();
 	if (boat == 1) {
-		mem_.unk_2d122() = 0;
+		mem_.object_timer(1).step = 0;
 		++boat;
 	} else if (boat == 2) {
-		uint8_t frame = ++mem_.unk_2d122();
+		uint8_t frame = ++mem_.object_timer(1).step;
 		uint8_t &x = object(1).x();
 		x += 2;
 		uint8_t right = static_cast<uint8_t>(x + 0x18);
@@ -1961,8 +1952,8 @@ void MapFunctions::freeze_sea()
 		next_step();
 		return;
 	case 3: // .Func_b6f00
-		mem_.unk_2d046() = 0;
-		object(1).unk7() = 0x01;
+		cliffs(gb_).period() = 0;
+		object(1).script_var() = 0x01;
 		next_step();
 		return;
 	case 4: wait(14); return; // .Func_b6f0c
@@ -1979,7 +1970,7 @@ void MapFunctions::freeze_sea()
 			start_tiles(1);
 		return;
 	case 8: // .Func_b6f4a
-		if (!object(1).unk7())
+		if (!object(1).script_var())
 			next_step();
 		return;
 	case 9: wait(60); return; // .Func_b6eea
@@ -2061,7 +2052,7 @@ void MapFunctions::east_earthquake()
 void MapFunctions::burn_vines()
 {
 	// .Func_b77ce
-	uint8_t &frames = mem_.unk_2d123();
+	uint8_t &frames = mem_.object_timer(1).frames;
 	++frames;
 	if (frames >= 0x0f) {
 		frames = 0;
@@ -2224,7 +2215,7 @@ void MapFunctions::form_castle()
 		return;
 	case 3: wait(40); return; // .Func_b73e1
 	case 4: // .Func_b73e6
-		mem_.unk_2d121() = 0x01;
+		mem_.object_timer(0).frames = 0x01;
 		next_step();
 		return;
 	case 5: { // .Func_b73ee: rising 3 frames of 4, the flicker starting
@@ -2232,7 +2223,7 @@ void MapFunctions::form_castle()
 		bool moving = wram_.ow_func_counter() & 0x03;
 		if (moving) // .Func_b741b
 			move(object(1), ADDR_Data_b64cd);
-		uint8_t rise = object(1).unk7();
+		uint8_t rise = object(1).script_var();
 		if (rise == 0x30) {
 			if (moving)
 				mem_.owui_obj2_y_coord() = 0x01;
@@ -2285,7 +2276,7 @@ void MapFunctions::form_castle()
 // frames, then hidden
 void MapFunctions::lava_fountain(const Fountain &fountain)
 {
-	const StepTimer timer = mem_[fountain.timer];
+	const StepTimer timer = mem_.object_timer(fountain.obj);
 	uint8_t &phase = timer.step;
 	if (!phase)
 		return;
@@ -2321,16 +2312,16 @@ void MapFunctions::lava_fountain(const Fountain &fountain)
 // fountains and the flying rocks
 void MapFunctions::east_volcano()
 {
-	static constexpr Rock LEFT_ROCK = {ROCK_TIMER_1, 1, -2, 8,
+	static constexpr Rock LEFT_ROCK = {1, -2, 8,
 		{{8, 46, 0x1c}, {8, 75, 0x1c}, {8, 46, 0x1f}, {8, 75, 0x1f}}};
-	static constexpr Rock RIGHT_ROCK = {ROCK_TIMER_2, 3, 2, 8,
+	static constexpr Rock RIGHT_ROCK = {3, 2, 8,
 		{{8, 98, 0x1d}, {8, 93, 0x1d}, {8, 98, 0x20}, {8, 93, 0x20}}};
 	static constexpr Fountain FOUNTAINS[] = {
-		{{&GameState::unk_2d134, &GameState::unk_2d135}, 10, 0x0a, 0x0b}, // .Func_b762d
-		{{&GameState::unk_2d138, &GameState::unk_2d139}, 12, 0x0d, 0x0e}, // .Func_b766c
-		{{&GameState::unk_2d13a, &GameState::unk_2d13b}, 13, 0x0d, 0x0e}, // .Func_b76a9
-		{{&GameState::unk_2d13c, &GameState::unk_2d13d}, 14, 0x0e, -1}, // .Func_b76e6
-		{{&GameState::unk_2d13e, &GameState::unk_2d13f}, 15, 0x0e, -1}, // .Func_b7719
+		{10, 0x0a, 0x0b}, // .Func_b762d
+		{12, 0x0d, 0x0e}, // .Func_b766c
+		{13, 0x0d, 0x0e}, // .Func_b76a9
+		{14, 0x0e, -1}, // .Func_b76e6
+		{15, 0x0e, -1}, // .Func_b7719
 	};
 
 	// .Func_b774c: the rocks, thrown one after another (counting frames
@@ -2339,7 +2330,7 @@ void MapFunctions::east_volcano()
 	fly_rock(RIGHT_ROCK);
 	uint8_t &thrower = mem_.owui_obj1_state();
 	if (thrower) {
-		uint8_t &frames = mem_.owui_obj1_unk7();
+		uint8_t &frames = mem_.owui_obj1_script_var();
 		++frames;
 		auto throw_rock = [&](uint8_t wait_frames, uint8_t &rock_phase, uint8_t phase) {
 			if (frames < wait_frames)
@@ -2350,9 +2341,9 @@ void MapFunctions::east_volcano()
 			++thrower;
 		};
 		switch (thrower) {
-		case 1: throw_rock(0x50, mem_.unk_2d122(), 0x05); break; // .Func_b7772
-		case 2: throw_rock(0x3c, mem_.unk_2d126(), 0x07); break; // .Func_b777f
-		case 3: throw_rock(0x50, mem_.unk_2d122(), 0x07); break; // .Func_b778c
+		case 1: throw_rock(0x50, mem_.object_timer(1).step, 0x05); break; // .Func_b7772
+		case 2: throw_rock(0x3c, mem_.object_timer(3).step, 0x07); break; // .Func_b777f
+		case 3: throw_rock(0x50, mem_.object_timer(1).step, 0x07); break; // .Func_b778c
 		case 4: thrower = 0; break; // .Func_b77a6
 		default: unrealistic(); break;
 		}
@@ -2387,15 +2378,15 @@ void MapFunctions::east_volcano()
 	case 4: wait(56); return; // .Func_b75d8
 	case 5: // .Func_b75dd
 		play_sfx(mem_, SFX_127);
-		mem_.unk_2d134() = 0x01;
+		mem_.object_timer(10).step = 0x01;
 		next_step();
 		return;
-	case 6: start(0x08, mem_.unk_2d13a()); return;
-	case 7: start(0x3c, mem_.unk_2d13c()); return;
-	case 8: start(0x08, mem_.unk_2d138()); return;
-	case 9: start(0x08, mem_.unk_2d13e()); return;
+	case 6: start(0x08, mem_.object_timer(13).step); return;
+	case 7: start(0x3c, mem_.object_timer(14).step); return;
+	case 8: start(0x08, mem_.object_timer(12).step); return;
+	case 9: start(0x08, mem_.object_timer(15).step); return;
 	case 10: // .Func_b7625
-		if (!mem_.unk_2d13e())
+		if (!mem_.object_timer(15).step)
 			next_step();
 		return;
 	case 11: wait(180); return; // .Func_b75be

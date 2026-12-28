@@ -280,14 +280,14 @@ void TileQueue::copy_whole_block(Layer layer, uint8_t block)
 		mem_.in_page(of.queue, at + i) = of.entries[entry_offset(block) + i];
 }
 
-// wc18e: a ring of 8 blocks, row then column, the rows counted on through
-// both SRAM banks; wc19f: the next one
+// changed_blocks: a ring of 8 blocks, row then column, the rows counted on through
+// both SRAM banks; changed_blocks_next: the next one
 bool TileQueue::queue_changed_block()
 {
 	if (mem_.is_dma_transfer_pending())
 		return false;
-	uint8_t &next = mem_.unk_c19f();
-	uint8_t *changed = &mem_.unk_c18e() + next;
+	uint8_t &next = mem_.changed_blocks_next();
+	uint8_t *changed = &mem_.changed_blocks() + next;
 	uint8_t row = changed[0];
 	if (!row)
 		return true;
@@ -398,7 +398,7 @@ void set_tile_queue_processing_functions(GB *gb) { TileQueue(gb).build_vblank_co
 uint8_t queue_changed_block(GB *gb, uint8_t last)
 {
 	const Memory mem(gb);
-	const bool nothing = !(&mem.unk_c18e())[mem.unk_c19f()];
+	const bool nothing = !(&mem.changed_blocks())[mem.changed_blocks_next()];
 	if (!TileQueue(gb).queue_changed_block())
 		return last;
 	return nothing ? BANK_sLevelBlockObjectMap : 0;

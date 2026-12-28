@@ -21,7 +21,7 @@ public:
 private:
 	void next_state();
 
-	// the states, by w2d013
+	// the states, by scene_step
 	void arrive(); // Func_80ee7
 	void start_music(); // Func_80f0d
 	void start_on_level(); // Func_80f3c

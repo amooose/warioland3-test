@@ -116,7 +116,7 @@ void LanguageSelection::choose(uint8_t language, uint8_t cursor_y)
 {
 	object(1).y() = cursor_y;
 	wram_.language() = language;
-	wram_.unk_cee4() = static_cast<uint8_t>(language + 0x80); // the V-Blank function recolours
+	wram_.clear_tiles_queued() = static_cast<uint8_t>(language + 0x80); // the V-Blank function recolours
 	play_sfx(mem_, SFX_0E2);
 }
 

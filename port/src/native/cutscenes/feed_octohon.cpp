@@ -101,7 +101,7 @@ void FeedOctohon::play()
 	case 10: // .Func_9eb8a
 		if (object(3).state() != 0x03)
 			break;
-		object(3).unk7() = 0;
+		object(3).script_var() = 0;
 		object(4).y() = 0;
 		advance();
 		break;
@@ -135,7 +135,7 @@ void FeedOctohon::play()
 	if (state) {
 		const SceneObject obj = animate(object(2), frameset(ADDR_Func_9fab4__framesets, state));
 		if (object(2).state() == 0x01)
-			periodic_sound(object(2).unk7(), 0x30, SFX_08E); // .Func_9fad6
+			periodic_sound(object(2).script_var(), 0x30, SFX_08E); // .Func_9fad6
 		draw(obj, ADDR_OAM_bf847);
 	}
 	// Func_9faea: the Octohon (bank $1a's animations, bank $62's sprites);
@@ -162,7 +162,7 @@ void FeedOctohon::play()
 // round every $30 frames); its new x
 uint8_t FeedOctohon::octohon_step()
 {
-	uint8_t &i = object(3).unk7(); // .Func_9ebd3
+	uint8_t &i = object(3).script_var(); // .Func_9ebd3
 	uint8_t index = i;
 	++i;
 	if (index >= 0x30) {

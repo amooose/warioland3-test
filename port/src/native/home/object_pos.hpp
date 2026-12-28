@@ -17,7 +17,7 @@ struct ObjMapBlock {
 // Func_cc0: the object map block of the position pos;
 // also in wObjectSpawnBlockY / X and wUnused_ObjectParity
 ObjMapBlock obj_map_block(GB *gb, const Position &pos);
-// Func_cf8: hPos = the centre of an object map block (by wccec, the SRAM
+// Func_cf8: hPos = the centre of an object map block (by object_map_bank, the SRAM
 // bank of the row)
 void obj_map_block_to_hpos(GB *gb, ObjMapBlock block);
 // Func_d3e: hPos = the centre of the level block (wBlockPtrBank's page) at
@@ -26,7 +26,7 @@ uint8_t level_block_to_hpos(GB *gb, uint8_t h, uint8_t l);
 // Func_d81: the level map column of an object map column and parity
 uint8_t level_col(uint8_t col, uint8_t parity);
 // Func_d8c: the object map column (and parity) of a level map column;
-// wccec = wBlockPtrBank
+// object_map_bank = wBlockPtrBank
 ObjMapBlock obj_map_col(GB *gb, uint8_t row, uint8_t l);
 
 } // namespace wl3::home

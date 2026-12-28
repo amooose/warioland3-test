@@ -228,7 +228,7 @@ protected:
 	{
 		mem_.touch_state() = t;
 		mem_.sting_touch_state() = t;
-		mem_.unk_ca94() = ca94;
+		mem_.spike_reaction() = ca94;
 	}
 	// the new direction
 	uint8_t flip_dir()

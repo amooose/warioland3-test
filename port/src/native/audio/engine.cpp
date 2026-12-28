@@ -179,8 +179,8 @@ void Engine::update(uint8_t caller_c)
 		update_track_output();
 	while (next_track());
 
-	uint8_t counter = wram_.unk_3d01a();
-	wram_.unk_3d01a() = static_cast<uint8_t>((counter ? counter : 0x0f) - 1);
+	uint8_t counter = wram_.frequency_drift_counter();
+	wram_.frequency_drift_counter() = static_cast<uint8_t>((counter ? counter : 0x0f) - 1);
 
 	// clear the channels' update flags, and collect which are active
 	uint8_t active = 0;
@@ -258,7 +258,7 @@ void Engine::play_music(uint16_t id)
 	}
 	wram_.loaded_music() = id;
 	wram_.music_fade_out_period() = 0;
-	wram_.unk_3d025() = 0;
+	wram_.music_channels_off() = 0;
 	if (!load_sound(id))
 		return;
 
@@ -290,7 +290,7 @@ void Engine::play_new_music_set_noise(uint16_t id)
 
 void Engine::resume_music()
 {
-	wram_.unk_3d025() = 0;
+	wram_.music_channels_off() = 0;
 	set_music_channels();
 	do {
 		Channel ch = cur_channel();
@@ -398,7 +398,7 @@ void Engine::turn_music_off()
 
 void Engine::deactivate_music_channels()
 {
-	wram_.unk_3d025() = 0xff;
+	wram_.music_channels_off() = 0xff;
 	set_music_channels();
 	do
 		clear_bit(cur_channel().flags(), CHANFLAGS_ACTIVE_F);
@@ -526,7 +526,7 @@ void Engine::set_music_fade_out(uint8_t period)
 
 void Engine::update_music_fade_out(uint8_t caller_c)
 {
-	if (wram_.unk_3d025())
+	if (wram_.music_channels_off())
 		return;
 	uint8_t period = wram_.music_fade_out_period();
 	if (!period)
@@ -1004,7 +1004,7 @@ bool Engine::cmd_note(uint16_t &cmd, uint8_t duration)
 	uint8_t owner = wram_.num_audio_channels();
 	if (has_bit(wram_.audio_engine_flags(), AUDIOENG_HANDLING_SFX_F))
 		owner |= 0x80;
-	wram_.temp_track_unk02() = owner;
+	wram_.temp_track_owner() = owner;
 	uint8_t priority = ch[CHANNEL_PRIORITY];
 	wram_.temp_track_priority() = priority;
 
@@ -1022,7 +1022,7 @@ bool Engine::cmd_note(uint16_t &cmd, uint8_t duration)
 		tr = cur_track();
 		tr.flags() = TRACKFLAGS_4 | TRACKFLAGS_5 | TRACKFLAGS_6 | TRACKFLAGS_7;
 		tr[TRACK_PRIORITY] = wram_.temp_track_priority();
-		tr[TRACK_UNK02] = wram_.temp_track_unk02();
+		tr[TRACK_UNK02] = wram_.temp_track_owner();
 		tr[TRACK_UNK03] = wram_.sound_engine_param3();
 		tr.word(TRACK_CHANNEL_PTR) = channel;
 		for (int i = 0; i < 7; i++) // CHANNEL_UNK_0A .. CHANNEL_FADE_OUT_ENVELOPE
@@ -1153,7 +1153,7 @@ void Engine::update_track_output()
 	enum class Step { L30c95, L30ce9, L30d22, L30d70, L30cba, L30d3b, L30d77, L30d84, L30d95, L30d9d } step;
 
 	if (!(flags & TRACKFLAGS_6)) {
-		if (!wram_.unk_3d01a())
+		if (!wram_.frequency_drift_counter())
 			++tr[TRACK_FREQUENCY];
 		++tr[TRACK_FREQUENCY];
 		if (flags & TRACKFLAGS_5)

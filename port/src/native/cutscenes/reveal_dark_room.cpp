@@ -107,7 +107,7 @@ void RevealDarkRoom::draw_scene()
 		if (now == 0x01 || now == 0x02) {
 			// .Func_9f953
 			uint8_t frame = object(2).frame();
-			uint8_t &heard = object(2).unk7();
+			uint8_t &heard = object(2).script_var();
 			bool key = frame == 0x02 || frame == 0x04 || frame == 0x05;
 			if (heard) {
 				if (!key)

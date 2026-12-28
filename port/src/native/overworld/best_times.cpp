@@ -60,7 +60,7 @@ void BestTimes::init()
 // PrintBestTimes: each level's, as mm:ss
 void BestTimes::print_times()
 {
-	uint8_t &level = wram_.unk_2dfff();
+	uint8_t &level = wram_.printed_level();
 	level = 0; // LEVEL_OUT_OF_THE_WOODS
 	do {
 		print_time(level);
@@ -68,14 +68,14 @@ void BestTimes::print_times()
 	} while (level <= NUM_LEVELS - 1);
 }
 
-// PrintBestTimes.PrintLevelTime: its five tiles to w2df00, then twice to
+// PrintBestTimes.PrintLevelTime: its five tiles to best_time_tiles, then twice to
 // the BG map (the digits' top and bottom halves)
 void BestTimes::print_time(uint8_t level)
 {
 	const Big16 &time = mem_.best_time(level & 0x7f);
 	uint8_t minutes = time.hi(), seconds = time.lo();
 	auto digit = [](uint8_t d) { return static_cast<uint8_t>(d * 2 + DIGIT_TILES); };
-	uint8_t *tiles = &mem_.unk_2df00();
+	uint8_t *tiles = &mem_.best_time_tiles();
 	const uint8_t characters[TIME_WIDTH] = {
 		digit(minutes >> 4), digit(minutes & 0x0f), COLON_TILE, digit(seconds >> 4), digit(seconds & 0x0f)};
 	std::copy_n(characters, TIME_WIDTH, tiles);

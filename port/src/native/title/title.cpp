@@ -67,7 +67,7 @@ void Title::return_from_action_help()
 	wram_.animated_tiles_gfx() = 0;
 	wram_.animated_tiles_frame_count() = 0;
 	wram_.animated_tiles_frame() = 0;
-	wram_.unk_3d50d() = 0;
+	wram_.unused_3d50d() = 0;
 	set_bit(wram_.day_night(), 7);
 	start_overworld();
 }
@@ -90,7 +90,7 @@ void Title::init_intro()
 	wram_.scx() = 0;
 	ram(rSCX) = 0;
 
-	if (!wram_.unk_ceef()) {
+	if (!wram_.restored_save_copies()) {
 		init_plane(64, 208, ADDR_Frameset_712c);
 		plane().animate(BANK_TitleStateTable);
 		MenuObject obj1 = object(1);
@@ -155,7 +155,7 @@ void Title::set_menu_priority()
 
 void Title::intro_phase1()
 {
-	if (wram_.unk_ceef()) {
+	if (wram_.restored_save_copies()) {
 		start_title_screen();
 		return;
 	}
@@ -354,7 +354,7 @@ void Title::end_intro()
 	load_intro_sprite(plane());
 	routines_.clear_unused_virtual_oam();
 
-	if (wram_.unk_ceef()) {
+	if (wram_.restored_save_copies()) {
 		start_title_screen();
 		return;
 	}
@@ -390,7 +390,7 @@ void Title::draw_intro(MenuObject first, MenuObject second, MenuObject third)
 
 void Title::load_title_pals()
 {
-	if (!wram_.unk_ceef()) {
+	if (!wram_.restored_save_copies()) {
 		routines_.load_bg_pals(ROM(gb_, Pals_4f82));
 		routines_.load_ob_pals(ROM(gb_, Pals_4fc2));
 	} else {
@@ -534,7 +534,7 @@ void Title::start_menu()
 	load_start_menu_sprite(object(3));
 	handle_selection();
 	load_start_menu_sprite(object(1));
-	if (wram_.unk_ceef()) {
+	if (wram_.restored_save_copies()) {
 		MenuObject obj2 = object(2);
 		if (!(wram_.global_counter() & 0x07))
 			obj2.attributes() ^= 0x03;
@@ -578,7 +578,7 @@ void Title::select_menu_option()
 			home::apply_ob_pals(gb_, ADDR_PalsWhite);
 			ram(rLCDC) = LCDC_DEFAULT;
 			++wram_.sub_state();
-		} else if (!(wram_.unk_ceef() & 0x3c)) {
+		} else if (!(wram_.restored_save_copies() & 0x3c)) {
 			start_overworld();
 		} else {
 			wram_.state() = ST_LEVEL;
@@ -586,7 +586,7 @@ void Title::select_menu_option()
 		}
 		return;
 	case STARTMENU_CLEAR_DATA: // asks to confirm
-		wram_.unk_cee4() = 0x81;
+		wram_.clear_tiles_queued() = 0x81;
 		obj2.y() = SCREEN_HEIGHT_PX;
 		obj1.y() = 120;
 		frameset = ADDR_Frameset_6cec;
@@ -602,7 +602,7 @@ void Title::select_menu_option()
 		if (has_bit(wram_.game_mode_flags(), MODE_TIME_ATTACK_F)) {
 			frameset = ADDR_Frameset_6d1e;
 		} else {
-			wram_.unk_cee4() = 0x80;
+			wram_.clear_tiles_queued() = 0x80;
 			frameset = ADDR_Frameset_6ce9;
 		}
 		selection = STARTMENU_CONTINUE;

@@ -148,7 +148,7 @@ void RoomStart::load_palettes()
 {
 	routines_.copy_short(RomPtr(gb_, BANK_WarioDefaultPal, mem_.wario_pals_ptr()), mem_.ob_pals(), 2 * PAL_SIZE, BANK_WarioDefaultPal);
 	if (resuming())
-		home::copy(gb_, &mem_.unk_caa1(), mem_.ob_pals(4), 4 * PAL_SIZE);
+		home::copy(gb_, &mem_.level_ob_pals(), mem_.ob_pals(4), 4 * PAL_SIZE);
 	routines_.copy_short(ROM(gb_, Pals_d1fe), mem_.ob_pals(2), 1 * PAL_SIZE, BANK_Pals_d1fe);
 }
 
@@ -157,9 +157,9 @@ void RoomStart::load_palettes()
 void RoomStart::start_hidden_figure_screen()
 {
 	const uint8_t scy = mem_.camera_scy().lo(), scx = mem_.camera_scx().lo();
-	mem_.unk_c08a() = mem_.hidden_figure_scy_shake() = mem_.scy() = scy;
+	mem_.hidden_figure_scy() = mem_.hidden_figure_scy_shake() = mem_.scy() = scy;
 	mem_[rSCY] = scy;
-	mem_.unk_c08c() = mem_.unk_c08b() = mem_.scx() = scx;
+	mem_.hidden_figure_scx() = mem_.hidden_figure_shown_scx() = mem_.scx() = scx;
 	mem_[rSCX] = scx;
 }
 

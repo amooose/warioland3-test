@@ -201,11 +201,11 @@ bool SaveData::checksum_ok(uint16_t sum) const
 }
 
 // Func_1f0d60: checks the game data, the level saves and the backup SRAM
-// with their copies; wceee gets a bit for each that's good, and the check
+// with their copies; good_save_copies gets a bit for each that's good, and the check
 // values of the bad ones are cleared.
 void SaveData::check()
 {
-	uint8_t &good = wram_.unk_ceee();
+	uint8_t &good = wram_.good_save_copies();
 	good = 0;
 
 	// game data
@@ -300,10 +300,10 @@ void SaveData::check()
 // counter is highest), or with none, resets the best scores.
 void SaveData::restore()
 {
-	wram_.unk_ceef() = 0;
-	uint8_t good = wram_.unk_ceee() & 0x3f;
+	wram_.restored_save_copies() = 0;
+	uint8_t good = wram_.good_save_copies() & 0x3f;
 	if (good) {
-		wram_.unk_ceef() = good;
+		wram_.restored_save_copies() = good;
 		if (std::popcount(good) != 1) {
 			// each one's save counter, compared a bit at a time from the
 			// top: the counters with a 1 where another has a 0 stay
@@ -314,7 +314,7 @@ void SaveData::restore()
 			for (int bit = 0; bit < 32; bit++) {
 				mem_[s0aff8] = 0;
 				for (int k = 0; k < 6; k++) {
-					if (!(wram_.unk_ceef() & 1 << k))
+					if (!(wram_.restored_save_copies() & 1 << k))
 						continue;
 					uint16_t counter = static_cast<uint16_t>(s0afe0 + 4 * k);
 					bool carry = false;
@@ -329,12 +329,12 @@ void SaveData::restore()
 				uint8_t ones = mem_[s0aff8];
 				if (!ones)
 					continue;
-				wram_.unk_ceef() = ones;
+				wram_.restored_save_copies() = ones;
 				if (std::popcount(static_cast<uint8_t>(ones & 0x3f)) == 1)
 					break;
 			}
 		}
-		uint8_t newest = wram_.unk_ceef();
+		uint8_t newest = wram_.restored_save_copies();
 		int k = 0;
 		while (k < 6 && !(newest & 1 << k))
 			k++;
@@ -449,7 +449,7 @@ void SaveData::validate()
 		else if (m1 == m2)
 			step = m1;
 	}
-	wram_.unk_cef1() = step;
+	wram_.save_check_step() = step;
 
 	check();
 	restore();

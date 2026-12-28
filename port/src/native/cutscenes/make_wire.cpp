@@ -156,9 +156,9 @@ void MakeWire::draw_scene()
 		animate(obj, frameset(ADDR_Func_9f49c__framesets, s));
 		uint8_t now = obj.state();
 		if (now == 0x01 || now == 0x02)
-			periodic_sound(object(2).unk7(), 0x0c, SFX_133); // .Func_9f4d8
+			periodic_sound(object(2).script_var(), 0x0c, SFX_133); // .Func_9f4d8
 		if (now == 0x02)
-			periodic_sound(object(3).unk7(), 0x10, SFX_132); // .Func_9f4f4
+			periodic_sound(object(3).script_var(), 0x10, SFX_132); // .Func_9f4f4
 		draw(obj, ADDR_OAM_be206);
 	}
 }

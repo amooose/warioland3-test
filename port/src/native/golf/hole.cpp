@@ -129,7 +129,7 @@ void GolfHole::show_flag_and_par()
 {
 	ram(rVBK) = VRAM1;
 	uint8_t number;
-	if (wram_.unk_1d800() != 0x02) {
+	if (wram_.golf_area() != 0x02) {
 		wram_.golf_max_strokes() = static_cast<uint8_t>(wram_.golf_par() + MAX_GOLF_COURSE_STROKES);
 		number = wram_.golf_course_hole();
 	} else {
@@ -146,7 +146,7 @@ void GolfHole::show_flag_and_par()
 	for (uint8_t tile : {0x2b, 0x4b, 0x6b, 0x8b})
 		routines_.copy(ROM(gb_, GolfParNumbersGfx) + (par_gfx), tiles(tile), 0x10);
 
-	if (wram_.unk_1d800() != 0x02) {
+	if (wram_.golf_area() != 0x02) {
 		uint16_t flag = ADDR_GolfHoleFlagGfx;
 		for (uint16_t dest : {tiles(0x20), tiles(0x40), tiles(0x60), static_cast<uint16_t>(v0Tiles1)}) {
 			routines_.copy(GOLF(flag), dest, 6 * 0x10);
@@ -155,7 +155,7 @@ void GolfHole::show_flag_and_par()
 	}
 
 	print_stroke_number();
-	routines_.copy(&mem_.unk_1db90(), tiles(0xf0), 4 * 0x10);
+	routines_.copy(&mem_.golf_queued_tiles(), tiles(0xf0), 4 * 0x10);
 	ram(rVBK) = 0;
 }
 
@@ -176,14 +176,14 @@ void GolfHole::set_up_objects()
 	routines_.clear_unused_virtual_oam();
 }
 
-// The stroke number's two big digits, to w1db90 (the V-Blank function
+// The stroke number's two big digits, to golf_queued_tiles (the V-Blank function
 // copies them to VRAM).
 void GolfHole::print_stroke_number()
 {
 	uint8_t stroke = wram_.golf_stroke();
 	uint8_t tens = static_cast<uint8_t>(stroke / 10), ones = static_cast<uint8_t>(stroke % 10);
-	routines_.copy(ROM(gb_, GolfStrokeNumbersGfx) + (tens * 2 * 16), &mem_.unk_1db90(), 2 * 16);
-	routines_.copy(ROM(gb_, GolfStrokeNumbersGfx) + (ones * 2 * 16), &mem_.unk_1db90() + 2 * 16, 2 * 16);
+	routines_.copy(ROM(gb_, GolfStrokeNumbersGfx) + (tens * 2 * 16), &mem_.golf_queued_tiles(), 2 * 16);
+	routines_.copy(ROM(gb_, GolfStrokeNumbersGfx) + (ones * 2 * 16), &mem_.golf_queued_tiles() + 2 * 16, 2 * 16);
 }
 
 // ---------------------------------------------------------------------------
@@ -256,7 +256,7 @@ void GolfHole::state_wait_input()
 		wram_.golf_result() = 0;
 		wram_.golf_hole_state() = GOLFHOLESTATE_SELECT_SHOT_POWER;
 		wram_.stroke_golf_terrain() = wram_.golf_terrain();
-		wram_.unk_1dc53() = wram_.unk_1dc47();
+		wram_.golf_terrain_before_shot() = wram_.golf_terrain_landed_on();
 		// where the Para-Goom was, for a ball out of play
 		mem_.last_golf_para_goom_y_pos() = mem_.golf_para_goom_y_pos();
 		mem_.last_golf_para_goom_x_pos() = mem_.golf_para_goom_x_pos();
@@ -478,7 +478,7 @@ void GolfHole::state_start_shot()
 	wram_.golf_para_goom_frameset_offset() = 0;
 	wram_.golf_para_goom_state() = GOLF_PARAGOOM_1;
 	wram_.golf_wario_state() = GOLF_WARIO_ATTACKING_2;
-	wram_.unk_1dc01() = GOLFHOLESTATE_BOUNCE;
+	wram_.golf_next_hole_state() = GOLFHOLESTATE_BOUNCE;
 	wram_.golf_hole_state() = GOLFHOLESTATE_SHOT;
 }
 
@@ -493,7 +493,7 @@ void GolfHole::state_shot()
 	if (wram_.golf_hole_state() == GOLFHOLESTATE_SHOT)
 		return;
 
-	wram_.unk_1dc01() = GOLFHOLESTATE_WALK;
+	wram_.golf_next_hole_state() = GOLFHOLESTATE_WALK;
 	uint8_t spin = wram_.shot_spin();
 	uint16_t table = NORMAL_BOUNCE_VELS;
 	if (spin == SHOT_TOPSPIN)
@@ -529,7 +529,7 @@ void GolfHole::state_special_terrain()
 	text.y() = 0x50;
 	text.x() = 0x58;
 	object(4).state() = 0x58; // (sic: the x coordinate)
-	wram_.unk_1dc01() = GOLFHOLESTATE_BETWEEN_SHOTS;
+	wram_.golf_next_hole_state() = GOLFHOLESTATE_BETWEEN_SHOTS;
 
 	bool rise = false; // .asm_1c9743: back up from under the ground
 	uint8_t terrain = wram_.golf_terrain() & GOLF_TERRAIN_MASK;
@@ -557,10 +557,10 @@ void GolfHole::state_special_terrain()
 			play_music2(mem_, MUSIC_GOLF_CLEAR);
 		} else {
 			wram_.golf_result() = GOLFRESULT_OVER_PAR;
-			if (wram_.unk_1d800() != 0x01)
+			if (wram_.golf_area() != 0x01)
 				next = GOLFHOLESTATE_GAME_OVER;
 		}
-		wram_.unk_1dc01() = next;
+		wram_.golf_next_hole_state() = next;
 		break;
 	}
 
@@ -598,7 +598,7 @@ void GolfHole::state_special_terrain()
 		} else if (water) {
 			return;
 		}
-		if (!animate_overlay_text_1cb016())
+		if (!animate_special_text())
 			return;
 		wram_.golf_para_goom_state() = GOLF_PARAGOOM_4;
 		align_x_scroll();
@@ -612,7 +612,7 @@ void GolfHole::state_special_terrain()
 			rise = true;
 			break;
 		}
-		if (!animate_overlay_text_1cb016())
+		if (!animate_special_text())
 			return;
 		// back where it was shot from
 		mem_.golf_para_goom_y_pos().lo() = 0;
@@ -657,7 +657,7 @@ void GolfHole::walk_to_paragoom()
 }
 
 // Wario walks to the Para-Goom (down from the tee box first), then the next
-// state is w1dc01's.
+// state is golf_next_hole_state's.
 void GolfHole::state_walk()
 {
 	uint8_t counter = wram_.golf_counter();
@@ -668,11 +668,11 @@ void GolfHole::state_walk()
 			if (counter)
 				return;
 			wram_.golf_vblank_mode() = 0x03;
-			wram_.unk_1dc21() = 0x03;
+			wram_.golf_view_jumped() = 0x03;
 			print_stroke_number();
 			return;
 		}
-		if (wram_.unk_1dc47() && wram_.golf_wario_y_pos() < 0x60) {
+		if (wram_.golf_terrain_landed_on() && wram_.golf_wario_y_pos() < 0x60) {
 			uint8_t ground = static_cast<uint8_t>(wram_.golf_para_goom_y_pos() >> 2);
 			if (wram_.golf_wario_y_pos() < ground) {
 				// down from the tee box
@@ -718,7 +718,7 @@ void GolfHole::state_walk()
 	golfer.duration() = 0;
 	golfer.frameset_offset() = 0;
 
-	uint8_t next_state = wram_.unk_1dc01();
+	uint8_t next_state = wram_.golf_next_hole_state();
 	uint8_t wario_state;
 	if (next_state == GOLFHOLESTATE_CLEARED) {
 		if (wram_.golf_result() < GOLFRESULT_OVER_PAR) {
@@ -732,7 +732,7 @@ void GolfHole::state_walk()
 	}
 	wram_.golf_wario_state() = wario_state;
 	wram_.golf_vblank_mode() = 0x02;
-	wram_.golf_hole_state() = wram_.unk_1dc01();
+	wram_.golf_hole_state() = wram_.golf_next_hole_state();
 }
 
 // A pause before the next shot, or game over with too many strokes.
@@ -759,7 +759,7 @@ void GolfHole::state_between_shots()
 		return;
 	wram_.shot_power_gauge_cursor() = BASE_SHOT_POWER;
 	wram_.golf_counter() = 0;
-	wram_.unk_1dc51() = 0;
+	wram_.golf_shot_frames() = 0;
 	wram_.is_power_gauge_falling() = 0;
 	object(4).state() = 0;
 	object(5).state() = 0;
@@ -771,7 +771,7 @@ void GolfHole::state_between_shots()
 void GolfHole::state_cleared()
 {
 	GolfObject text = overlay_text();
-	if (wram_.unk_1d800() != 0x01) {
+	if (wram_.golf_area() != 0x01) {
 		update_object(text, 0x50, 0x58, ADDR_Frameset_1caf8d);
 		uint8_t counter = wram_.golf_counter();
 		if (counter < 0x50) {
@@ -781,7 +781,7 @@ void GolfHole::state_cleared()
 		if (!(wram_.joypad_pressed() & PAD_A))
 			return;
 		stop_music2(mem_);
-		wram_.unk_1d800() = 0;
+		wram_.golf_area() = 0;
 		wram_.golf_menu_option() = 0;
 		if (wram_.is_minigame_cleared()) {
 			wram_.sub_state() = 0x08;
@@ -840,7 +840,7 @@ void GolfHole::state_game_over()
 	}
 	if (!(wram_.joypad_pressed() & PAD_A))
 		return;
-	if (wram_.unk_1d800() == 0x02)
+	if (wram_.golf_area() == 0x02)
 		wram_.golf_menu_option() = 0x01;
 	wram_.sub_state() = 0;
 }
@@ -852,7 +852,7 @@ void GolfHole::state_pause()
 	update_object(menu, 0x9c, 0x58, ADDR_Frameset_1cb0da);
 	uint8_t pressed = wram_.joypad_pressed();
 	if (pressed & PAD_A) {
-		if (wram_.unk_1d800() != 0x01)
+		if (wram_.golf_area() != 0x01)
 			wram_.golf_menu_option() = 0x01;
 		play_sfx(mem_, SFX_SELECTION);
 		wram_.sub_state() = 0;
@@ -909,8 +909,8 @@ void GolfHole::state_result()
 // finds the terrain under it: 32 pixels a block.
 void GolfHole::update_paragoom_x()
 {
-	uint8_t frames = static_cast<uint8_t>(wram_.unk_1dc51() + 1);
-	wram_.unk_1dc51() = frames;
+	uint8_t frames = static_cast<uint8_t>(wram_.golf_shot_frames() + 1);
+	wram_.golf_shot_frames() = frames;
 	if (!(frames & 0x07))
 		--wram_.shot_x_vel();
 
@@ -929,14 +929,14 @@ void GolfHole::update_paragoom_x()
 	}
 	if (!out_of_bounds) {
 		uint16_t block = static_cast<uint16_t>(x >> 5);
-		wram_.unk_1dc3e() = block;
+		wram_.golf_block() = block;
 		if (block >= 0x100) // far past the hole's end
 			unrealistic();
 		uint8_t terrain = mem_.golf_terrain_blocks(block & 0xff);
 		wram_.golf_terrain() = terrain;
 		uint8_t kind = terrain & GOLF_TERRAIN_MASK;
 		if (kind == GOLF_TERRAIN_TEE_BOX) {
-			if (!wram_.unk_1dc47()) {
+			if (!wram_.golf_terrain_landed_on()) {
 				wram_.ground_level_y_pos() = static_cast<uint8_t>(PARAGOOM_TEE_BOX_LEVEL);
 				return;
 			}
@@ -982,16 +982,16 @@ void GolfHole::update_paragoom_y()
 	uint8_t terrain = wram_.golf_terrain();
 	uint8_t kind = terrain & GOLF_TERRAIN_MASK;
 	if (kind && kind < GOLF_TERRAIN_OB)
-		wram_.unk_1dc47() = kind;
-	wram_.unk_1dc51() = 0;
+		wram_.golf_terrain_landed_on() = kind;
+	wram_.golf_shot_frames() = 0;
 	if (kind < SPECIAL_GOLF_TERRAIN) {
 		// the tee box or the fairway
 		play_sfx(mem_, SFX_BUMP);
-		uint8_t next = wram_.unk_1dc01();
+		uint8_t next = wram_.golf_next_hole_state();
 		wram_.golf_hole_state() = next;
 		if (next == GOLFHOLESTATE_BOUNCE)
 			return;
-		wram_.unk_1dc01() = GOLFHOLESTATE_BETWEEN_SHOTS;
+		wram_.golf_next_hole_state() = GOLFHOLESTATE_BETWEEN_SHOTS;
 		update_hole_direction();
 		become_idle();
 		return;
@@ -1010,7 +1010,7 @@ void GolfHole::update_paragoom_y()
 		break;
 	case GOLF_TERRAIN_OB:
 		play_sfx(mem_, SFX_073);
-		wram_.unk_1dc47() = wram_.unk_1dc53();
+		wram_.golf_terrain_landed_on() = wram_.golf_terrain_before_shot();
 		penalty = true;
 		break;
 	case GOLF_TERRAIN_TEE_OB:
@@ -1032,12 +1032,12 @@ void GolfHole::update_paragoom_y()
 	// at the edge of a block: snaps to it
 	uint8_t block_lo;
 	if (terrain & (1 << GOLF_TERRAIN_EDGE_RIGHT_F))
-		block_lo = wram_.unk_1dc3e().lo();
+		block_lo = wram_.golf_block().lo();
 	else if (terrain & (1 << GOLF_TERRAIN_EDGE_LEFT_F))
-		block_lo = static_cast<uint8_t>(wram_.unk_1dc3e().lo() + 1);
+		block_lo = static_cast<uint8_t>(wram_.golf_block().lo() + 1);
 	else
 		return;
-	uint16_t block = static_cast<uint16_t>(mem_.unk_1dc3e().hi() << 8 | block_lo);
+	uint16_t block = static_cast<uint16_t>(mem_.golf_block().hi() << 8 | block_lo);
 	wram_.golf_para_goom_x_pos() = static_cast<uint16_t>(block << 5);
 }
 
@@ -1084,7 +1084,7 @@ void GolfHole::set_respawn_y_if_enough_strokes()
 	if (wram_.golf_stroke() < wram_.golf_max_strokes())
 		return;
 	wram_.golf_para_goom_y_pos() = PARAGOOM_GROUND_LEVEL;
-	wram_.unk_1dc20() = TRUE;
+	wram_.golf_para_goom_stopped() = TRUE;
 }
 
 // Which way the hole is from the Para-Goom, and where Wario stands to hit
@@ -1159,7 +1159,7 @@ void GolfHole::update_ui()
 
 void GolfHole::update_paragoom()
 {
-	if (wram_.unk_1dc20())
+	if (wram_.golf_para_goom_stopped())
 		return;
 	if (wram_.golf_para_goom_state() >= GOLF_PARAGOOM_8)
 		return;
@@ -1191,15 +1191,15 @@ void GolfHole::update_wario()
 {
 	uint16_t x = static_cast<uint16_t>(wram_.golf_wario_x_pos() >> 2);
 	if (!in_view(x)) {
-		if (!wram_.unk_1dc21())
+		if (!wram_.golf_view_jumped())
 			return;
 		// off screen after the view jumped: just outside it, on his side
-		wram_.unk_1dc21() = 0;
+		wram_.golf_view_jumped() = 0;
 		uint16_t scroll = static_cast<uint16_t>(wram_.golf_x_scroll() << 2);
 		wram_.golf_wario_x_pos() = static_cast<uint16_t>(wram_.golf_wario_dir() ? scroll + 680 : scroll - 40);
 		return;
 	}
-	wram_.unk_1dc21() = 0;
+	wram_.golf_view_jumped() = 0;
 	wram_.golf_wario_x_coord() = static_cast<uint8_t>(static_cast<uint8_t>(x) + OAM_X_OFS - wram_.scx());
 	wram_.golf_wario_y_coord() = static_cast<uint8_t>(wram_.golf_wario_y_pos() + 0x11);
 	routines_.update_golf_wario_animation();
@@ -1242,7 +1242,7 @@ bool GolfHole::animate_overlay_text(uint16_t frameset)
 }
 
 // The Frameset_1cb016 text, with its sound; true when it has finished.
-bool GolfHole::animate_overlay_text_1cb016()
+bool GolfHole::animate_special_text()
 {
 	GolfObject text = overlay_text();
 	if (animate_overlay_text(ADDR_Frameset_1cb016))
@@ -1270,7 +1270,7 @@ void GolfHole::load_wario_state_gfx()
 void GolfHole::set_attrmap_dma()
 {
 	mem_.golf_attributes_dest() = v1BGMap0 + 6 * TILEMAP_WIDTH - 0x8000;
-	wram_.unk_1dc13() = 0x0d; // 7 dma_rows
+	wram_.golf_attributes_dma_length() = 0x0d; // 7 dma_rows
 }
 
 // Func_1c9cf9
@@ -1287,10 +1287,10 @@ void GolfHole::set_hole_vblank()
 	switch (wram_.golf_vblank_mode()) {
 	case 0: {
 		// the waving pin flag, 4 frames of 8
-		uint8_t counter = wram_.unk_1dc0b();
+		uint8_t counter = wram_.golf_pin_flag_counter();
 		uint8_t frame = counter >= 0x18 ? 0x0c : counter >= 0x10 ? 0x08 : counter >= 0x08 ? 0x04 : 0x00;
 		home::copy(gb_, ROM(gb_, GolfPinFlagGfx) + frame * 16, &mem_.golf_pin_flag_tiles(), 4 * 16);
-		wram_.unk_1dc0b() = static_cast<uint8_t>((wram_.unk_1dc0b() + 1) & 0x1f);
+		wram_.golf_pin_flag_counter() = static_cast<uint8_t>((wram_.golf_pin_flag_counter() + 1) & 0x1f);
 		VBLANK_HOLE.install(gb_);
 		break;
 	}

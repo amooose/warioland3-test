@@ -45,8 +45,8 @@ void LevelFrame::show_hidden_figure()
 {
 	const uint8_t shake = mem_.scy_shake();
 	mem_.scy() = static_cast<uint8_t>(mem_.hidden_figure_scy_shake() + shake);
-	mem_.scx() = mem_.unk_c08b();
-	mem_[rWY] = static_cast<uint8_t>(mem_.unk_c08d() + shake);
+	mem_.scx() = mem_.hidden_figure_shown_scx();
+	mem_[rWY] = static_cast<uint8_t>(mem_.hidden_figure_wy() + shake);
 }
 
 void LevelFrame::scroll_vertically()
@@ -229,13 +229,13 @@ void LevelFrame::change_blocks(uint8_t last)
 	in_sram(BANK_sLevelBlockObjectMap, [&] { send_tile_queue(); });
 }
 
-// The block next to the last one (wcedb, wcedc), on the side the low 3
+// The block next to the last one (multi_block_sram_bank, wcedc), on the side the low 3
 // bits of wMultiBlockParam give, into wBlockPtr. The map goes on from one
 // SRAM bank to the next.
 void LevelFrame::step_to_next_block()
 {
 	enum : uint8_t { RIGHT = 1, LEFT = 2, ABOVE = 3 }; // else below
-	uint8_t bank = mem_.unk_cedb(), row = mem_.multi_block().hi(), column = mem_.multi_block().lo();
+	uint8_t bank = mem_.multi_block_sram_bank(), row = mem_.multi_block().hi(), column = mem_.multi_block().lo();
 	switch (mem_.multi_block_param() & 7) {
 	case RIGHT:
 		column++;
@@ -265,7 +265,7 @@ void LevelFrame::step_to_next_block()
 void LevelFrame::change_connected_blocks(uint8_t last)
 {
 	mem_.multi_block_param() = static_cast<uint8_t>((mem_.multi_block_param() & 0x0f) + 0x10);
-	mem_.unk_cede() = mem_.multi_block_param() & 0x08;
+	mem_.multi_block_flag() = mem_.multi_block_param() & 0x08;
 	for (;;) {
 		step_to_next_block();
 		mem_.multi_block_param() &= ~7;

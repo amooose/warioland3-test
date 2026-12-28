@@ -1,6 +1,6 @@
 // Pesce (pesce.asm), the boss fish swimming the pool's floor: he swallows
 // Wario when he catches him, and chases the cheese a fly drops; knocked
-// three times (w1d147) he's beaten. Wario rides dragonflies over the pool.
+// three times (pesce_knocks) he's beaten. Wario rides dragonflies over the pool.
 // And the strong water current, the dragonfly and fly spawners, the
 // dragonflies, the fly and its cheese. See object.hpp.
 #include "../object.hpp"
@@ -80,7 +80,7 @@ void Pesce::start()
 	set_sides(-16, 15);
 	set_bottom(-2);
 	set_frameset(ADDR_Frameset_6990a);
-	mem_.unk_1d147() = 0;
+	mem_.pesce_knocks() = 0;
 	mem_.doll_boy_hammer_range() = 0;
 	state_duration() = 0;
 	var1() = 0;
@@ -126,7 +126,7 @@ void Pesce::knocked()
 	state() = 0;
 	state_duration() = 0;
 	play_sfx(SFX_0BB);
-	uint8_t knocks = ++mem_.unk_1d147();
+	uint8_t knocks = ++mem_.pesce_knocks();
 	uint8_t top;
 	if (knocks == 0x01) {
 		top = 0xef;
@@ -141,7 +141,7 @@ void Pesce::knocked()
 		swim_frameset();
 		return;
 	} else {
-		mem_.unk_1d147() = 0;
+		mem_.pesce_knocks() = 0;
 		top = 0xf2;
 	}
 	mem_.cur_obj_coll_box_top() = top;
@@ -309,14 +309,14 @@ void Pesce::chase()
 	turn();
 }
 
-// the framesets by the knocks (w1d147 1 to n - 1, else 0, reset), and by
+// the framesets by the knocks (pesce_knocks 1 to n - 1, else 0, reset), and by
 // direction
 uint16_t Pesce::pick(int n, const uint16_t (*framesets)[2], bool right)
 {
-	uint8_t knocks = mem_.unk_1d147();
+	uint8_t knocks = mem_.pesce_knocks();
 	int level = knocks >= 1 && knocks < n ? knocks : 0;
 	if (!level)
-		mem_.unk_1d147() = 0;
+		mem_.pesce_knocks() = 0;
 	return framesets[level][right];
 }
 
@@ -330,7 +330,7 @@ void Pesce::turn()
 	};
 	static const uint8_t DURATIONS[4] = {0x17, 0x1b, 0x1f, 0x25};
 	turn_round();
-	uint8_t knocks = mem_.unk_1d147();
+	uint8_t knocks = mem_.pesce_knocks();
 	uint8_t duration = DURATIONS[knocks >= 1 && knocks <= 3 ? knocks : 0];
 	set_frameset(pick(4, FRAMESETS, facing_right()));
 	state_duration() = duration;
@@ -460,7 +460,7 @@ void PesceHelper::dragonfly_wait()
 void PesceHelper::dragonfly_spawning()
 {
 	spawner_frame();
-	if (mem_.unk_1d147() == 0x03) {
+	if (mem_.pesce_knocks() == 0x03) {
 		set_update(ADDR_DragonflySpawnerFunc__Func_522d9);
 		return;
 	}
@@ -506,7 +506,7 @@ void PesceHelper::dragonfly1_flying()
 		set_frameset(facing_right() ? ADDR_Frameset_699d5 : ADDR_Frameset_699d0);
 		return;
 	}
-	if (mem_.unk_1d147() == 0x03) {
+	if (mem_.pesce_knocks() == 0x03) {
 		set_update(ADDR_Dragonfly1Func__Func_523b1);
 		no_actions();
 		return;
@@ -607,7 +607,7 @@ void PesceHelper::fly_wait()
 void PesceHelper::fly_spawning()
 {
 	spawner_frame();
-	if (mem_.unk_1d147() == 0x03) {
+	if (mem_.pesce_knocks() == 0x03) {
 		set_update(ADDR_FlySpawnerFunc__Func_524eb);
 		return;
 	}

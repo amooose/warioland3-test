@@ -130,7 +130,7 @@ void turn_music_off(GB *gb)
 
 void execute_audio_mod(GB *gb, uint8_t mod, uint8_t value, uint8_t sfx_channels, uint8_t music_channels)
 {
-	Memory(gb).unk_ffac() = mod;
+	Memory(gb).audio_mod() = mod;
 	engine_call(gb, [&](Engine &e) { e.execute_audio_mod(mod, value, 0, sfx_channels, music_channels); });
 }
 

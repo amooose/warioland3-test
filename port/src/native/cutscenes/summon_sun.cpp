@@ -134,9 +134,9 @@ void SummonSun::draw_scene()
 	if (now == 0x02) { // .Func_9f26b
 		if (wram_.ow_animation_finished() == 0xff)
 			play_sfx(mem_, SFX_FLAP);
-	} else if (now == 0x01) { // .Func_9f27f: unk7 tracks frame 1
+	} else if (now == 0x01) { // .Func_9f27f: script_var tracks frame 1
 		uint8_t frame = obj.frame();
-		uint8_t &seen = obj.unk7();
+		uint8_t &seen = obj.script_var();
 		if (!seen) {
 			if (frame != 1)
 				seen = 1;

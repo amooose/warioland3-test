@@ -1,5 +1,6 @@
 // The map scenes' objects at their start (bank2d.asm). See overworld.hpp.
 #include "scene_init.hpp"
+#include "animations.hpp"
 #include "palettes.hpp"
 #include "overworld.hpp"
 
@@ -7,7 +8,7 @@ namespace wl3::overworld {
 
 namespace {
 
-constexpr uint8_t PLAY = 0x80; // w2d065: the event's playing
+constexpr uint8_t PLAY = 0x80; // event_status: the event's playing
 constexpr uint8_t DONE = 0x01; // and after it
 
 } // namespace
@@ -114,9 +115,9 @@ void SceneInit::north(uint8_t param, uint8_t c)
 			place(object(6), {0x38, 0x15, 0x14});
 			place(object(7), {0x41, 0x19, 0x14});
 		} else {
-			mem_.unk_2d12c() = 0x01;
+			mem_.object_timer(6).step = 0x01;
 			place(object(6), {0x48, 0x14, 0x11});
-			mem_.unk_2d12e() = 0x04;
+			mem_.object_timer(7).step = 0x04;
 			place(object(7), {0x38, 0x0f, 0x10});
 		}
 		return;
@@ -433,8 +434,8 @@ void SceneInit::east(uint8_t param, uint8_t c)
 		if (c == PLAY) {
 			place(object(1), {0x64, 0xe8, 0x01});
 		} else if (c == DONE) { // the frozen sea
-			mem_.unk_2d03e() = 0;
-			mem_.unk_2d046() = 0;
+			sea(gb_).period() = 0;
+			cliffs(gb_).period() = 0;
 			home::copy_far_bytes(gb_, BANK_OWSceneFreezeSeaTilemap, ADDR_OWSceneFreezeSeaTilemap + 10 * TILEMAP_WIDTH + 15, mem_.map_tiles(10, 15), 0x91);
 			home::copy_far_bytes(gb_, BANK_OWSceneFreezeSeaAttrmap, ADDR_OWSceneFreezeSeaAttrmap + 15, mem_.map_attributes(10, 15), 0x91);
 		}

@@ -131,7 +131,7 @@ void Epilogue::step()
 	case 3: case 13: case 27: SceneCommon(gb_).fade(); return;
 	case 4: music_boxes(); return; // .Func_af7af
 	case 5: case 23: case 29: // .Func_af2d0: to black
-		mem_.unk_2d880() = 0;
+		mem_.prologue_fade() = 0;
 		wram_.pal_config1_total_steps() = 0;
 		mem_.pal_config2_total_steps() = 0;
 		next_step();
@@ -294,7 +294,7 @@ void Epilogue::music_boxes()
 		for (int n : {5, 6, 7, 8, 1})
 			object(n).attributes() = attributes;
 		if (started) {
-			mem_.unk_2d8a0() = 0x01;
+			mem_.music_boxes_step() = 0x01;
 			next_sub();
 		}
 	};
@@ -433,13 +433,13 @@ void Epilogue::leave_on_gift()
 	case 2: // .Func_af6c1
 		if (frames < 0x3c)
 			return;
-		mem_.unk_2d150() = 0x01;
+		mem_.wario_flicker_step() = 0x01;
 		next_sub();
 		return;
 	case 3: // .Func_af6cd: the gift, over Wario
 		if (frames < 0x28)
 			return;
-		mem_.unk_2d150() = 0x80;
+		mem_.wario_flicker_step() = 0x80;
 		cur_object().y() = static_cast<uint8_t>(mem_.owui_obj1_y_coord() - 4);
 		cur_object().x() = mem_.owui_obj1_x_coord();
 		set_state(cur_object(), 0x11);
@@ -506,7 +506,7 @@ void Epilogue::thrown_out()
 	switch (s) {
 	case 0: // .Func_af466
 		mem_.pal_fade2_colour2_green_unk1() = 0;
-		mem_.unk_2d892() = 0;
+		mem_.wario_bounce_step() = 0;
 		mem_.temple_rock5_action() = 0;
 		mem_.pal_fade2_colour4_green_sign() = 0;
 		next_sub();
@@ -514,7 +514,7 @@ void Epilogue::thrown_out()
 	case 1: // .Func_af476: Wario thrown
 		if (frames < 0x40)
 			return;
-		mem_.unk_2d892() = 0x01;
+		mem_.wario_bounce_step() = 0x01;
 		play_sfx(mem_, SFX_THROW);
 		next_sub();
 		return;
@@ -526,7 +526,7 @@ void Epilogue::thrown_out()
 		next_sub();
 		return;
 	case 3: // .Func_af49e
-		if (mem_.unk_2d892() == 0x80 && mem_.temple_rock5_action() == 0x80)
+		if (mem_.wario_bounce_step() == 0x80 && mem_.temple_rock5_action() == 0x80)
 			next_sub();
 		return;
 	case 4: after(0x3c, 0x05); return; // .Func_af4ad
@@ -537,12 +537,12 @@ void Epilogue::thrown_out()
 		if (frames < 0x2d)
 			return;
 		set_wario_state(0x0b);
-		object(9).unk7() = 0;
+		object(9).script_var() = 0;
 		play_sfx(mem_, SFX_GRAB);
 		next_sub();
 		return;
 	case 9: // .Func_af4e7
-		if (object(9).unk7() == 0x80 && mem_.owui_obj1_state() == 0x0a)
+		if (object(9).script_var() == 0x80 && mem_.owui_obj1_state() == 0x0a)
 			next_sub();
 		return;
 	case 10: // .Func_af4f6: lifting it
@@ -567,7 +567,7 @@ void Epilogue::thrown_out()
 		if (frames < 0x32)
 			return;
 		set_wario_state(0x09);
-		object(9).unk7() = 0;
+		object(9).script_var() = 0;
 		next_sub();
 		return;
 	case 15: { // .Func_af55a: off left, carrying it
@@ -592,25 +592,25 @@ void Epilogue::thrown_out()
 }
 
 // .Func_af57b: Wario's flight (Data_aed06, every frame of 4 but the first)
-// and his bounces (w2d892's steps)
+// and his bounces (wario_bounce_step's steps)
 void Epilogue::bounce_wario()
 {
 	if (mem_.pal_fade2_colour2_green_unk1() && (sub_frames() & 0x03)) {
 		if (!move(mem_.ui_object(1), ADDR_Data_aed06, true))
 			mem_.pal_fade2_colour2_green_unk1() = 0;
 	}
-	uint8_t &action = mem_.unk_2d892();
+	uint8_t &action = mem_.wario_bounce_step();
 	if (action == 0x80)
 		return;
 	auto next = [&] { // .asm_af5bc
 		++action;
-		mem_.unk_2d893() = 0;
+		mem_.wario_bounce_frames() = 0;
 	};
 	switch (action) {
 	case 0: return;
 	case 1: // .Func_af5b3
 		mem_.pal_fade2_colour2_green_unk1() = 0x01;
-		mem_.scene_wario_unk7() = 0;
+		mem_.scene_wario_script_var() = 0;
 		next();
 		return;
 	case 2: case 4: case 6: // .Func_af5c5: landing
@@ -621,7 +621,7 @@ void Epilogue::bounce_wario()
 		next();
 		return;
 	case 3: case 5: // .Func_af5d5
-		if (++mem_.unk_2d893() >= 4)
+		if (++mem_.wario_bounce_frames() >= 4)
 			next();
 		return;
 	case 7: // .Func_af5df
@@ -629,7 +629,7 @@ void Epilogue::bounce_wario()
 			next();
 		return;
 	case 8: // .Func_af5e7
-		if (++mem_.unk_2d893() < 0x42)
+		if (++mem_.wario_bounce_frames() < 0x42)
 			return;
 		set_wario_state(0x0c);
 		play_sfx(mem_, SFX_12A);
@@ -658,7 +658,7 @@ void Epilogue::bounce_treasure()
 	case 0: return;
 	case 1: // .Func_af63a
 		mem_.pal_fade2_colour4_green_sign() = 0x01;
-		object(9).unk7() = 0;
+		object(9).script_var() = 0;
 		next();
 		return;
 	case 2: case 4: case 6: // .Func_af64c

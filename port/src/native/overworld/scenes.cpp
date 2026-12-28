@@ -20,7 +20,7 @@ namespace {
 static_assert(w2d062 == wOWFuncCounter + 1);
 
 constexpr uint8_t SCENE_END = 0x80;
-constexpr uint8_t SEEN = 0x80; // w2d065: unlocked before, already played
+constexpr uint8_t SEEN = 0x80; // event_status: unlocked before, already played
 
 // The steps UnlockLevel and Func_82c33 share
 enum Shared : uint8_t {
@@ -117,7 +117,7 @@ void Scenes::init()
 		wram_.last_transition_param() = 0;
 
 	for (;;) {
-		wram_.unk_2d078() = 0;
+		wram_.unused_2d078() = 0;
 		Events::Unlocked unlocked = Events(gb_).event_unlocked(wram_.temp_event());
 		wram_.event_status() = unlocked.all;
 		// the asm's c, TRUE unless the last treasure is one of them: seen
@@ -170,14 +170,14 @@ void Scenes::draw_unlocked_levels()
 {
 	if (!static_cast<uint8_t>(wram_.event_status() << 1))
 		return; // not unlocked
-	wram_.unk_2d072() = 0;
+	wram_.path_leg() = 0;
 	get_unlocked_level_data();
 	get_unlocked_level_arrows();
 	do {
 		draw_connection(); // .Func_81e88
-		++wram_.unk_2d072();
-	} while (wram_.unk_2d074() != wram_.unk_2d072());
-	wram_.unk_2d072() = 0;
+		++wram_.path_leg();
+	} while (wram_.level_arrow_tiles1() != wram_.path_leg());
+	wram_.path_leg() = 0;
 	wram_.ow_tilemap_ptr() = 0;
 	wram_.attr_to_place_in_ow() = 0;
 	wram_.tile_to_place_in_ow() = 0;
@@ -215,11 +215,11 @@ void Scenes::draw_arrow()
 // attribute)
 void Scenes::place_tile(uint8_t *tile)
 {
-	wram_.unk_2d07f() = TRUE;
+	wram_.queued_map_tiles() = TRUE;
 	apply_tile_pal();
 	*tile = wram_.tile_to_place_in_ow();
 	mem_.attribute_of(tile) = wram_.attr_to_place_in_ow();
-	wram_.unk_2d07f() = FALSE;
+	wram_.queued_map_tiles() = FALSE;
 }
 
 // IsLeftExitOrJunction
@@ -260,10 +260,10 @@ void Scenes::get_unlocked_level_arrows()
 {
 	uint16_t arrows = add_offset(wram_.unlocked_level_arrows_ptr(), wram_.ow_path_shape());
 	wram_.level_arrow_directions1() = mem_[arrows];
-	wram_.unk_2d074() = mem_[static_cast<uint16_t>(arrows + 1)];
+	wram_.level_arrow_tiles1() = mem_[static_cast<uint16_t>(arrows + 1)];
 	uint8_t second = mem_[static_cast<uint16_t>(arrows + 2)];
 	wram_.level_arrow_directions2() = second;
-	wram_.unk_2d076() = second == 0xff ? 0 : mem_[static_cast<uint16_t>(arrows + 3)];
+	wram_.level_arrow_tiles2() = second == 0xff ? 0 : mem_[static_cast<uint16_t>(arrows + 3)];
 }
 
 // GetConnectedLevel1ArrowCoord: wOWCoords1 a tile towards the arrow
@@ -315,21 +315,21 @@ void Scenes::show_level_point()
 // Func_81feb: palette 7 and VRAM bank 1 for the tile to place
 void Scenes::apply_tile_pal()
 {
-	if (!wram_.unk_2d07f())
+	if (!wram_.queued_map_tiles())
 		return;
 	uint8_t &attr = wram_.attr_to_place_in_ow();
 	attr = static_cast<uint8_t>((attr & ~BG_PALMASK) | 7 | BG_BANK1);
-	if (wram_.unk_2d07f() != 1)
+	if (wram_.queued_map_tiles() != 1)
 		unrealistic(); // debug_nop
 }
 
 // Func_81f21: the tiles queued from wTileToPlaceInOW (tile, attribute,
-// address), w2d07f of them, to wTilemap and wAttrmap
+// address), queued_map_tiles of them, to wTilemap and wAttrmap
 void Scenes::place_queued_tiles()
 {
-	if (!wram_.unk_2d07f())
+	if (!wram_.queued_map_tiles())
 		return;
-	if (wram_.unk_2d07f() > 32) // the asm stays in their page
+	if (wram_.queued_map_tiles() > 32) // the asm stays in their page
 		unrealistic();
 	const uint8_t *entry = &wram_.tile_to_place_in_ow();
 	do {
@@ -337,7 +337,7 @@ void Scenes::place_queued_tiles()
 		mem_.pointed(addr, 2) = entry[0];
 		mem_.pointed(static_cast<uint16_t>(addr - 0x300), 2) = entry[1]; // its attribute
 		entry += 4;
-	} while (--wram_.unk_2d07f());
+	} while (--wram_.queued_map_tiles());
 	wram_.ow_pending_tile_update() = TRUE;
 }
 
@@ -511,7 +511,7 @@ void Scenes::unlock_level()
 	case 0: // Func_82a79
 		get_unlocked_level_data();
 		wram_.ow_path_shape() = 0;
-		wram_.unk_2d072() = 0;
+		wram_.path_leg() = 0;
 		cur_object().clear();
 		next_step();
 		return;
@@ -548,7 +548,7 @@ void Scenes::unlock_level()
 		}
 		second_tile();
 		show_level_point();
-		wram_.unk_2d07f() = 1;
+		wram_.queued_map_tiles() = 1;
 		place_tiles_and_next();
 		return;
 	case 13: // Func_82b67
@@ -587,7 +587,7 @@ void Scenes::unlock_level()
 // Func_82a9b, Func_82b67: once the tiles are placed, frames more
 void Scenes::wait_after_tiles(uint8_t frames)
 {
-	if (wram_.unk_2d07f()) {
+	if (wram_.queued_map_tiles()) {
 		wram_.ow_func_counter() = 0;
 		return;
 	}
@@ -602,7 +602,7 @@ void Scenes::place_arrow(uint8_t arrows)
 	move_to_arrow(arrows);
 	connected_level_tile();
 	show_level_arrow(wram_.level_arrow_directions1());
-	wram_.unk_2d07f() = TRUE;
+	wram_.queued_map_tiles() = TRUE;
 	play_sfx(mem_, SFX_103);
 	place_tiles_and_next();
 }

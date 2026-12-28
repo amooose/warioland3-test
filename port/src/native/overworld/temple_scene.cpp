@@ -85,7 +85,7 @@ void TempleScene::update()
 void TempleScene::next_state()
 {
 	mem_.temple_scene_counter() = 0;
-	++mem_.unk_2da04();
+	++mem_.temple_scene_state();
 }
 
 // _UpdateTempleScene.UpdateScene: Wario walks in, listens to the hidden
@@ -93,7 +93,7 @@ void TempleScene::next_state()
 void TempleScene::step()
 {
 	uint8_t counter = ++mem_.temple_scene_counter();
-	uint8_t state = mem_.unk_2da04();
+	uint8_t state = mem_.temple_scene_state();
 	switch (wram_.temple_scene()) {
 	case TEMPLE_SCENE_ENTERING: // .Entering
 		switch (state) {
@@ -123,7 +123,7 @@ void TempleScene::step()
 				return;
 			set_wario_state(SCENEWARIO_NOD);
 			mem_.temple_scene_counter() = 0;
-			mem_.unk_2da04() = 0;
+			mem_.temple_scene_state() = 0;
 			mem_.cur_text_line() = 0;
 			mem_.text_delay_counter() = 0;
 			wram_.temple_scene() = TEMPLE_SCENE_TALKING;
@@ -138,7 +138,7 @@ void TempleScene::step()
 		if (!(wram_.joypad_pressed() & (PAD_B | PAD_LEFT)))
 			return;
 		mem_.temple_scene_counter() = 0; // .start_exit
-		mem_.unk_2da04() = 0;
+		mem_.temple_scene_state() = 0;
 		SceneCommon(gb_).clear_textbox();
 		wram_.temple_scene() = TEMPLE_SCENE_EXITING;
 		return;
@@ -189,7 +189,7 @@ void TempleScene::leave()
 {
 	mem_.sfx().hi() = 0xff; // stop_sfx
 	mem_.sfx().lo() = 0x00;
-	mem_.unk_2d14c() = 0x01;
+	mem_.scene_wario_sounds() = 0x01;
 	wram_.sub_state() = SST_OVERWORLD_08;
 }
 
@@ -253,7 +253,7 @@ void TempleScene::reveal()
 	auto panic = [this] { wario_panic(); }; // HandleTempleWarioPanic
 	auto shake = [this] { SceneCommon(gb_).temple_shake(); };
 	auto fade = [this](uint8_t mode) { // the next PrologueFade
-		mem_.unk_2d880() = mode;
+		mem_.prologue_fade() = mode;
 		wram_.pal_config1_total_steps() = 0;
 		mem_.pal_config2_total_steps() = 0;
 	};
@@ -295,7 +295,7 @@ void TempleScene::reveal()
 			SceneCommon(gb_).prologue_fade();
 		return;
 	case 16: // .InitShakeAndRocks
-		mem_.unk_2d896() = 0x01;
+		mem_.temple_shake_step() = 0x01;
 		shake();
 		for (uint16_t rock = 0; rock < NUM_TEMPLE_ROCKS; rock++)
 			(&mem_.temple_rock1_size())[rock * TEMPLE_ROCK_STRUCT_LENGTH] = 0;
@@ -329,8 +329,8 @@ void TempleScene::reveal()
 		object(3).x() = 0x20;
 		object(4).y() = 0x58;
 		object(4).x() = 0x80;
-		mem_.unk_2d8da() = 0x01;
-		mem_.unk_2d8dc() = 0x01;
+		mem_.temple_left_hand_step() = 0x01;
+		mem_.temple_right_hand_step() = 0x01;
 		fade(0x04);
 		next_step();
 		return;
@@ -438,7 +438,7 @@ void TempleScene::close_mouth()
 }
 
 // ---------------------------------------------------------------------------
-// The reveal's sub-scenes, their steps in w2d890 (frames in w2d891)
+// The reveal's sub-scenes, their steps in scene_sub_step (frames in scene_sub_frames)
 
 // HandleEnterTempleWithAllMusicBoxesScene: Wario walks in; in time attack
 // he bows, and A goes on (B or left leaves)
@@ -497,7 +497,7 @@ void TempleScene::enter_with_music_boxes()
 }
 
 // Func_ad445: Wario holds up the music boxes, they play (HandleTempleMusicBoxes
-// by w2d8a0) and go
+// by music_boxes_step) and go
 void TempleScene::show_music_boxes()
 {
 	music_boxes(); // HandleTempleMusicBoxes
@@ -512,11 +512,11 @@ void TempleScene::show_music_boxes()
 	case 3: // .SpawnMusicBoxes
 		if (frames < 16)
 			return;
-		mem_.unk_2d8a0() = 0x01;
+		mem_.music_boxes_step() = 0x01;
 		next_sub();
 		return;
 	case 4: case 12: // .WaitMusicBoxSequenceFinish
-		if (!mem_.unk_2d8a0())
+		if (!mem_.music_boxes_step())
 			next_sub();
 		return;
 	case 5: // .LowerHands
@@ -528,7 +528,7 @@ void TempleScene::show_music_boxes()
 	case 6: wait_wario(SCENEWARIO_LOOK_BACK); return; // .WaitUntilLookBack
 	case 7: case 8: case 9: case 10: wait_sub(240); return; // .Wait2
 	case 11: // .DespawnMusicBoxes
-		mem_.unk_2d8a0() = 0x08;
+		mem_.music_boxes_step() = 0x08;
 		next_sub();
 		return;
 	case 13: end_sub(); return;
@@ -548,11 +548,11 @@ void TempleScene::figure_appears()
 		next_sub();
 		return;
 	case 1: // .StopPanicRun
-		mem_.unk_2d892() = 0x03;
+		mem_.wario_panic_step() = 0x03;
 		next_sub();
 		return;
 	case 2: // .WaitForPanicRunStop
-		if (!mem_.unk_2d894())
+		if (!mem_.wario_panicking())
 			next_sub();
 		return;
 	case 3: // .SetWarioPanic
@@ -632,13 +632,13 @@ void TempleScene::music_box_hover(int index)
 }
 
 // HandleTempleMusicBoxes: the boxes, out one by one every 16 frames (by
-// w2d8a0 from 1), and away once each has circled (from 8)
+// music_boxes_step from 1), and away once each has circled (from 8)
 void TempleScene::music_boxes()
 {
 	for (int i = 0; i < 5; i++)
 		music_box_hover(i);
-	uint8_t &step = mem_.unk_2d8a0();
-	uint8_t &frames = mem_.unk_2d8a1();
+	uint8_t &step = mem_.music_boxes_step();
+	uint8_t &frames = mem_.music_boxes_frames();
 	++frames;
 	auto next = [&] { // .Next
 		frames = 0;
@@ -658,7 +658,7 @@ void TempleScene::music_boxes()
 		// has circled 16 times
 		const MusicBox &box = MUSIC_BOXES[s - 8];
 		const SceneObject obj = object(box.obj);
-		if (obj.unk7() != 16)
+		if (obj.script_var() != 16)
 			return;
 		obj.state() = 0;
 		mem_[box.timer.step] = 0;
@@ -705,7 +705,7 @@ void TempleScene::shake_scene()
 		if (frames < LARGE_WAITS[i])
 			return;
 		if (i >= 6) // the music boxes' objects, for the last four
-			object(8 + i - 6).unk7() = 0;
+			object(8 + i - 6).script_var() = 0;
 		drop(i, 0x02);
 		return;
 	}
@@ -713,7 +713,7 @@ void TempleScene::shake_scene()
 	case 0: // .StartShake
 		if (frames < 90)
 			return;
-		mem_.unk_2d896() = 0x02;
+		mem_.temple_shake_step() = 0x02;
 		next_sub();
 		return;
 	case 7: // .ShowExclamationMark
@@ -736,7 +736,7 @@ void TempleScene::shake_scene()
 		return;
 	case 11: wait_wario(SCENEWARIO_LOOK_FORWARD); return; // .WaitUntilLookForward
 	case 12: // .StopShakeAndDeinitRocks
-		mem_.unk_2d896() = 0x01;
+		mem_.temple_shake_step() = 0x01;
 		for (int i = 0; i < 6; i++)
 			rock(i).size() = 0;
 		next_sub();
@@ -750,7 +750,7 @@ void TempleScene::shake_scene()
 		return;
 	}
 	case 14: // .StartBigShake
-		mem_.unk_2d896() = 0x0b;
+		mem_.temple_shake_step() = 0x0b;
 		next_sub();
 		return;
 	case 25: // .PanicJump
@@ -762,7 +762,7 @@ void TempleScene::shake_scene()
 	case 27: // .StopShake
 		if (frames < 8)
 			return;
-		mem_.unk_2d894() = 0x01;
+		mem_.wario_panicking() = 0x01;
 		next_sub();
 		return;
 	case 28: end_sub(); return;
@@ -770,18 +770,18 @@ void TempleScene::shake_scene()
 	}
 }
 
-// HandleTempleWarioPanic: while w2d894 is 1, Wario runs right and left in
-// a panic (back and forth until told to stop, w2d892 3), then to the
+// HandleTempleWarioPanic: while wario_panicking is 1, Wario runs right and left in
+// a panic (back and forth until told to stop, wario_panic_step 3), then to the
 // centre, turns and looks back
 void TempleScene::wario_panic()
 {
-	if (mem_.unk_2d894() != 0x01)
+	if (mem_.wario_panicking() != 0x01)
 		return;
-	uint8_t frames = ++mem_.unk_2d893();
-	uint8_t &step = mem_.unk_2d892();
+	uint8_t frames = ++mem_.wario_panic_frames();
+	uint8_t &step = mem_.wario_panic_step();
 	auto next = [&] { // .Next
 		++step;
-		mem_.unk_2d893() = 0;
+		mem_.wario_panic_frames() = 0;
 	};
 	auto run_to = [&](bool right, uint8_t x, uint8_t state) { // whether there
 		if (SceneCommon(gb_).walk(right) != x)
@@ -802,7 +802,7 @@ void TempleScene::wario_panic()
 	case 2: // .MoveLeft, then back
 		if (run_to(false, 0x20, SCENEWARIO_PANIC_RUN_RIGHT)) {
 			--step;
-			mem_.unk_2d893() = 0;
+			mem_.wario_panic_frames() = 0;
 		}
 		return;
 	case 3: // .PanicRunUntilMovingRight
@@ -828,8 +828,8 @@ void TempleScene::wario_panic()
 	case 7: // .WaitUntilLookBackThenFinish
 		if (mem_.scene_wario_state() != SCENEWARIO_LOOK_BACK)
 			return;
-		mem_.unk_2d894() = 0;
-		mem_.unk_2d893() = 0;
+		mem_.wario_panicking() = 0;
+		mem_.wario_panic_frames() = 0;
 		step = 0;
 		return;
 	default:
@@ -842,7 +842,7 @@ void TempleScene::wario_panic()
 // object 3) waving
 void TempleScene::left_hand()
 {
-	if (!mem_.unk_2d8da())
+	if (!mem_.temple_left_hand_step())
 		return;
 	move(object(3), ADDR_Data_ad939);
 }
@@ -850,7 +850,7 @@ void TempleScene::left_hand()
 // DoHiddenFigureRightHandMovement: and the right one (4), mirrored
 void TempleScene::right_hand()
 {
-	if (!mem_.unk_2d8dc())
+	if (!mem_.temple_right_hand_step())
 		return;
 	move(object(4), ADDR_Data_ad939, true);
 }

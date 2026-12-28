@@ -18,7 +18,7 @@ void follow_ground(GB *gb);
 uint8_t check_right_collision(GB *gb); // like the front, on one side
 uint8_t check_left_collision(GB *gb);
 uint8_t check_ground(GB *gb); // the block under him
-uint8_t check_sides(GB *gb); // the blocks at his feet's sides (wc1ca: a thin floor)
+uint8_t check_sides(GB *gb); // the blocks at his feet's sides (touched_floor: a thin floor)
 // The block his body is in, `height` pixels up: water, ladders, doors...
 template <int height> uint8_t check_body(GB *gb);
 

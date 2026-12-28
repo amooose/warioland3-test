@@ -29,7 +29,7 @@ void CurrentObject::update(ObjectSlot slot, Mode mode)
 	screen_x() = static_cast<uint8_t>(x() + OAM_X_OFS - mem_.scx());
 	if (mode == IN_TEMPLE) {
 		mem_.scy() = static_cast<uint8_t>(mem_.hidden_figure_scy_shake() + mem_.scy_shake());
-		mem_.scx() = mem_.unk_c08b();
+		mem_.scx() = mem_.hidden_figure_shown_scx();
 	}
 	store(slot);
 }
@@ -78,12 +78,12 @@ void CurrentObject::set_state(uint8_t new_state, uint8_t no_action_frames)
 // By the side of it he touched
 void CurrentObject::set_state_by_side(uint8_t from_right, uint8_t from_left)
 {
-	set_state(mem_.cur_obj_unk1d() & INTERACTION_RIGHT ? from_right : from_left, 15);
+	set_state(mem_.cur_obj_touched_side() & INTERACTION_RIGHT ? from_right : from_left, 15);
 }
 
 void CurrentObject::set_state_by_direction(uint8_t no_action_frames)
 {
-	const uint8_t side = mem_.cur_obj_unk1d();
+	const uint8_t side = mem_.cur_obj_touched_side();
 	set_state(side & INTERACTION_DOWN ? OBJSTATE_0E : side & INTERACTION_UP ? OBJSTATE_0D
 		: side & INTERACTION_RIGHT ? OBJSTATE_0B : OBJSTATE_0C, no_action_frames);
 }

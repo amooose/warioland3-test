@@ -175,7 +175,7 @@ uint8_t count_same_transient_objects(GB *gb)
 {
 	const ObjectSlot current = Memory(gb).current_object();
 	return count_transient(gb, [current](ObjectSlot object) {
-		return object.unk01() == current.unk01() && object.unk02() == current.unk02();
+		return object.map_spot_lo() == current.map_spot_lo() && object.map_spot_hi() == current.map_spot_hi();
 	});
 }
 

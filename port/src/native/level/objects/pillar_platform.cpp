@@ -25,7 +25,7 @@ public:
 	void init_offset(uint8_t height, int8_t dy); // PillarPlatform2Func, PillarPlatform3Func
 	void moving(bool up); // .Func_49cc2, .Func_49cce
 	void idle(); // .Func_49ce5
-	void push_neighbours(uint8_t state, uint8_t unk01); // .Func_49d43
+	void push_neighbours(uint8_t state, uint8_t map_spot_lo); // .Func_49d43
 };
 
 } // namespace
@@ -86,18 +86,18 @@ void PillarPlatform::idle()
 	--var1();
 	state_duration() = 9;
 	set_update(SINKING);
-	uint8_t unk01 = mem_.cur_obj_unk01();
-	push_neighbours(HIT_FROM_BELOW, static_cast<uint8_t>(unk01 + 3));
-	push_neighbours(HIT_FROM_BELOW, static_cast<uint8_t>(unk01 - 3));
+	uint8_t map_spot_lo = mem_.cur_obj_map_spot_lo();
+	push_neighbours(HIT_FROM_BELOW, static_cast<uint8_t>(map_spot_lo + 3));
+	push_neighbours(HIT_FROM_BELOW, static_cast<uint8_t>(map_spot_lo - 3));
 }
 
 // .Func_49d43: gives state to each pillar platform among the objects
-// whose OBJ_UNK_01 is unk01
-void PillarPlatform::push_neighbours(uint8_t state, uint8_t unk01)
+// whose OBJ_UNK_01 is map_spot_lo
+void PillarPlatform::push_neighbours(uint8_t state, uint8_t map_spot_lo)
 {
 	for (int n = 0; n < NUM_OBJECTS; n++) {
 		const ObjectSlot slot = mem_.object_slot(n);
-		if (slot.unk01() == unk01 && slot.id() == PILLAR_ID)
+		if (slot.map_spot_lo() == map_spot_lo && slot.id() == PILLAR_ID)
 			slot.state() = state;
 	}
 }

@@ -69,7 +69,7 @@ void SharedStates::fall_and_land(uint8_t land_state)
 // Down the slope, the faster it fell the longer
 void SharedStates::stun(Side side)
 {
-	const uint8_t speed = mem_.unk_ffa0();
+	const uint8_t speed = mem_.obj_fall_speed();
 	if (speed < 2)
 		state() = by_side(side, OBJSTATE_STUN_LEFT_START, OBJSTATE_STUN_RIGHT_START);
 	else if (speed < 3)
@@ -83,7 +83,7 @@ void SharedStates::stun(Side side)
 void SharedStates::fall()
 {
 	const uint8_t speed = next_y_speed({ADDR_FallingYVel_Light, ADDR_FallingYVel_Heavy});
-	mem_.unk_ffa0() = speed;
+	mem_.obj_fall_speed() = speed;
 	y() = static_cast<uint16_t>(y() + speed);
 	fall_and_land(OBJSTATE_LAND);
 }
@@ -93,7 +93,7 @@ void SharedStates::fall_standing()
 	if (frame_duration() >= 3) // its animation goes 4 times as fast
 		frame_duration() = frame_duration() - 3;
 	const uint8_t speed = next_y_speed({ADDR_StandingFallYVel_Light, ADDR_StandingFallYVel_Heavy});
-	mem_.unk_ffa0() = speed;
+	mem_.obj_fall_speed() = speed;
 	move_y(speed);
 	fall_and_land(OBJSTATE_TURN_AROUND_START);
 }
@@ -101,7 +101,7 @@ void SharedStates::fall_standing()
 void SharedStates::fall_wobbling()
 {
 	const uint8_t speed = next_y_speed({ADDR_Data_60040, ADDR_Data_60060});
-	mem_.unk_ffa0() = speed;
+	mem_.obj_fall_speed() = speed;
 	move_y(speed);
 	fall_and_land(OBJSTATE_0F);
 }
@@ -109,7 +109,7 @@ void SharedStates::fall_wobbling()
 void SharedStates::rise()
 {
 	const uint8_t speed = next_y_speed({ADDR_Data_602a0, ADDR_Data_602b0});
-	mem_.unk_ffa0() = speed;
+	mem_.obj_fall_speed() = speed;
 	y() = static_cast<uint16_t>(y() + speed - 0x100);
 }
 
@@ -151,7 +151,7 @@ void SharedStates::fly_in_arc(Side side, bool attacked)
 		distance = static_cast<uint8_t>(distance * 4);
 	x() = static_cast<uint16_t>(side == LEFT ? x() - distance : x() + distance);
 	const uint8_t speed = next_y_speed({ADDR_Data_60180, ADDR_Data_601a0});
-	mem_.unk_ffa0() = speed;
+	mem_.obj_fall_speed() = speed;
 	move_y(speed);
 	no_actions();
 }
@@ -170,7 +170,7 @@ void SharedStates::tumble(Side side)
 	move_by_var2(side);
 	let_go_off_screen(side);
 	const uint8_t speed = next_y_speed({ADDR_FallingYVel_Light, ADDR_FallingYVel_Heavy});
-	mem_.unk_ffa0() = speed;
+	mem_.obj_fall_speed() = speed;
 	y() = static_cast<uint16_t>(y() + speed);
 
 	look_at(y(), x());

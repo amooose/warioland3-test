@@ -58,10 +58,10 @@ void RoomLoader::load()
 	// The limits again, in rows and columns of the object map
 	const uint8_t end_row = static_cast<uint8_t>(MAP_TOP + (mem_.room_lower_y_limit() << 4));
 	const uint8_t end_column = static_cast<uint8_t>(0xb0 + (mem_.room_right_x_limit() << 3));
-	mem_.unk_c0c4() = end_row ? end_row : 0xff;
-	mem_.unk_c0c5() = static_cast<uint8_t>(MAP_TOP + (mem_.room_upper_y_limit() << 4));
-	mem_.unk_c0c7() = end_column ? end_column : 0xff;
-	mem_.unk_c0c6() = static_cast<uint8_t>(0xb0 + (mem_.room_left_x_limit() << 3));
+	mem_.room_bottom_edge() = end_row ? end_row : 0xff;
+	mem_.room_top_edge() = static_cast<uint8_t>(MAP_TOP + (mem_.room_upper_y_limit() << 4));
+	mem_.room_right_edge() = end_column ? end_column : 0xff;
+	mem_.room_left_edge() = static_cast<uint8_t>(0xb0 + (mem_.room_left_x_limit() << 3));
 }
 
 // ---- The graphics ----
@@ -83,7 +83,7 @@ void RoomLoader::load_graphics()
 	mem_.room_block_function_table_bank() = static_cast<uint8_t>(BANK_LEVEL_DATA + functions / 6);
 	load_block_tiles();
 	load_block_functions();
-	mem_.unk_c0d0() = mem_.room_block_function_table_bank();
+	mem_.loaded_block_function_bank() = mem_.room_block_function_table_bank();
 	load_block_attributes();
 	mem_.room_main_tiles_bank() = static_cast<uint8_t>(BANK_MAIN_TILES + (mem_.room_main_tiles() >> 3));
 	load_main_tiles();
@@ -115,7 +115,7 @@ void RoomLoader::load_block_tiles()
 
 void RoomLoader::load_block_attributes()
 {
-	const uint8_t bank = mem_.unk_c0d0();
+	const uint8_t bank = mem_.loaded_block_function_bank();
 	const RomPtr attributes(gb_, bank, pointer(ADDR_RoomBlockAttributePointers, mem_.room_tile_map()));
 	mem_.temp_bank() = bank;
 	routines_.decompress(attributes, &mem_.room_block_attributes());

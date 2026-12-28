@@ -256,8 +256,8 @@ void Small::muddee_stinger_update()
 {
 	frame_duration() = 2;
 	if (state() == OBJSTATE_VANISH_TOUCH)
-		mem_.unk_1d147() = 0x01;
-	if (mem_.unk_1d147()) {
+		mem_.yellow_belly_hit() = 0x01;
+	if (mem_.yellow_belly_hit()) {
 		flags() = 0;
 		return;
 	}

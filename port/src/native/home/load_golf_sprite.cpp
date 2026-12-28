@@ -13,7 +13,7 @@ void start_golf_vdma(GB *gb, uint16_t src)
 	mem[rVDMA_SRC_LOW] = static_cast<uint8_t>(src);
 	mem[rVDMA_DEST_HIGH] = mem.golf_attributes_dest().hi();
 	mem[rVDMA_DEST_LOW] = mem.golf_attributes_dest().lo();
-	mem[rVDMA_LEN] = mem.unk_1dc13();
+	mem[rVDMA_LEN] = mem.golf_attributes_dma_length();
 }
 
 void copy_golf_bg_pals(GB *gb, Source src)

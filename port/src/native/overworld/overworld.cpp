@@ -319,8 +319,8 @@ void Overworld::init_map_side()
 			clear_bit(wram_.day_night(), 7);
 		}
 	}
-	wram_.unk_2d07c() = time;
-	wram_.unk_2d07d() = 0;
+	wram_.moon_rising() = time;
+	wram_.moon_moving() = 0;
 
 	uint8_t side = wram_.next_map_side();
 	wram_.cur_map_side() = side;
@@ -454,7 +454,7 @@ void Overworld::show_top_bar()
 	set_vram1(true);
 	routines_.copy(attrs, WINDOW_ROWS, 2 * TILEMAP_WIDTH);
 	set_vram1(false);
-	wram_.transition_param() = wram_.unk_2d02c();
+	wram_.transition_param() = wram_.bar_transition_param();
 	home::play_overworld_music(gb_);
 }
 
@@ -469,7 +469,7 @@ void Overworld::init_scene()
 	set_vblank_ow_scene(gb_);
 	routines_.clear_virtual_oam();
 	wram_.is_night() = 0;
-	wram_.unk_2d018() = wram_.unk_2d015();
+	wram_.temp_unused_scene_byte() = wram_.unused_scene_byte();
 	wram_.temp_unlockable_connection_id() = wram_.ow_scene_action_param();
 	wram_.temp_ow_scene_action() = wram_.ow_scene_action();
 	mem_.temp_ow_scene_params_ptr() = mem_.ow_scene_params_ptr();
@@ -537,7 +537,7 @@ void Overworld::finish_scene_map_side()
 	wram_.scy() = 0x04;
 	mem_[rSCX] = 0;
 	wram_.scx() = 0;
-	wram_.unk_2d015() = wram_.unk_2d018();
+	wram_.unused_scene_byte() = wram_.temp_unused_scene_byte();
 	wram_.ow_scene_action_param() = wram_.temp_unlockable_connection_id();
 	wram_.ow_scene_action() = wram_.temp_ow_scene_action();
 	wram_.ow_scene_map_side() = wram_.cur_map_side();
@@ -569,7 +569,7 @@ void Overworld::copy_level_name_gfx(uint16_t dest)
 
 void Overworld::load_bg_maps(uint8_t tilemap_bank, uint16_t tilemap, uint8_t attrmap_bank, uint16_t attrmap)
 {
-	wram_.unk_2dfff() = tilemap_bank;
+	wram_.map_tilemap_bank() = tilemap_bank;
 	decompress(attrmap_bank, attrmap, mem_.map_attributes(), true);
 	decompress(tilemap_bank, tilemap, mem_.map_tiles());
 }
@@ -681,11 +681,11 @@ void Overworld::reset_clouds()
 		big_cloud(gb_, n).start(PERIODS[n]);
 	sea(gb_).start(0x0e);
 	small_clouds(gb_).start(0x14);
-	wram_.unk_2d031() = 0;
+	wram_.animated_tiles_to_copy() = 0;
 	wram_.cloud_type() = 0;
-	wram_.unk_2d049() = 0;
+	wram_.sea_shaking() = 0;
 	cliffs(gb_).start(0x10);
-	wram_.unk_2d044().hi() = 0;
+	wram_.cliffs_gfx().hi() = 0;
 	switch (wram_.cur_map_side()) {
 	case WEST:
 	case EAST:

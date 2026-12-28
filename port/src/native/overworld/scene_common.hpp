@@ -2,7 +2,7 @@
 // (a page of wTextBuffer printed a character at a time, through
 // wPendingCharDest, which the V-Blank function writes to the BG map),
 // scene Wario's walking, clearing the scenes' RAM and the palette
-// configs. The scenes' steps count in w2d013 (step) and w2d014 (frames).
+// configs. The scenes' steps count in scene_step (step) and scene_frames (frames).
 #pragma once
 
 #include "map_part.hpp"

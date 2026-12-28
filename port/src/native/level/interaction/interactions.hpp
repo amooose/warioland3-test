@@ -46,10 +46,10 @@ private:
 	void add_side() { mem_.interaction_side() = mem_.interaction_side() | side_of_object(); }
 
 	// How far he overlaps it, measured from each side, or 0xff
-	uint8_t &depth_above() const { return mem_.unk_c1c1(); }
-	uint8_t &depth_below() const { return mem_.unk_c1c2(); }
-	uint8_t &depth_on_right() const { return mem_.unk_c1c3(); }
-	uint8_t &depth_on_left() const { return mem_.unk_c1c4(); }
+	uint8_t &depth_above() const { return mem_.depth_above(); }
+	uint8_t &depth_below() const { return mem_.depth_below(); }
+	uint8_t &depth_on_right() const { return mem_.depth_on_right(); }
+	uint8_t &depth_on_left() const { return mem_.depth_on_left(); }
 
 	void face_away() { mem_.direction() = object_on_left() ? DIRECTION_RIGHT : DIRECTION_LEFT; }
 	bool is_heavy() const { return mem_.obj_interaction_type() & HEAVY_OBJ; }
@@ -169,7 +169,7 @@ private:
 	bool is_lasting() const { return mem_.transformation() & TRANSFORMATIONF_PERSISTENT; }
 	bool resists(uint8_t transformation) const { return is_lasting() || mem_.transformation() == transformation; }
 	bool can_become(uint8_t transformation);
-	void transform(uint8_t transformation, uint8_t touch, uint8_t unk_ca94);
+	void transform(uint8_t transformation, uint8_t touch, uint8_t spike_reaction);
 	void transform_vulnerable(uint8_t transformation);
 
 	void set_on_fire();

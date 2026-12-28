@@ -79,7 +79,7 @@ public:
 		mem_.golf_vblank_mode() = 0;
 		scroll_x();
 		place_window();
-		home::vram_dma(gb_, &mem_.unk_1db90(), 0x0f00, 0x03);
+		home::vram_dma(gb_, &mem_.golf_queued_tiles(), 0x0f00, 0x03);
 		mem_[rVBK] = 0;
 		transfer_sprites();
 	}
@@ -130,7 +130,7 @@ public:
 		mem_.golf_vblank_mode() = 0;
 		scroll_x();
 		mem_[rVBK] = 1; // BANK("VRAM1")
-		home::vram_dma(gb_, map, mem_.golf_attributes_dest(), mem_.unk_1dc13());
+		home::vram_dma(gb_, map, mem_.golf_attributes_dest(), mem_.golf_attributes_dma_length());
 		mem_[rVBK] = 0;
 		transfer_sprites();
 	}
@@ -142,7 +142,7 @@ public:
 		map_golf_ram();
 		mem_.golf_vblank_mode() = 0;
 		scroll_x();
-		home::copy_golf_bg_pals(gb_, &mem_.unk_1db00());
+		home::copy_golf_bg_pals(gb_, &mem_.golf_bg_pals());
 		transfer_sprites();
 	}
 

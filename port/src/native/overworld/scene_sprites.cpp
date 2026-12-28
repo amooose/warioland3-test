@@ -129,28 +129,28 @@ void SceneSprites::run(const void *machine_ptr, SceneObject obj)
 	const ObjAnim &anim = machine.anims[state];
 	// Func_ac000 and the like: the animation
 	home::update_ow_animation(gb_, anim.anim_bank, obj, anim.frameset);
-	uint8_t &unk7 = obj.unk7();
+	uint8_t &script_var = obj.script_var();
 	switch (anim.special) {
 	case Special::SFX_138_EVERY_30:
-		++unk7;
-		if (unk7 >= 30) {
-			unk7 = 0;
+		++script_var;
+		if (script_var >= 30) {
+			script_var = 0;
 			play_sfx(mem_, SFX_138);
 		}
 		break;
 	case Special::SFX_08E_EVERY_48:
-		++unk7;
-		if (unk7 >= 0x30) {
-			unk7 = 0;
+		++script_var;
+		if (script_var >= 0x30) {
+			script_var = 0;
 			play_sfx(mem_, SFX_08E);
 		}
 		break;
 	case Special::SFX_11A_EVERY_40:
-		++unk7;
-		if (unk7 == 0x01)
+		++script_var;
+		if (script_var == 0x01)
 			play_sfx(mem_, SFX_11A);
-		else if (unk7 >= 0x28)
-			unk7 = 0;
+		else if (script_var >= 0x28)
+			script_var = 0;
 		break;
 	case Special::CARRY:
 		carry(obj);
@@ -176,11 +176,11 @@ void SceneSprites::run(const void *machine_ptr, SceneObject obj)
 	}
 }
 
-// Func_ac0b6.Func_ac1c3: the carried object (unk7 its phase) bobs as
+// Func_ac0b6.Func_ac1c3: the carried object (script_var its phase) bobs as
 // Wario walks, and follows his hands as he picks it up
 void SceneSprites::carry(SceneObject obj)
 {
-	uint8_t &phase = obj.unk7();
+	uint8_t &phase = obj.script_var();
 	uint8_t frame = mem_.scene_wario_frame();
 	switch (mem_.scene_wario_state()) {
 	case SCENEWARIO_CARRY_WALK: { // .asm_ac254

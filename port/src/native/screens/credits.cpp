@@ -52,7 +52,7 @@ void Credits::init()
 	wram_.scy() = 0;
 	wram_.credits_page() = 0;
 	mem_[rWY] = 0;
-	wram_.unk_cee4() = 0;
+	wram_.clear_tiles_queued() = 0;
 	mem_[rWX] = 0 + WX_OFS;
 
 	mem_.credits_next_row() = v0BGMap0 + 0x2e7;
@@ -166,7 +166,7 @@ void Credits::write_next_line()
 	// the next row, wrapping within the BG map
 	uint16_t row = static_cast<uint16_t>(mem_.credits_next_row() + TILEMAP_WIDTH);
 	mem_.credits_next_row() = static_cast<uint16_t>(row & 0xfbff);
-	wram_.unk_cee4() = 1 << 7; // the V-Blank function writes it
+	wram_.clear_tiles_queued() = 1 << 7; // the V-Blank function writes it
 }
 
 // The music box comes in and plays, its key turning.
@@ -222,7 +222,7 @@ void Credits::close_up()
 		set_music_box(0x50, 0x50, ADDR_Frameset_15e7ed, ADDR_OAM_15e44a, BANK_OAM_15e44a);
 		routines_.load_bg_pals(ROM(gb_, Pals_16054c));
 		routines_.load_ob_pals(ROM(gb_, Pals_16058c));
-		wram_.unk_cee4() = 0x2 | (1 << 7);
+		wram_.clear_tiles_queued() = 0x2 | (1 << 7);
 		++wram_.sub_state();
 		animate_music_box();
 	} else if (timer == 6) {

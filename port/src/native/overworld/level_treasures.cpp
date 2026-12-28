@@ -60,7 +60,7 @@ void LevelTreasures::show_musical_coins()
 		return;
 	mem_.bottom_bar_flags() |= 1 << 6;
 	mem_.compass_obj_state() = 0;
-	mem_.compass_obj_unk7() = 0;
+	mem_.compass_obj_script_var() = 0;
 }
 
 void LevelTreasures::hide_uncollected()
@@ -97,8 +97,8 @@ void LevelTreasures::load_time_attack_score()
 	if (!on_level())
 		return;
 	const Big16 &time = mem_.best_time((mem_.ow_level() - 1) & 0x7f);
-	mem_.unk_2d0ee() = time.hi();
-	mem_.unk_2d0ef() = time.lo();
+	mem_.time_attack_score_hi() = time.hi();
+	mem_.time_attack_score_lo() = time.lo();
 }
 
 void LevelTreasures::load_for_level()

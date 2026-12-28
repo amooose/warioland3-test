@@ -18,7 +18,7 @@ void Puffy::enter_inflating()
 	mem_.transformation() = TRANSFORMATION_PUFFY_WARIO;
 	mem_.sting_touch_state() = TOUCH_VULNERABLE;
 	mem_.touch_state() = TOUCH_BUMP;
-	mem_.unk_ca94() = 0x01;
+	mem_.spike_reaction() = 0x01;
 	play_sfx(SFX_025);
 	mem_.wario_state() = WST_PUFFY_INFLATING;
 	stand_collision_box();

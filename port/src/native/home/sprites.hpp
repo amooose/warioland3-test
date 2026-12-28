@@ -41,7 +41,7 @@ AnimStep step_animation(GB *gb, const Animation &at, int bank = -1); // bank: th
 AnimStep update_wario_animation(GB *gb, int bank = -1);
 
 // Func_e31: the block at block (in SRAM bank wBlockPtrBank) queued for a
-// BG map update; returns the queue entry's offset (wc19e before)
+// BG map update; returns the queue entry's offset (changed_blocks_end before)
 uint8_t queue_block_update(GB *gb, uint16_t block);
 
 // LoadGameOverSprite / LoadCreditsMusicBoxSprite: a sprite from its 4
@@ -66,7 +66,7 @@ SpriteEnd load_golf_sprite(GB *gb, const uint8_t *sprite, uint8_t bank); // wGol
 // source, the destination's VRAM bank, the destination, big-endian, and the
 // length), which load_wario_gfx and the action help set up
 void pending_vram_dma(GB *gb);
-// Func_2c30: starts the VDMA from src to wdc11, of w1dc13's length
+// Func_2c30: starts the VDMA from src to wdc11, of golf_attributes_dma_length's length
 void start_golf_vdma(GB *gb, uint16_t src);
 // Func_2c46: 4 BG palettes from src to rBGPD
 void copy_golf_bg_pals(GB *gb, Source src);

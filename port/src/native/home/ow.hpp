@@ -39,10 +39,10 @@ bool is_treasure_collected(GB *gb, uint8_t treasure); // IsTreasureCollected
 // GetOWCoordInTilemap: the map tile at the pixel position (y, x), also kept
 // in wOWTilemapPtr
 uint8_t *ow_map_tile(GB *gb, uint8_t y, uint8_t x);
-// LoadLevelName: the HDMA parameters (w2d0b5) for a level name's tiles to
+// LoadLevelName: the HDMA parameters (queued_vdma) for a level name's tiles to
 // v0Tiles2 tile $50; returns their source
 uint16_t load_level_name(GB *gb, uint8_t side, uint8_t index);
-void start_hdma(GB *gb, uint8_t bank); // Func_3c03: the HDMA in w2d0b5 (a ROM source in bank), to VRAM1
+void start_hdma(GB *gb, uint8_t bank); // Func_3c03: the HDMA in queued_vdma (a ROM source in bank), to VRAM1
 void load_far_bg_map(GB *gb, uint8_t bank, uint16_t src); // LoadFarBGMap: 18 rows to v0BGMap0
 
 // ApplyPalConfig: a pal config (its register, cleared after reading; the

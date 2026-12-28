@@ -384,8 +384,8 @@ void Omodonmeka::swallow()
 // own (the one that spawned it), if any
 ObjectSlot Omodonmeka::find(uint8_t mask, uint8_t want) const
 {
-	uint8_t lo = mem_.cur_obj_unk01(), hi = mem_.cur_obj_unk02();
-	return mem_.find_object([&](ObjectSlot o) { return (o.flags() & mask) == want && o.unk01() == lo && o.unk02() == hi; });
+	uint8_t lo = mem_.cur_obj_map_spot_lo(), hi = mem_.cur_obj_map_spot_hi();
+	return mem_.find_object([&](ObjectSlot o) { return (o.flags() & mask) == want && o.map_spot_lo() == lo && o.map_spot_hi() == hi; });
 }
 
 void Omodonmeka::run_owo(uint16_t handler)

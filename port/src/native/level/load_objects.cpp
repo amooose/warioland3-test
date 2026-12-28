@@ -26,8 +26,8 @@ void ObjectLoader::spawn(uint8_t object, uint16_t block)
 	mem_[block] &= ~BLOCK_HAS_OBJECT;
 
 	ObjectSlot obj = mem_.object_slot(n);
-	obj.unk01() = static_cast<uint8_t>(block);
-	obj.unk02() = static_cast<uint8_t>(((mem_.object_map_bank() - 1) << 5) + (block >> 8));
+	obj.map_spot_lo() = static_cast<uint8_t>(block);
+	obj.map_spot_hi() = static_cast<uint8_t>(((mem_.object_map_bank() - 1) << 5) + (block >> 8));
 	obj.y() = mem_.pos_y();
 	obj.x().lo() = mem_.pos_x().lo();
 	obj.x().hi() = x_screen;
@@ -72,8 +72,8 @@ bool ObjectLoader::new_object(ObjectSlot &object)
 		return false;
 	object = mem_.object_slot(n);
 	object.flags() = OBJFLAG_ACTIVE | OBJFLAG_TRANSIENT;
-	object.unk01() = mem_.cur_obj_unk01();
-	object.unk02() = mem_.cur_obj_unk02();
+	object.map_spot_lo() = mem_.cur_obj_map_spot_lo();
+	object.map_spot_hi() = mem_.cur_obj_map_spot_hi();
 	return true;
 }
 
@@ -123,7 +123,7 @@ constexpr int FIRST_ENEMY = (wObjDataPtr01 - wObjDataPointers) / 2;
 RomPtr ObjectLoader::load_pointers(RomPtr from, uint8_t count)
 {
 	int n = FIRST_ENEMY;
-	uint8_t &left = mem_.unk_ffa0();
+	uint8_t &left = mem_.objects_left();
 	for (left = count; left; --left) {
 		const uint16_t object = from.word();
 		from += 2;
@@ -161,7 +161,7 @@ void ObjectLoader::load_group()
 	home::copy_short(gb_, items + 6, mem_.ob_pals(3), PAL_SIZE);
 
 	mem_[rVBK] = 1;
-	uint8_t &set = mem_.unk_ffa0();
+	uint8_t &set = mem_.objects_left();
 	set = enemies[0];
 	for (int i = 0; i < 4; i++) {
 		const uint8_t bank = static_cast<uint8_t>(BANK_ENEMY_GFX + set + i);

@@ -84,11 +84,11 @@ AnimStep update_wario_animation(GB *gb, int bank)
 uint8_t queue_block_update(GB *gb, uint16_t block)
 {
 	Memory mem(gb);
-	uint8_t at = mem.unk_c19e();
-	uint8_t *entry = &mem.unk_c18e() + at;
+	uint8_t at = mem.changed_blocks_end();
+	uint8_t *entry = &mem.changed_blocks() + at;
 	entry[0] = static_cast<uint8_t>(((mem.block_ptr_bank() - 1) << 5) + (block >> 8));
 	entry[1] = static_cast<uint8_t>(block);
-	mem.unk_c19e() = static_cast<uint8_t>((at + 2) & 0x0f);
+	mem.changed_blocks_end() = static_cast<uint8_t>((at + 2) & 0x0f);
 	return at;
 }
 
@@ -188,13 +188,13 @@ void backup_vram(GB *gb, bool save)
 	{
 		WramBank mapped(gb, BANK_w3d500);
 		if (save) {
-			mem.unk_3d500() = mem.scy();
-			mem.unk_3d501() = mem.scx();
-			copy(gb, mem.bg_pals(), &mem.unk_3d280(), 16 * PAL_SIZE);
+			mem.backup_scy() = mem.scy();
+			mem.backup_scx() = mem.scx();
+			copy(gb, mem.bg_pals(), &mem.backup_bg_pals(), 16 * PAL_SIZE);
 		} else {
-			mem.scy() = mem.unk_3d500();
-			mem.scx() = mem.unk_3d501();
-			copy(gb, &mem.unk_3d280(), mem.bg_pals(), 16 * PAL_SIZE);
+			mem.scy() = mem.backup_scy();
+			mem.scx() = mem.backup_scx();
+			copy(gb, &mem.backup_bg_pals(), mem.bg_pals(), 16 * PAL_SIZE);
 		}
 	}
 	static constexpr struct {
@@ -202,10 +202,10 @@ void backup_vram(GB *gb, bool save)
 		uint16_t tiles;
 		Field backup;
 	} QUARTERS[4] = {
-		{0, BANK_w4d000, v0Tiles0, &GameState::unk_4d000},
-		{0, BANK_w5d000, v0Tiles2, &GameState::unk_5d000},
-		{BANK_v1Tiles0, BANK_w6d000, v1Tiles0, &GameState::unk_6d000},
-		{BANK_v1Tiles0, BANK_w7d000, v1Tiles2, &GameState::unk_7d000},
+		{0, BANK_w4d000, v0Tiles0, &GameState::backup_vram0_tiles0},
+		{0, BANK_w5d000, v0Tiles2, &GameState::backup_vram0_tiles2},
+		{BANK_v1Tiles0, BANK_w6d000, v1Tiles0, &GameState::backup_vram1_tiles0},
+		{BANK_v1Tiles0, BANK_w7d000, v1Tiles2, &GameState::backup_vram1_tiles2},
 	};
 	for (const auto &quarter : QUARTERS) {
 		mem[rVBK] = quarter.vram;

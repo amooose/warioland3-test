@@ -161,7 +161,7 @@ private:
 	void show_result_overlay_text();
 	void show_score(); // ShowGolfScore
 	bool animate_overlay_text(uint16_t frameset); // whether it finished
-	bool animate_overlay_text_1cb016();
+	bool animate_special_text();
 	void set_coin_sprites(); // Func_1c9fbd
 	void set_attrmap_dma();
 };

@@ -67,7 +67,7 @@ bool Interactions::next_contact()
 bool Interactions::touches(uint16_t slot)
 {
 	const ObjectSlot object = mem_.object(slot);
-	mem_.unused_c1b8() = object.unk1d();
+	mem_.unused_c1b8() = object.touched_side();
 	if (object.action()) // it's busy with one
 		return false;
 	mem_.obj_interaction_type() = object.interaction_type();
@@ -111,7 +111,7 @@ void Interactions::find_side()
 void Interactions::set_action(uint8_t action)
 {
 	object().action() = action;
-	object().unk1d() = static_cast<uint8_t>((object().unk1d() & 0x0f) | mem_.interaction_side());
+	object().touched_side() = static_cast<uint8_t>((object().touched_side() & 0x0f) | mem_.interaction_side());
 }
 
 // Crouched, whether he can stand up where he is (his collision box does)

@@ -124,7 +124,7 @@ private:
 	void wario_to(int dy, int dx);
 	void stand_back(); // .asm_56f7d
 	void reset(); // .asm_57009
-	void phase_56f2e(); // .Func_56f2e
+	void meet(); // .Func_56f2e
 	bool frame_ended(uint8_t &offset);
 };
 
@@ -932,7 +932,7 @@ void GKTortoise::reset()
 	flags() &= ~OBJFLAG_NO_COLLISION;
 }
 
-void GKTortoise::phase_56f2e()
+void GKTortoise::meet()
 {
 	if (mem_.shoot_ball_state() == 0x02) {
 		mem_.shoot_ball_state() = 0x03;
@@ -1009,10 +1009,10 @@ void GKTortoise::run(uint8_t phase)
 			reset();
 			return;
 		}
-		phase_56f2e();
+		meet();
 		return;
 	case GK_WATCHING:
-		phase_56f2e();
+		meet();
 		return;
 	case GK_STOOD_BACK:
 		if (mem_.shoot_ball_state() != 0x02 && (state() & 0xfe)) {

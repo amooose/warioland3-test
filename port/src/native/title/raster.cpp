@@ -26,12 +26,12 @@ void scroll_after(GB *gb, uint8_t ly, uint8_t scx, uint8_t scy)
 } // namespace
 
 // PanIntroBackgroundLayers: the intro airplane scene's background, each
-// horizontal layer scrolling at its own speed (unless wceef); false if
+// horizontal layer scrolling at its own speed (unless restored_save_copies); false if
 // skipped
 bool pan_intro_background_layers(GB *gb)
 {
 	Memory mem(gb);
-	if (mem.unk_ceef())
+	if (mem.restored_save_copies())
 		return false;
 	static const struct {
 		uint8_t ly;
@@ -74,16 +74,16 @@ public:
 
 	// VBlank_Title.Func, as copied to wVBlankFunc, plain over memory: the
 	// V-Blank handler pushes and pops every register around it. The title
-	// box's two tilemap rows (wcee4 bit 7), the scroll, then
+	// box's two tilemap rows (clear_tiles_queued bit 7), the scroll, then
 	// hTransferVirtualOAM (a = wVirtualOAM's page).
 	void run()
 	{
-		if (mem_.unk_cee4() & 0x80) {
+		if (mem_.clear_tiles_queued() & 0x80) {
 			mem_[rVBK] = 0;
 			constexpr uint16_t dest = v0BGMap0 + 14 * TILEMAP_WIDTH + 4; // debgcoord 4, 14
 			home::copy(gb_, ROM(gb_, TitleScreenBoxTilemap), dest, 12);
 			home::copy(gb_, ROM(gb_, TitleScreenBoxTilemap) + 12, dest + TILEMAP_WIDTH, 12);
-			mem_.unk_cee4() &= 0x7f;
+			mem_.clear_tiles_queued() &= 0x7f;
 		}
 		scroll();
 		transfer_sprites();

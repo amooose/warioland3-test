@@ -96,7 +96,7 @@ bool Palettes::fade_ob_slow()
 }
 
 // FadeInLevelName: the level name's palette (7) fading in, blue for
-// w2d0e4, else by the time of day; whether it's still going (the asm's
+// temple_visit_step, else by the time of day; whether it's still going (the asm's
 // carry, left in c)
 bool Palettes::fade_in_level_name()
 {
@@ -119,7 +119,7 @@ bool Palettes::fade_in_level_name()
 	return going;
 }
 
-// Func_852e5: the level name fading out (w2d0e0 3), unless the bottom
+// Func_852e5: the level name fading out (level_name_state 3), unless the bottom
 // bar's busy
 void Palettes::fade_out_level_name()
 {
@@ -165,7 +165,7 @@ void Palettes::fade()
 	}
 }
 
-// Func_84fff, Func_85046, Func_850ff: when done, the next of w2d013's
+// Func_84fff, Func_85046, Func_850ff: when done, the next of scene_step's
 // steps
 void Palettes::next_step()
 {
@@ -276,7 +276,7 @@ void Palettes::star_indicator_pals()
 // targets: red, green, blue a struct apart
 void Palettes::to_fade_structs(Source src, FadeField field)
 {
-	uint8_t &count = mem_.unk_2d807();
+	uint8_t &count = mem_.fading_colours();
 	count = FADE_COLOURS;
 	int n = 0;
 	do {
@@ -293,7 +293,7 @@ void Palettes::to_fade_structs(Source src, FadeField field)
 // InitColourFadeStructs: each struct's direction and distance
 void Palettes::init_fade_structs()
 {
-	uint8_t &count = mem_.unk_2d807();
+	uint8_t &count = mem_.fading_colours();
 	count = FADE_COLOURS * 3;
 	int n = 0;
 	do {
@@ -319,7 +319,7 @@ void Palettes::init_fade_structs()
 // ApplyPalFadeColours: the structs' current colours to the palettes shown
 void Palettes::apply_fade_structs()
 {
-	uint8_t &count = mem_.unk_2d807();
+	uint8_t &count = mem_.fading_colours();
 	count = FADE_COLOURS;
 	uint8_t *dest = mem_.shown_bg_pals();
 	int n = 0;
@@ -390,7 +390,7 @@ void Palettes::start_transition()
 	next_transition();
 }
 
-// DayNightTransition.FadeColours: a step every w2d809 frames, each colour
+// DayNightTransition.FadeColours: a step every pal_transition_delay frames, each colour
 // (by its accumulated distance) a unit closer; B or a direction in the
 // map's state 0x0b skips it
 void Palettes::fade_colours()
@@ -405,7 +405,7 @@ void Palettes::fade_colours()
 	if (mem_.ow_pal_transition_counter() < mem_.pal_transition_delay())
 		return;
 	mem_.ow_pal_transition_counter() = 0;
-	uint8_t &count = mem_.unk_2d807();
+	uint8_t &count = mem_.fading_colours();
 	count = FADE_COLOURS * 3;
 	int n = 0;
 	do {
@@ -473,8 +473,8 @@ void Palettes::day_night()
 		switch (state) {
 		case 0: // .InitNightToDay
 			start_transition();
-			mem_.unk_2d07c() = 0;
-			mem_.unk_2d07d() = 0;
+			mem_.moon_rising() = 0;
+			mem_.moon_moving() = 0;
 			mem_.pal_transition_delay() = 0;
 			return;
 		case 1: fade_until(10); return; // .FadeDayToPal1
@@ -487,8 +487,8 @@ void Palettes::day_night()
 	switch (state) {
 	case 0: // .InitDayToNight
 		start_transition();
-		mem_.unk_2d07c() = 0x01;
-		mem_.unk_2d07d() = 0;
+		mem_.moon_rising() = 0x01;
+		mem_.moon_moving() = 0;
 		mem_.pal_transition_delay() = 0;
 		return;
 	case 1: case 5: fade_colours(); return;
@@ -616,8 +616,8 @@ void Palettes::load_grey()
 		mem_.bg_pals(7)[COLOR_SIZE + i] = 0;
 }
 
-// _PrologueFade: the prologue's and epilogue's fades, by w2d880, from
-// wTempBGPals/wTempOBPals to the scene's palettes; then w2d013's next step
+// _PrologueFade: the prologue's and epilogue's fades, by prologue_fade, from
+// wTempBGPals/wTempOBPals to the scene's palettes; then scene_step's next step
 void Palettes::prologue_fade()
 {
 	if (wram_.pal_config1_total_steps()) { // .do_fade
@@ -637,7 +637,7 @@ void Palettes::prologue_fade()
 	auto zero = [this](uint8_t *pals, int count) { // WriteAToHL_BCTimes
 		home::fill(gb_, pals, 0, static_cast<uint32_t>(count));
 	};
-	switch (mem_.unk_2d880()) {
+	switch (mem_.prologue_fade()) {
 	case 0: // .zero: to black
 		from_current();
 		zero(mem_.bg_pals(), 8 * PAL_SIZE); // ClearTempPals_Bank21
@@ -647,7 +647,7 @@ void Palettes::prologue_fade()
 		from_current();
 		routines_.copy(ROM(gb_, Pals_869cd), mem_.bg_pals(), 8 * PAL_SIZE);
 		routines_.copy(ROM(gb_, Pals_86a8d), mem_.ob_pals(), 8 * PAL_SIZE);
-		if (mem_.unk_2d880() == 6)
+		if (mem_.prologue_fade() == 6)
 			routines_.copy(ROM(gb_, Pals_86acd), mem_.ob_pals(), PAL_SIZE);
 		break;
 	case 2: // .two

@@ -67,7 +67,7 @@ void MixChemicals::play()
 		wait(45);
 		break;
 	case 6: // .Func_9e6c5: down a pixel every 4 frames, bubbling
-		loop_sound(object(3).unk7(), 0x10, SFX_01F); // .Func_9e6d7
+		loop_sound(object(3).script_var(), 0x10, SFX_01F); // .Func_9e6d7
 		if (frame() & 0x03)
 			break;
 		if (++object(3).y() == 0x78)
@@ -99,7 +99,7 @@ void MixChemicals::draw_scene()
 		// .Func_9f912: when it ends, state 0 (and nothing to draw)
 		if (!next_state_when_done(obj, 0x00))
 			draw(obj, ADDR_OAM_bf2ab);
-		uint8_t &flipped = object(2).unk7();
+		uint8_t &flipped = object(2).script_var();
 		if (flipped || object(2).frame() != 0x07)
 			continue;
 		wram_.lcdc_flags_to_flip() = LCDC_BG_MAP;

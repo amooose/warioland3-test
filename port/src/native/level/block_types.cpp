@@ -193,7 +193,7 @@ BlockTypes::Touch BlockTypes::air_current()
 	mem_.transformation() = TRANSFORMATION_FAN;
 	mem_.touch_state() = TOUCH_BUMP;
 	mem_.sting_touch_state() = TOUCH_VULNERABLE;
-	mem_.unk_ca94() = 1;
+	mem_.spike_reaction() = 1;
 	wario::go(gb_, wario::RIDE_FAN);
 	return free();
 }
@@ -227,12 +227,12 @@ BlockTypes::Touch BlockTypes::on_ladder_top()
 BlockTypes::Touch BlockTypes::spike(Touch (BlockTypes::*block)())
 {
 	const uint8_t state = mem_.wario_state();
-	if (!wario() || mem_.invincible_counter() || mem_.unk_ca94() == 2 || state == WST_STUNG || state == WST_STUNG_RECOVERY)
+	if (!wario() || mem_.invincible_counter() || mem_.spike_reaction() == 2 || state == WST_STUNG || state == WST_STUNG_RECOVERY)
 		return (this->*block)();
 	mem_.direction() = mem_.direction() ? DIRECTION_LEFT : DIRECTION_RIGHT;
-	if (!mem_.unk_ca94())
+	if (!mem_.spike_reaction())
 		wario::go(gb_, wario::GET_STUNG);
-	else if (mem_.unk_ca94() == 1)
+	else if (mem_.spike_reaction() == 1)
 		wario::go(gb_, wario::RECOVER_STUNG);
 	return (this->*block)();
 }
@@ -254,7 +254,7 @@ BlockTypes::Touch BlockTypes::fire()
 	mem_.transformation_progress() = 1;
 	mem_.touch_state() = TOUCH_BUMP;
 	mem_.sting_touch_state() = TOUCH_BUMP;
-	mem_.unk_ca94() = 2;
+	mem_.spike_reaction() = 2;
 	mem_.transformation_duration() = HOT_WARIO_DURATION;
 	home::update_level_music(gb_);
 	wario::go(gb_, wario::CATCH_FIRE_AFRESH);
@@ -408,13 +408,13 @@ void BlockTypes::spill(uint16_t block, bool colour_coin)
 		in_objects_wram([&] {
 			if (!colour_coin)
 				mem_.coin_cooldown() = COIN_COOLDOWN;
-			home::copy(gb_, &mem_.cur_obj_unk01(), &mem_.cur_obj_backup(), OBJ_ID - OBJ_UNK_01);
-			mem_.cur_obj_unk01() = 0;
-			mem_.cur_obj_unk02() = 0;
+			home::copy(gb_, &mem_.cur_obj_map_spot_lo(), &mem_.cur_obj_backup(), OBJ_ID - OBJ_UNK_01);
+			mem_.cur_obj_map_spot_lo() = 0;
+			mem_.cur_obj_map_spot_hi() = 0;
 			mem_.cur_obj_y() = mem_.pos_y();
 			mem_.cur_obj_x() = mem_.pos_x();
 			create_object_from_cur_obj_pos(gb_, colour_coin ? ADDR_ObjParams_ColourCoin : ADDR_ObjParams_Coin);
-			home::copy(gb_, &mem_.cur_obj_backup(), &mem_.cur_obj_unk01(), OBJ_ID - OBJ_UNK_01);
+			home::copy(gb_, &mem_.cur_obj_backup(), &mem_.cur_obj_map_spot_lo(), OBJ_ID - OBJ_UNK_01);
 		});
 	}
 
@@ -564,9 +564,9 @@ BlockTypes::Touch BlockTypes::yarn()
 // The one broken, for LevelFrame to go on from
 void BlockTypes::remember()
 {
-	mem_.unk_cedb() = mem_.sram_bank();
+	mem_.multi_block_sram_bank() = mem_.sram_bank();
 	mem_.multi_block() = mem_.block_pointer();
-	mem_.unk_cedf() = mem_[mem_.block_pointer()];
+	mem_.multi_block_id() = mem_[mem_.block_pointer()];
 }
 
 BlockTypes::Touch BlockTypes::break_next()

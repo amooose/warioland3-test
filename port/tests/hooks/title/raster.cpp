@@ -15,7 +15,7 @@ PORT_EX(PanIntroBackgroundLayers, 0, ALL_REGISTERS & ~(R_A | R_F))
 		gb->cpu.a = wl3::Memory(gb).scx();
 		gb->cpu.f = FLAG_Z | FLAG_H;
 	} else {
-		gb->cpu.a = wl3::Memory(gb).unk_ceef();
+		gb->cpu.a = wl3::Memory(gb).restored_save_copies();
 		gb->cpu.f = flags::and_(gb->cpu.a);
 	}
 }
