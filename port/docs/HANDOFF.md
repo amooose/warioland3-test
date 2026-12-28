@@ -102,7 +102,7 @@ And `assets` (extracted and loaded, the assets are what the ROM has),
 `game_build` (builds the game alone and compares its pictures) and
 `generated_*` (the committed copies in generated/ are current).
 
-`ctest -L fuzz` (an hour) fuzzes every hook with every recording. For the
+`ctest -L fuzz -j8` (7 minutes) fuzzes every hook with every recording. For the
 hooks a change touches:
 `wl3 --headless --fuzz --input tests/inputs/X.input --fuzz-routine "A,B"`.
 **Read the counts, not just PASS**: a routine whose checks are all

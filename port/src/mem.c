@@ -68,6 +68,10 @@ static void test_access(GB *gb, uint16_t addr, bool read)
 	if (gb->test.native && ((!read && addr >= 0x2000 && addr < 0x4000) || a == wROMBank ||
 		(addr >= hCallFuncPointer && addr < hCallFuncPointer + 2) || addr == hCallFuncBank))
 		gb->test.unrealistic = true;
+	// Nor does it keep what the original leaves in these two of the sound
+	// engine's (difftest.c doesn't compare them)
+	if (gb->test.native && read && (gb->io[0x70] & 7) == 3 && (a == wSoundEngineParam1 || a == wAudioBankBackup))
+		gb->test.unrealistic = true;
 	// With time flowing, DIV, TIMA and IF hold a different value at every
 	// read; native code and the asm read them at different moments.
 	if (read && gb->test.timed && (addr == 0xff04 || addr == 0xff05 || addr == 0xff0f))
@@ -281,6 +285,8 @@ uint8_t gb_io_read(GB *gb, uint8_t reg)
 static void oam_dma(GB *gb, uint8_t val)
 {
 	uint16_t src = (uint16_t)(val << 8);
+	if (gb->test.native && val >= 0x40 && val < 0x80)
+		gb->test.unrealistic = true; // the game's comes from its RAM
 	for (int i = 0; i < 0xa0; i++)
 		gb->oam[i] = gb_read(gb, (uint16_t)(src + i));
 }

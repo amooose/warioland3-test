@@ -193,6 +193,8 @@ void TileQueue::queue_addresses(uint16_t bg, int count, F next)
 uint16_t TileQueue::block_at_pos()
 {
 	const uint16_t block = home::block_ptr(gb_, mem_.block_point()).ptr;
+	if (block < MAP_TOP << 8)
+		gb_->test.unrealistic = true; // below the level: the ROM, by any bank
 	map_sram(mem_.block_ptr_bank());
 	return block;
 }

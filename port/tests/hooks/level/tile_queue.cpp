@@ -6,10 +6,11 @@
 using wl3::level::TileQueue;
 
 // The block in hl: the game's are in the map, in SRAM. The rows down from one
-// in the ROM would go on into its switchable part.
+// in the ROM would go on into its switchable part, and in RAM into the queue
+// itself.
 static uint16_t block(GB *gb)
 {
-	if (gb->cpu.h < 0x40)
+	if (gb->cpu.h < 0x40 || gb->cpu.h >= 0xc0)
 		gb->test.unrealistic = true;
 	return REG_HL(gb);
 }

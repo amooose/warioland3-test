@@ -174,6 +174,8 @@ static void hdma_start(GB *gb, uint8_t val, int bank)
 
 void ppu_hdma_start(GB *gb, uint8_t val)
 {
+	if (gb->test.native && gb->io[0x51] >= 0x40 && gb->io[0x51] < 0x80)
+		gb->test.unrealistic = true; // the game names the bank (gb_vram_dma)
 	hdma_start(gb, val, 0);
 }
 
