@@ -112,12 +112,12 @@ void Cutscene::next_fade(uint8_t bank, uint16_t pals)
 // Func_9cd8d
 void Cutscene::whiten()
 {
-	routines_.in_bank(BANK_Func_85046, ADDR_Func_85046, [&] { overworld::Palettes(gb_).whiten_to_next_step(); });
+	overworld::Palettes(gb_).whiten_to_next_step();
 }
 
 void Cutscene::fade()
 {
-	routines_.in_bank(BANK_Func_84fff, ADDR_Func_84fff, [&] { overworld::Palettes(gb_).fade_to_next_step(); });
+	overworld::Palettes(gb_).fade_to_next_step();
 }
 
 // the decompress_* macros (decompress_attrmap and _tiles1 in VRAM bank 1)
@@ -126,7 +126,7 @@ void Cutscene::decompress(uint8_t bank, uint16_t src, Place dest, bool vram1)
 	if (vram1)
 		mem_[rVBK] = 1;
 	wram_.temp_bank() = bank;
-	routines_.in_bank(bank, ADDR_Decompress, [&] { home::decompress(gb_, RomPtr(gb_, bank, src), dest); });
+	home::decompress(gb_, RomPtr(gb_, bank, src), dest);
 	if (vram1)
 		mem_[rVBK] = 0;
 }

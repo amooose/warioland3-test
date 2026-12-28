@@ -18,7 +18,7 @@ namespace wl3::level::wario {
 
 void go(GB *gb, const Transition &next)
 {
-	Routines(gb).in_bank(next.bank, next.addr, [&] { next.enter(gb); });
+	next.enter(gb);
 }
 
 const Transition STAND = TRANSITION(OnFoot(gb).enter_standing(), SetState_Idling);

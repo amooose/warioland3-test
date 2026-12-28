@@ -122,11 +122,7 @@ LevelMusic level_music(GB *gb)
 	if (transformed) {
 		uint8_t index = static_cast<uint8_t>((mem.transformation() & 0x1f) * 2);
 		uint16_t id = static_cast<uint16_t>(ADDR_TransformationMusicIDs + index);
-		uint8_t bank = mem.rom_bank();
-		bankswitch(gb, BANK_TransformationMusicIDs, ADDR_UpdateLevelMusic);
-		bool has_music = RomPtr(gb, BANK_TransformationMusicIDs, id)[0] != 0xff;
-		bankswitch(gb, bank, ADDR_UpdateLevelMusic);
-		if (has_music)
+		if (RomPtr(gb, BANK_TransformationMusicIDs, id)[0] != 0xff)
 			return {id, true, true, index, false};
 	}
 	unsigned twice = mem.level() * 2u;
@@ -137,21 +133,15 @@ LevelMusic level_music(GB *gb)
 } // namespace
 
 // LevelMusic is read in TransformationMusicIDs' bank after a
-// transformation without music (the asm doesn't switch again).
+// transformation without music (the original doesn't switch again).
 void update_level_music(GB *gb)
 {
 	Memory mem(gb);
 	LevelMusic music = level_music(gb);
-	uint8_t bank = mem.rom_bank();
-	if (music.banked)
-		bankswitch(gb, music.by_transformation ? BANK_TransformationMusicIDs : BANK_LevelMusic,
-			ADDR_UpdateLevelMusic);
 	// the bank switched to (or, for a boss's, home's table, as mapped)
 	Memory ids = Memory::in(gb, music.banked ? (music.by_transformation ? BANK_TransformationMusicIDs : BANK_LevelMusic) : -1);
 	mem.music().lo() = ids[music.id];
 	mem.music().hi() = ids[static_cast<uint16_t>(music.id + 1)];
-	if (music.banked)
-		bankswitch(gb, bank, ADDR_UpdateLevelMusic);
 }
 
 void init_game_state(GB *gb)

@@ -9,7 +9,7 @@ namespace wl3::level {
 template <class F>
 void MapLoader::decompress(uint8_t mask, uint8_t first_column, uint8_t columns, F put)
 {
-	RomPtr src = RomPtr::unmapped(gb_, mem_.temp_bank(), mem_.compressed_level_block_map_ptr());
+	RomPtr src = RomPtr(gb_, mem_.temp_bank(), mem_.compressed_level_block_map_ptr());
 	uint16_t row = MAP_TOP << 8;
 	int column = 0;
 	auto next = [&] {
@@ -60,7 +60,7 @@ void MapLoader::load_object_map()
 
 RomPtr MapLoader::find_maps()
 {
-	const RomPtr levels = RomPtr::unmapped(gb_, BANK_LevelBlockAndObjectMaps, ADDR_LevelBlockAndObjectMaps);
+	const RomPtr levels = RomPtr(gb_, BANK_LevelBlockAndObjectMaps, ADDR_LevelBlockAndObjectMaps);
 	const RomPtr maps = levels.with_addr(levels.word(mem_.level() * 2));
 	if (maps.addr() >> 8 != 0xff)
 		return maps;

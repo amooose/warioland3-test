@@ -121,7 +121,7 @@ void MapFunctions::load_level_name()
 // WaitOWSceneLevelNameFadeIn
 void MapFunctions::wait_level_name()
 {
-	if (Palettes(gb_).farcall_fade_in_level_name()) // still fading in
+	if (Palettes(gb_).fade_in_level_name()) // still fading in
 		return;
 	next_step();
 }
@@ -417,7 +417,7 @@ void MapFunctions::crayon()
 		return;
 	case 11: // .FadePal: every 8 frames (Func_b587d)
 		if (!(wram_.ow_func_counter() & 0x07))
-			routines_.in_bank(BANK_Func_8518c, ADDR_Func_8518c, [&] { Palettes(gb_).fade_bg_to_next_map_step(); });
+			Palettes(gb_).fade_bg_to_next_map_step();
 		return;
 	case 12: wait(20); return; // .Wait4
 	case 13: finish(); return;
@@ -522,10 +522,10 @@ void MapFunctions::day_night_spell()
 		next_step();
 	};
 	auto transition = [this] { // .DayNightTransition
-		routines_.in_bank(BANK_Func_84c0d, ADDR_Func_84c0d, [&] { Palettes(gb_).spell_transition(); });
+		Palettes(gb_).spell_transition();
 		if (mem_.ow_pal_transition_state())
 			return;
-		without_interrupts([&] { routines_.in_bank(BANK_VBlank_Overworld, ADDR_VBlank_Overworld, [&] { set_vblank_overworld(gb_); }); });
+		without_interrupts([&] { set_vblank_overworld(gb_); });
 		next_step();
 	};
 
@@ -573,7 +573,7 @@ void MapFunctions::prologue()
 	};
 
 	shake();
-	routines_.in_bank(BANK_Func_15868e, ADDR_Func_15868e, [&] { TempleNotes(gb_).update_prologue_objects(); });
+	TempleNotes(gb_).update_prologue_objects();
 	if (mem_.owui_obj2_attributes()) { // .Func_b59e5
 		uint8_t &wind = mem_.owui_obj2_duration();
 		++wind;
@@ -764,7 +764,7 @@ void MapFunctions::shake_steps()
 void MapFunctions::tile_update(uint16_t data)
 {
 	mem_.ow_pending_tile_update() = TRUE;
-	routines_.in_bank(BANK_Func_854ee, ADDR_Func_854ee, [&] { Palettes(gb_).update_tiles(data); });
+	Palettes(gb_).update_tiles(data);
 }
 
 // WOWFunc_Rain: lightning flashes, the clouds rain and the pool fills
@@ -1338,7 +1338,7 @@ void MapFunctions::canyon_thunder()
 		next_step();
 		return;
 	case 13: // Func_b588d
-		routines_.in_bank(BANK_Func_85145, ADDR_Func_85145, [&] { Palettes(gb_).fade_to_next_map_step(); });
+		Palettes(gb_).fade_to_next_map_step();
 		return;
 	case 14: // .Func_b6836
 		set_state(object(5), 0x0a);
@@ -1353,7 +1353,7 @@ void MapFunctions::canyon_thunder()
 		return;
 	case 17: // .Func_b6968: every other frame
 		if (wram_.ow_func_counter() & 1)
-			routines_.in_bank(BANK_Func_85145, ADDR_Func_85145, [&] { Palettes(gb_).fade_to_next_map_step(); });
+			Palettes(gb_).fade_to_next_map_step();
 		return;
 	case 18: wait(90); return; // .Func_b67cc
 	case 19: finish(); return;
@@ -1759,7 +1759,7 @@ void MapFunctions::explosives()
 	case 16: wait(20); return; // .Func_b6d92
 	case 17: // .Func_b6dcd: the hole's tiles
 		mem_.level_name_state() = 0x03;
-		routines_.in_bank(BANK_Func_852e5, ADDR_Func_852e5, [&] { Palettes(gb_).fade_out_level_name(); });
+		Palettes(gb_).fade_out_level_name();
 		if (!mem_.level_name_state())
 			next_step();
 		return;
@@ -1915,7 +1915,7 @@ void MapFunctions::freeze_tiles(IceStream ice, uint16_t offset, uint16_t update)
 	ice.dest() = mem_.word(list);
 	ice.source() = static_cast<uint16_t>(mem_.word(static_cast<uint16_t>(list + 2)) + offset);
 	ice.list() = static_cast<uint16_t>(list + 4);
-	routines_.in_bank(BANK_Func_85a68, update, [&] { Palettes(gb_).freeze_column(ice); });
+	Palettes(gb_).freeze_column(ice);
 	mem_.ow_pending_tile_update() = TRUE;
 }
 
@@ -2149,10 +2149,10 @@ void MapFunctions::daytime()
 	case 0: next_step(); return;
 	case 1: wait(60); return; // .Func_b78eb
 	case 2: // .Func_b78f5
-		routines_.in_bank(BANK_Func_84b97, ADDR_Func_84b97, [&] { Palettes(gb_).to_daytime(); });
+		Palettes(gb_).to_daytime();
 		if (mem_.ow_pal_transition_state())
 			return;
-		without_interrupts([&] { routines_.in_bank(BANK_VBlank_OWScene, ADDR_VBlank_OWScene, [&] { set_vblank_ow_scene(gb_); }); });
+		without_interrupts([&] { set_vblank_ow_scene(gb_); });
 		next_step();
 		return;
 	case 3: wait(60); return; // .Func_b78f0

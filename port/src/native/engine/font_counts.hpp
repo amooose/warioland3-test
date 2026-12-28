@@ -1,6 +1,5 @@
 // The font and screen loaders (src/engine/load_font.asm) and the number
-// printers (print_counts.asm) the menus share, as plain functions; their
-// callers map the bank (Routines::in_bank, as the original's farcall).
+// printers (print_counts.asm) the menus share, as plain functions.
 #pragma once
 
 #include "../native.hpp"

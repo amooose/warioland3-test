@@ -79,10 +79,10 @@ void ActionHelp::init()
 
 	home::fill_bg_map0(gb_, 0xff);
 	routines_.clear_virtual_oam();
-	routines_.in_bank(BANK_LoadActionHelpCommonPals, ADDR_LoadActionHelpCommonPals, [&] { load_common_pals(); });
-	routines_.in_bank(BANK_LoadActionHelpPowerUpPals, ADDR_LoadActionHelpPowerUpPals, [&] { load_power_up_pals(); });
-	routines_.in_bank(BANK_LoadActionHelpGfx, ADDR_LoadActionHelpGfx, [&] { load_gfx(); });
-	routines_.in_bank(BANK_LoadActionHelpBGMaps, ADDR_LoadActionHelpBGMaps, [&] { load_bg_maps(); });
+	load_common_pals();
+	load_power_up_pals();
+	load_gfx();
+	load_bg_maps();
 	set_vblank();
 
 	ram(rSCX) = 0;
@@ -151,8 +151,7 @@ void ActionHelp::update()
 	++wram_.action_help_counter();
 
 	if (!main_power_up()) {
-		routines_.in_bank(BANK_ExecuteSpecialPowerUpActionHelp, ADDR_ExecuteSpecialPowerUpActionHelp,
-			[&] { run_special_power_up(); });
+		run_special_power_up();
 	} else {
 		home::process_dpad_repeat(gb_);
 		if (!(wram_.power_up_level() & (ACTION_HELP_TITLE_SCREEN | ACTION_HELP_LEVEL_CLEAR)))
@@ -350,13 +349,12 @@ void ActionHelp::draw_empty_slot(uint16_t addr)
 
 void ActionHelp::load_sprite(MenuObject obj)
 {
-	routines_.in_bank(BANK_LoadActionHelpSprite, ADDR_LoadActionHelpSprite,
-		[&] { obj.load_sprite(ROM(gb_, OAM_1e697c)); });
+	obj.load_sprite(ROM(gb_, OAM_1e697c));
 }
 
 void run_action_help(GB *gb)
 {
-	run_state_table(gb, 0x03, BANK__ActionHelpStateTable, ADDR__ActionHelpStateTable, [&] { ActionHelp(gb).run_state(); });
+	run_state(gb, 0x03, [&] { ActionHelp(gb).run_state(); });
 }
 
 } // namespace wl3::action_help

@@ -109,14 +109,12 @@ void PauseMenu::init_menu()
 	wram_.room_animated_tiles_enabled() = 0;
 	home::fill_bg_map0(gb_, 0xff);
 	routines_.clear_virtual_oam();
-	routines_.in_bank(BANK_LoadPauseMenuPals, ADDR_LoadPauseMenuPals, [&] {
-		routines_.load_bg_pals(ROM(gb_, Pals_1f4182));
-		routines_.load_ob_pals(ROM(gb_, Pals_1f41c2));
-	});
-	routines_.in_bank(BANK_LoadPauseMenuGfx, ADDR_LoadPauseMenuGfx, [&] { load_gfx(); });
-	routines_.in_bank(BANK_Func_1f403f, ADDR_Func_1f403f, [&] { draw_maps(); });
+	routines_.load_bg_pals(ROM(gb_, Pals_1f4182));
+	routines_.load_ob_pals(ROM(gb_, Pals_1f41c2));
+	load_gfx();
+	draw_maps();
 	print_music_coins();
-		routines_.in_bank(BANK_PrintNumberCoins, ADDR_PrintNumberCoins, [&] { engine::print_number_coins(gb_, v0BGMap1 + 15 * TILEMAP_WIDTH + 14); });
+	engine::print_number_coins(gb_, v0BGMap1 + 15 * TILEMAP_WIDTH + 14);
 	home::VBLANK_SCREEN.install(gb_);
 	mem_[rSCY] = 0;
 	mem_[rSCX] = 0;
@@ -152,7 +150,7 @@ void PauseMenu::show(MenuObject obj, uint8_t y, uint8_t x, uint8_t attributes, u
 {
 	obj.init(y, x, frameset);
 	obj.attributes() = attributes;
-	obj.animate_in(BANK_UpdatePauseMenu);
+	obj.animate(BANK_UpdatePauseMenu);
 	draw(obj);
 }
 
@@ -160,7 +158,7 @@ void PauseMenu::update()
 {
 	handle_input();
 	MenuObject box = object(3);
-	box.animate_in(BANK_UpdatePauseMenu);
+	box.animate(BANK_UpdatePauseMenu);
 	draw(box);
 	static constexpr struct { int flag; int obj; } KEYS[4] = {
 		{GREY_KEY_F, 4}, {RED_KEY_F, 5}, {GREEN_KEY_F, 6}, {BLUE_KEY_F, 7},
@@ -172,7 +170,7 @@ void PauseMenu::update()
 	draw(object(9));
 	draw(object(10));
 	draw(object(11));
-	cursor().animate_in(BANK_UpdatePauseMenu);
+	cursor().animate(BANK_UpdatePauseMenu);
 	draw(cursor());
 	routines_.clear_unused_virtual_oam();
 
@@ -374,13 +372,12 @@ void PauseMenu::draw_time(uint16_t coord, const Big16 &time)
 
 void return_from_action_help(GB *gb)
 {
-	run_state_table(gb, 0x03, BANK__ReturnToPauseMenuFromActionHelp, ADDR__ReturnToPauseMenuFromActionHelp,
-		[&] { PauseMenu(gb).return_from_action_help(); });
+	run_state(gb, 0x03, [&] { PauseMenu(gb).return_from_action_help(); });
 }
 
 void run_pause_menu(GB *gb)
 {
-	run_state_table(gb, 0x03, BANK__PauseMenuStateTable, ADDR__PauseMenuStateTable, [&] { PauseMenu(gb).run_state(); });
+	run_state(gb, 0x03, [&] { PauseMenu(gb).run_state(); });
 }
 
 } // namespace wl3::pause

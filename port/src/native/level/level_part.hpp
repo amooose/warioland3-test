@@ -46,17 +46,17 @@ protected:
 
 	void run_objects()
 	{
-		routines_.in_bank(BANK_UpdateObjects, ADDR_UpdateObjects, [&] { update_objects(gb_); });
+		update_objects(gb_);
 	}
 	// Wario, with the objects behind and in front of him
 	void draw_sprites()
 	{
 		in_objects_wram([&] {
-			routines_.in_bank(BANK_DrawObjects_NoPriority, ADDR_DrawObjects_NoPriority, [&] { draw_objects_no_priority(gb_); });
+			draw_objects_no_priority(gb_);
 		});
 		home::draw_wario(gb_);
 		in_objects_wram([&] {
-			routines_.in_bank(BANK_DrawObjects_WithPriority, ADDR_DrawObjects_WithPriority, [&] { draw_objects_with_priority(gb_); });
+			draw_objects_with_priority(gb_);
 		});
 	}
 	// Has the next V-Blank draw what's in the tile queue

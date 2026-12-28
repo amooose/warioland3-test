@@ -78,9 +78,6 @@ public:
 	// hTransferVirtualOAM (a = wVirtualOAM's page).
 	void run()
 	{
-		uint8_t bank = mem_.rom_bank();
-		Routines routines(gb_);
-		routines.switch_bank(BANK_TitleScreenBoxTilemap);
 		if (mem_.unk_cee4() & 0x80) {
 			mem_[rVBK] = 0;
 			constexpr uint16_t dest = v0BGMap0 + 14 * TILEMAP_WIDTH + 4; // debgcoord 4, 14
@@ -88,7 +85,6 @@ public:
 			home::copy(gb_, ROM(gb_, TitleScreenBoxTilemap) + 12, dest + TILEMAP_WIDTH, 12);
 			mem_.unk_cee4() &= 0x7f;
 		}
-		routines.switch_bank(bank);
 		scroll();
 		transfer_sprites();
 	}

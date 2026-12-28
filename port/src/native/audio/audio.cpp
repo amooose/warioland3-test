@@ -30,7 +30,6 @@ public:
 		if (has_bit(flags, AUDIOENG_HAS_BACKUP_BANK_F))
 			return false;
 		set_bit(flags, AUDIOENG_HAS_BACKUP_BANK_F);
-		map_engine();
 		return true;
 	}
 
@@ -47,13 +46,6 @@ public:
 		return false;
 	}
 
-	void map_engine()
-	{
-		wram_.audio_bank_backup() = wram_.rom_bank();
-		map_rom_bank(AUDIO_ENGINE_BANK);
-	}
-	void unmap_engine() { map_rom_bank(wram_.audio_bank_backup()); }
-
 	// Runs a deferred update (fade_param: see update), then lets the engine go
 	void finish(Engine &engine, uint8_t fade_param)
 	{
@@ -69,20 +61,10 @@ public:
 			}
 			engine.update(fade_param);
 		}
-		unmap_engine();
 		clear_bit(flags, AUDIOENG_HAS_BACKUP_BANK_F);
 	}
 
 private:
-	void map_rom_bank(uint8_t bank)
-	{
-		if (!gb_switches_banks(gb_))
-			return;
-		wram_.rom_bank() = bank;
-		Memory mem(gb_);
-		mem[rROMB0] = bank;
-	}
-
 	GB *gb_;
 	Wram wram_;
 	WramBank mapped_;
@@ -116,9 +98,7 @@ bool update_engine(GB *gb, uint8_t fade_param)
 void init(GB *gb)
 {
 	AudioCall call(gb);
-	call.map_engine();
 	Engine(gb).init();
-	call.unmap_engine();
 }
 
 void update(GB *gb) { update_engine(gb, 0); }

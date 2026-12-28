@@ -85,12 +85,12 @@ void load(GB *gb)
 	routines.clear_virtual_oam();
 	if (event == EVENT_PROLOGUE) {
 		mem.event_with_cutscene() = event;
-		routines.in_bank(BANK__InitPrologue, ADDR__InitPrologue, [&] { overworld::Prologue(gb).load(); });
+		overworld::Prologue(gb).load();
 		return;
 	}
 	mem[rVBK] = 1;
 	mem.temp_bank() = BANK_Cutscenes6Gfx;
-	routines.in_bank(BANK_Cutscenes6Gfx, ADDR_Decompress, [&] { home::decompress(gb, ROM(gb, Cutscenes6Gfx), v1Tiles0); });
+	home::decompress(gb, ROM(gb, Cutscenes6Gfx), v1Tiles0);
 	mem[rVBK] = 0;
 	mem.event_with_cutscene() = event;
 	if (const Scene *scene = find_scene(event))
@@ -108,7 +108,7 @@ void update(GB *gb)
 	++mem.scene_frames();
 	const uint8_t event = mem.event_with_cutscene();
 	if (event == EVENT_PROLOGUE)
-		Routines(gb, BANK_DoCutsceneFunc).in_bank(BANK_Prologue, ADDR_Prologue, [&] { overworld::Prologue(gb).update(); });
+		overworld::Prologue(gb).update();
 	else if (const Scene *scene = find_scene(event))
 		scene->play(gb);
 	else if (gb->test.active) // the asm stops here (debug_nop)

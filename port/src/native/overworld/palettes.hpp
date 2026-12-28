@@ -45,13 +45,6 @@ public:
 	void grey_transition(); // OWGreyTransition
 	void load_grey(); // LoadGreyOWPals
 	bool fade_in_level_name(); // FadeInLevelName; whether still fading
-	// the same, farcalled
-	bool farcall_fade_in_level_name()
-	{
-		bool going = false;
-		routines_.in_bank(BANK_FadeInLevelName, ADDR_FadeInLevelName, [&] { going = fade_in_level_name(); });
-		return going;
-	}
 	void fade_out_level_name(); // Func_852e5
 	void fade(); // Func_84e43: until done
 	void fade_to_next_step(); // Func_84fff: then the scene's next step

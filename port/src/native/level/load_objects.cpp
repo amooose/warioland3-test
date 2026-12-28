@@ -109,8 +109,7 @@ void ObjectLoader::despawn_all()
 			object.flags() = 0;
 			continue;
 		}
-		routines_.in_bank(BANK_DespawnObject, ADDR_DespawnObject,
-			[&] { despawn_object(gb_, object); });
+		despawn_object(gb_, object);
 	}
 }
 
@@ -167,7 +166,7 @@ void ObjectLoader::load_group()
 	for (int i = 0; i < 4; i++) {
 		const uint8_t bank = static_cast<uint8_t>(BANK_ENEMY_GFX + set + i);
 		const RomPtr tiles(gb_, bank, enemies.word(1 + 2 * i));
-		routines_.in_bank(bank, ADDR_Decompress, [&] { routines_.decompress(tiles, SLOTS[i]); });
+		routines_.decompress(tiles, SLOTS[i]);
 	}
 	mem_[rVBK] = 0;
 	home::load_obj_pals(gb_, load_pointers(enemies + 9, 13));

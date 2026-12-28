@@ -39,8 +39,6 @@ bool draw_wario(GB *gb, SpriteEnd *end)
 		return false;
 	}
 	mem.temp_bank() = mem.wario_oam_bank();
-	uint8_t bank = mem.rom_bank();
-	bankswitch(gb, mem.temp_bank(), ADDR_DrawWario);
 	uint16_t table = mem.wario_oam_ptr();
 	mem.cur_sprite_y_coord() = mem.wario_screen_y_pos();
 	mem.cur_sprite_x_coord() = mem.wario_screen_x_pos();
@@ -49,7 +47,6 @@ bool draw_wario(GB *gb, SpriteEnd *end)
 	SpriteEnd sprite = load_sprite(gb, RomPtr(gb, mem.temp_bank(), table));
 	if (end)
 		*end = sprite;
-	bankswitch(gb, bank, ADDR_DrawWario);
 	return true;
 }
 
@@ -106,21 +103,12 @@ void set_cur_sprite(Memory mem, const uint8_t *sprite)
 	mem.cur_sprite_attributes() = sprite[3];
 }
 
-SpriteEnd load_sprite_in(GB *gb, uint8_t bank, uint16_t table, uint16_t routine)
-{
-	uint8_t saved = Memory(gb).rom_bank();
-	bankswitch(gb, bank, routine);
-	SpriteEnd end = load_sprite(gb, RomPtr(gb, bank, table));
-	bankswitch(gb, saved, routine);
-	return end;
-}
-
 } // namespace
 
 SpriteEnd load_game_over_sprite(GB *gb, const uint8_t *sprite)
 {
 	set_cur_sprite(Memory(gb), sprite);
-	return load_sprite_in(gb, BANK_OAM_aab5c, ADDR_OAM_aab5c, ADDR_LoadGameOverSprite);
+	return load_sprite(gb, ROM(gb, OAM_aab5c));
 }
 
 SpriteEnd load_credits_music_box_sprite(GB *gb, const uint8_t *sprite)
@@ -129,7 +117,7 @@ SpriteEnd load_credits_music_box_sprite(GB *gb, const uint8_t *sprite)
 	set_cur_sprite(mem, sprite);
 	mem.temp_bank() = mem.credits_music_box_oam_bank();
 	uint16_t table = mem.credits_music_box_oam_ptr();
-	return load_sprite_in(gb, mem.temp_bank(), table, ADDR_LoadCreditsMusicBoxSprite);
+	return load_sprite(gb, RomPtr(gb, mem.temp_bank(), table));
 }
 
 bool update_golf_object_animation(GB *gb, uint16_t frameset, uint8_t *animation, uint8_t *new_duration, int bank)
@@ -175,8 +163,6 @@ void pending_vram_dma(GB *gb)
 {
 	Memory mem(gb);
 	uint8_t bank = mem.pending_dma_source_bank();
-	if (gb_switches_banks(gb))
-		mem[rROMB0 + 0x100] = bank; // straight to the MBC
 	mem[rVBK] = mem.pending_dma_destination_bank();
 	vram_dma(gb, RomPtr(gb, bank, mem.pending_dma_source_ptr()), mem.pending_dma_destination_ptr(), mem.pending_dma_length());
 }

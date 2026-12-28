@@ -72,7 +72,7 @@ private:
 	}
 	void update_tilemap()
 	{
-		in_bank(BANK_Func_1d8c2c, [&] { update_ow_tilemap_vdma(gb_); });
+		update_ow_tilemap_vdma(gb_);
 	}
 	void write_pending_char();
 	void transfer_oam()
@@ -85,15 +85,6 @@ private:
 	void pending_hdma(VramBank vram_bank);
 	void hdma_from(uint8_t bank, const HdmaConfig &dma);
 	void copy_15_rows(const uint8_t *src, uint16_t dest);
-
-	template <class F>
-	void in_bank(uint8_t bank, F fn)
-	{
-		const uint8_t mapped = mem_.rom_bank();
-		routines_.switch_bank(bank);
-		fn();
-		routines_.switch_bank(mapped);
-	}
 
 	Routines routines_;
 };
@@ -111,11 +102,9 @@ void VBlank::pending_hdma(VramBank vram_bank)
 	if (!bank)
 		return;
 	mem_.hdma_bank() = 0;
-	in_bank(bank, [&] {
-		if (vram_bank == ITS_OWN)
-			mem_[rVBK] = mem_.hdma_dest_vram_bank();
-		home::vram_dma_from(gb_, bank, mem_.scene_hdma());
-	});
+	if (vram_bank == ITS_OWN)
+		mem_[rVBK] = mem_.hdma_dest_vram_bank();
+	home::vram_dma_from(gb_, bank, mem_.scene_hdma());
 }
 
 void VBlank::copy_15_rows(const uint8_t *src, uint16_t dest)
@@ -131,14 +120,12 @@ void VBlank::overworld()
 	if (mem_.pal_config1())
 		home::apply_pal_config(gb_, mem_.bg_pal_config());
 	const uint8_t bank = mem_.hdma_bank();
-	in_bank(bank, [&] {
-		if (mem_.hdma())
-			hdma_from(bank, mem_.scene_hdma());
-		if (mem_.unk_2d0b5()) {
-			mem_[rVBK] = 1;
-			hdma_from(bank, mem_.name_hdma());
-		}
-	});
+	if (mem_.hdma())
+		hdma_from(bank, mem_.scene_hdma());
+	if (mem_.unk_2d0b5()) {
+		mem_[rVBK] = 1;
+		hdma_from(bank, mem_.name_hdma());
+	}
 	transfer_oam();
 }
 
@@ -152,10 +139,10 @@ void VBlank::ow_scene()
 		mem_.ow_pending_tile_update() = 0;
 	}
 	if (const uint8_t bank = mem_.hdma_bank())
-		in_bank(bank, [&] { home::start_hdma(gb_, bank); });
+		home::start_hdma(gb_, bank);
 	mem_[rVBK] = 0;
 	update_tilemap();
-	in_bank(BANK_ApplyPalConfig1, [&] { apply_pal_configs(); });
+	apply_pal_configs();
 	transfer_oam();
 }
 
@@ -176,7 +163,7 @@ void VBlank::cutscene()
 	mem_[rWY] = mem_.cutscene_wy();
 	mem_[rWX] = mem_.cutscene_wx();
 	flip_lcdc_flags();
-	in_bank(BANK_ApplyPalConfig1, [&] { apply_pal_configs(); });
+	apply_pal_configs();
 	transfer_oam();
 }
 

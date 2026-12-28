@@ -27,7 +27,7 @@ inline uint8_t mem_read(GB *gb, int code_bank, uint16_t addr)
 {
 	if (code_bank >= 0 && addr >= 0x4000 && addr < 0x8000)
 		return rom_read(gb, static_cast<uint8_t>(code_bank), addr);
-	if (addr >= 0x4000 && addr < 0x8000 && !gb_switches_banks(gb))
+	if (addr >= 0x4000 && addr < 0x8000 && !gb->test.active)
 		gb_mapped_read_in_play(gb, addr); // a porting mistake
 	return gb_read(gb, addr);
 }
@@ -191,32 +191,20 @@ public:
 	// another address in the same bank (a pointer read from this table)
 	RomPtr with_addr(uint16_t addr) const
 	{
-		RomPtr p(gb_, bank_, addr);
-		p.mapped_ = mapped_;
-		p.any_bank_ = any_bank_;
-		return p;
+		return RomPtr(gb_, bank_, addr);
 	}
 	// a little-endian word (dw), and a big-endian one (dbw's hi, lo)
 	uint16_t word(unsigned i = 0) const { return static_cast<uint16_t>((*this)[i] | (*this)[i + 1] << 8); }
 	uint16_t word_be(unsigned i = 0) const { return static_cast<uint16_t>((*this)[i] << 8 | (*this)[i + 1]); }
 	uint8_t bank() const { return bank_; }
 	uint16_t addr() const { return addr_; }
-	// addr in the bank mapped now (for code not yet given its bank)
-	// (--romx-report counts its reads as reads through the bank mapped)
+	// addr in the bank mapped, which only the tests' hooks have: what a home
+	// routine's caller left there
 	static RomPtr mapped(GB *gb, uint16_t addr)
 	{
-		RomPtr p(gb, static_cast<uint8_t>(gb->rom_bank), addr);
-		p.mapped_ = true;
-		return p;
-	}
-	// data in a bank the original maps itself to read it, which native code
-	// needn't: under test too, where the bank of another RomPtr must be the
-	// one mapped
-	static RomPtr unmapped(GB *gb, uint8_t bank, uint16_t addr)
-	{
-		RomPtr p(gb, bank, addr);
-		p.any_bank_ = true;
-		return p;
+		if (addr >= 0x4000 && addr < 0x8000 && !gb->test.active)
+			gb_mapped_read_in_play(gb, addr); // a porting mistake
+		return RomPtr(gb, static_cast<uint8_t>(gb->rom_bank), addr);
 	}
 
 private:
@@ -224,27 +212,15 @@ private:
 	{
 		if (addr >= 0x8000) // a table copied to RAM
 			return gb_read(gb_, addr);
-		// Checked against the asm, which reads the bank mapped: the same bank
-		// unless garbage input remapped it mid-routine (a copy running into
-		// the MBC's registers), which play never does
-		if (!any_bank_ && gb_switches_banks(gb_)) {
-			if (addr >= 0x4000 && gb_->rom_bank % gb_->rom_banks != bank_ % gb_->rom_banks)
-				gb_->test.unrealistic = true;
-			return gb_read(gb_, addr);
-		}
+		if (gb_->test.budget && --gb_->test.budget == 0)
+			gb_->test.out_of_budget(gb_);
 		size_t off = addr < 0x4000 ? addr : static_cast<size_t>(bank_ % gb_->rom_banks) * 0x4000 + (addr - 0x4000);
-		if (mapped_ && gb_->romx_reads && addr >= 0x4000) {
-			gb_->romx_reads[off]++;
-			gb_->romx_reader[off] = static_cast<uint32_t>(gb_->cpu.pc < 0x4000 ? 0 : gb_->rom_bank) << 16 | gb_->cpu.pc;
-		}
 		assets_check_read(gb_, off);
 		return gb_->rom[off];
 	}
 	GB *gb_;
 	uint8_t bank_;
 	uint16_t addr_;
-	bool mapped_ = false;
-	bool any_bank_ = false;
 };
 
 inline uint8_t rom_read(GB *gb, uint8_t bank, uint16_t addr) { return RomPtr(gb, bank, addr)[0]; }
@@ -258,6 +234,8 @@ inline uint8_t rom_read(GB *gb, uint8_t bank, uint16_t addr) { return RomPtr(gb,
 inline bool in_state(GB *gb, const uint8_t *from, uint32_t i)
 {
 	const ptrdiff_t at = from - gb->wram[0];
+	if (at + static_cast<ptrdiff_t>(i) == wROMBank - 0xc000)
+		gb->test.unrealistic = true; // the asm's bookkeeping, not kept
 	if (at < 0 || at >= static_cast<ptrdiff_t>(sizeof(gb->wram)) || (at & 0xfff) + i < 0x1000)
 		return true;
 	gb->test.unrealistic = true;
@@ -334,10 +312,10 @@ private:
 
 // The storage of the switchable WRAM bank with the state's things of bank
 // `bank`: that one, whichever is mapped. Under test it's the one mapped, as
-// for the asm, which may be run with any (see gb_switches_banks).
+// for the asm, which may be run with any (see gb_switches_wram).
 inline uint8_t *wram_storage(GB *gb, int bank)
 {
-	if (bank < 0 || gb_switches_banks(gb))
+	if (bank < 0 || gb_switches_wram(gb))
 		bank = gb->io[rWBK & 0xff] & 7 ? gb->io[rWBK & 0xff] & 7 : 1;
 	return gb->wram[bank];
 }
@@ -346,7 +324,7 @@ inline uint8_t *wram_storage(GB *gb, int bank)
 // their own banks, so only what's under test has one to switch.
 inline void map_wram(GB *gb, uint8_t bank)
 {
-	if (gb_switches_banks(gb))
+	if (gb_switches_wram(gb))
 		gb_write(gb, rWBK, bank);
 }
 
@@ -584,6 +562,8 @@ public:
 	// the switchable part
 	Byte pointed(uint16_t addr, int bank) const
 	{
+		if (addr >= 0x4000 && addr < 0x8000)
+			gb_->test.unrealistic = true; // the game keeps none into the ROM's switchable part
 		return addr >= 0xd000 && addr < 0xe000 ? Byte(wram_storage(gb_, bank)[addr - 0xd000]) : (*this)[addr];
 	}
 	class SpriteOam sprite(uint16_t base) const;

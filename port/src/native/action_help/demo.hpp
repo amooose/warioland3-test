@@ -83,7 +83,7 @@ protected:
 		uint8_t &level = wram_.power_up_level();
 		if (has_bit(level, ACTION_HELP_LEVEL_CLEAR_F)) {
 			level = level & POWER_UP_MASK;
-			routines_.in_bank(BANK_Func_4628, ADDR_Func_4628, [&] { title::Title(gb_).return_from_action_help(); });
+			title::Title(gb_).return_from_action_help();
 			home::resume_normal_volume(gb_);
 			return;
 		}
@@ -106,7 +106,7 @@ protected:
 	void animate_wario(uint8_t bank); // UpdateObjAnim with bank mapped
 	void load_wario_sprite(); // LoadActionHelpWarioSprite
 
-	void load_pals_without_water(); // LoadActionHelpPalsWithoutWater, farcalled
+	void load_pals_without_water(); // LoadActionHelpPalsWithoutWater
 
 	// common1.asm: the shared states
 	void init_demo(); // ActionHelp_Init
@@ -500,10 +500,6 @@ public:
 
 protected:
 	void load_wario_sprite_from_bank(); // LoadActionHelpWarioSprite_FromBank
-	// common1's routines, which these reach through farcall
-	void hide_block_debris_far(MenuObject obj);
-	void flash_b_far(); // ActionHelp2_FlashBInput
-	void flash_a_far(); // ActionHelp2_FlashAInput
 
 	// common2.asm: the transformations' looks
 	void show_wario_idle2(); // ActionHelp2_ShowWarioIdle: its OAM bank too

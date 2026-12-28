@@ -28,18 +28,6 @@ static_assert(wCollectionCol == wCollectionRow + 1);
 
 TreasureCollection::TreasureCollection(GB *gb) : MapPart(gb, BANK__TreasureCollection) {}
 
-// InitTreasureCollection: farcall _InitTreasureCollection
-void TreasureCollection::init_far()
-{
-	routines_.in_bank(BANK__InitTreasureCollection, ADDR__InitTreasureCollection, [&] { init(); });
-}
-
-// TreasureCollection: farcall _TreasureCollection
-void TreasureCollection::update_far()
-{
-	routines_.in_bank(BANK__TreasureCollection, ADDR__TreasureCollection, [&] { update(); });
-}
-
 void TreasureCollection::init()
 {
 	routines_.disable_lcd();
@@ -95,7 +83,7 @@ void TreasureCollection::init()
 	mem_[rVBK] = 1;
 	routines_.copy_bc(mem_.map_attributes(), v0BGMap1, 18 * TILEMAP_WIDTH);
 	mem_[rVBK] = 0;
-		routines_.in_bank(BANK_PrintNumCollectedTreasures, ADDR_PrintNumCollectedTreasures, [&] { engine::print_num_collected_treasures(gb_, v0BGMap1 + 1 * TILEMAP_WIDTH + 2); });
+		engine::print_num_collected_treasures(gb_, v0BGMap1 + 1 * TILEMAP_WIDTH + 2);
 
 	set_state(object(1), 0x01); // the cursor
 	// the page arrows

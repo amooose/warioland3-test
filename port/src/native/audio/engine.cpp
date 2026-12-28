@@ -90,28 +90,14 @@ bool Engine::next_track()
 	return true;
 }
 
-void Engine::map_rom_bank(uint8_t bank)
-{
-	if (!gb_switches_banks(gb_))
-		return;
-	wram_.rom_bank() = bank;
-	ram(rROMB0) = bank;
-}
-
 uint8_t Engine::read_command_byte(uint16_t addr)
 {
-	map_rom_bank(wram_.sound_bank());
-	uint8_t value = RomPtr(gb_, wram_.sound_bank(), addr)[0];
-	map_rom_bank(AUDIO_ENGINE_BANK);
-	return value;
+	return RomPtr(gb_, wram_.sound_bank(), addr)[0];
 }
 
 uint16_t Engine::read_command_word(uint16_t addr)
 {
-	map_rom_bank(wram_.sound_bank());
-	uint16_t value = RomPtr(gb_, wram_.sound_bank(), addr).word();
-	map_rom_bank(AUDIO_ENGINE_BANK);
-	return value;
+	return RomPtr(gb_, wram_.sound_bank(), addr).word();
 }
 
 // ---------------------------------------------------------------------------

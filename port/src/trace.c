@@ -87,9 +87,9 @@ static uint16_t sync_pc, update_joypad_pc, stack_bottom;
 static int param1_bank = -1;
 static uint16_t param1_addr;
 // The ROM bank bookkeeping isn't compared either: the mapped bank,
-// wROMBank and hCallFuncBank. The native code reads ROM by bank and calls
+// wROMBank, hCallFuncBank and hCallFuncPointer. The native code reads ROM by bank and calls
 // its routines directly, so it doesn't switch banks where the asm does.
-static uint16_t rom_bank_addr, call_bank_addr; // 0: not in the .sym file
+static uint16_t rom_bank_addr, call_bank_addr, call_pointer_addr; // 0: not in the .sym file
 // and the audio engine's copy of wROMBank (the bank to map back)
 static int audio_backup_bank = -1;
 static uint16_t audio_backup_addr;
@@ -174,6 +174,8 @@ static void masked_hram(const GB *gb, uint8_t out[sizeof(gb->hram)])
 	memcpy(out, gb->hram, sizeof(gb->hram));
 	if (call_bank_addr >= 0xff80 && call_bank_addr < 0xff80 + sizeof(gb->hram))
 		out[call_bank_addr - 0xff80] = 0;
+	if (call_pointer_addr >= 0xff80 && call_pointer_addr + 1u < 0xff80 + sizeof(gb->hram))
+		out[call_pointer_addr - 0xff80] = out[call_pointer_addr + 1 - 0xff80] = 0;
 }
 
 static void hash_state(const GB *gb, uint64_t h[NREGIONS])
@@ -456,6 +458,8 @@ static bool setup(void)
 		rom_bank_addr = 0;
 	if (!sym_lookup("hCallFuncBank", &bank, &call_bank_addr))
 		call_bank_addr = 0;
+	if (!sym_lookup("hCallFuncPointer", &bank, &call_pointer_addr))
+		call_pointer_addr = 0;
 	for (size_t s = 0; s < NSITES; s++) {
 		if (!sym_lookup(sites[s].label, &site_bank[s], &site_addr[s])) {
 			fprintf(stderr, "trace: %s isn't in the .sym file\n", sites[s].label);

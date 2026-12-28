@@ -61,13 +61,12 @@ static void report(Report *r, const char *fmt, ...)
 static bool timed;
 static bool fuzzed;
 
-// --play-banks: the native run goes by play's rules for ROM banks (it
-// doesn't switch them: gb_switches_banks), from a bank mapped that isn't the
-// routine's. Memory must still match the asm's, all but the bank
-// bookkeeping; the registers (which carry banks around) aren't compared.
-static bool play_banks;
+// The native code doesn't switch ROM banks: it names the bank of what it
+// reads. To show that it does, it runs with a bank mapped that isn't the
+// routine's, and the bank bookkeeping (the bank mapped, wROMBank, hCallFunc's
+// bank and pointer, wAudioBankBackup) isn't compared.
 #define WRONG_BANK_STEP 0x25
-static uint16_t call_func_bank, audio_backup;
+static uint16_t call_func_bank, call_func_pointer, audio_backup;
 static int audio_backup_bank = -1;
 
 // Stack memory below SP is dead once a routine returns. Native code pushes
@@ -92,8 +91,9 @@ static void cmp_mem(Report *r, const char *region, const uint8_t *asm_, const ui
 			continue;
 		if (base == 0xd000 && bank == param1_bank && base + i == param1_addr)
 			continue;
-		if (play_banks && ((base == 0xc000 && base + i == wrom_bank) || (base == 0xff80 && base + i == call_func_bank) ||
-			(base == 0xd000 && bank == audio_backup_bank && base + i == audio_backup)))
+		if ((base == 0xc000 && base + i == wrom_bank) || (base == 0xff80 && (base + i == call_func_bank ||
+			base + i == call_func_pointer || base + i == call_func_pointer + 1u)) ||
+			(base == 0xd000 && bank == audio_backup_bank && base + i == audio_backup))
 			continue;
 		if (r->diffs++ < MAX_REPORTED_DIFFS) {
 			uint16_t addr = (uint16_t)(base + i);
@@ -114,8 +114,6 @@ static void cmp_mem(Report *r, const char *region, const uint8_t *asm_, const ui
 
 static int compare(const GB *a, const GB *n, unsigned clobbers, Report *r)
 {
-	if (play_banks)
-		clobbers = 0xff;
 	CMP_GPR(0, "a", a);
 	CMP_GPR(1, "f", f);
 	CMP_GPR(2, "b", b);
@@ -128,8 +126,6 @@ static int compare(const GB *a, const GB *n, unsigned clobbers, Report *r)
 	CMP_REG("pc", pc);
 	CMP_REG("ime", ime);
 	dead_stack_end = a->cpu.sp < n->cpu.sp ? a->cpu.sp : n->cpu.sp;
-	if (!play_banks && a->rom_bank != n->rom_bank && r->diffs++ < MAX_REPORTED_DIFFS)
-		report(r, "    rom bank: asm=%d native=%d\n", a->rom_bank, n->rom_bank);
 	if (a->sram_bank != n->sram_bank && r->diffs++ < MAX_REPORTED_DIFFS)
 		report(r, "    sram bank: asm=%d native=%d\n", a->sram_bank, n->sram_bank);
 	if (a->sram_enabled != n->sram_enabled && r->diffs++ < MAX_REPORTED_DIFFS)
@@ -330,11 +326,9 @@ static CheckResult check_once(const GB *base, Hook *h, Report *r, const char **w
 	prepare(nat, base);
 	nat->test.fuzzed = false;
 	int wrong_bank = -1;
-	if (play_banks) {
-		nat->test.play_banks = true;
-		if (h->addr >= 0x4000)
-			nat->rom_bank = wrong_bank = (h->bank + WRONG_BANK_STEP) % nat->rom_banks;
-	}
+	nat->test.native = true;
+	if (h->addr >= 0x4000)
+		nat->rom_bank = wrong_bank = (h->bank + WRONG_BANK_STEP) % nat->rom_banks;
 	uint16_t entry_sp = nat->cpu.sp;
 	nat->test.budget = native_budget;
 	nat->test.out_of_budget = native_out_of_budget;
@@ -460,37 +454,27 @@ static CheckResult check_timed(const GB *base, Hook *h, Report *r, const char **
 	return res;
 }
 
-// check_timed; with --play-banks, a failure counts only where the ordinary
-// check of the same input passes (a home routine called with a bank mapped
-// that its callers never have, say, isn't comparable in either)
+// check_timed, from an input the native code can be given
 static CheckResult check(const GB *base, Hook *h, Report *r, const char **why,
 	uint32_t *read_log, int read_log_cap, int *read_log_len, uint8_t *exec_map, bool real)
 {
-	if (play_banks) {
-		// A pointer passed in a register into the switchable bank reads the
-		// bank mapped, which play's callers don't leave to it (they pass a
-		// bank along): only the hooks take one. Into RAM with it.
-		static GB *moved;
-		if (!moved)
-			moved = malloc(sizeof(GB));
-		*moved = *base;
-		uint8_t *hi[] = {&moved->cpu.b, &moved->cpu.d, &moved->cpu.h};
-		for (int i = 0; i < 3; i++)
-			if (*hi[i] >= 0x40 && *hi[i] < 0x80)
-				*hi[i] = (uint8_t)(0xc0 | (*hi[i] & 0x1f));
-		base = moved;
+	static GB *moved;
+	if (!moved)
+		moved = malloc(sizeof(GB));
+	*moved = *base;
+	// a home routine that reads its caller's bank: in the one it has in play
+	if (HOOK_BANK(h->flags)) {
+		moved->rom_bank = HOOK_BANK(h->flags);
+		*gb_ram_byte(moved, wrom_bank) = (uint8_t)moved->rom_bank;
 	}
-	CheckResult res = check_timed(base, h, r, why, read_log, read_log_cap, read_log_len, exec_map, real);
-	if (play_banks && res == CHECK_FAIL) {
-		Report plain = {0};
-		const char *plain_why;
-		play_banks = false;
-		CheckResult ordinary = check_timed(base, h, &plain, &plain_why, NULL, 0, NULL, NULL, real);
-		play_banks = true;
-		if (ordinary != CHECK_PASS)
-			return CHECK_INCONCLUSIVE;
-	}
-	return res;
+	// A pointer passed in a register into the switchable bank reads the
+	// bank mapped, which the game's callers don't leave to it (they pass a
+	// bank along): only the hooks take one. Into RAM with it.
+	uint8_t *hi[] = {&moved->cpu.b, &moved->cpu.d, &moved->cpu.h};
+	for (int i = 0; i < 3; i++)
+		if (*hi[i] >= 0x40 && *hi[i] < 0x80)
+			*hi[i] = (uint8_t)((*hi[i] & 0x1f) == 0x0f ? 0xd7 : 0xc0 | (*hi[i] & 0x1f)); // (not the stack's page)
+	return check_timed(moved, h, r, why, read_log, read_log_cap, read_log_len, exec_map, real);
 }
 
 static void print_failure(const GB *base, Hook *h, const char *context, Report *r, const char *why)
@@ -518,6 +502,8 @@ static void setup_common(void)
 		wrom_bank = 0xc5ff;
 	if (!sym_lookup("hCallFuncBank", &bank, &call_func_bank))
 		call_func_bank = 0;
+	if (!sym_lookup("hCallFuncPointer", &bank, &call_func_pointer))
+		call_func_pointer = 0;
 	if (!sym_lookup("wAudioBankBackup", &audio_backup_bank, &audio_backup))
 		audio_backup_bank = -1;
 	if (!sym_lookup("wSoundEngineParam1", &param1_bank, &param1_addr))
@@ -961,11 +947,6 @@ static bool fuzz_this(Hook *h)
 static bool fuzz_seed_call(uint64_t n)
 {
 	return n == 1 || n == 2 || n == 8 || n == 64 || n == 512 || n == 4096;
-}
-
-void difftest_play_banks(void)
-{
-	play_banks = true;
 }
 
 void fuzz_configure(int variants, const char *only, int shard_i, int shard_n, bool verbose)

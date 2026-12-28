@@ -55,7 +55,7 @@ void GameOver::init()
 
 	MenuObject text = object(1);
 	text.init(0x18, 0x18, ADDR_Frameset_dbbf5);
-	text.animate_in(BANK__GameOverStateTable);
+	text.animate(BANK__GameOverStateTable);
 	text.load_sprite(ROM(gb_, OAM_dbbd2));
 
 	ram(rLCDC) = LCDC_DEFAULT;
@@ -124,7 +124,7 @@ bool GameOver::update_sprites(uint8_t bank, bool snore)
 		play_sfx(mem_, SFX_SNORE);
 	home::load_game_over_sprite(gb_, wario().oam());
 	MenuObject text = object(1);
-	text.animate_in(BANK__GameOverStateTable);
+	text.animate(BANK__GameOverStateTable);
 	text.load_sprite(ROM(gb_, OAM_dbbd2));
 	routines_.clear_unused_virtual_oam();
 	return ended;
@@ -173,7 +173,7 @@ void GameOver::load_hidden_figure_gfx()
 
 void run_game_over(GB *gb)
 {
-	run_state_table(gb, 0x03, BANK__GameOverStateTable, ADDR__GameOverStateTable, [&] { GameOver(gb).run_state(); });
+	run_state(gb, 0x03, [&] { GameOver(gb).run_state(); });
 }
 
 } // namespace wl3::title

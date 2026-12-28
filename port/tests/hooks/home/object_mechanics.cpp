@@ -12,10 +12,6 @@ class HomeObjectMechanics : public AsmModule {
 public:
 	using AsmModule::AsmModule;
 
-	// The wrappers call with gb_call rather than CALL:
-	// bankswitch only sets the low ROM bank register, so if the high bit is set
-	// the asm runs whatever is mapped, and so must the port.
-
 	// The homejp macro, up to the jp: ld a, [wROMBank] / push af /
 	// ld a, BANK(target) / bankswitch
 	void homejp(uint8_t bank)
@@ -23,14 +19,13 @@ public:
 		cpu_.a = mem_.rom_bank();
 		push_af();
 		cpu_.a = bank;
-		bankswitch(bank);
 	}
 
-	// the routine at bank:addr (in play found by its bank)
+	// the routine at bank:addr
 	void call_in(uint8_t bank, uint16_t addr)
 	{
-		if (gb_switches_banks(gb_) || !gb_call_native_in(gb_, bank, addr))
-			gb_call(gb_, addr);
+		if (!gb_call_native_in(gb_, bank, addr))
+			gb_call_asm_in(gb_, bank, addr);
 	}
 
 	// The homecall macro: homejp, but with a call, then pop af / bankswitch
@@ -39,14 +34,12 @@ public:
 		homejp(bank);
 		call_in(bank, addr);
 		pop_af();
-		bankswitch(cpu_.a);
 	}
 
 	// The tail of routines entered with homejp, which pushed the caller's bank.
 	void port_HomeJumpRet()
 	{
 		pop_af();
-		bankswitch(cpu_.a);
 	}
 
 	void port_CreateObjectAtRelativePos()
@@ -110,7 +103,6 @@ public:
 		homejp(bank);
 		call_in(bank, addr);
 		pop_af();
-		bankswitch(cpu_.a);
 		cpu_.a = cpu_.b;
 	}
 

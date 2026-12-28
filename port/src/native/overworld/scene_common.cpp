@@ -76,16 +76,16 @@ void SceneCommon::white_pals(Place pals)
 
 void SceneCommon::fade()
 {
-	routines_.in_bank(BANK_Func_84e43, ADDR_Func_84e43, [&] { Palettes(gb_).fade(); });
+	Palettes(gb_).fade();
 	if (!mem_.pal_config1_total_steps())
 		next_step();
 }
 
-void SceneCommon::prologue_fade() { routines_.in_bank(BANK__PrologueFade, ADDR__PrologueFade, [&] { Palettes(gb_).prologue_fade(); }); }
+void SceneCommon::prologue_fade() { Palettes(gb_).prologue_fade(); }
 
 void SceneCommon::temple_shake()
 {
-	routines_.in_bank(BANK__HandleTempleShakeAndRocks, ADDR__HandleTempleShakeAndRocks, [&] { TempleRocks(gb_).update(); });
+	TempleRocks(gb_).update();
 }
 
 // The text
@@ -240,9 +240,7 @@ void SceneCommon::load_next_objective()
 {
 	routines_.copy(mem_.scene_text(), mem_.text_box(0), TEXT_LINE_LENGTH);
 	mem_.is_next_objective_the_temple() = 0;
-	Events::SideLevel at{};
-	routines_.in_bank(BANK_GetMapSideAndLevelForNextTreasure, ADDR_GetMapSideAndLevelForNextTreasure,
-		[&] { at = Events(gb_).next_treasure_side_level(); });
+	const Events::SideLevel at = Events(gb_).next_treasure_side_level();
 	uint8_t side = at.side, level = at.level;
 	uint16_t offset;
 	switch (side) {
@@ -255,6 +253,8 @@ void SceneCommon::load_next_objective()
 		mem_.is_next_objective_the_temple() = TRUE;
 	uint8_t swapped = static_cast<uint8_t>(level << 4 | level >> 4);
 	uint8_t row = static_cast<uint8_t>(swapped << 1 | swapped >> 7); // * $20
+	if (offset + row >= 0x400) // a fuzzed level, past the text
+		gb_->test.unrealistic = true;
 	const uint8_t *text = mem_.scene_text() + offset + row;
 	if (mem_.language()) {
 		routines_.copy(text, mem_.text_box(2), 2 * TEXT_LINE_LENGTH);

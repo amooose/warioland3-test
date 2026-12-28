@@ -92,16 +92,16 @@ void Title::init_intro()
 
 	if (!wram_.unk_ceef()) {
 		init_plane(64, 208, ADDR_Frameset_712c);
-		plane().animate_in(BANK_TitleStateTable);
+		plane().animate(BANK_TitleStateTable);
 		MenuObject obj1 = object(1);
 		obj1.init(128, 80, ADDR_Frameset_6ce6);
-		obj1.animate_in(BANK_TitleStateTable);
+		obj1.animate(BANK_TitleStateTable);
 		MenuObject obj4 = object(4);
 		obj4.init(16, 0, ADDR_Frameset_71a1);
-		obj4.animate_in(BANK_TitleStateTable);
+		obj4.animate(BANK_TitleStateTable);
 		MenuObject obj5 = object(5);
 		obj5.init(8, 32, ADDR_Frameset_71a4);
-		obj5.animate_in(BANK_TitleStateTable);
+		obj5.animate(BANK_TitleStateTable);
 		load_intro_sprite(obj4);
 		load_intro_sprite(obj5);
 		wram_.start_menu_selection() = STARTMENU_NEW_GAME;
@@ -113,16 +113,16 @@ void Title::init_intro()
 		bool time_attack = has_bit(wram_.game_mode_flags(), MODE_TIME_ATTACK_F);
 		MenuObject obj1 = object(1);
 		obj1.init(0x82, 0x50, time_attack ? ADDR_Frameset_6d1e : ADDR_Frameset_6ce9);
-		obj1.animate_in(BANK_TitleStateTable);
+		obj1.animate(BANK_TitleStateTable);
 		MenuObject obj2 = object(2);
 		obj2.init(0x86, time_attack ? 0x40 : 0x44, ADDR_Frameset_6d1b);
-		obj2.animate_in(BANK_TitleStateTable);
+		obj2.animate(BANK_TitleStateTable);
 		wram_.start_menu_selection() = STARTMENU_CONTINUE;
 	}
 
 	MenuObject obj3 = object(3);
 	obj3.init(36, 104, ADDR_Frameset_6d18);
-	obj3.animate_in(BANK_TitleStateTable);
+	obj3.animate(BANK_TitleStateTable);
 
 	ram(rLCDC) = LCDC_DEFAULT;
 	wram_.timer() = 0;
@@ -229,7 +229,7 @@ void Title::intro_phase1()
 	}
 
 	scroll_layers();
-	p.animate_in(BANK_TitleStateTable);
+	p.animate(BANK_TitleStateTable);
 	draw_intro(p, object(4), object(5));
 }
 
@@ -278,7 +278,7 @@ void Title::intro_phase2()
 	}
 
 	scroll_layers();
-	p.animate_in(BANK_TitleStateTable);
+	p.animate(BANK_TitleStateTable);
 	draw_intro(object(4), p, object(5));
 }
 
@@ -335,7 +335,7 @@ void Title::intro_phase3()
 		finish_scroll();
 	else
 		scroll_layers();
-	p.animation_ended() = p.animate_in(BANK_TitleStateTable);
+	p.animation_ended() = p.animate(BANK_TitleStateTable);
 	draw_intro(object(4), p, object(5));
 }
 
@@ -350,7 +350,7 @@ bool Title::phase3_fall(uint8_t y)
 
 void Title::end_intro()
 {
-	plane().animate_in(BANK_TitleStateTable);
+	plane().animate(BANK_TitleStateTable);
 	load_intro_sprite(plane());
 	routines_.clear_unused_virtual_oam();
 
@@ -418,7 +418,7 @@ void Title::load_title_tilemap()
 void Title::load_time_attack_tiles()
 {
 	ram(rVBK) = VRAM1;
-	routines_.in_bank(BANK_LoadFontTiles, ADDR_LoadFontTiles, [&] { engine::load_font_tiles(gb_); });
+	engine::load_font_tiles(gb_);
 	ram(rVBK) = 0;
 	routines_.copy_bc(ROM(gb_, PrologueBackgroundGfx), v0Tiles2, 0x80 * TILE_SIZE, BANK_PrologueBackgroundGfx);
 }
@@ -529,7 +529,7 @@ void Title::play_plane_sfx(uint16_t sfx)
 
 void Title::start_menu()
 {
-	plane().animate_in(BANK_TitleStateTable);
+	plane().animate(BANK_TitleStateTable);
 	load_intro_sprite(plane());
 	load_start_menu_sprite(object(3));
 	handle_selection();
@@ -616,7 +616,7 @@ void Title::set_selection(uint8_t selection, uint16_t frameset)
 	wram_.start_menu_selection() = selection;
 	MenuObject obj1 = object(1);
 	obj1.set_frameset(frameset);
-	obj1.animate_in(BANK_TitleStateTable);
+	obj1.animate(BANK_TitleStateTable);
 }
 
 void Title::handle_selection()
@@ -625,7 +625,7 @@ void Title::handle_selection()
 	if (selection & STARTMENUF_SCROLLING)
 		scroll_selection();
 	else if (selection & STARTMENUF_ANIM1) {
-		if (object(1).animate_in(BANK_TitleStateTable))
+		if (object(1).animate(BANK_TitleStateTable))
 			set_select_flag();
 	} else if (selection & STARTMENUF_ANIM2)
 		blink_selection();

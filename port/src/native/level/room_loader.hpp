@@ -42,7 +42,7 @@ private:
 	void copy_from(uint8_t bank, uint16_t src, Place dest, uint16_t count)
 	{
 		mem_.temp_bank() = bank;
-		home::copy(gb_, RomPtr::unmapped(gb_, bank, src), dest, count);
+		home::copy(gb_, RomPtr(gb_, bank, src), dest, count);
 	}
 	void reset_game() { home::reset(gb_); } // no such level or room
 };

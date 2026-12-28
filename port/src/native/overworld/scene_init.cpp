@@ -23,7 +23,7 @@ void SceneInit::place(SceneObject obj, Place place)
 // Func_b586d: a block of the map's tiles (Func_854ee's data)
 void SceneInit::tiles(uint16_t data)
 {
-	routines_.in_bank(BANK_Func_854ee, ADDR_Func_854ee, [&] { Palettes(gb_).update_tiles(data); });
+	Palettes(gb_).update_tiles(data);
 }
 
 // SetBGMapBytesPriority
@@ -168,8 +168,8 @@ void SceneInit::bottom_bar()
 	place(object(10), {0xa8, 0x6c, 0x24});
 	for (int n : {5, 8, 9, 10})
 		object(n).attributes() |= 1 << 2;
-	routines_.in_bank(BANK_Func_80bd9, ADDR_Func_80bd9, [&] { clear_bottom_left_bg_priority(gb_); });
-	routines_.in_bank(BANK_VBlank_Overworld, ADDR_VBlank_Overworld, [&] { set_vblank_overworld(gb_); });
+	clear_bottom_left_bg_priority(gb_);
+	set_vblank_overworld(gb_);
 	decompress(BANK_OverworldBottomBarTreasuresTilemap, ADDR_OverworldBottomBarTreasuresTilemap, v0BGMap1, false);
 	decompress(BANK_OverworldBottomBarTreasuresAttrmap, ADDR_OverworldBottomBarTreasuresAttrmap, v1BGMap1, true);
 	mem_.wx() = 0;
@@ -195,8 +195,8 @@ void SceneInit::top_bar()
 	mem_[rVBK] = 0;
 	home::copy_far_bytes(gb_, BANK_Pals_84a20, ADDR_Pals_84a20, mem_.ob_pals(4), 4 * PAL_SIZE);
 	place(object(5), {0x00, 0x60, 0x00});
-	routines_.in_bank(BANK_VBlank_Overworld, ADDR_VBlank_Overworld, [&] { set_vblank_overworld(gb_); });
-	routines_.in_bank(BANK_DrawCoinCount, ADDR_DrawCoinCount, [&] { draw_coin_count(gb_); });
+	set_vblank_overworld(gb_);
+	draw_coin_count(gb_);
 	object(6).state() = 0;
 	object(7).state() = 0;
 	object(2).state() = 0;

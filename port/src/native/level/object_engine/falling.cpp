@@ -288,7 +288,7 @@ void SharedStates::vanish_for_good()
 
 void SharedStates::knocked(Side side, bool attacked)
 {
-	homecall(BANK_UpdateObjects, ADDR_Func_3317, [&] { fly_in_arc(side, attacked); });
+	fly_in_arc(side, attacked);
 }
 
 static const ObjectUpdates UPDATES{

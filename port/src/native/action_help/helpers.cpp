@@ -17,8 +17,8 @@ void Demo::init_demo()
 	wram_.action_help_frozen() = 0;
 	wram_.room_animated_tiles_enabled() = 0;
 	wram_.scy() = 0x04;
-	routines_.in_bank(BANK_Func_1e48bc, ADDR_Func_1e48bc, [&] { load_blacked_out_bg_pals(gb_); });
-	routines_.in_bank(BANK_Func_1e4a47, ADDR_Func_1e4a47, [&] { load_ob_pals_4_to_7(gb_); });
+	load_blacked_out_bg_pals(gb_);
+	load_ob_pals_4_to_7(gb_);
 	clear_dpad();
 	clear_buttons();
 	timer() = 0x60;
@@ -244,16 +244,14 @@ void Demo::load_object_sprite(MenuObject obj)
 	uint16_t oam = obj.oam_data();
 	uint8_t bank = obj.frameset_bank();
 	wram_.temp_bank() = bank;
-	routines_.in_bank(bank, ADDR_LoadSprite, [&] { home::load_sprite(gb_, RomPtr(gb_, bank, oam)); });
+	home::load_sprite(gb_, RomPtr(gb_, bank, oam));
 }
 
 void Demo::load_wario_sprite()
 {
 	wario().set_cur_sprite();
-	routines_.in_bank(0x05, ADDR_LoadSprite, [&] {
-		home::load_sprite(gb_, RomPtr(gb_, 0x05,
+	home::load_sprite(gb_, RomPtr(gb_, 0x05,
 			static_cast<uint16_t>(mem_.action_help_wario_oam_ptr())));
-	});
 }
 
 void SpecialDemo::load_wario_sprite_from_bank()
@@ -262,27 +260,14 @@ void SpecialDemo::load_wario_sprite_from_bank()
 	auto oam = static_cast<uint16_t>(mem_.action_help_wario_oam_ptr());
 	uint8_t bank = wram_.action_help_wario_oam_bank();
 	wram_.temp_bank() = bank;
-	home::farcall(gb_, bank, ADDR_LoadSprite, [&] { home::load_sprite(gb_, RomPtr(gb_, bank, oam)); });
+	home::load_sprite(gb_, RomPtr(gb_, bank, oam));
 }
 
 // ---------------------------------------------------------------------------
 // The transformations' (common2.asm)
 
-void SpecialDemo::hide_block_debris_far(MenuObject obj)
-{
-	routines_.in_bank(BANK_ActionHelp_HideBlockDebris, ADDR_ActionHelp_HideBlockDebris,
-		[&] { hide_block_debris(obj); });
-}
 
-void SpecialDemo::flash_b_far()
-{
-	routines_.in_bank(BANK_ActionHelp_FlashBInput, ADDR_ActionHelp_FlashBInput, [&] { flash_b(); });
-}
 
-void SpecialDemo::flash_a_far()
-{
-	routines_.in_bank(BANK_ActionHelp_FlashAInput, ADDR_ActionHelp_FlashAInput, [&] { flash_a(); });
-}
 
 void SpecialDemo::show_wario_idle2()
 {

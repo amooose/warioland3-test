@@ -58,7 +58,7 @@ void ObjectMap::next_row_of_view(home::ObjMapBlock &block)
 void ObjectMap::spawn(uint8_t object, uint16_t block)
 {
 	in_objects_wram([&] {
-		routines_.in_bank(BANK_SpawnObject, ADDR_SpawnObject, [&] { spawn_object(gb_, object, block); });
+		spawn_object(gb_, object, block);
 	});
 }
 
@@ -212,7 +212,7 @@ void ObjectMap::set(uint16_t at, uint8_t id)
 			});
 			mem_.block_ptr_bank() = place.bank;
 			home::level_block_to_hpos(gb_, static_cast<uint8_t>(place.ptr >> 8), static_cast<uint8_t>(place.ptr));
-			routines_.in_bank(BANK_SpawnObject, ADDR_SpawnObject, [&] { spawn_object(gb_, id, place.ptr); });
+			spawn_object(gb_, id, place.ptr);
 		});
 	});
 }

@@ -37,31 +37,6 @@ void clear_wram(GB *gb); // ClearWRAM: banks 1 to 7
 // already off
 bool disable_lcd(GB *gb);
 
-// The bankswitch macro, run as home code does it (a write to the MBC from
-// ROMX code would be the code switching banks under itself).
-void bankswitch(GB *gb, uint8_t bank, uint16_t home_routine);
-
-// The hcall macro (farcall: hCallFuncBank set first): fn with the bank in
-// hCallFuncBank mapped, leaving hCallFunc's pointer bytes as the
-// original's.
-template <class F>
-void hcall(GB *gb, uint16_t addr, F fn)
-{
-	Memory mem(gb);
-	mem.call_func_pointer() = addr;
-	uint8_t bank = mem.rom_bank();
-	bankswitch(gb, mem.call_func_bank(), hCallFunc);
-	fn();
-	bankswitch(gb, bank, hCallFunc);
-}
-
-template <class F>
-void farcall(GB *gb, uint8_t bank, uint16_t addr, F fn)
-{
-	Memory(gb).call_func_bank() = bank;
-	hcall(gb, addr, fn);
-}
-
 // idles for the given cycles, if time flows
 void idle(GB *gb, int cycles);
 

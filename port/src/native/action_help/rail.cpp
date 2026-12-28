@@ -32,7 +32,7 @@ void RailDemo::run_state()
 		wario_var() = 0x18;
 		next_state();
 		break;
-	case 4: flash_b_far(); break;
+	case 4: flash_b(); break;
 	case 5:
 		++enemy().x();
 		if (!jump_above(0x40))
@@ -52,7 +52,7 @@ void RailDemo::run_state()
 		if (ride_right())
 			next_state();
 		break;
-	case 12: flash_a_far(); break;
+	case 12: flash_a(); break;
 	case 13: fall(); break;
 	case 14: rail_leaves(); break;
 	case 15: rail_back(); break;
@@ -76,7 +76,7 @@ void RailDemo::start()
 	mem_.action_help_wario_oam_ptr() = ADDR_OAM_1fee05;
 	wram_.action_help_wario_oam_bank() = BANK_OAM_1fee05;
 	init_object(enemy(), 0x20, 0x4c, ADDR_Frameset_1e6fc2, ADDR_OAM_1e6f86, BANK_OAM_1e6f86);
-	action_help::load_pals_without_water(gb_); // a call, not a farcall
+	action_help::load_pals_without_water(gb_);
 	next_state();
 }
 

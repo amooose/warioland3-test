@@ -40,8 +40,8 @@ void GBIncompatible::init()
 	routines_.disable_lcd();
 	home::fill_bg_map0(gb_, 0xff);
 	routines_.clear_virtual_oam();
-	routines_.in_bank(BANK_LoadGBIncompatibleScreenGfx, ADDR_LoadGBIncompatibleScreenGfx, [&] { engine::load_gb_incompatible_screen_gfx(gb_); });
-	routines_.in_bank(BANK_LoadGBIncompatibleScreenMap, ADDR_LoadGBIncompatibleScreenMap, [&] { engine::load_gb_incompatible_screen_map(gb_); });
+	engine::load_gb_incompatible_screen_gfx(gb_);
+	engine::load_gb_incompatible_screen_map(gb_);
 	home::VBLANK_SCREEN.install(gb_);
 
 	wram_.scx() = 0;
@@ -72,9 +72,9 @@ void LanguageSelection::init()
 	routines_.disable_lcd();
 	home::fill_bg_map0(gb_, 0x7f);
 	routines_.clear_virtual_oam();
-	routines_.in_bank(BANK_LoadFontPals, ADDR_LoadFontPals, [&] { engine::load_font_pals(gb_); });
-	routines_.in_bank(BANK_LoadFontTiles, ADDR_LoadFontTiles, [&] { engine::load_font_tiles(gb_); });
-	routines_.in_bank(BANK_LoadLanguageSelectionText, ADDR_LoadLanguageSelectionText, [&] { engine::load_language_selection_text(gb_); });
+	engine::load_font_pals(gb_);
+	engine::load_font_tiles(gb_);
+	engine::load_language_selection_text(gb_);
 	VBLANK_LANGUAGE_SELECTION.install(gb_);
 
 	wram_.scy() = 0;
@@ -85,7 +85,7 @@ void LanguageSelection::init()
 
 	MenuObject cursor = object(1);
 	cursor.init(70, 24, ADDR_Frameset_76b5);
-	cursor.animate_in(BANK_LanguageSelectionStateTable);
+	cursor.animate(BANK_LanguageSelectionStateTable);
 	cursor.load_sprite(ROM(gb_, OAM_75c3));
 	routines_.clear_unused_virtual_oam();
 	mem_[rLCDC] = LCDC_DEFAULT;
@@ -123,7 +123,7 @@ void LanguageSelection::choose(uint8_t language, uint8_t cursor_y)
 void LanguageSelection::draw_cursor()
 {
 	MenuObject cursor = object(1);
-	cursor.animate_in(BANK_LanguageSelectionStateTable);
+	cursor.animate(BANK_LanguageSelectionStateTable);
 	cursor.load_sprite(ROM(gb_, OAM_75c3));
 	routines_.clear_unused_virtual_oam();
 }
@@ -167,7 +167,7 @@ void Perfect::init()
 
 	MenuObject text = object(1);
 	text.init(0x23, 0x2b, ADDR_Frameset_dd848);
-	text.animate_in(BANK__PerfectStateTable);
+	text.animate(BANK__PerfectStateTable);
 	draw_sprite();
 	play_music(mem_, MUSIC_PERFECT);
 
@@ -179,7 +179,7 @@ void Perfect::init()
 
 void Perfect::update()
 {
-	object(1).animate_in(BANK__PerfectStateTable);
+	object(1).animate(BANK__PerfectStateTable);
 	draw_sprite();
 	routines_.clear_unused_virtual_oam();
 
@@ -246,7 +246,7 @@ void run_language_selection(GB *gb)
 
 void run_perfect(GB *gb)
 {
-	run_state_table(gb, 0x03, BANK__PerfectStateTable, ADDR__PerfectStateTable, [&] { Perfect(gb).run_state(); });
+	run_state(gb, 0x03, [&] { Perfect(gb).run_state(); });
 }
 
 } // namespace wl3::screens

@@ -82,7 +82,7 @@ void Epilogue::update()
 // .Func_af41c: the fade (Func_84e43) done
 void Epilogue::wait_fade()
 {
-	routines_.in_bank(BANK_Func_84e43, ADDR_Func_84e43, [&] { Palettes(gb_).fade(); });
+	Palettes(gb_).fade();
 	if (!wram_.pal_config1_total_steps())
 		next_sub();
 }
@@ -315,7 +315,7 @@ void Epilogue::music_boxes()
 		next_sub();
 	};
 
-	routines_.in_bank(BANK_Func_15848a, ADDR_Func_15848a, [&] { TempleNotes(gb_).update_notes(); });
+	TempleNotes(gb_).update_notes();
 	uint8_t s = sub_step();
 	++sub_frames();
 	switch (s) {
@@ -687,7 +687,7 @@ void run_epilogue(GB *gb)
 			home::fade_bg_to_white(gb, FADE_SPEED_SLOW); // FastFadeToWhite
 		return;
 	case 1: // .Func_473c
-		Routines(gb).in_bank(BANK_Func_4628, ADDR_Func_4628, [&] { title::Title(gb).return_from_action_help(); });
+		title::Title(gb).return_from_action_help();
 		return;
 	default: // past the table: the asm jumps through whatever follows
 		if (gb->test.active)

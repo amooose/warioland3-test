@@ -52,8 +52,8 @@ static void test_access(GB *gb, uint16_t addr, bool read)
 {
 	if (gb->test.budget && --gb->test.budget == 0)
 		gb->test.out_of_budget(gb);
+	const uint16_t a = addr >= 0xe000 && addr < 0xfe00 ? (uint16_t)(addr - 0x2000) : addr; // echo RAM
 	if (!gb->test.in_stack_op && gb->test.stack_hi) {
-		uint16_t a = addr >= 0xe000 && addr < 0xfe00 ? (uint16_t)(addr - 0x2000) : addr; // echo RAM
 		if (a >= gb->test.stack_lo && a < gb->test.stack_hi)
 			gb->test.unrealistic = true;
 	}
@@ -62,6 +62,11 @@ static void test_access(GB *gb, uint16_t addr, bool read)
 	if (gb->test.in_stack_op && gb->test.stack_lo && addr >= 0xc000 && addr < gb->test.stack_lo)
 		gb->test.unrealistic = true;
 	if (!read && addr >= 0x2000 && addr < 0x4000 && gb->cpu.pc >= 0x4000 && gb->cpu.pc < 0x8000)
+		gb->test.unrealistic = true;
+	// The asm's bank bookkeeping, which native code doesn't keep, reached as
+	// data (a garbage pointer), or the bank switched by a garbage write
+	if (gb->test.native && ((!read && addr >= 0x2000 && addr < 0x4000) || a == wROMBank ||
+		(addr >= hCallFuncPointer && addr < hCallFuncPointer + 2) || addr == hCallFuncBank))
 		gb->test.unrealistic = true;
 	// With time flowing, DIV, TIMA and IF hold a different value at every
 	// read; native code and the asm read them at different moments.
@@ -343,8 +348,8 @@ void gb_io_write(GB *gb, uint8_t reg, uint8_t val)
 
 void gb_map_rom_bank(GB *gb, uint8_t bank)
 {
-	gb_write(gb, wROMBank, bank);
-	gb_write(gb, 0x2100, bank); // rROMB0 + $100, as home's bankswitch
+	*gb_ram_byte(gb, wROMBank) = bank;
+	gb->rom_bank = (gb->rom_bank & 0x100) | bank;
 }
 
 void gb_mapped_read_in_play(const GB *gb, uint16_t addr)

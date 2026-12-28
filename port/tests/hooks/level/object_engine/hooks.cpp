@@ -70,11 +70,8 @@ bool object_state(GB *gb, uint16_t wrapper)
 	for (const State &state : STATES) {
 		if (state.wrapper != wrapper)
 			continue;
-		const uint8_t mapped = Memory(gb).rom_bank();
-		home::bankswitch(gb, state.bank, wrapper);
 		SharedStates object(gb);
 		state.run(object);
-		home::bankswitch(gb, mapped, ADDR_HomeJumpRet);
 		return true;
 	}
 	return false;

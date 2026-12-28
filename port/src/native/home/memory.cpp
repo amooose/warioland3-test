@@ -4,18 +4,6 @@
 
 namespace wl3::home {
 
-void bankswitch(GB *gb, uint8_t bank, uint16_t home_routine)
-{
-	if (!gb_switches_banks(gb))
-		return;
-	uint16_t pc = gb->cpu.pc;
-	gb->cpu.pc = home_routine;
-	Memory mem(gb);
-	mem.rom_bank() = bank;
-	mem[rROMB0 + 0x100] = bank;
-	gb->cpu.pc = pc;
-}
-
 namespace {
 
 void set_vram_dma(GB *gb, uint16_t src, uint16_t dest)
@@ -74,10 +62,7 @@ uint8_t copy(GB *gb, Source src, Place dest, uint32_t count)
 void far_copy(GB *gb, uint16_t src, Place dest, uint32_t count)
 {
 	Memory mem(gb);
-	uint8_t bank = mem.rom_bank();
-	bankswitch(gb, mem.temp_bank(), ADDR_FarCopyHLToDE_BC2);
 	copy(gb, RomPtr(gb, mem.temp_bank(), src), dest, count);
-	bankswitch(gb, bank, ADDR_FarCopyHLToDE_BC2);
 }
 
 DecompressEnd decompress(GB *gb, RomPtr src, Place dest)
@@ -117,11 +102,7 @@ DecompressEnd decompress(GB *gb, RomPtr src, Place dest)
 DecompressEnd far_decompress(GB *gb, uint16_t src, Place dest)
 {
 	Memory mem(gb);
-	uint8_t bank = mem.rom_bank();
-	bankswitch(gb, mem.temp_bank(), ADDR_FarDecompress);
-	DecompressEnd end = decompress(gb, RomPtr(gb, mem.temp_bank(), src), dest);
-	bankswitch(gb, bank, ADDR_FarDecompress);
-	return end;
+	return decompress(gb, RomPtr(gb, mem.temp_bank(), src), dest);
 }
 
 void clear_virtual_oam(GB *gb)

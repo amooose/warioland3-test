@@ -47,30 +47,11 @@ public:
 		word_be(6) = frameset;
 	}
 
-	// UpdateObjAnim, its frameset in the bank mapped or (farcall) in bank;
+	// UpdateObjAnim, its frameset in bank;
 	// whether the animation restarted (wObjAnimWasReset)
-	bool animate(uint8_t bank = 0)
+	bool animate(uint8_t bank)
 	{
-		if (bank)
-			home::farcall(gb_, bank, ADDR_UpdateObjAnim, [&] { home::step_animation(gb_, animation(), bank); });
-		else
-			home::step_animation(gb_, animation());
-		return GameState(gb_).obj_anim_was_reset();
-	}
-
-	// UpdateObjAnim run from code in code_bank (mapped, its frameset in
-	// it): animate() with the frameset read from code_bank
-	bool animate_in(uint8_t code_bank)
-	{
-		home::step_animation(gb_, animation(), code_bank);
-		return GameState(gb_).obj_anim_was_reset();
-	}
-
-	// UpdateObjAnim through farcall with bank mapped, whatever it is (bank 0
-	// too, as hCallFunc maps it)
-	bool animate_far(uint8_t bank)
-	{
-		home::farcall(gb_, bank, ADDR_UpdateObjAnim, [&] { home::step_animation(gb_, animation(), bank); });
+		home::step_animation(gb_, animation(), bank);
 		return GameState(gb_).obj_anim_was_reset();
 	}
 

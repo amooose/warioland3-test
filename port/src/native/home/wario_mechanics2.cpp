@@ -27,7 +27,7 @@ void pos_at_box_edge(Memory mem, bool left)
 
 void block_below(GB *gb)
 {
-	Routines(gb).in_bank(BANK_Func_19b51, ADDR_Func_19b51, [&] { level::check_block_below(gb); });
+	level::check_block_below(gb);
 }
 
 } // namespace
@@ -51,7 +51,7 @@ void release_owl(GB *gb)
 	// hPos = wWarioPos + (-$18, 0)
 	mem.pos_x() = mem.wario_x();
 	mem.pos_y() = static_cast<uint16_t>(mem.wario_y() - 0x18);
-	Routines(gb).in_bank(BANK_CreateParticle, ADDR_CreateParticle, [&] { level::create_particle(gb, PARTICLE_OWL); });
+	level::create_particle(gb, PARTICLE_OWL);
 }
 
 } // namespace wl3::home

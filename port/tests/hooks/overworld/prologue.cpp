@@ -8,12 +8,12 @@ using wl3::overworld::Prologue;
 // The cutscene's entries, then the prologue
 PORT_EX(InitPrologue, 0, ALL_REGISTERS)
 {
-	wl3::Routines(gb).in_bank(BANK__InitPrologue, ADDR__InitPrologue, [&] { Prologue(gb).load(); });
+	Prologue(gb).load();
 }
 PORT_EX(_InitPrologue, 0, ALL_REGISTERS) { Prologue(gb).load(); }
 PORT_EX(PrologueFunc, 0, ALL_REGISTERS)
 {
-	wl3::Routines(gb).in_bank(BANK_Prologue, ADDR_Prologue, [&] { Prologue(gb).update(); });
+	Prologue(gb).update();
 }
 PORT_EX(Prologue, 0, ALL_REGISTERS) { Prologue(gb).update(); }
 PORT_EX(Func_ae1de, 0, ALL_REGISTERS) { Prologue(gb).music_box_close_up(); }

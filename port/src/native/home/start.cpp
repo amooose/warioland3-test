@@ -124,8 +124,7 @@ bool Game::frame()
 			idle(gb_, 32);
 
 	if (mem_.room_animated_tiles_enabled())
-		routines_.in_bank(BANK_UpdateRoomAnimatedTiles, ADDR_UpdateRoomAnimatedTiles,
-			[&] { level::update_room_animated_tiles(gb_); });
+		level::update_room_animated_tiles(gb_);
 	if (mem_.room_animated_pals_enabled())
 		update_room_animated_pals(gb_);
 
@@ -206,7 +205,7 @@ void Game::boot()
 	clear_memory();
 	set_up_interrupts();
 	mem_[rRAMG] = RAMG_SRAM_ENABLE;
-	routines_.in_bank(BANK_ValidateSaveData, ADDR_ValidateSaveData, [&] { pause::validate_save_data(gb_); });
+	pause::validate_save_data(gb_);
 	gb_->cpu.ime = true; // ei
 
 	if (!mem_.cgb()) {

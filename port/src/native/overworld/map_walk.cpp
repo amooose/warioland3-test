@@ -48,8 +48,8 @@ constexpr uint8_t OW_ANIMATION_BANK = 0x2a;
 void MapWalk::update()
 {
 	home::process_dpad_repeat(gb_);
-	routines_.in_bank(BANK_UpdateMapSideOWAnimations, ADDR_UpdateMapSideOWAnimations, [&] { SideAnimations(gb_).update(); });
-	routines_.in_bank(BANK_UpdateCommonOWAnimations, ADDR_UpdateCommonOWAnimations, [&] { CommonAnimations(gb_).update(); });
+	SideAnimations(gb_).update();
+	CommonAnimations(gb_).update();
 	TopBar(gb_).update();
 	if (wram_.ow_bars_state()) {
 		update_objects();
@@ -58,7 +58,7 @@ void MapWalk::update()
 	BottomBar bottom_bar(gb_);
 	bottom_bar.handle();
 	bottom_bar.draw();
-	routines_.in_bank(BANK_Func_852e5, ADDR_Func_852e5, [&] { Palettes(gb_).fade_out_level_name(); });
+	Palettes(gb_).fade_out_level_name();
 	++wram_.scene_frames();
 	switch (wram_.scene_step()) {
 	case ARRIVE: arrive(); return;
@@ -108,7 +108,7 @@ void MapWalk::start_music()
 		next_state();
 		return;
 	}
-	routines_.in_bank(BANK_DayNightTransition, ADDR_DayNightTransition, [&] { Palettes(gb_).day_night(); });
+	Palettes(gb_).day_night();
 	update_objects();
 	if (wram_.ow_pal_transition_state())
 		return;
@@ -132,7 +132,7 @@ void MapWalk::start_on_level()
 		return;
 	}
 	load_map_level_from_level_index();
-	routines_.in_bank(BANK_Func_9aab5, ADDR_Func_9aab5, [&] { LevelTreasures(gb_).load_for_bottom_bar(); });
+	LevelTreasures(gb_).load_for_bottom_bar();
 	wram_.scene_frames() = 0;
 	uint8_t direction = dpad(wram_.joypad_down()) & wram_.ow_allowed_d_pad_input();
 	if (direction) {
@@ -160,7 +160,7 @@ void MapWalk::fade_in_level_name()
 {
 	update_objects();
 	if (wram_.map_side_level_id() < OW_EXITS) {
-		if (Palettes(gb_).farcall_fade_in_level_name()) // still fading in
+		if (Palettes(gb_).fade_in_level_name()) // still fading in
 			return;
 	}
 	next_state();
@@ -307,11 +307,11 @@ void MapWalk::next_side()
 // Func_81346
 void MapWalk::temple()
 {
-	routines_.in_bank(BANK_Func_852e5, ADDR_Func_852e5, [&] { Palettes(gb_).fade_out_level_name(); });
+	Palettes(gb_).fade_out_level_name();
 	temple_step();
-	routines_.in_bank(BANK_Func_b4a3d, ADDR_Func_b4a3d, [&] { SceneObjects(gb_).update_before(); });
+	SceneObjects(gb_).update_before();
 	draw_wario();
-	routines_.in_bank(BANK_Func_b4aa9, ADDR_Func_b4aa9, [&] { SceneObjects(gb_).update_after(); });
+	SceneObjects(gb_).update_after();
 }
 
 // Func_8137a: at the temple, the hint for the next treasure: the level it
@@ -344,7 +344,7 @@ void MapWalk::temple_step()
 		wram_.pal_config1_total_steps() = 0;
 		break;
 	case 5: // Func_813f6
-		if (Palettes(gb_).farcall_fade_in_level_name()) // still fading in
+		if (Palettes(gb_).fade_in_level_name()) // still fading in
 			return;
 		set_state(object(13), 0x1c);
 		break;
@@ -641,9 +641,9 @@ void MapWalk::face_path()
 // Func_81055: the scene objects around Wario (behind and in front of him)
 void MapWalk::update_objects()
 {
-	routines_.in_bank(BANK_Func_b4a3d, ADDR_Func_b4a3d, [&] { SceneObjects(gb_).update_before(); });
+	SceneObjects(gb_).update_before();
 	update_wario();
-	routines_.in_bank(BANK_Func_b4aa9, ADDR_Func_b4aa9, [&] { SceneObjects(gb_).update_after(); });
+	SceneObjects(gb_).update_after();
 }
 
 // Func_82041: Wario, with his footsteps' sound while he walks, and facing

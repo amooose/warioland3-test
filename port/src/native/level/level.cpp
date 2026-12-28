@@ -75,7 +75,7 @@ void LevelState::start()
 	zero(mem_.scy(), mem_.scx());
 	mem_[rSCY] = 0;
 	mem_[rSCX] = 0;
-	routines_.in_bank(BANK_LoadLevelCommonGfxAndTreasures, ADDR_LoadLevelCommonGfxAndTreasures, [&] { load_graphics(); });
+	load_graphics();
 	RoomStart(gb_).from_level_start();
 	home::update_level_music(gb_);
 	mem_.room_animated_tiles_enabled() = TRUE;
@@ -99,12 +99,12 @@ void LevelState::start()
 void LevelState::load_graphics()
 {
 	home::copy(gb_, ROM(gb_, LevelsCommonGfx), v0Tiles1, ADDR_LevelsCommonGfxEnd - ADDR_LevelsCommonGfx);
-	routines_.in_bank(BANK_LoadLevelTreasureData, ADDR_LoadLevelTreasureData, [&] { overworld::LevelTreasures(gb_).load_for_level(); });
+	overworld::LevelTreasures(gb_).load_for_level();
 }
 
 void LevelState::start_hidden_figure_window()
 {
-	routines_.in_bank(BANK_LoadHiddenFigureGfx, ADDR_LoadHiddenFigureGfx, [&] { title::GameOver(gb_).load_hidden_figure_gfx(); });
+	title::GameOver(gb_).load_hidden_figure_gfx();
 	mem_.unk_c08d() = 0x88;
 	mem_[rWY] = 0x88;
 	mem_[rWX] = WX_OFS;
@@ -124,7 +124,7 @@ void LevelState::wait_with_key()
 
 void run_level(GB *gb)
 {
-	Routines(gb).in_bank(BANK__LevelStateTable, ADDR__LevelStateTable, [&] { LevelState(gb).run(); });
+	LevelState(gb).run();
 }
 
 void run_collect_key(GB *gb)

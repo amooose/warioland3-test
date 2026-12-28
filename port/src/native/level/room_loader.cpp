@@ -12,12 +12,12 @@ namespace wl3::level {
 RomPtr RoomLoader::room_header()
 {
 	const uint8_t level = mem_.level();
-	const uint16_t rooms = RomPtr::unmapped(gb_, BANK_LevelHeaders, static_cast<uint16_t>(ADDR_LevelHeaders + level * 2)).word();
+	const uint16_t rooms = RomPtr(gb_, BANK_LevelHeaders, static_cast<uint16_t>(ADDR_LevelHeaders + level * 2)).word();
 	if (rooms >> 8 == 0xff)
 		return RomPtr(gb_, 0, 0xffff);
 	const uint8_t bank = level < THE_GRASSLANDS_NIGHT_1 ? 0x30 : 0x31;
-	const uint16_t room = RomPtr::unmapped(gb_, bank, static_cast<uint16_t>(rooms + static_cast<uint8_t>(mem_.level_room_id() * 2))).word();
-	return RomPtr::unmapped(gb_, bank, room);
+	const uint16_t room = RomPtr(gb_, bank, static_cast<uint16_t>(rooms + static_cast<uint8_t>(mem_.level_room_id() * 2))).word();
+	return RomPtr(gb_, bank, room);
 }
 
 void RoomLoader::set_limits(RomPtr header)
@@ -45,7 +45,7 @@ void RoomLoader::load()
 	mem_.camera_config_flags() = header[3];
 	mem_.object_group() = header[4];
 	in_objects_wram([&] {
-		routines_.in_bank(BANK_LoadObjectGroupData, ADDR_LoadObjectGroupData, [&] { load_object_group(gb_); });
+		load_object_group(gb_);
 	});
 	mem_.animated_tiles_group() = header[5];
 	mem_.room_pal_cycle() = header[6];
@@ -53,7 +53,7 @@ void RoomLoader::load()
 	animation.start_tiles();
 	animation.start_palettes();
 	mem_.room() = header[7];
-	routines_.in_bank(BANK_LoadRoomGfx, ADDR_LoadRoomGfx, [&] { load_graphics(); });
+	load_graphics();
 
 	// The limits again, in rows and columns of the object map
 	const uint8_t end_row = static_cast<uint8_t>(MAP_TOP + (mem_.room_lower_y_limit() << 4));
@@ -96,14 +96,14 @@ void RoomLoader::load_graphics()
 void RoomLoader::load_block_functions()
 {
 	const uint8_t table = mem_.room_block_function_table();
-	const uint16_t functions = RomPtr::unmapped(gb_, BANK_BlockFunctionTablePointers,
+	const uint16_t functions = RomPtr(gb_, BANK_BlockFunctionTablePointers,
 		static_cast<uint16_t>(ADDR_BlockFunctionTablePointers + static_cast<uint8_t>(table * 2))).word();
 	if (functions >> 8 == 0xff) {
 		reset_game();
 		return;
 	}
 	const bool second_group = table >= NUM_BLOCK_FUNCTION_TABLES_GROUP_1 - 1;
-	home::copy(gb_, RomPtr::unmapped(gb_, second_group ? BANK_BLOCK_FUNCTIONS_2 : BANK_BlockFunctionTablePointers, functions),
+	home::copy(gb_, RomPtr(gb_, second_group ? BANK_BLOCK_FUNCTIONS_2 : BANK_BlockFunctionTablePointers, functions),
 		&mem_.block_function_table(), 0x100);
 }
 
@@ -118,7 +118,7 @@ void RoomLoader::load_block_attributes()
 	const uint8_t bank = mem_.unk_c0d0();
 	const RomPtr attributes(gb_, bank, pointer(ADDR_RoomBlockAttributePointers, mem_.room_tile_map()));
 	mem_.temp_bank() = bank;
-	routines_.in_bank(bank, ADDR_Decompress, [&] { routines_.decompress(attributes, &mem_.room_block_attributes()); });
+	routines_.decompress(attributes, &mem_.room_block_attributes());
 }
 
 void RoomLoader::load_main_tiles()
@@ -138,7 +138,7 @@ void RoomLoader::load_palettes()
 	const uint8_t bank = mem_.palette_bank();
 	const RomPtr pals(gb_, bank, pointer(ADDR_RoomPals, mem_.room_palettes()));
 	mem_.temp_bank() = bank;
-	routines_.in_bank(bank, ADDR_LoadPalsToTempPals1, [&] { routines_.load_bg_pals(pals); });
+	routines_.load_bg_pals(pals);
 }
 
 } // namespace wl3::level

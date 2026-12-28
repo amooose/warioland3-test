@@ -62,11 +62,11 @@ void Credits::init()
 	set_music_box(0x5b, 0x18, ADDR_Frameset_161cc4, ADDR_OAM_1617e8, BANK_OAM_1617e8);
 	wram_.credits_music_box_var() = 0;
 	MenuObject box = music_box();
-	box.animate_in(BANK__CreditsStateTable);
+	box.animate(BANK__CreditsStateTable);
 	box.load_sprite(ROM(gb_, OAM_1617e8), false);
 	MenuObject key = winding_key();
 	key.init(0x5b, 0x18, ADDR_Frameset_161caf);
-	key.animate_in(BANK__CreditsStateTable);
+	key.animate(BANK__CreditsStateTable);
 	key.load_sprite(ROM(gb_, OAM_1617e8), false);
 	routines_.clear_unused_virtual_oam();
 
@@ -79,7 +79,7 @@ void Credits::init()
 void Credits::load_gfx()
 {
 	mem_[rVBK] = VRAM1;
-	routines_.in_bank(BANK_PrologueGfx, ADDR_Decompress, [&] { home::decompress(gb_, ROM(gb_, PrologueGfx), v0Tiles0); });
+	home::decompress(gb_, ROM(gb_, PrologueGfx), v0Tiles0);
 	routines_.copy_bc(ROM(gb_, MusicBoxGfx), v1Tiles1, 0x30 * TILE_SIZE, BANK_MusicBoxGfx);
 	mem_[rVBK] = 0;
 	routines_.decompress(ROM(gb_, CreditsFontGfx), v0Tiles0);
@@ -98,7 +98,7 @@ void Credits::animate_music_box()
 {
 	uint8_t bank = wram_.credits_music_box_oam_bank();
 	wram_.temp_bank() = bank;
-	music_box().animate_far(bank);
+	music_box().animate(bank);
 }
 
 void Credits::draw_music_box()
@@ -121,10 +121,10 @@ void Credits::show()
 	}
 
 	MenuObject box = music_box();
-	box.animate_in(BANK__CreditsStateTable);
+	box.animate(BANK__CreditsStateTable);
 	box.load_sprite(ROM(gb_, OAM_1617e8), false);
 	MenuObject key = winding_key();
-	key.animate_in(BANK__CreditsStateTable);
+	key.animate(BANK__CreditsStateTable);
 	key.load_sprite(ROM(gb_, OAM_1617e8), false);
 	routines_.clear_unused_virtual_oam();
 
@@ -207,7 +207,7 @@ update_anims:
 	animate_music_box();
 	wram_.credits_music_box_animation_ended() = wram_.obj_anim_was_reset();
 	if (!(wram_.credits_music_box_var() == 0x03 && (wram_.global_counter() & 0x03)))
-		winding_key().animate_in(BANK__CreditsStateTable);
+		winding_key().animate(BANK__CreditsStateTable);
 
 add_sprites:
 	draw_music_box();
@@ -251,7 +251,7 @@ void Credits::wind_key(bool slowly)
 	MenuObject key = winding_key();
 	if (key.y() != 0x80 && !(slowly && (wram_.global_counter() & 0x01)))
 		--key.y();
-	key.animate_in(BANK__CreditsStateTable);
+	key.animate(BANK__CreditsStateTable);
 	key.load_sprite(ROM(gb_, OAM_1617e8), false);
 	routines_.clear_unused_virtual_oam();
 
@@ -277,7 +277,7 @@ void Credits::last_state()
 
 void run_credits(GB *gb)
 {
-	run_state_table(gb, 0x03, BANK__CreditsStateTable, ADDR__CreditsStateTable, [&] { Credits(gb).run_state(); });
+	run_state(gb, 0x03, [&] { Credits(gb).run_state(); });
 }
 
 } // namespace wl3::screens

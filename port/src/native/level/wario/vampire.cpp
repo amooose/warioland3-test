@@ -261,7 +261,7 @@ void Vampire::bat_flap_up()
 		enter_bat_falling();
 		return;
 	}
-	routines_.in_bank(BANK_Func_1f863, ADDR_Func_1f863, [&] { move_y(-ROM(gb_, SwimStraightVelTable)[frame]); });
+	move_y(-ROM(gb_, SwimStraightVelTable)[frame]);
 }
 
 void Vampire::bat_steer()

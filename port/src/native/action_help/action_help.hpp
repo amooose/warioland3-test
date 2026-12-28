@@ -44,7 +44,7 @@ private:
 	void load_gfx(); // LoadActionHelpGfx
 	void load_bg_maps(); // LoadActionHelpBGMaps
 	void draw_empty_slot(uint16_t addr); // .Func_1e499c
-	void load_sprite(MenuObject obj); // LoadActionHelpSprite (farcall)
+	void load_sprite(MenuObject obj); // LoadActionHelpSprite
 
 	GB *gb_;
 	Memory mem_;

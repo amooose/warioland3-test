@@ -251,7 +251,7 @@ void TileQueue::queue_scrolled_edges()
 		}
 		queue_column();
 		mem_.level_edge_update_flags() &= ~(right ? LEVEL_EDGE_UPDATE_RIGHT : LEVEL_EDGE_UPDATE_LEFT);
-		routines_.in_bank(BANK_SpawnRowEdgeObjects, ADDR_SpawnRowEdgeObjects, [&] { ObjectMap(gb_).spawn_column(); });
+		ObjectMap(gb_).spawn_column();
 		edges = mem_.level_edge_update_flags();
 	}
 
@@ -267,7 +267,7 @@ void TileQueue::queue_scrolled_edges()
 	mem_.block_x() = left_of_view();
 	queue_row();
 	mem_.level_edge_update_flags() &= ~(up ? LEVEL_EDGE_UPDATE_UP : LEVEL_EDGE_UPDATE_DOWN);
-	routines_.in_bank(BANK_SpawnColEdgeObjects, ADDR_SpawnColEdgeObjects, [&] { ObjectMap(gb_).spawn_row(); });
+	ObjectMap(gb_).spawn_row();
 }
 
 // ---- A changed block ----
@@ -336,13 +336,9 @@ void TileQueue::draw_room()
 		queue_addresses(block_bg_ptr(gb_), TILEMAP_HEIGHT, tile_below);
 		const uint16_t block = block_at_pos();
 		const bool right_half = mem_.block_x().lo() & 0x08;
-		routines_.in_bank(BANK_QueueBlockTilesAlongRow_OddColumn,
-			right_half ? ADDR_QueueBlockTilesAlongRow_OddColumn : ADDR_QueueBlockTilesAlongRow_EvenColumn,
-			[&] { queue_tall_column_of(TILES, block, right_half); });
+		queue_tall_column_of(TILES, block, right_half);
 		map_sram(mem_.block_ptr_bank());
-		routines_.in_bank(BANK_QueueBlockTilesAlongRow_OddColumn,
-			right_half ? ADDR_QueueBlockAttributesAlongRow_OddColumn : ADDR_QueueBlockAttributesAlongRow_EvenColumn,
-			[&] { queue_tall_column_of(ATTRIBUTES, block, right_half); });
+		queue_tall_column_of(ATTRIBUTES, block, right_half);
 
 		copy_queued_column(&mem_.bg_map_tile_vram0_queue());
 		mem_[rVBK] = 1;

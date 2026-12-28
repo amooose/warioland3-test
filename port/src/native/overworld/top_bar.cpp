@@ -228,7 +228,7 @@ void TopBar::delay_day_night_transition()
 
 void TopBar::do_day_night_transition()
 {
-	routines_.in_bank(BANK_DayNightTransition, ADDR_DayNightTransition, [&] { Palettes(gb_).day_night(); });
+	Palettes(gb_).day_night();
 	if (!wram_.ow_pal_transition_state()) {
 		without_interrupts([&] { set_vblank_overworld(gb_); });
 		wram_.ow_bars_state() = OWBARS_INPUT_TOP;

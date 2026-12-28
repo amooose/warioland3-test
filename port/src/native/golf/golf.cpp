@@ -722,12 +722,12 @@ void Golf::update_building_animations()
 
 void run_golf(GB *gb)
 {
-	run_state_table(gb, 0x01, BANK__GolfStateTable, ADDR__GolfStateTable, [&] { Golf(gb).run_golf_state(); });
+	run_state(gb, 0x01, [&] { Golf(gb).run_golf_state(); });
 }
 
 void run_golf_building(GB *gb)
 {
-	run_state_table(gb, 0x01, BANK__GolfBuildingStateTable, ADDR__GolfBuildingStateTable, [&] { Golf(gb).run_building_state(); });
+	run_state(gb, 0x01, [&] { Golf(gb).run_building_state(); });
 }
 
 } // namespace wl3::golf

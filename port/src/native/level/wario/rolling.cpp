@@ -41,7 +41,7 @@ void Rolling::update_sliding()
 	handle_sliding_input();
 	if (!still_in(WST_SLIDING))
 		return;
-	if (!collision(BANK_Func_198c7, ADDR_Func_198c7, check_ground)) { // the ground below
+	if (!check_ground(gb_)) { // the ground below
 		fall();
 		return;
 	}

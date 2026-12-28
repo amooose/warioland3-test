@@ -153,7 +153,7 @@ void Scenes::init_action()
 		return;
 	case DO_OW_FUNC:
 	case SPECIAL_ACTION: // InitOWObjects
-		routines_.in_bank(BANK__InitOWObjects, ADDR__InitOWObjects, [&] { SceneInit(gb_).run(); });
+		SceneInit(gb_).run();
 		return;
 	case HIGHLIGHT_LEVEL: // InitHighlightLevelScene: its star's palettes
 		if (wram_.event_status() == SEEN)
@@ -346,8 +346,8 @@ void Scenes::place_queued_tiles()
 
 void Scenes::update()
 {
-	routines_.in_bank(BANK_UpdateCommonOWAnimations, ADDR_UpdateCommonOWAnimations, [&] { CommonAnimations(gb_).update(); });
-	routines_.in_bank(BANK_UpdateMapSideOWAnimations, ADDR_UpdateMapSideOWAnimations, [&] { SideAnimations(gb_).update(); });
+	CommonAnimations(gb_).update();
+	SideAnimations(gb_).update();
 	if (wram_.ow_bars_state() && has_bit(wram_.joypad_pressed(), B_PAD_B)) {
 		end(); // skipped
 		return;
@@ -419,7 +419,7 @@ void Scenes::play_action()
 		return;
 	case DO_OW_FUNC:
 	case SPECIAL_ACTION: // DoOWFunction
-		routines_.in_bank(BANK__DoOWFunction, ADDR__DoOWFunction, [&] { MapFunctions(gb_).run(); });
+		MapFunctions(gb_).run();
 		return;
 	case HIGHLIGHT_LEVEL:
 		highlight_level();
@@ -459,7 +459,7 @@ bool Scenes::common_step(uint8_t step)
 {
 	switch (step) {
 	case GREY: // fade to grey
-		routines_.in_bank(BANK_OWGreyTransition, ADDR_OWGreyTransition, [&] { Palettes(gb_).grey_transition(); });
+		Palettes(gb_).grey_transition();
 		if (wram_.ow_pal_transition_state())
 			return true;
 		without_interrupts([&] { set_vblank_ow_scene(gb_); });
@@ -481,14 +481,14 @@ bool Scenes::common_step(uint8_t step)
 		return true;
 	}
 	case NAME_FADE:
-		if (Palettes(gb_).farcall_fade_in_level_name()) // still fading in
+		if (Palettes(gb_).fade_in_level_name()) // still fading in
 			return true;
 		next_step();
 		return true;
 	case STAR_PALS:
 		if (wram_.ow_func_counter() < STAR_PALS_WAIT)
 			return true;
-		routines_.in_bank(BANK_LoadOWStarIndicatorPals, ADDR_LoadOWStarIndicatorPals, [&] { Palettes(gb_).star_indicator_pals(); });
+		Palettes(gb_).star_indicator_pals();
 		next_step();
 		return true;
 	default:

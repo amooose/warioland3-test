@@ -203,10 +203,7 @@ void Anonster::walk()
 		return;
 	}
 	if (var3() == 79 && ++var2() >= 2) {
-		uint8_t n = 0;
-		routines_.in_bank(BANK__CountActiveTransientObjects, ADDR__CountActiveTransientObjects,
-			[&] { n = count_active_transient_objects(gb_); });
-		if (!n) {
+		if (!count_active_transient_objects(gb_)) {
 			var2() = 0;
 			var3() = 0;
 			set_update(SILK_TIME);

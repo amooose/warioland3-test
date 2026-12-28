@@ -22,7 +22,7 @@ void return_to_map(GB *gb)
 {
 	Memory mem(gb);
 	mem.transition_param() = TRANSITION_RETURN_TO_MAP;
-	Routines(gb).in_bank(BANK_StartOverworldState, ADDR_StartOverworldState, [&] { title::Title(gb).start_overworld(); });
+	title::Title(gb).start_overworld();
 }
 
 void return_to_map_from_level(GB *gb)
@@ -47,7 +47,7 @@ void return_to_level_from_golf(GB *gb)
 	mem.room_animated_tiles_enabled() = TRUE;
 	load_backup_vram(gb);
 	mem.room_transition_param() = (mem.room_transition_param() & ROOMTRANSITION_FLAGS_MASK) | ROOMTRANSITION_DOOR;
-	Routines(gb).in_bank(BANK_DrawLevelObjectsAfterLevelReturn, ADDR_DrawLevelObjectsAfterLevelReturn, [&] { pause::draw_level(gb); });
+	pause::draw_level(gb);
 	mem[rLCDC] = LCDC_DEFAULT;
 	return_to_pending_level_state(gb);
 }

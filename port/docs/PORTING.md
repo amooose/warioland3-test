@@ -68,10 +68,20 @@ game's own table gives each one's label.
 3. After changing something many routines use, the fuzz tier: `-L fuzz`.
 
 What makes a check inconclusive: the original running off into data,
-waiting for V-Blank, taking an interrupt, switching a bank under itself,
-or a `RomPtr` to a bank that isn't the one mapped (the original would have
-read something else). Data the original maps the bank of itself is
-`RomPtr::unmapped`.
+waiting for V-Blank, taking an interrupt or switching a bank under itself;
+or a garbage pointer into something only the original keeps (its stack, and
+the byte that says which ROM bank is mapped).
+
+## ROM banks
+
+The game's code doesn't switch ROM banks. What it reads from the ROM names
+its bank: `ROM(gb, Label)`, or `RomPtr(gb, bank, addr)`. The checks run it
+with a wrong bank mapped, so code that relies on the bank mapped fails; the
+original's bookkeeping (`wROMBank`, `hCallFuncBank`, `hCallFuncPointer`,
+`wAudioBankBackup`) isn't compared.
+
+A home routine that reads its caller's bank is given it with
+`HOOK_IN_BANK(bank)`, in `PORT_EX`'s middle argument.
 
 ## Debugging
 

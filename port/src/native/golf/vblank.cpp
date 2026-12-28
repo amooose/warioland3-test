@@ -35,13 +35,10 @@ public:
 		mem_[rLCDC] = mem_.golf_lcd_config();
 	}
 
-	// Golf Wario's tiles, from wGolfWarioTilesBank (written straight to the
-	// MBC) at wGolfWarioTilesPtr (big-endian), to VRAM $8000
+	// Golf Wario's tiles, from wGolfWarioTilesBank at wGolfWarioTilesPtr (big-endian), to VRAM $8000
 	void wario_tiles_dma(uint8_t len)
 	{
 		uint8_t bank = mem_.golf_wario_tiles_bank();
-		if (gb_switches_banks(gb_))
-			mem_[rROMB0] = bank;
 		home::vram_dma(gb_, RomPtr(gb_, bank,
 			static_cast<uint16_t>(mem_.golf_wario_tiles_ptr())), 0, len);
 	}

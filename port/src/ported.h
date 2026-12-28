@@ -102,8 +102,7 @@ static inline void play_sfx(GB *gb, uint16_t sfx)
 // The bankswitch macro: ld [wROMBank], a / ld [rROMB0 + $100], a
 static inline void bankswitch(GB *gb, uint8_t bank)
 {
-	wr8(gb, wROMBank, bank);
-	wr8(gb, rROMB0 + 0x100, bank);
+	gb_map_rom_bank(gb, bank);
 }
 
 // The sramswitch macro: ld [wSRAMBank], a / ld [rRAMB + $100], a

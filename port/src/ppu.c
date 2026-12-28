@@ -134,13 +134,10 @@ static void hdma_copy_block(GB *gb)
 	// the hardware reading the bank mapped: not native code's (--romx-report)
 	uint64_t *romx_reads = gb->romx_reads;
 	gb->romx_reads = NULL;
-	// (under test the asm reads the bank mapped: the same one, or the block
-	// is read from the bank given and the check fails)
 	int bank = gb->ppu.hdma_bank - 1;
-	const uint8_t *wram = bank >= HDMA_WRAM && src >= 0xd000 && src < 0xe000 && !gb_switches_banks(gb)
+	const uint8_t *wram = bank >= HDMA_WRAM && src >= 0xd000 && src < 0xe000 && !gb_switches_wram(gb)
 		? gb->wram[bank - HDMA_WRAM] + (src - 0xd000) : NULL;
-	bool by_bank = bank >= 0 && bank < HDMA_WRAM && src >= 0x4000 && src < 0x8000
-		&& !(gb_switches_banks(gb) && bank % gb->rom_banks == gb->rom_bank % gb->rom_banks);
+	bool by_bank = bank >= 0 && bank < HDMA_WRAM && src >= 0x4000 && src < 0x8000;
 	for (int i = 0; i < 16; i++)
 		gb->vram[gb->io[0x4f] & 1][(dst + i) & 0x1fff] = wram ? wram[i] : by_bank
 			? gb->rom[(size_t)(bank % gb->rom_banks) * 0x4000 + (src - 0x4000) + i]

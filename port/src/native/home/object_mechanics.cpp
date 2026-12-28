@@ -35,10 +35,8 @@ void set_object_frameset_ptr(GB *gb, uint16_t frameset)
 void update_obj_sprite(GB *gb, uint8_t id, const uint8_t *sprite)
 {
 	Memory mem(gb);
-	uint8_t bank = mem.rom_bank();
 	// the object's OAM bank, from its id's high nibble
 	auto sprite_bank = static_cast<uint8_t>(((id >> 4) & 0x7) | BANK_OAM_180000);
-	bankswitch(gb, sprite_bank, ADDR_UpdateObjSprite);
 	uint8_t y = sprite[0], x = sprite[1], frame = sprite[2];
 	mem.cur_sprite_y_coord() = y;
 	mem.cur_sprite_x_coord() = x;
@@ -56,7 +54,6 @@ void update_obj_sprite(GB *gb, uint8_t id, const uint8_t *sprite)
 		used += SPRITE_SIZE;
 		data += 4;
 	}
-	bankswitch(gb, bank, ADDR_UpdateObjSprite);
 }
 
 void update_object_animation(GB *gb)
@@ -66,8 +63,6 @@ void update_object_animation(GB *gb)
 	mem.cur_obj_frame_duration() = static_cast<uint8_t>(duration - 1);
 	if (duration) // sub 1 / ret nc
 		return;
-	uint8_t bank = mem.rom_bank();
-	bankswitch(gb, BANK_Frameset_68000, ADDR_UpdateObjectAnimation);
 	RomPtr frameset(gb, BANK_Frameset_68000, mem.current_object().frameset_ptr());
 	RomPtr entry = frameset + mem.cur_obj_frameset_offset();
 	if (*entry != 0xff) {
@@ -79,7 +74,6 @@ void update_object_animation(GB *gb)
 		mem.cur_obj_frame() = frameset[0];
 		mem.cur_obj_frame_duration() = frameset[1];
 	}
-	bankswitch(gb, bank, ADDR_HomeJumpRet);
 }
 
 void update_object_frame(GB *gb)
@@ -87,12 +81,9 @@ void update_object_frame(GB *gb)
 	Memory mem(gb);
 	if (mem.cur_obj_frame_duration()) // sub 1 / ret nc
 		return;
-	uint8_t bank = mem.rom_bank();
-	bankswitch(gb, BANK_Frameset_68000, ADDR_UpdateObjectFrame);
 	RomPtr frameset(gb, BANK_Frameset_68000, mem.current_object().frameset_ptr());
 	uint8_t frame = frameset[mem.cur_obj_frameset_offset()];
 	mem.cur_obj_frame() = frame == 0xff ? frameset[0] : frame;
-	bankswitch(gb, bank, ADDR_HomeJumpRet);
 }
 
 void set_one_way_platform_action(GB *gb)

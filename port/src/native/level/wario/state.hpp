@@ -82,11 +82,11 @@ protected:
 
 	// What's at a point of his body: sets the flags for the blocks there
 	// (ladders, fences, sand, room transitions)
-	void look_at_feet() { collision(BANK_Func_19b12, ADDR_Func_19b12, check_body<0>); }
-	void look_at_ankles() { collision(BANK_Func_19b25, ADDR_Func_19b25, check_body<4>); } // 4 pixels up
-	void look_at_middle() { collision(BANK_Func_19acd, ADDR_Func_19acd, check_body<12>); } // 12 up
-	void look_at_head() { collision(BANK_Func_19afb, ADDR_Func_19afb, check_body<24>); } // 24 up
-	void look_above_head() { collision(BANK_Func_19ae4, ADDR_Func_19ae4, check_body<26>); } // 26 up
+	void look_at_feet() { check_body<0>(gb_); }
+	void look_at_ankles() { check_body<4>(gb_); } // 4 pixels up
+	void look_at_middle() { check_body<12>(gb_); } // 12 up
+	void look_at_head() { check_body<24>(gb_); } // 24 up
+	void look_above_head() { check_body<26>(gb_); } // 26 up
 
 	// hPos, kept over a collision check
 	void back_up_pos()
@@ -176,18 +176,15 @@ protected:
 
 	// -- Sideways -----------------------------------------------------------
 
-	// On by his speed, the way the d-pad says or the way he faces. (Called
-	// from another bank, the original's farcall leaves hCallFuncBank.)
+	// On by his speed, the way the d-pad says or the way he faces.
 	void steer()
 	{
-		from_bank(BANK_Func_2b17a, ADDR_Func_2b17a, [&] {
-			if (held(PAD_RIGHT | PAD_LEFT))
-				walk(held(PAD_RIGHT));
-		});
+		if (held(PAD_RIGHT | PAD_LEFT))
+			walk(held(PAD_RIGHT));
 	}
 	void coast()
 	{
-		from_bank(BANK_HandleWalk, ADDR_HandleWalk, [&] { walk(facing_right()); });
+		walk(facing_right());
 	}
 
 	// Towards a way of the d-pad
@@ -240,14 +237,6 @@ protected:
 	void animate_walking() { go(ANIMATE_WALKING); }
 
 private:
-	template <class F>
-	void from_bank(uint8_t bank, uint16_t addr, F fn)
-	{
-		if (code_bank_ == bank)
-			fn();
-		else
-			routines_.in_bank(bank, addr, fn);
-	}
 	void walk(bool right) { go(right ? AIR_WALK_RIGHT : AIR_WALK_LEFT); }
 };
 

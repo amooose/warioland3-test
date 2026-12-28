@@ -57,20 +57,14 @@ void update_golf_wario_animation(GB *gb)
 	mem.golf_oam_ptr().hi() = mem[static_cast<uint16_t>(oam + 1)];
 	uint16_t frameset = mem.word(static_cast<uint16_t>(FRAMESETS + entry));
 
-	uint8_t bank = mem.rom_bank();
-	routines.switch_bank(mem.temp_bank());
 	bool finished = update_golf_object_animation(gb, frameset, &mem.golf_wario_duration(), nullptr, mem.temp_bank());
 	mem.has_golf_wario_animation_finished() = finished;
-	routines.switch_bank(bank);
 
 	if (mem.has_golf_wario_animation_finished())
 		hold_golf_wario_last_frame(mem);
 	mem.golf_wario_frame() = mem.golf_wario_current_frame();
 
-	bank = mem.rom_bank();
-	routines.switch_bank(mem.temp_bank());
 	load_golf_sprite(gb, &mem.golf_wario_sprite(), mem.temp_bank());
-	routines.switch_bank(bank);
 }
 
 } // namespace wl3::home

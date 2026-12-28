@@ -8,10 +8,7 @@ namespace wl3::home {
 
 bool level_musical_coins_collected(GB *gb)
 {
-	bool collected = false;
-	farcall(gb, BANK__CheckLevelMusicalCoinFlag, ADDR__CheckLevelMusicalCoinFlag,
-		[&] { collected = level_musical_coin_flag(gb); });
-	return collected;
+	return level_musical_coin_flag(gb);
 }
 
 void resume_normal_volume(GB *gb)

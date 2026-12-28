@@ -24,40 +24,33 @@ class WarioMoves {
 protected:
 	// code_bank: where the original's code is, which its tables are read from
 	WarioMoves(GB *gb, uint8_t code_bank)
-		: gb_(gb), mem_(gb, code_bank), routines_(gb, code_bank), code_bank_(code_bank) {}
+		: gb_(gb), mem_(gb, code_bank), routines_(gb, code_bank) {}
 
 	GB *gb_;
 	Memory mem_;
 	Routines routines_;
-	uint8_t code_bank_;
 
 	void play_sfx(uint16_t sfx)
 	{
 		mem_.sfx() = sfx;
 	}
 
-	// Wario's collision checks (farcalled): the result the asm leaves in b
-	uint8_t centre_collision() { return collision(BANK_CheckCentreCollision, ADDR_CheckCentreCollision, check_centre_collision); }
-	uint8_t front_collision() { return collision(BANK_CheckFrontCollision, ADDR_CheckFrontCollision, check_front_collision); }
-	uint8_t up_collision() { return collision(BANK_CheckUpCollision, ADDR_CheckUpCollision, check_up_collision); }
+	// Wario's collision checks: the result the asm leaves in b
+	uint8_t centre_collision() { return check_centre_collision(gb_); }
+	uint8_t front_collision() { return check_front_collision(gb_); }
+	uint8_t up_collision() { return check_up_collision(gb_); }
 	uint8_t airborne_collision()
 	{
-		return collision(BANK_CheckAirborneCollision, ADDR_CheckAirborneCollision, check_airborne_collision);
-	}
-	uint8_t collision(uint8_t bank, uint16_t addr, uint8_t (*check)(GB *))
-	{
-		uint8_t result = 0;
-		routines_.in_bank(bank, addr, [&] { result = check(gb_); });
-		return result;
+		return check_airborne_collision(gb_);
 	}
 
 	// Func_19741 / Func_197b1: the bottom collision at the box's right or
-	// left edge, breaking blocks (farcalled)
+	// left edge, breaking blocks
 	uint8_t side_collision(bool right)
 	{
 		if (right)
-			return collision(BANK_Func_19741, ADDR_Func_19741, check_right_collision);
-		return collision(BANK_Func_197b1, ADDR_Func_197b1, check_left_collision);
+			return check_right_collision(gb_);
+		return check_left_collision(gb_);
 	}
 
 	// wDMASourceBank/Ptr = gfx, call LoadWarioGfx
@@ -76,10 +69,10 @@ protected:
 	{
 		mem_.wario_frameset_ptr() = ptr;
 	}
-	// ld a, BANK("Wario OAM n") / ldh [hCallFuncBank], a / hcall UpdateWarioAnimation
+	// UpdateWarioAnimation, its framesets in bank
 	void anim(uint8_t bank)
 	{
-		home::farcall(gb_, bank, ADDR_UpdateWarioAnimation, [&] { home::update_wario_animation(gb_, bank); });
+		home::update_wario_animation(gb_, bank);
 	}
 	void set_pal(uint16_t pals) { home::set_wario_pal(gb_, pals); } // SetWarioPal
 
@@ -104,7 +97,7 @@ protected:
 	// a particle at hPos (CreateParticle takes it in b)
 	void particle(uint8_t id)
 	{
-		Routines(gb_).in_bank(BANK_CreateParticle, ADDR_CreateParticle, [&] { create_particle(gb_, id); });
+		create_particle(gb_, id);
 	}
 	void particle_at_wario(uint8_t id)
 	{
@@ -123,10 +116,10 @@ protected:
 	}
 	bool room_transition() const { return mem_.room_transition_param(); }
 	bool still_in(uint8_t state) const { return mem_.wario_state() == state; }
-	// farcall Func_19b25 / the room transition check; true if it started one
+	// Func_19b25 / the room transition check; true if it started one
 	bool room_transition_check()
 	{
-		collision(BANK_Func_19b25, ADDR_Func_19b25, check_body<4>);
+		check_body<4>(gb_);
 		if (room_transition()) {
 			home::trigger_room_transition(gb_);
 			return true;

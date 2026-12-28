@@ -255,6 +255,11 @@ scripting and expansion on top. The approach:
     palettes, and Muddee's stingers' offsets. A read that still goes
     through the bank mapped in play is reported on stderr ("port: a ROM
     read at ...").
+  - 2026-12-28: the switches and the bank bookkeeping are gone. The code
+    names the bank of all it reads, so the ordinary fuzz runs it with a
+    wrong bank mapped (what play_banks.sh did, now removed). Native ROM
+    reads count towards the budget of a check: fuzzed music data made the
+    sound engine read for ever.
   - *Writing new code:* a class whose code is in one bank gives it to mem_
     and routines_ (nearly all do now); otherwise name the label's bank,
     ROM(gb, Label). Memory(gb) alone is for RAM.

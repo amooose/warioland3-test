@@ -75,7 +75,7 @@ void LevelTreasures::hide_uncollected()
 void LevelTreasures::look_up_collected()
 {
 	if (on_level())
-		farcall_load_flags();
+		load_flags();
 }
 
 // Which are collected, to wKeyAndTreasureFlags

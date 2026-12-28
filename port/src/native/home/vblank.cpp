@@ -32,7 +32,7 @@ void VBlankRoutine::install(GB *gb) const
 
 bool VBlankRoutine::is_at(const uint8_t *code, GB *gb) const
 {
-	const RomPtr own = RomPtr::unmapped(gb, bank_, address_);
+	const RomPtr own = RomPtr(gb, bank_, address_);
 	for (int i = 0; i < size_; i++)
 		if (own[i] != code[i])
 			return false;
@@ -90,20 +90,19 @@ void run_vblank_function(GB *gb)
 	idle(gb, 4); // (time moves on: an H-Blank DMA it started copies its next chunk)
 }
 
-// The function may switch any bank
+// The function may switch the RAM banks
 void vblank_interrupt(GB *gb)
 {
 	Memory mem(gb);
 	if (!mem.enable_vblank_func())
 		return;
-	const uint8_t rom_bank = mem.rom_bank(), sram_bank = mem.sram_bank();
+	const uint8_t sram_bank = mem.sram_bank();
 	const uint8_t wram_bank = mem[rWBK], vram_bank = mem[rVBK];
 	run_vblank_function(gb);
 	mem[rVBK] = vram_bank;
 	map_wram(gb, wram_bank);
 	mem.sram_bank() = sram_bank;
 	mem[rRAMB + 0x100] = sram_bank;
-	bankswitch(gb, rom_bank, ADDR_VBlank);
 	mem.vblank_func_executed() = TRUE;
 }
 

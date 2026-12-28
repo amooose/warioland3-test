@@ -46,7 +46,7 @@ public:
 
 	void fly(); // InvisibilityPotionFunc
 	void fly_to(Side side) { move_fast(side); fly(); } // InvisibilityPotionFunc_Left / _Right
-	void destroy() { routines_.in_bank(BANK_VanishObject_NoSFX, ADDR_VanishObject_NoSFX, [&] { SharedStates(gb_).vanish(false); }); } // DestroyInvisibilityPotion
+	void destroy() { SharedStates(gb_).vanish(false); } // DestroyInvisibilityPotion
 	void land(); // Func_45453
 	void drop(); // InvisibilityPotionFunc_Drop
 	void dropping(); // InvisibilityPotionFunc_Drop.Update

@@ -42,6 +42,10 @@ typedef struct {
 
 enum {
 	HOOK_MANUAL_RET = 1 << 0,
+	// A home routine that reads ROM in its caller's bank, which is always
+	// bank b: the tests call it with that one mapped
+#define HOOK_IN_BANK(b) ((b) << 8)
+#define HOOK_BANK(flags) ((flags) >> 8)
 };
 
 typedef struct {

@@ -216,9 +216,7 @@ typedef struct GB {
 	// Support for the difftest and fuzzer; all zero in normal play.
 	struct {
 		bool active;    // illegal opcodes set crashed instead of exiting
-		// The native run goes by play's rules for ROM banks (no switches,
-		// see gb_switches_banks), a wrong one mapped (--play-banks)
-		bool play_banks;
+		bool native;    // the native run: the ROM bank bookkeeping isn't its to use
 		bool crashed;
 		// Memory accesses left before out_of_budget is called (0: no limit).
 		// Stops native code that loops forever on garbage input.
@@ -295,7 +293,9 @@ uint16_t gb_pop16(GB *gb);
 // and finds its routines by bank. They're kept under test, where the hooks
 // are compared against the asm, and where code runs from the bank mapped
 // (the asm by address, a DMA's source).
-static inline bool gb_switches_banks(const GB *gb) { return gb->test.active && !gb->test.play_banks; }
+// Whether native code switches WRAM banks: under test, where the asm may be
+// run with any mapped. In play the state's things are reached in their own.
+static inline bool gb_switches_wram(const GB *gb) { return gb->test.active; }
 // Native code in play read ROM through the bank mapped, which isn't kept:
 // reports it on stderr (the first few times). It should name the bank
 void gb_mapped_read_in_play(const GB *gb, uint16_t addr);

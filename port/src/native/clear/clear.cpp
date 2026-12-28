@@ -100,19 +100,19 @@ void ClearScreen::draw_wario()
 
 void ClearScreen::update_object(MenuObject obj)
 {
-	obj.animate_in(BANK__ClearScreenStateTable);
+	obj.animate(BANK__ClearScreenStateTable);
 	draw(obj);
 }
 
 void ClearScreen::animate_wario(Byte played, uint16_t next_frameset)
 {
 	MenuObject w = wario();
-	w.animate_in(BANK__ClearScreenStateTable);
+	w.animate(BANK__ClearScreenStateTable);
 	if (played || !wram_.obj_anim_was_reset())
 		return;
 	played = TRUE;
 	w.set_frameset(next_frameset);
-	w.animate_in(BANK__ClearScreenStateTable);
+	w.animate(BANK__ClearScreenStateTable);
 }
 
 void ClearScreen::stop_sfx()
@@ -133,20 +133,16 @@ void ClearScreen::init()
 	set_treasure_transition_param();
 	count_music_boxes();
 
-	routines_.in_bank(BANK_LoadClearScreenPals, ADDR_LoadClearScreenPals, [&] {
-		routines_.load_bg_pals(ROM(gb_, Pals_1e0378));
-		routines_.load_ob_pals(ROM(gb_, Pals_1e03b8));
-	});
+	routines_.load_bg_pals(ROM(gb_, Pals_1e0378));
+	routines_.load_ob_pals(ROM(gb_, Pals_1e03b8));
 	home::load_collected_treasure_pal_clear_screen(gb_);
-	routines_.in_bank(BANK_LoadClearScreenGfx, ADDR_LoadClearScreenGfx, [&] { load_gfx(); });
-	routines_.in_bank(BANK_LoadLevelTreasureData, ADDR_LoadLevelTreasureData, [&] { overworld::LevelTreasures(gb_).load_for_level(); });
-	routines_.in_bank(BANK_Func_1e0045, ADDR_Func_1e0045, [&] {
-		mem_[rVBK] = VRAM1;
-		routines_.decompress(ROM(gb_, ClearScreenTreasureAttrmap), v1BGMap0);
-		mem_[rVBK] = 0;
-		routines_.decompress(ROM(gb_, ClearScreenTreasureTilemap), v0BGMap0);
-	});
-		routines_.in_bank(BANK_PrintNumberCoins, ADDR_PrintNumberCoins, [&] { engine::print_number_coins(gb_, v0BGMap0 + 16 * TILEMAP_WIDTH + 6); });
+	load_gfx();
+	overworld::LevelTreasures(gb_).load_for_level();
+	mem_[rVBK] = VRAM1;
+	routines_.decompress(ROM(gb_, ClearScreenTreasureAttrmap), v1BGMap0);
+	mem_[rVBK] = 0;
+	routines_.decompress(ROM(gb_, ClearScreenTreasureTilemap), v0BGMap0);
+	engine::print_number_coins(gb_, v0BGMap0 + 16 * TILEMAP_WIDTH + 6);
 
 	// the treasures of the level's colours
 	static constexpr struct { int flag; uint8_t x; uint8_t tile; } TREASURES[4] = {
@@ -169,11 +165,11 @@ void ClearScreen::init()
 	mem_[rSCX] = 0;
 	wram_.scy() = 0x04;
 	mem_[rSCY] = 0x04;
-	routines_.in_bank(BANK_Func_1e015b, ADDR_Func_1e015b, [&] { set_up_sprites(); });
+	set_up_sprites();
 
 	if (wram_.power_up_level() & ACTION_HELP_LEVEL_CLEAR)
 		update_object(object(8));
-	wario().animate_in(BANK__ClearScreenStateTable);
+	wario().animate(BANK__ClearScreenStateTable);
 	draw_wario();
 	if (wram_.level_end_screen() != LVLEND_NO_TREASURE)
 		update_object(object(1));
@@ -349,22 +345,20 @@ void ClearScreen::init_time_attack()
 	home::fill_bg_map0(gb_, 0xff);
 	routines_.clear_virtual_oam();
 	wram_.transition_param() = TRANSITION_RETURN_TO_MAP;
-	routines_.in_bank(BANK_Func_1e000d, ADDR_Func_1e000d, [&] {
-		routines_.load_bg_pals(ROM(gb_, Pals_1e03f8));
-		routines_.load_ob_pals(ROM(gb_, Pals_1e0438));
-	});
-	routines_.in_bank(BANK_LoadClearScreenGfx, ADDR_LoadClearScreenGfx, [&] { load_gfx(); });
-	routines_.in_bank(BANK_Func_1e005f, ADDR_Func_1e005f, [&] { time_attack_result(); });
+	routines_.load_bg_pals(ROM(gb_, Pals_1e03f8));
+	routines_.load_ob_pals(ROM(gb_, Pals_1e0438));
+	load_gfx();
+	time_attack_result();
 	VBLANK_CLEAR.install(gb_);
 	wram_.scx() = 0;
 	mem_[rSCX] = 0;
 	wram_.scy() = 0x04;
 	mem_[rSCY] = 0x04;
-	routines_.in_bank(BANK_Func_1e028a, ADDR_Func_1e028a, [&] { set_up_time_attack_sprites(); });
+	set_up_time_attack_sprites();
 
 	if (wram_.time_attack_result() == TIME_ATTACK_GOT_HIGH_SCORE)
 		update_object(object(8));
-	wario().animate_in(BANK__ClearScreenStateTable);
+	wario().animate(BANK__ClearScreenStateTable);
 	draw_wario();
 	update_object(object(2));
 	update_object(object(3));
@@ -477,8 +471,7 @@ void ClearScreen::init_musical_coins()
 	MenuObject box = object(3);
 	box.init(0x38, 0x40, ADDR_Frameset_1f1cd4);
 	box.animate(PAUSE_OBJECTS_BANK);
-	routines_.in_bank(BANK_LoadPauseMenuSprite, ADDR_LoadPauseMenuSprite,
-		[&] { pause::PauseMenu(gb_).draw(object(3)); });
+	pause::PauseMenu(gb_).draw(object(3));
 
 	wram_.animated_tiles_frame_duration() = 8;
 	wram_.animated_tiles_gfx() = ANIMATED_TILES_GFX_15;
@@ -494,8 +487,7 @@ void ClearScreen::init_musical_coins()
 void ClearScreen::update_coin_box()
 {
 	object(3).animate(PAUSE_OBJECTS_BANK);
-	routines_.in_bank(BANK_LoadPauseMenuSprite, ADDR_LoadPauseMenuSprite,
-		[&] { pause::PauseMenu(gb_).draw(object(3)); });
+	pause::PauseMenu(gb_).draw(object(3));
 	routines_.clear_unused_virtual_oam();
 }
 
@@ -530,7 +522,7 @@ void ClearScreen::count_coins()
 	play_sfx(mem_, SFX_03A);
 	MenuObject pencil = object(1);
 	pencil.init(0x42, 0x60, ADDR_Frameset_d65f0);
-	pencil.animate_in(BANK__ClearScreenStateTable);
+	pencil.animate(BANK__ClearScreenStateTable);
 	++wram_.sub_state();
 }
 
@@ -622,7 +614,7 @@ void ClearScreen::exit()
 		home::open_action_help(gb_);
 		return;
 	}
-	routines_.in_bank(BANK_Func_4628, ADDR_Func_4628, [&] { title::Title(gb_).return_from_action_help(); });
+	title::Title(gb_).return_from_action_help();
 }
 
 // The squares of the levels whose musical coins were all found, coloured.
@@ -667,7 +659,7 @@ void ClearScreen::set_musical_coin_flag()
 
 void run_clear_screen(GB *gb)
 {
-	run_state_table(gb, 0x03, BANK__ClearScreenStateTable, ADDR__ClearScreenStateTable, [&] { ClearScreen(gb).run_state(); });
+	run_state(gb, 0x03, [&] { ClearScreen(gb).run_state(); });
 }
 
 } // namespace wl3::clear

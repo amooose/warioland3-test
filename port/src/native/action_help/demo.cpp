@@ -246,19 +246,19 @@ void Demo::approach_last_slide()
 void Demo::animate_object(MenuObject obj, uint8_t bank, bool note_end)
 {
 	wram_.temp_bank() = bank;
-	obj.animate_far(bank);
+	obj.animate(bank);
 	if (note_end)
 		obj.animation_ended() = wram_.obj_anim_was_reset();
 }
 
 void Demo::animate_wario(uint8_t bank)
 {
-	wario().animate_far(bank);
+	wario().animate(bank);
 }
 
 void Demo::load_pals_without_water()
 {
-	routines_.in_bank(BANK_LoadActionHelpPalsWithoutWater, ADDR_LoadActionHelpPalsWithoutWater, [&] { action_help::load_pals_without_water(gb_); });
+	action_help::load_pals_without_water(gb_);
 }
 
 } // namespace wl3::action_help

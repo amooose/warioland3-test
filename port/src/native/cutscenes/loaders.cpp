@@ -11,13 +11,11 @@ namespace wl3::cutscenes {
 namespace {
 
 // decompress_tiles0: from gfx's bank (wTempBank, then hCallFuncBank) with
-// hcall Decompress
 void decompress_far(GB *gb, uint8_t bank, uint16_t gfx, uint16_t dest)
 {
 	Memory mem(gb);
 	mem.temp_bank() = bank;
-	mem.call_func_bank() = bank;
-	home::hcall(gb, ADDR_Decompress, [&] { home::decompress(gb, RomPtr(gb, bank, gfx), dest); });
+	home::decompress(gb, RomPtr(gb, bank, gfx), dest);
 }
 
 // decompress_tiles1: into VRAM bank 1, then back to bank 0

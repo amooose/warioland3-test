@@ -1,5 +1,5 @@
 // clear/musical_coin_flags (src/engine/clear/musical_coin_flags.asm): the
-// level's musical coin flag, which home code farcalls (the rest is C++,
+// level's musical coin flag, which home code calls (the rest is C++,
 // src/native/clear).
 #include "../native.hpp"
 #include "../home/system.hpp"

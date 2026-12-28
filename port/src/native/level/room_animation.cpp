@@ -6,7 +6,7 @@ namespace wl3::level {
 
 void RoomAnimation::start_tiles()
 {
-	const RomPtr group = RomPtr::unmapped(gb_, BANK_AnimatedTilesGroups, ADDR_AnimatedTilesGroups) + mem_.animated_tiles_group() * 2;
+	const RomPtr group = RomPtr(gb_, BANK_AnimatedTilesGroups, ADDR_AnimatedTilesGroups) + mem_.animated_tiles_group() * 2;
 	mem_.animated_tiles_frame_duration() = group[0];
 	mem_.animated_tiles_gfx() = group[1];
 	mem_.animated_tiles_frame() = 0;
@@ -15,7 +15,7 @@ void RoomAnimation::start_tiles()
 
 void RoomAnimation::start_palettes()
 {
-	const RomPtr cycles = RomPtr::unmapped(gb_, BANK_RoomPalCycles, ADDR_RoomPalCycles);
+	const RomPtr cycles = RomPtr(gb_, BANK_RoomPalCycles, ADDR_RoomPalCycles);
 	const RomPtr cycle = cycles.with_addr(cycles.word(mem_.room_pal_cycle() * 2));
 	const uint8_t duration = cycle[ROOM_PALCYCLE_LENGTH];
 	mem_.room_pal_cycle_ptr() = cycle.addr();
@@ -48,7 +48,7 @@ void RoomAnimation::update_tiles()
 	// frame into place
 	const uint8_t page = static_cast<uint8_t>((ADDR_AnimatedTilesGfx >> 8) + mem_.animated_tiles_gfx() * 2);
 	const uint8_t rotated = static_cast<uint8_t>(frame << 4 | frame >> 4);
-	const RomPtr tiles = RomPtr::unmapped(gb_, BANK_AnimatedTilesGfx,
+	const RomPtr tiles = RomPtr(gb_, BANK_AnimatedTilesGfx,
 		static_cast<uint16_t>((page << 8 | (ADDR_AnimatedTilesGfx & 0xff)) + ((rotated & 0x3f) << 3)));
 	mem_[rVBK] = 1;
 	for (int i = 0; i < FRAME_SIZE; i++)
@@ -65,8 +65,8 @@ void RoomAnimation::update_palettes()
 	const uint8_t index = next >= ROOM_PALCYCLE_LENGTH ? 0 : next;
 	mem_.room_pal_cycle_index() = index;
 
-	const uint8_t set = RomPtr::unmapped(gb_, BANK_RoomPalCycles, static_cast<uint16_t>(cycle + index))[0];
-	const RomPtr pals = RomPtr::unmapped(gb_, 0x33, RomPtr::unmapped(gb_, BANK_RoomPalCycles, static_cast<uint16_t>(ADDR_RoomPals + set * 2)).word());
+	const uint8_t set = RomPtr(gb_, BANK_RoomPalCycles, static_cast<uint16_t>(cycle + index))[0];
+	const RomPtr pals = RomPtr(gb_, 0x33, RomPtr(gb_, BANK_RoomPalCycles, static_cast<uint16_t>(ADDR_RoomPals + set * 2)).word());
 	mem_[rBGPI] = BGPI_AUTOINC;
 	for (int i = 0; i < 8 * PAL_SIZE; i++)
 		mem_[rBGPD] = pals[i];

@@ -11,13 +11,13 @@ namespace wl3::level {
 
 void LevelFrame::run_particles()
 {
-	routines_.in_bank(BANK_UpdateParticles, ADDR_UpdateParticles, [&] { update_particles(gb_); });
+	update_particles(gb_);
 }
 
 void LevelFrame::run_wario()
 {
 	for_wario(true);
-	routines_.in_bank(BANK_UpdateWarioStates, ADDR_UpdateWarioStates, [&] { update_wario_states(gb_); });
+	update_wario_states(gb_);
 }
 
 void LevelFrame::run_objects_and_place_wario()
@@ -30,7 +30,7 @@ void LevelFrame::run_objects_and_place_wario()
 void LevelFrame::run_interactions()
 {
 	for_wario(true);
-	routines_.in_bank(BANK_ProcessInteractions, ADDR_ProcessInteractions, [&] { process_interactions(gb_); });
+	process_interactions(gb_);
 	for_wario(false);
 }
 
@@ -269,7 +269,7 @@ void LevelFrame::change_connected_blocks(uint8_t last)
 	for (;;) {
 		step_to_next_block();
 		mem_.multi_block_param() &= ~7;
-		routines_.in_bank(BANK_ProcessBlock, ADDR_ProcessBlock, [&] { last = process_block(gb_, last); });
+		last = process_block(gb_, last);
 		if (!(mem_.multi_block_param() & 7))
 			break;
 		last = queue_changed_block(gb_, last);

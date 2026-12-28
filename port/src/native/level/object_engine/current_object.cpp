@@ -58,15 +58,13 @@ uint8_t CurrentObject::code_bank() const
 void CurrentObject::run_update_function(uint8_t bank)
 {
 	const uint16_t function = mem_.current_object().update_function();
-	routines_.in_bank(bank, function, [&] {
-		// (home's code is there whatever the bank)
-		if (const ObjectUpdate *update = ObjectUpdates::find(function < 0x4000 ? 0 : bank, function))
-			update->run(gb_);
-		else if (gb_->test.active)
-			unrealistic(); // a fuzzed one
-		else
-			std::fprintf(stderr, "level: no object update function at %02x:%04x\n", bank, function);
-	});
+	// (home's code is there whatever the bank)
+	if (const ObjectUpdate *update = ObjectUpdates::find(function < 0x4000 ? 0 : bank, function))
+		update->run(gb_);
+	else if (gb_->test.active)
+		unrealistic(); // a fuzzed one
+	else
+		std::fprintf(stderr, "level: no object update function at %02x:%04x\n", bank, function);
 }
 
 // -- What Wario did to it ---------------------------------------------------

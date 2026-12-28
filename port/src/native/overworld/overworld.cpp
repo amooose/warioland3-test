@@ -56,7 +56,7 @@ void Overworld::handle()
 {
 	{
 		WramBank mapped(gb_, WRAM2);
-		routines_.in_bank(BANK_OverworldStateTable, ADDR_OverworldStateTable, [&] { run_state(); });
+		run_state();
 	}
 
 	// a level was chosen
@@ -96,24 +96,24 @@ void Overworld::run_state()
 	case 7: update_scene(); return;
 	case SST_OVERWORLD_09: init_map_side(); return;
 	case 11: update_map_side(); return;
-	case 13: TreasureCollection(gb_).init_far(); return;
-	case 15: TreasureCollection(gb_).update_far(); return;
-	case 17: routines_.in_bank(BANK__InitCutscene, ADDR__InitCutscene, [&] { init_cutscene(gb_); }); return; // InitCutscene
+	case 13: TreasureCollection(gb_).init(); return;
+	case 15: TreasureCollection(gb_).update(); return;
+	case 17: init_cutscene(gb_); return; // InitCutscene
 	case 19: update_cutscene(); return;
 	case 21: after_cutscene(); return; // Func_80db1
 	// InitBestTimeList, BestTimeList, InitTempleScene, UpdateTempleScene
-	// (farcalls of their modules), Func_80e33
-	case 23: routines_.in_bank(BANK__InitBestTimeList, ADDR__InitBestTimeList, [&] { BestTimes(gb_).init(); }); return;
-	case 25: routines_.in_bank(BANK__BestTimeList, ADDR__BestTimeList, [&] { BestTimes(gb_).update(); }); return;
-	case 27: routines_.in_bank(BANK__InitTempleScene, ADDR__InitTempleScene, [&] { TempleScene(gb_).init(); }); return;
-	case 29: routines_.in_bank(BANK__UpdateTempleScene, ADDR__UpdateTempleScene, [&] { TempleScene(gb_).update(); }); return;
+	// Func_80e33
+	case 23: BestTimes(gb_).init(); return;
+	case 25: BestTimes(gb_).update(); return;
+	case 27: TempleScene(gb_).init(); return;
+	case 29: TempleScene(gb_).update(); return;
 	case 30: leave_temple_scene(); return;
 	// the golf building's and the epilogue's (GolfBuilding, Func_80e55,
 	// InitEpilogue, Func_80e75, Func_80e85)
-	case 32: routines_.in_bank(BANK__GolfBuilding, ADDR__GolfBuilding, [&] { GolfBuilding(gb_).init(); }); return;
-	case 34: routines_.in_bank(BANK_Func_adbfe, ADDR_Func_adbfe, [&] { GolfBuilding(gb_).update(); }); return;
-	case 36: routines_.in_bank(BANK__InitEpilogue, ADDR__InitEpilogue, [&] { Epilogue(gb_).init(); }); return;
-	case 38: routines_.in_bank(BANK_Func_af13c, ADDR_Func_af13c, [&] { Epilogue(gb_).update(); }); return;
+	case 32: GolfBuilding(gb_).init(); return;
+	case 34: GolfBuilding(gb_).update(); return;
+	case 36: Epilogue(gb_).init(); return;
+	case 38: Epilogue(gb_).update(); return;
 	case 39: save_after_level(gb_); return;
 	}
 	unrealistic(); // past the table's 40 states
@@ -128,7 +128,7 @@ void Overworld::update_cutscene()
 		stop_sfx(mem_);
 		return;
 	}
-	routines_.in_bank(BANK_DoCutsceneFunc, ADDR_DoCutsceneFunc, [&] { cutscenes::update(gb_); });
+	cutscenes::update(gb_);
 	routines_.clear_unused_virtual_oam();
 }
 
@@ -237,7 +237,7 @@ void Overworld::init()
 		break;
 	}
 	set_stored_transition_param_as_return_to_map();
-	routines_.in_bank(BANK_CheckIfEventHasCutscene, ADDR_CheckIfEventHasCutscene, [&] { check_if_event_has_cutscene(gb_); });
+	check_if_event_has_cutscene(gb_);
 	if (wram_.event_with_cutscene()) {
 		play_scene(SST_OVERWORLD_CUTSCENE);
 		return;
@@ -280,7 +280,7 @@ void Overworld::update_scene()
 	scenes.update();
 	scenes.draw_unlock_marker();
 	scenes.draw_highlight_marker();
-	routines_.in_bank(BANK_Func_b4a37, ADDR_Func_b4a37, [&] { SceneObjects(gb_).update(); });
+	SceneObjects(gb_).update();
 	load_compass();
 	routines_.clear_unused_virtual_oam();
 }
@@ -350,7 +350,7 @@ void Overworld::init_map_side()
 
 void Overworld::init_map_side_gfx(uint16_t side)
 {
-	routines_.in_bank(BANK__LoadMapSidePals, ADDR__LoadMapSidePals, [&] { load_map_side_pals(false); });
+	load_map_side_pals(false);
 	decompress(SIDE_GFX[side].gfx_bank, SIDE_GFX[side].gfx, v0Tiles0);
 	load_common_gfx();
 	decompress(BANK_OverworldArrowsGfx, ADDR_OverworldArrowsGfx, v0Tiles1);
@@ -397,10 +397,10 @@ void Overworld::finish_map_side()
 	wram_.wario_map_level() = level;
 	wram_.level_arrow_directions1() = 0;
 	MapWalk(gb_).set_wario_oam(OWWARIO_DOWN);
-	routines_.in_bank(BANK_Func_b4a3d, ADDR_Func_b4a3d, [&] { SceneObjects(gb_).update_before(); });
+	SceneObjects(gb_).update_before();
 	MapWalk(gb_).update_wario();
-	routines_.in_bank(BANK_Func_b4aa9, ADDR_Func_b4aa9, [&] { SceneObjects(gb_).update_after(); });
-	routines_.in_bank(BANK__LoadCloudAndSeaGfx, ADDR__LoadCloudAndSeaGfx, [&] { CommonAnimations(gb_).load_gfx(); });
+	SceneObjects(gb_).update_after();
+	CommonAnimations(gb_).load_gfx();
 	if (!has_bit(wram_.game_mode_flags(), MODE_TIME_ATTACK_F)) {
 		decompress(BANK_OverworldBottomBarTreasuresTilemap, ADDR_OverworldBottomBarTreasuresTilemap, v0BGMap1);
 		decompress(BANK_OverworldBottomBarTreasuresAttrmap, ADDR_OverworldBottomBarTreasuresAttrmap,
@@ -426,7 +426,7 @@ void Overworld::finish_map_side()
 	if (at_exit)
 		clear_pal7_colours();
 	wram_.level_name_state() = at_exit ? 0 : 1;
-	routines_.in_bank(BANK_DrawCoinCount, ADDR_DrawCoinCount, [&] { draw_coin_count(gb_); });
+	draw_coin_count(gb_);
 	set_compass();
 	if (!wram_.ow_bars_state())
 		BottomBar(gb_).draw();
@@ -542,8 +542,8 @@ void Overworld::finish_scene_map_side()
 	wram_.ow_scene_action() = wram_.temp_ow_scene_action();
 	wram_.ow_scene_map_side() = wram_.cur_map_side();
 	mem_.ow_scene_params_ptr() = mem_.temp_ow_scene_params_ptr();
-	routines_.in_bank(BANK_Func_b4a37, ADDR_Func_b4a37, [&] { SceneObjects(gb_).update(); });
-	routines_.in_bank(BANK__LoadCloudAndSeaGfx, ADDR__LoadCloudAndSeaGfx, [&] { CommonAnimations(gb_).load_gfx(); });
+	SceneObjects(gb_).update();
+	CommonAnimations(gb_).load_gfx();
 	clear_pal7_colours();
 	set_vram1(true);
 	copy_level_name_gfx(v1Tiles2 + TILE_SIZE * 0x50);
@@ -617,7 +617,7 @@ void Overworld::load_pals_for_scene()
 		if (RomPtr(gb_, BANK_UnlockableConnections, static_cast<uint16_t>(side + action * 2))[0] >= OW_EXITS)
 			wram_.ow_exit_unlocked() = TRUE;
 	}
-	routines_.in_bank(BANK__LoadPalsForOWScene, ADDR__LoadPalsForOWScene, [&] { load_map_side_pals(true); });
+	load_map_side_pals(true);
 }
 
 // The map side's palettes (bank21.asm): by day or night, coloured once all
@@ -656,7 +656,7 @@ void Overworld::load_south_maps()
 		BANK_OverworldSouthAttrmap, ADDR_OverworldSouthAttrmap);
 	if (!Events(gb_).unlocked_before(EVENT_REVEAL_CASTLE))
 		return;
-	routines_.in_bank(BANK_Func_854ee, ADDR_Func_854ee, [&] { Palettes(gb_).update_tiles(ADDR_Data_8561f); });
+	Palettes(gb_).update_tiles(ADDR_Data_8561f);
 }
 
 void Overworld::load_east_maps()

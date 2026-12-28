@@ -93,14 +93,11 @@ void update_wario_states(GB *gb)
 	if (state < WARIO_STATES_GROUP_1)
 		update_wario_states_group1(gb, state);
 	else if (state < WARIO_STATES_GROUP_2)
-		routines.in_bank(BANK_UpdateWarioStates_Group2, ADDR_UpdateWarioStates_Group2,
-			[&] { update_wario_states_group2(gb); });
+		update_wario_states_group2(gb);
 	else if (state < WARIO_STATES_GROUP_3)
-		routines.in_bank(BANK_UpdateWarioStates_Group3, ADDR_UpdateWarioStates_Group3,
-			[&] { update_wario_states_group3(gb); });
+		update_wario_states_group3(gb);
 	else
-		routines.in_bank(BANK_UpdateWarioStates_Group4, ADDR_UpdateWarioStates_Group4,
-			[&] { update_wario_states_group4(gb); });
+		update_wario_states_group4(gb);
 }
 
 } // namespace wl3::level

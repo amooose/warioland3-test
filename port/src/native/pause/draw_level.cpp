@@ -14,10 +14,10 @@ void draw_level(GB *gb)
 	// the objects are in WRAM bank 1
 	auto draw_objects = [&](uint8_t bank, uint16_t addr, void (*draw)(GB *gb)) {
 		WramBank mapped(gb, 0x01);
-		routines.in_bank(bank, addr, [&] { draw(gb); });
+		draw(gb);
 	};
-	routines.in_bank(BANK_VBlank_Level, ADDR_VBlank_Level, [&] { level::TileQueue(gb).install_vblank(); });
-	routines.in_bank(BANK_SetTileQueueProcessingFunctions, ADDR_SetTileQueueProcessingFunctions, [&] { level::set_tile_queue_processing_functions(gb); });
+	level::TileQueue(gb).install_vblank();
+	level::set_tile_queue_processing_functions(gb);
 	draw_objects(BANK_DrawObjects_NoPriority, ADDR_DrawObjects_NoPriority, level::draw_objects_no_priority);
 	home::draw_wario(gb);
 	draw_objects(BANK_DrawObjects_WithPriority, ADDR_DrawObjects_WithPriority, level::draw_objects_with_priority);

@@ -86,9 +86,13 @@ uint8_t level_with_treasure(GB *gb, uint8_t treasure)
 	Memory mem(gb);
 	uint16_t at = ADDR_LevelTreasureIDs;
 	uint8_t index = 0xff;
-	do
+	do {
 		index++;
-	while (mem[at++] != treasure);
+		if (at >= 0x4000) { // a fuzzed one, not in the table
+			gb->test.unrealistic = true;
+			break;
+		}
+	} while (mem[at++] != treasure);
 	return index >> 2;
 }
 

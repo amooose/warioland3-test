@@ -20,8 +20,7 @@ void trigger_room_transition(GB *gb)
 		return; // delayed, don't transition for now
 	if (param >> ROOMTRANSITIONF_DOOR_F & 1) {
 		mem.sub_state() = static_cast<uint8_t>(mem.sub_state() + 1);
-		uint16_t ptr = 0;
-		Routines(gb).in_bank(BANK_GetWarioBGPtr, ADDR_GetWarioBGPtr, [&] { ptr = level::wario_bg_ptr(gb); });
+		const uint16_t ptr = level::wario_bg_ptr(gb);
 		WramBank mapped(gb, 0x03);
 		mem.wario_tile_bg_ptr() = ptr;
 		return;

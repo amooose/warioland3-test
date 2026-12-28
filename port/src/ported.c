@@ -6,7 +6,7 @@
 
 void gb_call_asm_in(GB *gb, uint8_t bank, uint16_t addr)
 {
-	uint8_t back = rd8(gb, wROMBank);
+	uint8_t back = *gb_ram_byte(gb, wROMBank);
 	if (addr >= 0x4000 && addr < 0x8000)
 		gb_map_rom_bank(gb, bank);
 	gb_call(gb, addr);
@@ -19,36 +19,18 @@ void port_register(const PortInfo *info)
 	hook_register(info->name, info->fn, info->flags, info->clobbers);
 }
 
-// A plain call or jump into a ROMX routine only works if its bank is
-// mapped. Under test, a fuzzed state can get there with any bank mapped (the
-// asm would run whatever the bank holds): the check is unrealistic, and the
-// call is skipped. Returns false then.
-static bool check_bank(GB *gb, int bank, uint16_t addr)
-{
-	if (addr < 0x4000 || addr >= 0x8000 || gb->rom_bank == bank)
-		return true;
-	gb->test.unrealistic = true;
-	return false;
-}
-
 void port_call(GB *gb, int bank, uint16_t addr, const char *name)
 {
-	// in play, a native callee runs straight from its bank
+	// a native callee runs straight from its bank
 	(void)name;
-	if (gb_switches_banks(gb)) {
-		if (check_bank(gb, bank, addr))
-			gb_call(gb, addr);
-	} else if (!gb_call_native_in(gb, bank, addr)) {
+	if (!gb_call_native_in(gb, bank, addr))
 		gb_call_asm_in(gb, (uint8_t)bank, addr);
-	}
 }
 
 void port_jump(GB *gb, int bank, uint16_t addr, const char *name)
 {
 	(void)name;
-	if (gb_switches_banks(gb))
-		check_bank(gb, bank, addr);
-	else if (addr >= 0x4000 && addr < 0x8000)
+	if (addr >= 0x4000 && addr < 0x8000)
 		gb_map_rom_bank(gb, (uint8_t)bank); // the CPU goes on there
 	gb->cpu.pc = addr;
 }
@@ -57,16 +39,16 @@ static void hcall_ret(GB *gb, uint16_t addr, uint16_t ret)
 {
 	// Same as the hcall macro: ld a, LOW / ldh / ld a, HIGH / ldh /
 	// call hCallFunc
-	wr8(gb, hCallFuncPointer, (uint8_t)addr);
+	*gb_ram_byte(gb, hCallFuncPointer) = (uint8_t)addr;
 	gb->cpu.a = (uint8_t)(addr >> 8);
-	wr8(gb, hCallFuncPointer + 1, gb->cpu.a);
-	uint8_t entry_bank = rd8(gb, wROMBank);
-	// In play, a native callee runs straight from its bank and address, no
+	*gb_ram_byte(gb, hCallFuncPointer + 1) = gb->cpu.a;
+	uint8_t entry_bank = *gb_ram_byte(gb, wROMBank);
+	// A native callee runs straight from its bank and address, no
 	// bank switched: hCallFunc's effects but the bank's (the callee gets a
 	// = the bank; after, a = the entry bank and f as at the call, from its
 	// push af / pop af)
-	if (!ret && !gb_switches_banks(gb)) {
-		uint8_t bank = rd8(gb, hCallFuncBank), f = gb->cpu.f, a = gb->cpu.a;
+	if (!ret) {
+		uint8_t bank = *gb_ram_byte(gb, hCallFuncBank), f = gb->cpu.f, a = gb->cpu.a;
 		gb->cpu.a = bank;
 		if (gb_call_native_in(gb, bank, addr)) {
 			gb->cpu.a = entry_bank;
@@ -101,6 +83,6 @@ void port_farcall(GB *gb, int bank, uint16_t addr)
 void port_farcall_ret(GB *gb, int bank, uint16_t addr, uint16_t ret)
 {
 	// Same as the farcall macro: ld a, BANK / ldh [hCallFuncBank], a / hcall
-	wr8(gb, hCallFuncBank, (uint8_t)bank);
+	*gb_ram_byte(gb, hCallFuncBank) = (uint8_t)bank;
 	hcall_ret(gb, addr, ret);
 }

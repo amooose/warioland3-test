@@ -303,7 +303,7 @@ void BlockTypes::stand_facing_away(uint16_t frameset)
 	mem_.wario_oam_bank() = BANK_OAM_14a82;
 	mem_.wario_oam_ptr() = ADDR_OAM_14a82;
 	mem_.wario_frameset_ptr() = frameset;
-	routines_.in_bank(BANK_OAM_14000, ADDR_UpdateWarioAnimation, [&] { home::update_wario_animation(gb_, BANK_OAM_14000); });
+	home::update_wario_animation(gb_, BANK_OAM_14000);
 }
 
 BlockTypes::Touch BlockTypes::enter_pipe(bool down)
@@ -403,8 +403,7 @@ void BlockTypes::spill(uint16_t block, bool colour_coin)
 	mem_.x_pos_hi_backup() = static_cast<uint8_t>(x >> 8);
 	mem_.x_pos_lo_backup() = static_cast<uint8_t>(x);
 
-	routines_.in_bank(BANK_CreateParticleInBlock, ADDR_CreateParticleInBlock,
-		[&] { create_particle_in_block(gb_, block, PARTICLE_DEBRIS); });
+	create_particle_in_block(gb_, block, PARTICLE_DEBRIS);
 	if (colour_coin || (!(mem_[rDIV] & 3) && !mem_.coin_cooldown())) {
 		in_objects_wram([&] {
 			if (!colour_coin)
@@ -414,8 +413,7 @@ void BlockTypes::spill(uint16_t block, bool colour_coin)
 			mem_.cur_obj_unk02() = 0;
 			mem_.cur_obj_y() = mem_.pos_y();
 			mem_.cur_obj_x() = mem_.pos_x();
-			routines_.in_bank(BANK__CreateObjectFromCurObjPos, ADDR__CreateObjectFromCurObjPos,
-				[&] { create_object_from_cur_obj_pos(gb_, colour_coin ? ADDR_ObjParams_ColourCoin : ADDR_ObjParams_Coin); });
+			create_object_from_cur_obj_pos(gb_, colour_coin ? ADDR_ObjParams_ColourCoin : ADDR_ObjParams_Coin);
 			home::copy(gb_, &mem_.cur_obj_backup(), &mem_.cur_obj_unk01(), OBJ_ID - OBJ_UNK_01);
 		});
 	}

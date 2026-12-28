@@ -68,9 +68,9 @@ void RoomStart::from_transition()
 	}
 
 	routines_.disable_lcd();
-	routines_.in_bank(BANK_DespawnAllObjects, ADDR_DespawnAllObjects, [&] { despawn_all_objects(gb_); });
+	despawn_all_objects(gb_);
 	in_objects_wram([&] {
-		routines_.in_bank(BANK_InitObjectVars_FromTransition, ADDR_InitObjectVars_FromTransition, [&] { init_objects_for_room(gb_); });
+		init_objects_for_room(gb_);
 	});
 
 	// The room his feet are in, wherever he went in
@@ -106,7 +106,7 @@ void RoomStart::from_transition()
 		mem_.frame_duration() = 0;
 		mem_.animation_frame() = 0;
 		mem_.wario_frameset_ptr() = ADDR_Frameset_14d18;
-		routines_.in_bank(BANK_Frameset_14d18, ADDR_UpdateWarioAnimation, [&] { home::update_wario_animation(gb_, BANK_Frameset_14d18); });
+		home::update_wario_animation(gb_, BANK_Frameset_14d18);
 	}
 
 	home::update_level_music(gb_);
@@ -138,7 +138,7 @@ void RoomStart::reset_level()
 		mem_.animated_tiles_frame_duration(), mem_.room_pal_cycle_duration(), mem_.room_animated_tiles_enabled(),
 		mem_.room_animated_pals_enabled(), mem_.water_current(), mem_.last_water_current(), mem_.cur_water_current());
 	in_objects_wram([&] {
-		routines_.in_bank(BANK_InitObjectVars_FromLevelStart, ADDR_InitObjectVars_FromLevelStart, [&] { init_objects_for_level(gb_); });
+		init_objects_for_level(gb_);
 	});
 }
 

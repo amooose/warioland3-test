@@ -63,13 +63,13 @@ void SummonSun::play()
 		wait(90);
 		break;
 	case 4: // Func_9cd9d
-		routines_.in_bank(BANK_Func_850b9, ADDR_Func_850b9, [&] { overworld::Palettes(gb_).whiten_objects_to_next_step(); });
+		overworld::Palettes(gb_).whiten_objects_to_next_step();
 		break;
 	case 5: // .Func_9d4b3
 		wait(8);
 		break;
 	case 6: // Func_9cdad
-		routines_.in_bank(BANK_Func_850ff, ADDR_Func_850ff, [&] { overworld::Palettes(gb_).whiten_bg_to_next_step(); });
+		overworld::Palettes(gb_).whiten_bg_to_next_step();
 		break;
 	case 7: // .Func_9d4b8
 		wait(60);

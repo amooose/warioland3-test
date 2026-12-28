@@ -94,15 +94,11 @@ void set_wario_pal(GB *gb, uint16_t pals)
 {
 	Memory mem(gb);
 	mem.wario_pals_ptr() = pals;
-	uint8_t bank = mem.rom_bank();
-	bankswitch(gb, BANK_WarioDefaultPal, ADDR_SetWarioPal); // BANK("Wario Palettes")
-	mem.call_func_bank() = BANK_WarioDefaultPal;
 	RomPtr src(gb, BANK_WarioDefaultPal, pals);
-	hcall(gb, ADDR_CopyHLToDE_Short, [&] { copy_short(gb, src, mem.ob_pals(), 2 * PAL_SIZE); });
+	copy_short(gb, src, mem.ob_pals(), 2 * PAL_SIZE);
 	mem[rOBPI] = OBPI_AUTOINC | 0;
 	for (int i = 0; i < 2; i++)
 		src = apply_ob_pal(gb, src);
-	bankswitch(gb, bank, ADDR_SetWarioPal);
 }
 
 void load_collected_treasure_pal_clear_screen(GB *gb)
@@ -110,12 +106,7 @@ void load_collected_treasure_pal_clear_screen(GB *gb)
 	Memory mem(gb);
 	WramBank mapped(gb, BANK_wLevelTreasurePals);
 	TreasurePal pal = treasure_pal(gb);
-	uint8_t bank = mem.rom_bank();
-	bankswitch(gb, BANK_TreasurePals, ADDR_LoadCollectedTreasurePal_ClearScreen);
-	// an unneeded farcall, the bank being mapped
-	farcall(gb, BANK_TreasurePals, ADDR_CopyHLToDE_Short,
-		[&] { copy_short(gb, RomPtr(gb, BANK_TreasurePals, pal.pals), mem.ob_pals(7), PAL_SIZE); });
-	bankswitch(gb, bank, ADDR_LoadCollectedTreasurePal_ClearScreen);
+	copy_short(gb, RomPtr(gb, BANK_TreasurePals, pal.pals), mem.ob_pals(7), PAL_SIZE);
 }
 
 void load_collected_treasure_pal_level(GB *gb)
@@ -123,15 +114,12 @@ void load_collected_treasure_pal_level(GB *gb)
 	Memory mem(gb);
 	WramBank mapped(gb, BANK_wLevelTreasurePals);
 	TreasurePal pal = treasure_pal(gb);
-	uint8_t bank = mem.rom_bank();
-	bankswitch(gb, BANK_TreasurePals, ADDR_LoadCollectedTreasurePal_Level);
 	uint8_t offset = static_cast<uint8_t>(pal.index * 8);
 	// in its page, for any index
 	uint8_t *dest = &mem.in_page(mem.ob_pals(4), offset);
-	farcall(gb, BANK_TreasurePals, ADDR_CopyHLToDE_Short, [&] { copy_short(gb, RomPtr(gb, BANK_TreasurePals, pal.pals), dest, PAL_SIZE); });
+	copy_short(gb, RomPtr(gb, BANK_TreasurePals, pal.pals), dest, PAL_SIZE);
 	mem[rOBPI] = static_cast<uint8_t>(OBPI_AUTOINC | (4 * PAL_SIZE) | offset);
 	apply_ob_pal(gb, RomPtr(gb, BANK_TreasurePals, pal.pals));
-	bankswitch(gb, bank, ADDR_LoadCollectedTreasurePal_Level);
 }
 
 // the palette index register at palette `first` (times 8, in a byte),

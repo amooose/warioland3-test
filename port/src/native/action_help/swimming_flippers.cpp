@@ -68,7 +68,7 @@ void WaterDemo::start()
 	wram_.animated_tiles_gfx() = ANIMATED_TILES_GFX_02;
 	wram_.room_animated_tiles_enabled() = TRUE;
 	timer() = 0x30;
-	routines_.in_bank(BANK_LoadActionHelpPalsWithWater, ADDR_LoadActionHelpPalsWithWater, [&] { load_pals_with_water(gb_); });
+	load_pals_with_water(gb_);
 	next_state();
 }
 

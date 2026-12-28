@@ -49,7 +49,7 @@ protected:
 		if (vram1)
 			set_vram1(true);
 		wram_.temp_bank() = bank;
-		routines_.in_bank(bank, ADDR_Decompress, [&] { home::decompress(gb_, RomPtr(gb_, bank, src), dest); });
+		home::decompress(gb_, RomPtr(gb_, bank, src), dest);
 		if (vram1)
 			set_vram1(false);
 	}

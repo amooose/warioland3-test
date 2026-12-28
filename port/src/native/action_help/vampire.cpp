@@ -31,7 +31,7 @@ void VampireDemo::run_state()
 		show_wario_bat_transform();
 		next_state();
 		break;
-	case 3: flash_b_far(); break;
+	case 3: flash_b(); break;
 	case 4:
 		if (!timer()) {
 			play_sfx(mem_, SFX_046);
@@ -52,7 +52,7 @@ void VampireDemo::run_state()
 		show_wario_bat(ADDR_Frameset_1fd42c);
 		next_state();
 		break;
-	case 6: flash_a_far(); break;
+	case 6: flash_a(); break;
 	case 7: flap_up(0x30, 0x20); break;
 	case 8: glide(); break;
 	case 9: flap_up(0x2c, 0x1c); break;
@@ -87,7 +87,7 @@ void VampireDemo::start()
 	w.var() = 0;
 	mem_.action_help_wario_oam_ptr() = ADDR_OAM_1fd498;
 	wram_.action_help_wario_oam_bank() = BANK_OAM_1fd498;
-	action_help::load_pals_without_water(gb_); // a call, not a farcall
+	action_help::load_pals_without_water(gb_);
 	next_state();
 }
 

@@ -82,10 +82,9 @@ void SaveScreen::init(bool backup)
 		home::clear_bg_map1(gb_);
 	}
 	routines_.clear_virtual_oam();
-	routines_.in_bank(BANK_LoadSaveScreenPals, ADDR_LoadSaveScreenPals, [&] { load_pals(); });
-	routines_.in_bank(BANK_LoadSaveScreenGfx, ADDR_LoadSaveScreenGfx, [&] { load_gfx(); });
-	routines_.in_bank(BANK_DrawSaveInProgressBox, ADDR_DrawSaveInProgressBox,
-		[&] { draw_box(ADDR_SaveInProgressBoxAttrmap, ADDR_SaveInProgressBoxTilemap); });
+	load_pals();
+	load_gfx();
+	draw_box(ADDR_SaveInProgressBoxAttrmap, ADDR_SaveInProgressBoxTilemap);
 	VBLANK_SAVE_SCREEN.install(gb_);
 	wram_.scy() = 0;
 	mem_[rSCY] = 0;
@@ -183,9 +182,8 @@ void SaveScreen::switch_sram(uint8_t bank)
 void SaveScreen::show_complete_box()
 {
 	VBLANK_SAVING.install(gb_);
-	routines_.in_bank(BANK_LoadSaveScreenPals, ADDR_LoadSaveScreenPals, [&] { load_pals(); });
-	routines_.in_bank(BANK_DrawSaveCompleteBox, ADDR_DrawSaveCompleteBox,
-		[&] { draw_box(ADDR_SaveCompleteBoxAttrmap, ADDR_SaveCompleteBoxTilemap); });
+	load_pals();
+	draw_box(ADDR_SaveCompleteBoxAttrmap, ADDR_SaveCompleteBoxTilemap);
 }
 
 // ---- bank7d.asm: the save screen's graphics ----
@@ -199,8 +197,7 @@ void SaveScreen::load_pals() // LoadSaveScreenPals
 void SaveScreen::load_gfx() // LoadSaveScreenGfx
 {
 	mem_[rVBK] = 0;
-	// an hcall, though SaveBoxGfx is in this bank
-	routines_.in_bank(BANK_SaveBoxGfx, ADDR_Decompress, [&] { routines_.decompress(ROM(gb_, SaveBoxGfx), v0Tiles0); });
+	routines_.decompress(ROM(gb_, SaveBoxGfx), v0Tiles0);
 	mem_.temp_bank() = BANK_WarioSleepGfx;
 	routines_.far_copy(ADDR_WarioSleepGfx, v0Tiles0, 0x800); // FarCopyHLToDE_BC
 }

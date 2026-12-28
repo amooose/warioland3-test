@@ -105,7 +105,6 @@ private:
 	// Reading a sound's commands from its ROM bank (ReadAudioCommands_*).
 	uint8_t read_command_byte(uint16_t addr);
 	uint16_t read_command_word(uint16_t addr);
-	void map_rom_bank(uint8_t bank);
 
 	// Starting and stopping sounds
 	bool load_sound(uint16_t id); // GetSound

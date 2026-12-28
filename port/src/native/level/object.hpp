@@ -245,97 +245,68 @@ protected:
 			substate() = static_cast<uint8_t>(substate() - 1);
 	}
 	// The block at hPos through ProcessBlock, by the collision points it's
-	// processed with (Func_3513 and the like: homecalls of collisions.asm's
-	// routines): the block function's result
-	uint8_t hpos_block(uint8_t bank, uint16_t wrapper, uint8_t points)
+	// processed with (Func_3513 and the like): the block function's result
+	uint8_t hpos_block(uint8_t points)
 	{
-		uint8_t r = 0;
-		homecall(bank, wrapper, [&] { r = level::check_block(gb_, points); });
-		last_block_ = r;
-		return r;
+		return last_block_ = level::check_block(gb_, points);
 	}
-	uint8_t hpos_block_unk4() { return hpos_block(BANK_Func_19bc3, ADDR_Func_3513, COLLISION_UNK4); }
-	uint8_t hpos_block_unk1() { return hpos_block(BANK_Func_19b7b, ADDR_Func_352b, COLLISION_UNK1); }
-	uint8_t hpos_block_down() { return hpos_block(BANK_Func_19b51, ADDR_Func_3543, COLLISION_DOWN); }
-	uint8_t hpos_block_unk3() { return hpos_block(BANK_Func_19b9b, ADDR_Func_358b, COLLISION_UNK3); }
-	uint8_t hpos_block_unk2() { return hpos_block(BANK_Func_19b8b, ADDR_Func_35a3, COLLISION_UNK2); }
-	// Func_19706 / Func_19713 (farcalled): Wario's bottom-right / -left
+	uint8_t hpos_block_unk4() { return hpos_block(COLLISION_UNK4); }
+	uint8_t hpos_block_unk1() { return hpos_block(COLLISION_UNK1); }
+	uint8_t hpos_block_down() { return hpos_block(COLLISION_DOWN); }
+	uint8_t hpos_block_unk3() { return hpos_block(COLLISION_UNK3); }
+	uint8_t hpos_block_unk2() { return hpos_block(COLLISION_UNK2); }
+	// Func_19706 / Func_19713: Wario's bottom-right / -left
 	// collision, as Wario; nonzero when he collides
 	uint8_t wario_bottom_collision(bool right)
 	{
-		uint8_t r = 0;
-		routines_.in_bank(right ? BANK_Func_19706 : BANK_Func_19713, right ? ADDR_Func_19706 : ADDR_Func_19713,
-			[&] { r = level::check_wario_bottom(gb_, right); });
-		return r;
+		return level::check_wario_bottom(gb_, right);
 	}
 	// ProcessBlockOnRight / Left: the block beside the one at wBlockPtr
 	uint8_t block_beside(bool right)
 	{
-		uint8_t r = 0;
-		if (right)
-			homecall(BANK__ProcessBlockOnRight, ADDR_ProcessBlockOnRight, [&] { r = level::check_block_beside(gb_, true, last_block_); });
-		else
-			homecall(BANK__ProcessBlockOnLeft, ADDR_ProcessBlockOnLeft, [&] { r = level::check_block_beside(gb_, false, last_block_); });
-		return r;
+		return level::check_block_beside(gb_, right, last_block_);
 	}
 	// The movement tables (bc): the next velocity at var3 (y) or var2 (x),
 	// staying on the last entry, or the _Loop ones starting over
-	// The homecall macro around a plain fn: bank mapped, then the caller's
-	// again (the wrapper's address standing for home code's)
-	template <class F>
-	void homecall(uint8_t bank, uint16_t wrapper, F fn)
-	{
-		uint8_t saved = mem_.rom_bank();
-		home::bankswitch(gb_, bank, wrapper);
-		fn();
-		home::bankswitch(gb_, saved, wrapper);
-	}
 	// ApplyObjY/XMovement(_Loop): the y or x position by the next step of
 	// the movement table (the _Loop ones start over at its end)
-	void apply_movement(uint16_t wrapper, uint8_t bank, bool x, uint16_t table, bool loop)
+	void apply_movement(bool x, uint16_t table, bool loop)
 	{
-		homecall(bank, wrapper, [&] { level::apply_obj_movement(gb_, x, table, loop); });
+		level::apply_obj_movement(gb_, x, table, loop);
 	}
-	void apply_y_movement(uint16_t table) { apply_movement(ADDR_ApplyObjYMovement, BANK__ApplyObjYMovement, false, table, false); }
-	void apply_y_movement_loop(uint16_t table) { apply_movement(ADDR_ApplyObjYMovement_Loop, BANK__ApplyObjYMovement_Loop, false, table, true); }
-	void apply_x_movement(uint16_t table) { apply_movement(ADDR_ApplyObjXMovement, BANK__ApplyObjXMovement, true, table, false); }
-	void apply_x_movement_loop(uint16_t table) { apply_movement(ADDR_ApplyObjXMovement_Loop, BANK__ApplyObjXMovement_Loop, true, table, true); }
+	void apply_y_movement(uint16_t table) { apply_movement(false, table, false); }
+	void apply_y_movement_loop(uint16_t table) { apply_movement(false, table, true); }
+	void apply_x_movement(uint16_t table) { apply_movement(true, table, false); }
+	void apply_x_movement_loop(uint16_t table) { apply_movement(true, table, true); }
 	// ApplyObjSetMovement: the set movement starting at `start`
 	void apply_set_movement(uint16_t start)
 	{
-		homecall(BANK__ApplyObjSetMovement, ADDR_ApplyObjSetMovement, [&] { level::apply_obj_set_movement(gb_, start); });
+		level::apply_obj_set_movement(gb_, start);
 	}
 	// Func_34fc: a platform's y movement by the table, carrying Wario
 	void platform_y_movement(uint16_t table)
 	{
-		homecall(BANK_Func_63209, ADDR_Func_34fc, [&] { level::move_platform_y(gb_, table); });
+		level::move_platform_y(gb_, table);
 	}
 	// CountActiveTransientObjects: how many active transient objects
 	uint8_t active_transient_objects()
 	{
-		uint8_t n = 0;
-		homecall(BANK__CountActiveTransientObjects, ADDR_CountActiveTransientObjects,
-			[&] { n = level::count_active_transient_objects(gb_); });
-		return n;
+		return level::count_active_transient_objects(gb_);
 	}
 	// Func_3444: how many transient objects share this one's id
 	uint8_t same_transient_objects()
 	{
-		uint8_t n = 0;
-		homecall(BANK_Func_632ac, ADDR_Func_3444, [&] { n = level::count_same_transient_objects(gb_); });
-		return n;
+		return level::count_same_transient_objects(gb_);
 	}
 	// a new object from its creation data (bc), at the data's offset from
 	// this one, or where this one is
 	void create_object_at_offset(uint16_t params)
 	{
-		homecall(BANK__CreateObjectAtRelativePos, ADDR_CreateObjectAtRelativePos,
-			[&] { level::create_object_at_relative_pos(gb_, params); });
+		level::create_object_at_relative_pos(gb_, params);
 	}
 	void create_object_here(uint16_t params)
 	{
-		homecall(BANK__CreateObjectFromCurObjPos, ADDR_CreateObjectFromCurObjPos,
-			[&] { level::create_object_from_cur_obj_pos(gb_, params); });
+		level::create_object_from_cur_obj_pos(gb_, params);
 	}
 	// DoGroundShake: the ground shakes for `frames` (b), unless it already does
 	void ground_shake(uint8_t frames)
@@ -354,12 +325,12 @@ protected:
 	void set_ob_pals(uint16_t src, uint8_t count, uint8_t first) { home::set_pals(gb_, false, src, count, first, nullptr, mem_.code_bank()); }
 	void black_out_bg_pals(uint8_t count, uint8_t first) { home::black_out_pals(gb_, true, count, first); }
 	void black_out_ob_pals(uint8_t count, uint8_t first) { home::black_out_pals(gb_, false, count, first); }
-	// CreateParticle (farcalled): particle `id` at hYPos / hXPos
+	// CreateParticle: particle `id` at hYPos / hXPos
 	// Func_ba42: this object's entry in the level map becomes `nybble`
 	void set_block_object(uint8_t nybble);
 	void particle(uint8_t id)
 	{
-		routines_.in_bank(BANK_CreateParticle, ADDR_CreateParticle, [&] { create_particle(gb_, id); });
+		create_particle(gb_, id);
 	}
 	void vanish(); // in a puff, for good
 	void vanish_for_now(); // in a puff

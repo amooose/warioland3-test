@@ -32,7 +32,7 @@ void OwlDemo::run_state()
 	case 6: fly_right(); break;
 	case 7: glide_left(); break;
 	case 8: glide_right(); break;
-	case 9: flash_b_far(); break;
+	case 9: flash_b(); break;
 	case 10: drop(); break;
 	case 11:
 		enemy().y() -= 2;
@@ -60,8 +60,8 @@ void OwlDemo::start()
 	wram_.sfx_timer() = 0;
 	mem_.action_help_wario_oam_ptr() = ADDR_OAM_1fddb4;
 	wram_.action_help_wario_oam_bank() = BANK_OAM_1fddb4;
-	hide_block_debris_far(enemy());
-	action_help::load_pals_without_water(gb_); // a call, not a farcall
+	hide_block_debris(enemy());
+	action_help::load_pals_without_water(gb_);
 	next_state();
 }
 

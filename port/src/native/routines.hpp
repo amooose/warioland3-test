@@ -35,25 +35,6 @@ public:
 		return bank ? RomPtr(gb_, bank, src.address()) : rom(src.address());
 	}
 
-	// The farcall macro, for a routine of a C++ module: fn runs with bank
-	// mapped, leaving hCallFunc's bank and pointer (addr, the original
-	// routine) as the original's farcall does.
-	template <class F>
-	void in_bank(uint8_t bank, uint16_t addr, F fn)
-	{
-		home::farcall(gb_, bank, addr, fn);
-	}
-
-	// the bankswitch macro
-	void switch_bank(uint8_t bank)
-	{
-		if (!gb_switches_banks(gb_))
-			return;
-		Memory mem(gb_);
-		mem.rom_bank() = bank;
-		mem[rROMB0 + 0x100] = bank;
-	}
-
 	void disable_lcd() { home::disable_lcd(gb_); }
 	void clear_virtual_oam() { home::clear_virtual_oam(gb_); }
 	void clear_unused_virtual_oam() { home::clear_unused_virtual_oam(gb_); }
@@ -83,24 +64,16 @@ public:
 		home::copy(gb_, source(src), dest, count ? count : 0x100);
 	}
 
-	// CopyHLToDE_BC and CopyHLToDE_Short, with bank mapped (farcall) or
-	// from the bank mapped (bank 0)
+	// CopyHLToDE_BC and CopyHLToDE_Short, an address in the switchable banks
+	// being in the bank given, or in the module's
 	void copy_bc(Source src, Place dest, uint16_t count, uint8_t bank = 0)
 	{
-		auto copy = [&] { home::copy(gb_, source(src, bank), dest, count ? count : 0x10000); };
-		if (bank)
-			home::farcall(gb_, bank, ADDR_CopyHLToDE_BC, copy);
-		else
-			copy();
+		home::copy(gb_, source(src, bank), dest, count ? count : 0x10000);
 	}
 
 	void copy_short(Source src, Place dest, uint8_t count, uint8_t bank = 0)
 	{
-		auto copy = [&] { home::copy_short(gb_, source(src, bank), dest, count); };
-		if (bank)
-			home::farcall(gb_, bank, ADDR_CopyHLToDE_Short, copy);
-		else
-			copy();
+		home::copy_short(gb_, source(src, bank), dest, count);
 	}
 
 	void load_bg_pals(Source pals) { home::load_bg_pals(gb_, source(pals)); }
@@ -137,12 +110,12 @@ private:
 	int bank_ = -1; // -1: ROM sources through the bank mapped
 };
 
-// A state's code, fn (the original's is at bank:addr), with its WRAM bank
+// A mode's code, fn, with its WRAM bank mapped
 template <class F>
-void run_state_table(GB *gb, uint8_t wram_bank, uint8_t bank, uint16_t addr, F fn)
+void run_state(GB *gb, uint8_t wram_bank, F fn)
 {
 	WramBank mapped(gb, wram_bank);
-	home::farcall(gb, bank, addr, fn);
+	fn();
 }
 
 // The play_sfx, stop_sfx and play_music2 / stop_music2 macros

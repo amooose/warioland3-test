@@ -142,10 +142,7 @@ Events::SideLevel Events::next_treasure_side_level()
 	if (next != TREASURES_END) {
 		uint8_t event = event_with_treasure(next).event;
 		if (event <= EVENT_GOLD_MUSIC_BOX || (wram_.game_mode_flags() & (1 << MODE_GAME_CLEARED_F))) {
-			uint8_t level = 0;
-			routines_.in_bank(BANK_GetLevelThatContainsTreasure, ADDR_GetLevelThatContainsTreasure,
-				[&] { level = level_with_treasure(gb_, wram_.next_treasure()); });
-			return map_level_id(level);
+			return map_level_id(level_with_treasure(gb_, wram_.next_treasure()));
 		}
 	}
 	return {NORTH, OWNORTH_THE_TEMPLE};
@@ -171,7 +168,7 @@ void Events::show_missing_treasure_indicators()
 	bool skip = !wram_.ow_level(); // the temple
 	do {
 		if (!skip) {
-			LevelTreasures(gb_).farcall_load_flags();
+			LevelTreasures(gb_).load_flags();
 			if ((wram_.key_and_treasure_flags() & TREASURES_MASK) != TREASURES_MASK) {
 				// .PlaceTreasureMissingIndicator
 				uint16_t coords = map_level_coords(gb_, mem_.unk_2dffe());

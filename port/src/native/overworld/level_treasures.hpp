@@ -23,10 +23,6 @@ public:
 	void hide_uncollected();
 	void look_up_collected();
 	void load_flags();
-	void farcall_load_flags()
-	{
-		routines_.in_bank(BANK_GetOWLevelCollectedTreasures, ADDR_GetOWLevelCollectedTreasures, [&] { load_flags(); });
-	}
 	void load_time_attack_score();
 
 private:

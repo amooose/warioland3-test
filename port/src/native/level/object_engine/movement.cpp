@@ -38,7 +38,7 @@ void SharedStates::move_platform_y_by(uint16_t table)
 		return;
 	flags() &= ~OBJFLAG_STEPPED;
 	home::move_wario_y(gb_, distance);
-	routines_.in_bank(BANK_Func_19720, ADDR_Func_19720, [&] { follow_ground(gb_); });
+	follow_ground(gb_);
 }
 
 // Steps of a number of frames (wCurObjVar1 counts them), dy and dx, from

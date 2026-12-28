@@ -9,12 +9,10 @@ class TreasureCollection : public MapPart {
 public:
 	explicit TreasureCollection(GB *gb);
 
-	void init_far(); // InitTreasureCollection
-	void update_far(); // TreasureCollection
+	void init(); // InitTreasureCollection
+	void update(); // TreasureCollection
 
 private:
-	void init(); // _InitTreasureCollection
-	void update(); // _TreasureCollection
 	bool routines_treasure_collected(uint8_t treasure);
 	void load_page_gfx(); // LoadCollectionPageTreasureGfx
 	void apply_page_pals(); // ApplyPageTreasuresPals
