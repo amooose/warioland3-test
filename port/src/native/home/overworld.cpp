@@ -272,6 +272,8 @@ PORT(ApplyPalConfig)
 static void ow_movement(GB *gb, bool mirrored)
 {
 	uint16_t obj = REG_HL(gb);
+	if (obj & 7) // no object's
+		gb->test.unrealistic = true;
 	OWMovement end = apply_ow_movement(gb, wl3::SceneObject(gb, obj), REG_DE(gb), mirrored);
 	CPU &cpu = gb->cpu;
 	SET_BC(gb, end.finished ? obj | 7 : obj + 1);

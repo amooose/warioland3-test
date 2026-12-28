@@ -188,6 +188,8 @@ PORT_EX(SpawnObject, 0, ALL_REGISTERS) { ObjectLoader(gb).spawn(gb->cpu.c, REG_D
 PORT_EX(CreateObject_GotPos, 0, ALL_REGISTERS) 
 {
 	const wl3::ObjectSlot object(gb, static_cast<uint16_t>(REG_HL(gb) - (OBJ_X_POS + 1)));
+	if (object.addr() % OBJ_STRUCT_LENGTH) // no slot's
+		gb->test.unrealistic = true;
 	object.x().hi() = gb->cpu.a;
 	ObjectLoader(gb).fill_in(object, REG_BC(gb));
 }

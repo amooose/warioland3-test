@@ -132,6 +132,8 @@ namespace flags = wl3::flags;
 PORT_EX(UpdateOWAnimation, 0, 0)
 {
 	uint16_t duration = REG_HL(gb);
+	if ((duration & 0xff) == 1) // no object's: the frame would be in the page before
+		gb->test.unrealistic = true;
 	uint8_t bank = wl3::Memory(gb).rom_bank();
 	int frame = update_ow_animation(gb, gb->cpu.b, wl3::SceneObject(gb, static_cast<uint16_t>(duration - 4)), REG_DE(gb));
 	uint16_t hl = static_cast<uint16_t>(frame < 0 ? duration + 1 : duration - 2);

@@ -125,7 +125,7 @@ public:
 		mem_.golf_vblank_mode() = 0;
 		scroll_x();
 		mem_[rVBK] = 1; // BANK("VRAM1")
-		home::start_golf_vdma(gb_, mem_.address(map));
+		home::vram_dma(gb_, map, mem_.golf_attributes_dest(), mem_.unk_1dc13());
 		mem_[rVBK] = 0;
 		transfer_sprites();
 	}
