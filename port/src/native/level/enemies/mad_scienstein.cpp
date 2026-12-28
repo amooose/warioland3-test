@@ -44,8 +44,8 @@ class Potion : public Object {
 public:
 	explicit Potion(GB *gb) : Object(gb, BANK_MadSciensteinFunc) {}
 
-	void fly(uint16_t page); // InvisibilityPotionFunc
-	void fly_after(uint16_t move) { call_home(move); fly(wCurObjFlags & 0xff00); } // InvisibilityPotionFunc_Left / _Right
+	void fly(); // InvisibilityPotionFunc
+	void fly_after(uint16_t move) { call_home(move); fly(); } // InvisibilityPotionFunc_Left / _Right
 	void destroy() { routines_.in_bank(BANK_VanishObject_NoSFX, ADDR_VanishObject_NoSFX, [&] { SharedStates(gb_).vanish(false); }); } // DestroyInvisibilityPotion
 	void land(); // Func_45453
 	void drop(); // InvisibilityPotionFunc_Drop
@@ -55,9 +55,9 @@ private:
 	static constexpr uint16_t POTION_DROP_UPDATE = ADDR_InvisibilityPotionFunc_Drop + 0x11; // .Update
 };
 
-void Potion::fly(uint16_t page)
+void Potion::fly()
 {
-	mem_.object(page).flags() |= OBJFLAG_NO_COLLISION;
+	flags() |= OBJFLAG_NO_COLLISION;
 	if (state() == 0x18) {
 		destroy();
 		return;
@@ -143,7 +143,7 @@ PORT_LOCAL_EX(MadSciensteinFunc, Func_45425, 0, ALL_REGISTERS) { MadScienstein(g
 
 PORT_EX(InvisibilityPotionFunc_Left, 0, ALL_REGISTERS) { Potion(gb).fly_after(ADDR_MoveObjectLeft_Fast); }
 PORT_EX(InvisibilityPotionFunc_Right, 0, ALL_REGISTERS) { Potion(gb).fly_after(ADDR_MoveObjectRight_Fast); }
-PORT_EX(InvisibilityPotionFunc, 0, ALL_REGISTERS) { Potion(gb).fly(gb->cpu.h << 8); }
+PORT_EX(InvisibilityPotionFunc, 0, ALL_REGISTERS) { wl3::level::through_h(gb); Potion(gb).fly(); }
 PORT_EX(DestroyInvisibilityPotion, 0, ALL_REGISTERS) { Potion(gb).destroy(); }
 PORT_EX(Func_45453, 0, ALL_REGISTERS) { Potion(gb).land(); }
 PORT_EX(InvisibilityPotionFunc_Drop, 0, ALL_REGISTERS) { Potion(gb).drop(); }

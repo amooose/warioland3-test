@@ -52,7 +52,7 @@ public:
 	void hat_loss(); // .Func_550b3
 	void hatless(); // .Func_550db
 	void falling(); // .Func_550ff
-	void hammer_frame(uint16_t flip_addr, uint8_t e); // Func_554bc
+	static void hammer_frame(uint8_t range, ObjectSlot hammer); // Func_554bc
 	void hammer_range(); // Func_55407
 	void find_jamano(); // Func_55407.Func_5548b
 
@@ -255,7 +255,7 @@ void Jamano::face_wario()
 	if (state_duration()) {
 		if (!count_down())
 			return;
-		hammer_frame(wCurObjSubState, OBJ_FRAMESET_PTR + 1);
+		hammer_frame(mem_.doll_boy_hammer_range(), mem_.current_object());
 		frame_duration() = 0;
 		mem_.cur_obj_frameset_offset() = 0;
 		return;
@@ -354,9 +354,8 @@ void Jamano::falling()
 	apply_y_movement(ADDR_Data_60d20);
 }
 
-// the hammer's frameset by the range, flipped by bit 7 at flip_addr,
-// written to e (high byte) of its page and the byte before
-void Jamano::hammer_frame(uint16_t flip_addr, uint8_t e)
+// the hammer's frameset by the range, and the side it faces
+void Jamano::hammer_frame(uint8_t range, ObjectSlot hammer)
 {
 	static const uint8_t LOWS[4][2] = {
 		{0x37, 0xbc}, // 1
@@ -364,14 +363,10 @@ void Jamano::hammer_frame(uint16_t flip_addr, uint8_t e)
 		{0x25, 0xaa}, // 3
 		{0x1c, 0xa1}, // 4
 	};
-	uint8_t range = mem_.doll_boy_hammer_range();
 	if (range < 1 || range > 4)
 		return;
-	bool flip = mem_[flip_addr] & (1 << 7);
-	uint16_t page = flip_addr & 0xff00;
-	uint16_t at = static_cast<uint16_t>(page | e);
-	mem_[at] = 0x5c;
-	mem_[static_cast<uint16_t>(at - 1)] = LOWS[range - 1][flip];
+	const bool flip = hammer.sub_state() & OBJSUBFLAG_HDIR;
+	hammer.frameset_ptr() = static_cast<uint16_t>(0x5c00 | LOWS[range - 1][flip]);
 }
 
 // the active Jamano's hammer, unless it's turning
@@ -381,7 +376,7 @@ void Jamano::find_jamano()
 		return;
 	ObjectSlot jamano = mem_.active_object(JAMANO);
 	if (jamano && !jamano.state_duration())
-		hammer_frame(static_cast<uint16_t>(jamano.addr() + OBJ_SUBSTATE), static_cast<uint8_t>(jamano.addr() + OBJ_FRAMESET_PTR + 1));
+		hammer_frame(mem_.doll_boy_hammer_range(), jamano);
 }
 
 void Jamano::range_changed(bool more, bool frame, uint16_t pals)
@@ -703,7 +698,15 @@ PORT_LOCAL_EX(JamanoFunc, Func_55097, 0, ALL_REGISTERS) { Jamano(gb).step(wl3::l
 PORT_LOCAL_EX(JamanoFunc, Func_550b3, 0, ALL_REGISTERS) { Jamano(gb).hat_loss(); }
 PORT_LOCAL_EX(JamanoFunc, Func_550db, 0, ALL_REGISTERS) { Jamano(gb).hatless(); }
 PORT_LOCAL_EX(JamanoFunc, Func_550ff, 0, ALL_REGISTERS) { Jamano(gb).falling(); }
-PORT_EX(Func_554bc, 0, ALL_REGISTERS) { Jamano(gb).hammer_frame(REG_HL(gb), gb->cpu.e); }
+PORT_EX(Func_554bc, 0, ALL_REGISTERS) 
+{
+	// hl = its substate, e = the high byte of its frameset's low byte
+	const uint16_t object = static_cast<uint16_t>(REG_HL(gb) - OBJ_SUBSTATE);
+	if (gb->test.active && ((object & (OBJ_STRUCT_LENGTH - 1)) || gb->cpu.e != static_cast<uint8_t>(object + OBJ_FRAMESET_PTR + 1)))
+		gb->test.unrealistic = true;
+	const wl3::Memory mem(gb);
+	Jamano::hammer_frame(mem.doll_boy_hammer_range(), mem.object(object));
+}
 PORT_EX(Func_55407, 0, ALL_REGISTERS) { Jamano(gb).hammer_range(); }
 PORT_LOCAL_EX(Func_55407, Func_5548b, 0, ALL_REGISTERS) { Jamano(gb).find_jamano(); }
 

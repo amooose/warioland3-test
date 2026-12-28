@@ -57,6 +57,20 @@ void move_platform_y(GB *gb, uint16_t table);
 uint8_t count_active_transient_objects(GB *gb);
 uint8_t count_same_transient_objects(GB *gb);
 
+// For a hook entered partway through an update function, where the asm finds
+// the object through h (or a field of it through hl): always wCurObj's in
+// play, so a sample with another isn't one.
+inline void through_h(GB *gb)
+{
+	if (gb->test.active && gb->cpu.h != wCurObj >> 8)
+		gb->test.unrealistic = true;
+}
+inline void through_h(GB *gb, uint16_t field)
+{
+	if (gb->test.active && REG_HL(gb) != field)
+		gb->test.unrealistic = true;
+}
+
 class Object {
 public:
 	explicit Object(GB *gb) : gb_(gb), mem_(gb), wram_(gb), routines_(gb) {}
@@ -163,15 +177,6 @@ protected:
 	void set_bottom(int bottom) { mem_.cur_obj_coll_box_bottom() = static_cast<uint8_t>(bottom); }
 	// keeps HEAVY_OBJ
 	void set_interaction(uint8_t type) { interaction() = (interaction() & HEAVY_OBJ) | type; }
-
-	// dec [hl] at any address: the value it computed (a write to the MBC
-	// doesn't read back)
-	uint8_t dec_at(uint16_t addr)
-	{
-		uint8_t v = static_cast<uint8_t>(mem_[addr] - 1);
-		mem_[addr] = v;
-		return v;
-	}
 
 	// Wario can't do anything to it, for some frames
 	void no_actions_for(uint8_t frames) { mem_.cur_obj_action() = 1 << NO_ACTIONS_F | frames; }

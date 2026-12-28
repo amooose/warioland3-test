@@ -65,6 +65,12 @@ static_assert(sizeof(Big16) == 2 && alignof(Big16) == 1);
 inline bool has_bit(uint8_t value, int n) { return (value >> n) & 1; }
 inline void set_bit(uint8_t &value, int n) { value = static_cast<uint8_t>(value | 1u << n); }
 inline void clear_bit(uint8_t &value, int n) { value = static_cast<uint8_t>(value & ~(1u << n)); }
+// Several of the state's bytes to 0
+template <class... T>
+void zero(T &...bytes)
+{
+	((bytes = 0), ...);
+}
 
 // A byte of the Game Boy's address space: reads and writes go through the
 // memory map (WRAM banking, I/O side effects), as the original's did. Or a
@@ -317,6 +323,17 @@ public:
 	Little16 &cur_obj_y() const { return field<Little16, 1>(wCurObjYPos); }
 	Little16 &cur_obj_x() const { return field<Little16, 1>(wCurObjXPos); }
 
+	// The n-th of an array's
+	uint8_t &level_time(int n) const { return field<uint8_t, 0>(static_cast<uint16_t>(wLevelTime + n)); } // minutes, seconds, frames
+	uint8_t &item_data(int n) const { return field<uint8_t, BANK_wChestObjDataPtr>(static_cast<uint16_t>(wChestObjDataPtr + n)); } // the chest's, the key's and the coin's
+	// the data of the room's kinds of objects
+	Little16 &object_data(int n) const { return field<Little16, BANK_wObjDataPointers>(static_cast<uint16_t>(wObjDataPointers + 2 * n)); }
+	// what a block in the room does (a routine of the block types)
+	Little16 &block_function(uint8_t block) const { return field<Little16, 0>(static_cast<uint16_t>(wBlockFunctionTable + block * 2)); }
+	// where the Hidden Figure's hands go back to
+	Little16 &hand_home_y(bool right) const { return field<Little16, 1>(right ? w1d156 : w1d152); }
+	Little16 &hand_home_x(bool right) const { return field<Little16, 1>(static_cast<uint16_t>((right ? w1d156 : w1d152) + 2)); }
+
 	GB *gb() const { return gb_; }
 
 protected:
@@ -386,6 +403,7 @@ public:
 	class PalConfig pal_config(uint16_t base) const; // wPalConfig1 or 2
 	class ObjectSlot object_slot(int n) const;
 	class ObjectSlot current_object() const;
+	class Particle particle(int n) const; // of MAX_NUM_PARTICLES
 	// The first slot's object wanted() is true of, the first active one with
 	// the id; false (as a bool) if none
 	template <class F>

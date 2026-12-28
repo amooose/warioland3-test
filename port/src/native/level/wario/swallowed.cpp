@@ -16,7 +16,8 @@ void Swallowed::enter()
 {
 	mem_.wario_state() = WST_SWALLOWED;
 	stop_everything();
-	clear({wSFXLoopCounter, wWalkVelIndex, wJumpVelTable, wJumpVelIndex, wIsTurning});
+	zero(mem_.sfx_loop_counter(), mem_.walk_vel_index(), mem_.jump_vel_table(), mem_.jump_vel_index(),
+		mem_.is_turning());
 	mem_.is_intangible() = TRUE;
 	mem_.auto_move_state() = 1; // until the enemy spits him out
 	set_pal(ADDR_WarioDefaultPal);
@@ -46,7 +47,7 @@ void Swallowed::enter_launched()
 	touch_states(TOUCH_VANISH, 0x02);
 	mem_.wario_state() = WST_LAUNCHED;
 	stop_everything();
-	clear({wSFXLoopCounter, wWalkVelIndex, wJumpVelTable, wJumpVelIndex});
+	zero(mem_.sfx_loop_counter(), mem_.walk_vel_index(), mem_.jump_vel_table(), mem_.jump_vel_index());
 	collision_box(-1, -15, -9, 9);
 	set_pal(ADDR_WarioDefaultPal);
 	animate(LAUNCHED_LOOK, FLYING);

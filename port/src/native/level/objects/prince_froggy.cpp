@@ -18,16 +18,14 @@ public:
 
 	void grey(); // GreyPrinceFroggyFunc
 	void red(); // RedPrinceFroggyFunc
-	// .Func_440c4 and the like: routine (Func_33f8...) takes over; the
-	// asm finds the fields through h's page (wCurObj's from its callers)
-	void hit(uint16_t page, uint16_t routine);
+	// .Func_440c4 and the like: routine (Func_33f8...) takes over
+	void hit(uint16_t routine);
 	void stuck(); // .Update_Stuck
 	void sitting(); // .Update_Sitting
-	void sit(uint16_t state_addr); // .Func_441dc: writes $43 to [hl]
+	void sit(); // .Func_441dc
 	void vanishing(); // .Func_44220
 
 private:
-	static constexpr uint16_t page() { return wCurObjState & 0xff00; }
 	void set_up(uint16_t update);
 	void shaken(); // .asm_44185
 	void falling(); // .asm_44151
@@ -49,7 +47,7 @@ void PrinceFroggy::set_up(uint16_t update)
 void PrinceFroggy::grey()
 {
 	set_up(SITTING);
-	sit(wCurObjState);
+	sit();
 }
 
 void PrinceFroggy::red()
@@ -58,14 +56,12 @@ void PrinceFroggy::red()
 	set_frameset(ADDR_Frameset_68ac6);
 }
 
-void PrinceFroggy::hit(uint16_t page_, uint16_t routine)
+void PrinceFroggy::hit(uint16_t routine)
 {
-	// high byte first, as the asm (h may point at the MBC)
-	mem_.object(page_).set_update_function(routine);
-	uint8_t &sub = mem_.object(page_).sub_state();
-	sub = sub & OBJSUBFLAGS_MASK;
-	mem_.object(page_).var3() = 0;
-	mem_.object(page_).var2() = 1;
+	set_update(routine);
+	substate() &= OBJSUBFLAGS_MASK;
+	var3() = 0;
+	var2() = 1;
 	no_actions();
 	set_frameset(ADDR_Frameset_68ae6);
 }
@@ -121,7 +117,7 @@ void PrinceFroggy::stuck()
 	case 0x41: fall_standing(); return;
 	case 0x13: // knocked loose
 		set_update(SITTING);
-		sit(wCurObjState);
+		sit();
 		return;
 	case 0x11: falling(); return;
 	case 0x5a: // until Wario steps off
@@ -137,10 +133,10 @@ void PrinceFroggy::stuck()
 		else
 			settle();
 		return;
-	case 0x28: hit(page(), ADDR_Func_33f8); return;
-	case 0x29: hit(page(), ADDR_Func_3407); return;
-	case 0x04: hit(page(), ADDR_Func_3326); return;
-	case 0x05: hit(page(), ADDR_Func_3317); return;
+	case 0x28: hit(ADDR_Func_33f8); return;
+	case 0x29: hit(ADDR_Func_3407); return;
+	case 0x04: hit(ADDR_Func_3326); return;
+	case 0x05: hit(ADDR_Func_3317); return;
 	case 0x0a: start_vanishing(); return;
 	default: // hit: wobbles
 		state() = OBJSTATE_3B;
@@ -159,11 +155,11 @@ void PrinceFroggy::sitting()
 	case 0x11: falling(); return;
 	case 0x1b: hop(); return;
 	case 0x41: fall_standing(); return;
-	case 0x28: hit(page(), ADDR_Func_33f8); return;
-	case 0x29: hit(page(), ADDR_Func_3407); return;
-	case 0x04: hit(page(), ADDR_Func_3326); return;
-	case 0x05: hit(page(), ADDR_Func_3317); return;
-	case 0x13: sit(wCurObjState); return;
+	case 0x28: hit(ADDR_Func_33f8); return;
+	case 0x29: hit(ADDR_Func_3407); return;
+	case 0x04: hit(ADDR_Func_3326); return;
+	case 0x05: hit(ADDR_Func_3317); return;
+	case 0x13: sit(); return;
 	case 0x43: // blowing its bubble
 		if (count_down()) {
 			state() = 0;
@@ -174,14 +170,14 @@ void PrinceFroggy::sitting()
 	case 0x0a: start_vanishing(); return;
 	default:
 		state() = 0;
-		sit(wCurObjState);
+		sit();
 		return;
 	}
 }
 
-void PrinceFroggy::sit(uint16_t state_addr)
+void PrinceFroggy::sit()
 {
-	mem_[state_addr] = 0x43;
+	state() = 0x43;
 	set_frameset(ADDR_Frameset_68b01);
 	state_duration() = 73;
 	flags() &= ~OBJFLAG_NO_COLLISION;
@@ -206,11 +202,11 @@ using PrinceFroggy = wl3::level::PrinceFroggy;
 
 PORT_EX(GreyPrinceFroggyFunc, 0, ALL_REGISTERS) { PrinceFroggy(gb).grey(); }
 PORT_EX(RedPrinceFroggyFunc, 0, ALL_REGISTERS) { PrinceFroggy(gb).red(); }
-PORT_EX(PrinceFroggyFunc, 0, ALL_REGISTERS) { PrinceFroggy(gb).hit(gb->cpu.h << 8, ADDR_Func_33f8); }
-PORT_LOCAL_EX(PrinceFroggyFunc, Func_440ca, 0, ALL_REGISTERS) { PrinceFroggy(gb).hit(gb->cpu.h << 8, ADDR_Func_3407); }
-PORT_LOCAL_EX(PrinceFroggyFunc, Func_440d0, 0, ALL_REGISTERS) { PrinceFroggy(gb).hit(gb->cpu.h << 8, ADDR_Func_3326); }
-PORT_LOCAL_EX(PrinceFroggyFunc, Func_440d6, 0, ALL_REGISTERS) { PrinceFroggy(gb).hit(gb->cpu.h << 8, ADDR_Func_3317); }
+PORT_EX(PrinceFroggyFunc, 0, ALL_REGISTERS) { wl3::level::through_h(gb); PrinceFroggy(gb).hit(ADDR_Func_33f8); }
+PORT_LOCAL_EX(PrinceFroggyFunc, Func_440ca, 0, ALL_REGISTERS) { wl3::level::through_h(gb); PrinceFroggy(gb).hit(ADDR_Func_3407); }
+PORT_LOCAL_EX(PrinceFroggyFunc, Func_440d0, 0, ALL_REGISTERS) { wl3::level::through_h(gb); PrinceFroggy(gb).hit(ADDR_Func_3326); }
+PORT_LOCAL_EX(PrinceFroggyFunc, Func_440d6, 0, ALL_REGISTERS) { wl3::level::through_h(gb); PrinceFroggy(gb).hit(ADDR_Func_3317); }
 PORT_LOCAL_EX(PrinceFroggyFunc, Update_Stuck, 0, ALL_REGISTERS) { PrinceFroggy(gb).stuck(); }
 PORT_LOCAL_EX(PrinceFroggyFunc, Update_Sitting, 0, ALL_REGISTERS) { PrinceFroggy(gb).sitting(); }
-PORT_LOCAL_EX(PrinceFroggyFunc, Func_441dc, 0, ALL_REGISTERS) { PrinceFroggy(gb).sit(REG_HL(gb)); }
+PORT_LOCAL_EX(PrinceFroggyFunc, Func_441dc, 0, ALL_REGISTERS) { wl3::level::through_h(gb, wCurObjState); PrinceFroggy(gb).sit(); }
 PORT_LOCAL_EX(PrinceFroggyFunc, Func_44220, 0, ALL_REGISTERS) { PrinceFroggy(gb).vanishing(); }

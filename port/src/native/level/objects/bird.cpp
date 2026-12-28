@@ -23,9 +23,8 @@ public:
 	void start() { set_update(INIT); } // BirdFunc
 	void init(); // .Init
 	void update(); // .Update
-	// .Func_432c2 and .Func_43342 find its fields through h's page (wCurObj's from .Update)
-	void perched(uint16_t page); // .Func_432c2
-	void swoop(uint16_t page); // .Func_43342
+	void perched(); // .Func_432c2
+	void swoop(); // .Func_43342
 	void stunned(); // .Func_43353
 	void blue_stunned(); // .Func_4340b
 	void blue_recover(); // .Func_43427
@@ -59,10 +58,9 @@ void Bird::init()
 void Bird::update()
 {
 	uint8_t s = state();
-	uint16_t page = wCurObjState & 0xff00;
 	switch (s) {
-	case 0: perched(page); return;
-	case SWOOPING: swoop(page); return;
+	case 0: perched(); return;
+	case SWOOPING: swoop(); return;
 	case 0x0b: hit(ADDR_ObjParams_BirdStars1); return;
 	case 0x0c: hit(ADDR_ObjParams_BirdStars2); return;
 	case 0x0a: vanish_for_good(); return;
@@ -76,27 +74,15 @@ void Bird::update()
 
 // on screen: turns when its time's up; swoops when Wario's within $18
 // rows and less than $70 pixels in front (or turns to him, behind it)
-void Bird::perched(uint16_t page)
+void Bird::perched()
 {
-	uint8_t &flags_ = mem_.object(page).flags();
-	uint8_t &duration = mem_.object(page).state_duration();
-	uint8_t &sub = mem_.object(page).sub_state();
-	if (!(flags_ & OBJFLAG_ON_SCREEN))
+	if (!(flags() & OBJFLAG_ON_SCREEN))
 		return;
-	bool turned = false;
-	if (uint8_t time = duration) {
-		// the decremented value as computed (page h may be ROM or VRAM)
-		duration = static_cast<uint8_t>(time - 1);
-		if (time != 1)
+	if (state_duration()) {
+		if (!count_down())
 			return;
-		turned = true; // then hl is wCurObj's, from SetObjectFramesetPtr
-		if (sub & OBJSUBFLAG_HDIR) {
-			sub &= ~OBJSUBFLAG_HDIR;
-			set_frameset(ADDR_Frameset_687d3);
-		} else {
-			sub |= OBJSUBFLAG_HDIR;
-			set_frameset(ADDR_Frameset_687e4);
-		}
+		turn_round();
+		set_frameset(facing_right() ? ADDR_Frameset_687e4 : ADDR_Frameset_687d3);
 	}
 	uint8_t dy = dy_from_wario();
 	if (dy >= 0x18 && dy < 0xe8)
@@ -105,8 +91,7 @@ void Bird::perched(uint16_t page)
 	uint8_t wario_x = static_cast<uint8_t>(mem_.wario_screen_x_pos() + 0x2a);
 	uint8_t dx = static_cast<uint8_t>(bird_x - wario_x);
 	bool wario_right = bird_x < wario_x;
-	bool facing = (turned ? substate() : static_cast<uint8_t>(sub)) & OBJSUBFLAG_HDIR;
-	if (facing != wario_right) { // facing away: turns to him
+	if (facing_right() != wario_right) { // facing away: turns to him
 		set_frameset(ADDR_Frameset_687ff);
 		state_duration() = 12;
 		return;
@@ -120,12 +105,10 @@ void Bird::perched(uint16_t page)
 }
 
 // after a wind-up, flies straight at speed
-void Bird::swoop(uint16_t page)
+void Bird::swoop()
 {
-	uint8_t &duration = mem_.object(page).state_duration();
-	if (uint8_t time = duration) {
-		duration = static_cast<uint8_t>(time - 1);
-		if (time == 1)
+	if (state_duration()) {
+		if (count_down())
 			play_sfx(SFX_070);
 		return;
 	}
@@ -186,7 +169,7 @@ void Bird::blue_recover()
 {
 	no_actions();
 	if (state()) {
-		swoop(wCurObjState & 0xff00);
+		swoop();
 		return;
 	}
 	if (!count_down())
@@ -208,8 +191,8 @@ using Bird = wl3::level::Bird;
 PORT_EX(BirdFunc, 0, ALL_REGISTERS) { Bird(gb).start(); }
 PORT_LOCAL_EX(BirdFunc, Init, 0, ALL_REGISTERS) { Bird(gb).init(); }
 PORT_LOCAL_EX(BirdFunc, Update, 0, ALL_REGISTERS) { Bird(gb).update(); }
-PORT_LOCAL_EX(BirdFunc, Func_432c2, 0, ALL_REGISTERS) { Bird(gb).perched(gb->cpu.h << 8); }
-PORT_LOCAL_EX(BirdFunc, Func_43342, 0, ALL_REGISTERS) { Bird(gb).swoop(gb->cpu.h << 8); }
+PORT_LOCAL_EX(BirdFunc, Func_432c2, 0, ALL_REGISTERS) { wl3::level::through_h(gb); Bird(gb).perched(); }
+PORT_LOCAL_EX(BirdFunc, Func_43342, 0, ALL_REGISTERS) { wl3::level::through_h(gb); Bird(gb).swoop(); }
 PORT_LOCAL_EX(BirdFunc, Func_43353, 0, ALL_REGISTERS) { Bird(gb).stunned(); }
 PORT_LOCAL_EX(BirdFunc, Func_4340b, 0, ALL_REGISTERS) { Bird(gb).blue_stunned(); }
 PORT_LOCAL_EX(BirdFunc, Func_43427, 0, ALL_REGISTERS) { Bird(gb).blue_recover(); }

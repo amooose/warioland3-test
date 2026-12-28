@@ -126,7 +126,7 @@ protected:
 	// Drops whatever he was doing
 	void stop_moves()
 	{
-		clear({wGrabState, wAttackCounter, wIsCrouching, wIsRolling, wIsSmashAttacking});
+		zero(mem_.grab_state(), mem_.attack_counter(), mem_.is_crouching(), mem_.is_rolling(), mem_.is_smash_attacking());
 		reset_state_counters();
 	}
 	void stand_collision_box() { collision_box(-1, -27, -9, 9); }

@@ -134,7 +134,7 @@ void Snowman::update_turning()
 void Snowman::jump()
 {
 	play_sfx(SFX_JUMP);
-	clear({wJumpVelIndex, wIsSmashAttacking, wWarioStateCounter});
+	zero(mem_.jump_vel_index(), mem_.is_smash_attacking(), mem_.wario_state_counter());
 	mem_.jump_vel_table() = JUMP_VEL_KNOCK_BACK;
 	enter_airborne(HOP);
 }
@@ -183,7 +183,7 @@ void Snowman::land()
 	}
 	shake_ground(SFX_024);
 	mem_.wario_state() = WST_SNOWMAN_LANDING;
-	clear({wJumpVelTable, wJumpVelIndex, wIsSmashAttacking, wWarioStateCounter});
+	zero(mem_.jump_vel_table(), mem_.jump_vel_index(), mem_.is_smash_attacking(), mem_.wario_state_counter());
 	animate(LAND, OAM2);
 }
 
@@ -223,7 +223,7 @@ void Snowman::become_snowball()
 void Snowman::enter_rolling()
 {
 	mem_.wario_state() = WST_SNOWBALL_ROLLING;
-	clear({wSFXLoopCounter, wJumpVelTable, wJumpVelIndex, wIsSmashAttacking});
+	zero(mem_.sfx_loop_counter(), mem_.jump_vel_table(), mem_.jump_vel_index(), mem_.is_smash_attacking());
 }
 
 void Snowman::update_rolling()

@@ -35,7 +35,7 @@ private:
 	void step(bool right); // a step of Data_4a5a9
 	bool wall_at(int dx); // Func_3513, dx pixels along
 	uint16_t last_block_function();
-	void knocked_back(uint16_t zero_addr, uint16_t frameset); // .asm_4a6eb, .asm_4a6f0
+	void knocked_back(uint16_t frameset); // .asm_4a6eb, .asm_4a6f0
 	void big_turn(); // .asm_4a860
 	void big_swim_on(); // .asm_4a823
 	void big_charge(); // .asm_4a78b
@@ -92,7 +92,7 @@ uint16_t Octohon::last_block_function()
 	mem_[rRAMB + 0x100] = mem_.block_ptr_bank();
 	uint8_t block = mem_[mem_.block_pointer()];
 	mem_[rRAMB + 0x100] = mem_.sram_bank();
-	return Word(gb_, static_cast<uint16_t>(wBlockFunctionTable + static_cast<uint8_t>(block * 2)));
+	return mem_.block_function(static_cast<uint8_t>(block & 0x7f));
 }
 
 // facing away from Wario (var1 the way it swims), at random flipped
@@ -158,11 +158,9 @@ void Octohon::big_lap(uint16_t frameset)
 	set_frameset(frameset);
 }
 
-// knocked back (by a hit, or a wall when charging); the asm clears the
-// byte at hl first: the state, or wherever Func_3513 left hl
-void Octohon::knocked_back(uint16_t zero_addr, uint16_t frameset)
+// knocked back (by a hit, or a wall when charging)
+void Octohon::knocked_back(uint16_t frameset)
 {
-	mem_[zero_addr] = 0;
 	set_frameset(frameset);
 	state_duration() = 67;
 	var1() = 4;
@@ -195,15 +193,16 @@ void Octohon::big_charge()
 		move_fast(right ? RIGHT : LEFT);
 		return;
 	}
-	knocked_back(last_block_function(), right ? ADDR_Frameset_69b74 : ADDR_Frameset_69b69);
+	mem_[last_block_function()] = 0; // where the asm's hl is left
+	knocked_back(right ? ADDR_Frameset_69b74 : ADDR_Frameset_69b69);
 }
 
 void Octohon::big_swim()
 {
 	switch (state()) {
 	case 0: break;
-	case 0x0b: knocked_back(wCurObjState, ADDR_Frameset_69b69); return;
-	case 0x0c: knocked_back(wCurObjState, ADDR_Frameset_69b74); return;
+	case 0x0b: state() = 0; knocked_back(ADDR_Frameset_69b69); return;
+	case 0x0c: state() = 0; knocked_back(ADDR_Frameset_69b74); return;
 	case 0x0a: vanish_for_good(); return;
 	default: // .asm_4a711: stunned
 		state() = 0;

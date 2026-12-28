@@ -120,7 +120,7 @@ public:
 private:
 	void set_ducking(); // .set_ducking
 	void catch_ball(); // .asm_56fd2
-	uint16_t shoot_pos(); // .GetShootPosPtr
+	ObjectSlot shoot(); // .GetShootPosPtr
 	void stop_shoot(); // .Func_57170
 	void shoot_to(int dy, int dx);
 	void wario_to(int dy, int dx);
@@ -496,11 +496,12 @@ void Shoot::move_left_or_right()
 // the next of the offsets ($80-terminated: stays on the last)
 uint8_t Shoot::kick_offset(uint16_t offsets)
 {
-	uint8_t c = static_cast<uint8_t>(var3() + offsets);
-	uint16_t page = offsets & 0xff00;
-	uint8_t a = mem_[page | c];
+	if (var3() + (offsets & 0xff) > 0xff) // the asm stays in its page
+		unrealistic();
+	const RomPtr table = routines_.rom(offsets);
+	const uint8_t a = table[var3()];
 	if (a == 0x80)
-		return mem_[page | static_cast<uint8_t>(c - 1)];
+		return table[var3() - 1];
 	++var3();
 	return a;
 }
@@ -874,13 +875,15 @@ void GKTortoise::catch_ball()
 	play_sfx(SFX_FAT_WALK);
 }
 
-// the first active Shoot's y position; with none, where the scan stopped
-// (the last object's id, or its flags + 1 if that's an inactive Shoot)
-uint16_t GKTortoise::shoot_pos()
+// the first active Shoot. With none, the asm uses where its search ended in
+// the last slot (its id, or its flags + 1 if that's an inactive Shoot) as the
+// position: an object as far off.
+ObjectSlot GKTortoise::shoot()
 {
 	if (ObjectSlot shoot = mem_.active_object(SHOOT))
-		return shoot.addr() + OBJ_Y_POS;
-	return mem_.object_slot(NUM_OBJECTS - 1).id() == SHOOT ? wObj8 + OBJ_FLAGS + 1 : wObj8 + OBJ_ID;
+		return shoot;
+	const ObjectSlot last = mem_.object_slot(NUM_OBJECTS - 1);
+	return mem_.object(static_cast<uint16_t>(last.addr() + (last.id() == SHOOT ? OBJ_FLAGS + 1 : OBJ_ID) - OBJ_Y_POS));
 }
 
 // stops the first active Shoot's actions for 8 frames
@@ -893,11 +896,11 @@ void GKTortoise::stop_shoot()
 // Shoot's position: GK Tortoise's, offset
 void GKTortoise::shoot_to(int dy, int dx)
 {
-	uint16_t at = shoot_pos();
+	const ObjectSlot moved = shoot();
 	uint16_t y_pos = static_cast<uint16_t>(y() + dy);
 	uint16_t x_pos = static_cast<uint16_t>(x() + dx);
-	mem_.word(at) = y_pos;
-	mem_.word(at + 2) = x_pos;
+	moved.y() = y_pos;
+	moved.x() = x_pos;
 }
 
 // Wario's position: GK Tortoise's, offset

@@ -36,8 +36,7 @@ void CurrentObject::update(ObjectSlot slot, Mode mode)
 
 void CurrentObject::load(ObjectSlot slot)
 {
-	for (int n = 0; n < OBJ_STRUCT_LENGTH; n++)
-		mem_[static_cast<uint16_t>(wCurObj + n)] = mem_[static_cast<uint16_t>(slot.addr() + n)];
+	mem_.current_object().copy_from(slot, 0, OBJ_STRUCT_LENGTH - 1);
 	SET_HL(gb_, slot.addr() + OBJ_STRUCT_LENGTH - 1);
 }
 
@@ -45,8 +44,7 @@ void CurrentObject::load(ObjectSlot slot)
 void CurrentObject::store(ObjectSlot slot)
 {
 	slot.flags() = flags() & ~OBJFLAG_STEPPED;
-	for (int n = OBJ_Y_POS; n <= OBJ_ACTION; n++)
-		mem_[static_cast<uint16_t>(slot.addr() + n)] = mem_[static_cast<uint16_t>(wCurObj + n)];
+	slot.copy_from(mem_.current_object(), OBJ_Y_POS, OBJ_ACTION);
 	slot.update_function() = mem_.current_object().update_function();
 }
 

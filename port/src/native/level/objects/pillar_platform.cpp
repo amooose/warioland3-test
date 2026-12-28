@@ -25,7 +25,7 @@ public:
 	void init_offset(uint8_t height, int8_t dy); // PillarPlatform2Func, PillarPlatform3Func
 	void moving(bool up); // .Func_49cc2, .Func_49cce
 	void idle(); // .Func_49ce5
-	void push_neighbours(uint8_t start, uint8_t b, uint8_t state, uint8_t unk01); // .Func_49d43
+	void push_neighbours(uint8_t state, uint8_t unk01); // .Func_49d43
 };
 
 } // namespace
@@ -87,32 +87,18 @@ void PillarPlatform::idle()
 	state_duration() = 9;
 	set_update(SINKING);
 	uint8_t unk01 = mem_.cur_obj_unk01();
-	push_neighbours(0x00, 0x00, HIT_FROM_BELOW, static_cast<uint8_t>(unk01 + 3));
-	push_neighbours(0x00, 0x00, HIT_FROM_BELOW, static_cast<uint8_t>(unk01 - 3));
+	push_neighbours(HIT_FROM_BELOW, static_cast<uint8_t>(unk01 + 3));
+	push_neighbours(HIT_FROM_BELOW, static_cast<uint8_t>(unk01 - 3));
 }
 
 // .Func_49d43: gives state to each pillar platform among the objects
-// whose OBJ_UNK_01 is unk01 (the slot after start, then each $20 from b
-// up to $e0)
-void PillarPlatform::push_neighbours(uint8_t start, uint8_t b, uint8_t state, uint8_t unk01)
+// whose OBJ_UNK_01 is unk01
+void PillarPlatform::push_neighbours(uint8_t state, uint8_t unk01)
 {
-	if (b & 0x1f) { // never reaches $e0: the asm loops forever
-		unrealistic();
-		return;
-	}
-	uint16_t page = wObjects & 0xff00;
-	uint8_t slot = start;
-	for (;;) {
-		uint8_t l = static_cast<uint8_t>(OBJ_UNK_01 + slot);
-		if (mem_[static_cast<uint16_t>(page | l)] == unk01) {
-			l = static_cast<uint8_t>(l + 6);
-			if (mem_[static_cast<uint16_t>(page | l)] == PILLAR_ID)
-				mem_[static_cast<uint16_t>(page | static_cast<uint8_t>(l + 0x14))] = state;
-		}
-		if (b == 0xe0)
-			return;
-		b = static_cast<uint8_t>(b + 0x20);
-		slot = b;
+	for (int n = 0; n < NUM_OBJECTS; n++) {
+		const ObjectSlot slot = mem_.object_slot(n);
+		if (slot.unk01() == unk01 && slot.id() == PILLAR_ID)
+			slot.state() = state;
 	}
 }
 
@@ -129,5 +115,7 @@ PORT_LOCAL_EX(PillarPlatformFunc, Func_49cce, 0, ALL_REGISTERS) { PillarPlatform
 PORT_LOCAL_EX(PillarPlatformFunc, Func_49ce5, 0, ALL_REGISTERS) { PillarPlatform(gb).idle(); }
 PORT_LOCAL_EX(PillarPlatformFunc, Func_49d43, 0, ALL_REGISTERS)
 {
-	PillarPlatform(gb).push_neighbours(gb->cpu.a, gb->cpu.b, gb->cpu.c, gb->cpu.e);
+	if (gb->test.active && (gb->cpu.a || gb->cpu.b)) // from another slot
+		gb->test.unrealistic = true;
+	PillarPlatform(gb).push_neighbours(gb->cpu.c, gb->cpu.e);
 }

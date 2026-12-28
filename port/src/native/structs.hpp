@@ -111,6 +111,13 @@ public:
 	// whether there is one (find_object's result)
 	explicit operator bool() const { return base_ != 0; }
 	bool active() const { return flags() & OBJFLAG_ACTIVE; }
+	void clear() const { for (int i = 0; i < OBJ_STRUCT_LENGTH; i++) byte(i) = 0; }
+	// from's fields from the first to the last (OBJ_*)
+	void copy_from(const ObjectSlot &from, int first, int last) const
+	{
+		for (int i = first; i <= last; i++)
+			byte(i) = from.byte(i);
+	}
 
 	uint8_t &flags() const { return byte(OBJ_FLAGS); } // OBJFLAG_*
 	uint8_t &unk01() const { return byte(OBJ_UNK_01); }
@@ -169,5 +176,19 @@ inline SceneObject Memory::scene_object(int n) const { return scene_object_at(st
 inline SceneObject Memory::ui_object(int n) const { return scene_object_at(static_cast<uint16_t>(wOWUIObj1 + (n - 1) * SceneObject::LENGTH)); }
 inline HdmaConfig Memory::hdma_config(uint16_t base) const { return HdmaConfig(gb_, base); }
 inline PalConfig Memory::pal_config(uint16_t base) const { return PalConfig(gb_, base); }
+
+// particle_struct: a small effect in the level
+class Particle : public Struct<0, PARTICLE_STRUCT_LENGTH> {
+public:
+	using Struct::Struct;
+	uint8_t &id() const { return byte(PARTICLE_STRUCT_ID); } // PARTICLE_*, 0 for none
+	uint8_t &initialised() const { return byte(PARTICLE_STRUCT_INITIALISED); }
+	Big16 &y() const { return word_be(PARTICLE_STRUCT_Y_POS); }
+	Big16 &x() const { return word_be(PARTICLE_STRUCT_X_POS); }
+	uint8_t &duration() const { return byte(PARTICLE_STRUCT_DURATION); }
+	uint8_t &frameset_offset() const { return byte(PARTICLE_STRUCT_FRAMESET_OFFSET); }
+	uint8_t &frame() const { return byte(PARTICLE_STRUCT_FRAME); }
+};
+inline Particle Memory::particle(int n) const { return Particle(gb_, static_cast<uint16_t>(wParticles + n * PARTICLE_STRUCT_LENGTH)); }
 
 } // namespace wl3

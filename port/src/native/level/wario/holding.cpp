@@ -81,7 +81,7 @@ void Holding::enter_standing()
 	if (lost_it())
 		return;
 	mem_.wario_state() = WST_GRAB_IDLING;
-	clear({wIsSmashAttacking, wIsCrouching});
+	zero(mem_.is_smash_attacking(), mem_.is_crouching());
 	reset_jump();
 	reset_state_counters();
 	set_grab(GRAB_IDLE);

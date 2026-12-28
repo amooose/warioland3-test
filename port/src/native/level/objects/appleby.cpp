@@ -21,8 +21,8 @@ public:
 
 	void init(); // ApplebyFunc
 	void update(); // .Update
-	void hidden(uint16_t page); // .Func_479e0, through h's page
-	void hit(uint8_t s, uint16_t state_addr); // .Func_47ab0: a = state, hl
+	void hidden(); // .Func_479e0
+	void hit(uint8_t s); // .Func_47ab0
 	void apple(uint16_t update); // AppleFunc
 	void roll_start(bool right); // .Update1_Left, .Update1_Right
 	void roll(bool right, bool fast); // .Update2_Left, .Update2_Right
@@ -30,8 +30,8 @@ public:
 
 private:
 	void aim(); // .asm_47a6b
-	void knocked(uint16_t page, uint16_t routine); // .asm_47af6
-	void hide(uint16_t state_addr); // .asm_47ac4
+	void knocked(uint16_t routine); // .asm_47af6
+	void hide(); // .asm_47ac4
 };
 
 } // namespace
@@ -51,11 +51,11 @@ void Appleby::update()
 {
 	uint8_t s = state();
 	if (!s) {
-		hidden(wCurObjState & 0xff00);
+		hidden();
 		return;
 	}
 	if (s < 0x2a) {
-		hit(s, wCurObjState);
+		hit(s);
 		return;
 	}
 	switch (s) {
@@ -74,7 +74,7 @@ void Appleby::update()
 			create_object_at_offset(facing_right() ? ADDR_ObjParams_AppleRight : ADDR_ObjParams_AppleLeft);
 		}
 		if (count_down())
-			hide(wCurObjState);
+			hide();
 		return;
 	case 0x2d: // hiding
 		no_actions();
@@ -88,16 +88,12 @@ void Appleby::update()
 }
 
 // pops up once its time's up on screen
-void Appleby::hidden(uint16_t page)
+void Appleby::hidden()
 {
 	no_actions();
-	if (!(mem_.object(page).flags() & OBJFLAG_ON_SCREEN))
+	if (!(flags() & OBJFLAG_ON_SCREEN))
 		return;
-	// the decremented value as computed (page h may be ROM)
-	uint8_t &duration = mem_.object(page).state_duration();
-	uint8_t left = static_cast<uint8_t>(duration - 1);
-	duration = left;
-	if (left)
+	if (!count_down())
 		return;
 	set_frameset(ADDR_Frameset_68a00);
 	state_duration() = 29;
@@ -129,31 +125,29 @@ void Appleby::aim()
 	state() = OBJSTATE_5C;
 }
 
-void Appleby::hit(uint8_t s, uint16_t state_addr)
+void Appleby::hit(uint8_t s)
 {
-	uint16_t page = state_addr & 0xff00;
 	switch (s) {
 	case 0x0a: call_home(ADDR_VanishObject); return;
-	case 0x04: knocked(page, ADDR_Func_3326); return;
-	case 0x05: knocked(page, ADDR_Func_3317); return;
-	case 0x28: knocked(page, ADDR_Func_33f8); return;
-	case 0x29: knocked(page, ADDR_Func_3407); return;
-	default: hide(state_addr); return;
+	case 0x04: knocked(ADDR_Func_3326); return;
+	case 0x05: knocked(ADDR_Func_3317); return;
+	case 0x28: knocked(ADDR_Func_33f8); return;
+	case 0x29: knocked(ADDR_Func_3407); return;
+	default: hide(); return;
 	}
 }
 
-void Appleby::hide(uint16_t state_addr)
+void Appleby::hide()
 {
-	mem_[state_addr] = 0x2d;
+	state() = 0x2d;
 	set_frameset(ADDR_Frameset_68a09);
 	state_duration() = 29;
 	flags() |= OBJFLAG_NO_COLLISION;
 }
 
-void Appleby::knocked(uint16_t page, uint16_t routine)
+void Appleby::knocked(uint16_t routine)
 {
-	// high byte first, as the asm (h may point at the MBC)
-	mem_.object(page).set_update_function(routine);
+	set_update(routine);
 	set_frameset(ADDR_Frameset_68a63);
 	substate() &= OBJSUBFLAGS_MASK;
 	var3() = 0;
@@ -217,8 +211,8 @@ using Appleby = wl3::level::Appleby;
 
 PORT_EX(ApplebyFunc, 0, ALL_REGISTERS) { Appleby(gb).init(); }
 PORT_LOCAL_EX(ApplebyFunc, Update, 0, ALL_REGISTERS) { Appleby(gb).update(); }
-PORT_LOCAL_EX(ApplebyFunc, Func_479e0, 0, ALL_REGISTERS) { Appleby(gb).hidden(gb->cpu.h << 8); }
-PORT_LOCAL_EX(ApplebyFunc, Func_47ab0, 0, ALL_REGISTERS) { Appleby(gb).hit(gb->cpu.a, REG_HL(gb)); }
+PORT_LOCAL_EX(ApplebyFunc, Func_479e0, 0, ALL_REGISTERS) { wl3::level::through_h(gb); Appleby(gb).hidden(); }
+PORT_LOCAL_EX(ApplebyFunc, Func_47ab0, 0, ALL_REGISTERS) { wl3::level::through_h(gb, wCurObjState); Appleby(gb).hit(gb->cpu.a); }
 PORT_EX(AppleFunc_Left, 0, ALL_REGISTERS) { Appleby(gb).apple(wl3::level::ROLL_START_LEFT); }
 PORT_EX(AppleFunc_Right, 0, ALL_REGISTERS) { Appleby(gb).apple(wl3::level::ROLL_START_RIGHT); }
 PORT_EX(AppleFunc, 0, ALL_REGISTERS) { Appleby(gb).apple(static_cast<uint16_t>(gb->cpu.a << 8 | gb->cpu.b)); }

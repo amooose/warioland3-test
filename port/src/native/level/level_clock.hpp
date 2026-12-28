@@ -15,7 +15,7 @@ private:
 	// wLevelTime, in BCD
 	enum { MINUTES, SECONDS, FRAMES };
 
-	Byte part(int n) const { return mem_[static_cast<uint16_t>(wLevelTime + n)]; }
+	uint8_t &part(int n) const { return mem_.level_time(n); }
 	bool count(int n); // true at 60
 };
 

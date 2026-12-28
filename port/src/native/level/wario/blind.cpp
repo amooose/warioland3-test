@@ -15,7 +15,8 @@ void Blind::enter_standing()
 {
 	mem_.wario_state() = WST_BLIND_IDLING;
 	stop_everything();
-	clear({wSFXLoopCounter, wWalkVelIndex, wJumpVelTable, wJumpVelIndex, wInvisibleFrame});
+	zero(mem_.sfx_loop_counter(), mem_.walk_vel_index(), mem_.jump_vel_table(), mem_.jump_vel_index(),
+		mem_.invisible_frame());
 	stand_collision_box();
 	home::update_level_music(gb_);
 	set_pal(ADDR_WarioDefaultPal);
@@ -119,7 +120,7 @@ void Blind::enter_airborne()
 {
 	mem_.wario_slope_interaction() = 0;
 	mem_.wario_state() = WST_BLIND_AIRBORNE;
-	clear({wWarioStateCounter, wWarioStateCycles, wIsCrouching, wAttackCounter});
+	zero(mem_.wario_state_counter(), mem_.wario_state_cycles(), mem_.is_crouching(), mem_.attack_counter());
 	animate(AIRBORNE_LOOK, AIRBORNE);
 	if (mem_.is_on_steppable_object())
 		update_airborne();

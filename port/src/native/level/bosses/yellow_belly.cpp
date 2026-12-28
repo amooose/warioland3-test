@@ -38,10 +38,10 @@ public:
 	void fade(uint16_t then, uint16_t sfx, uint16_t pals); // .Func_5139d / .Func_513bf / .Func_513d9
 	void music_start(); // .Func_513fb
 	void rising(); // .Func_51419
-	void aim(uint16_t page); // .asm_51442
+	void aim(); // .asm_51442
 	void shooting(); // .Func_514a4
 	void swim_on(); // .asm_514eb
-	void stranded_start(uint16_t page); // .asm_5154e
+	void stranded_start(); // .asm_5154e
 	void stranded(); // .Func_51572
 	void to_pump(); // .Func_515dd
 	void swimming(); // .Func_51652
@@ -164,16 +164,16 @@ void YellowBelly::frameset_62(uint16_t frameset)
 }
 
 // faces Wario to shoot (VDIR: facing right)
-void YellowBelly::aim(uint16_t page)
+void YellowBelly::aim()
 {
-	mem_.object(page).set_update_function(SHOOTING);
-	bool vdir = mem_.object(page).sub_state() & OBJSUBFLAG_VDIR;
+	set_update(SHOOTING);
+	bool vdir = substate() & OBJSUBFLAG_VDIR;
 	if (mem_.doll_boy_hammer_range()) {
 		var1() = 0;
 		frameset_62(vdir ? ADDR_Frameset_697a1 : ADDR_Frameset_69792);
 		return;
 	}
-	uint16_t own = mem_.object(page).x();
+	uint16_t own = x();
 	uint16_t wario = mem_.wario_x();
 	if (wario >= own) {
 		if (vdir)
@@ -237,12 +237,12 @@ void YellowBelly::swim_on()
 }
 
 // the water's gone: stranded
-void YellowBelly::stranded_start(uint16_t page)
+void YellowBelly::stranded_start()
 {
 	stop_sfx(mem_);
 	mem_.doll_boy_hammer_range() = 0x01;
-	mem_.object(page).set_update_function(STRANDED);
-	mem_.object(page).flags() &= ~OBJFLAG_PRIORITY;
+	set_update(STRANDED);
+	flags() &= ~OBJFLAG_PRIORITY;
 	var1() = 166;
 	set_frameset(ADDR_Frameset_697c6);
 }
@@ -302,7 +302,7 @@ void YellowBelly::to_pump()
 	uint16_t at = x() & 0xfffe;
 	at = static_cast<uint16_t>(facing_right() ? at + 0x38 : at - 0x38);
 	if (pump_x == at) {
-		aim(wCurObjSubState & 0xff00);
+		aim();
 		return;
 	}
 	var2() = 2;
@@ -334,7 +334,7 @@ void YellowBelly::swim()
 	uint8_t s = state();
 	if (s) {
 		if (s == OBJSTATE_VANISH_TOUCH) {
-			stranded_start(wCurObjState & 0xff00);
+			stranded_start();
 			return;
 		}
 		state() = 0;
@@ -360,7 +360,7 @@ void YellowBelly::swim()
 	}
 	if (var3() == 1 && mem_.transformation() != TRANSFORMATION_PUFFY_WARIO && screen_y() < mem_.wario_screen_y_pos()) {
 		if (count_down()) {
-			aim(wCurObjSubState & 0xff00);
+			aim();
 			return;
 		}
 		play_sfx(SFX_0A8);
@@ -734,11 +734,11 @@ PORT_LOCAL_EX(YellowBellyBodyFunc, Func_513bf, 0, ALL_REGISTERS) { YellowBelly(g
 PORT_LOCAL_EX(YellowBellyBodyFunc, Func_513d9, 0, ALL_REGISTERS) { YellowBelly(gb).fade(wl3::level::MUSIC_START, 0, ADDR_Pals_51cb1); }
 PORT_LOCAL_EX(YellowBellyBodyFunc, Func_513fb, 0, ALL_REGISTERS) { YellowBelly(gb).music_start(); }
 PORT_LOCAL_EX(YellowBellyBodyFunc, Func_51419, 0, ALL_REGISTERS) { YellowBelly(gb).rising(); }
-PORT_LOCAL_EX(YellowBellyBodyFunc, asm_51442, 0, ALL_REGISTERS) { YellowBelly(gb).aim(gb->cpu.h << 8); }
+PORT_LOCAL_EX(YellowBellyBodyFunc, asm_51442, 0, ALL_REGISTERS) { wl3::level::through_h(gb); YellowBelly(gb).aim(); }
 PORT_LOCAL_EX(YellowBellyBodyFunc, asm_514eb, 0, ALL_REGISTERS) { YellowBelly(gb).swim_on(); }
 PORT_LOCAL_EX(YellowBellyBodyFunc, asm_5179a, 0, ALL_REGISTERS) { YellowBelly(gb).hit(); }
 PORT_LOCAL_EX(YellowBellyBodyFunc, Func_514a4, 0, ALL_REGISTERS) { YellowBelly(gb).shooting(); }
-PORT_LOCAL_EX(YellowBellyBodyFunc, asm_5154e, 0, ALL_REGISTERS) { YellowBelly(gb).stranded_start(gb->cpu.h << 8); }
+PORT_LOCAL_EX(YellowBellyBodyFunc, asm_5154e, 0, ALL_REGISTERS) { wl3::level::through_h(gb); YellowBelly(gb).stranded_start(); }
 PORT_LOCAL_EX(YellowBellyBodyFunc, Func_51572, 0, ALL_REGISTERS) { YellowBelly(gb).stranded(); }
 PORT_LOCAL_EX(YellowBellyBodyFunc, asm_5168e, 0, ALL_REGISTERS) { YellowBelly(gb).swim(); }
 PORT_LOCAL_EX(YellowBellyBodyFunc, Func_515dd, 0, ALL_REGISTERS) { YellowBelly(gb).to_pump(); }

@@ -23,7 +23,7 @@ void Ball::enter_start()
 {
 	home::update_level_music(gb_);
 	collision_box(-1, -20, -9, 9);
-	clear({wGrabState, wAttackCounter, wIsCrouching, wIsRolling, wIsSmashAttacking});
+	zero(mem_.grab_state(), mem_.attack_counter(), mem_.is_crouching(), mem_.is_rolling(), mem_.is_smash_attacking());
 	set_pal(ADDR_WarioBallPal);
 	load_gfx(LOOK.gfx_bank, LOOK.gfx);
 	set_oam(LOOK.oam_bank, LOOK.oam);

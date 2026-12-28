@@ -51,7 +51,7 @@ public:
 	explicit Omodonmeka(GB *gb) : SharedStates(gb, BANK_OmodonmekaFunc) {}
 
 	void start(); // OmodonmekaFunc
-	void got_on(uint16_t at); // .Func_42199, with hl = at
+	void got_on(); // .Func_42199
 	void run(uint16_t handler);
 	void with_omodon_start(uint16_t omodon); // OmodonmekaWithOmodon1Func, ...2Func
 	void with_omodon(); // OmodonmekaWithOmodonFunc
@@ -105,9 +105,9 @@ void Omodonmeka::dispatch()
 }
 
 // Wario got on (swallowed, or flat on top)
-void Omodonmeka::got_on(uint16_t at)
+void Omodonmeka::got_on()
 {
-	mem_[at] = 0;
+	state() = 0;
 	set_frameset(ADDR_Frameset_68f14);
 	uint8_t e, d;
 	if (mem_.transformation() == TRANSFORMATION_FLAT_WARIO) {
@@ -201,7 +201,7 @@ void Omodonmeka::run(uint16_t handler)
 			return;
 		}
 		if (s == OBJSTATE_ACTIVATE) {
-			got_on(wCurObjState);
+			got_on();
 			return;
 		}
 		if (hit(s))
@@ -447,7 +447,7 @@ void Omodonmeka::run_owo(uint16_t handler)
 			move_wario_up(0x01);
 			home::handle_upwards_floor_transition(gb_);
 		}
-		if (dec_at(wCurObjStateDuration)) {
+		if (--state_duration()) {
 			move_up();
 			return;
 		}
@@ -626,7 +626,7 @@ void Omodonmeka::find_owner_state()
 using wl3::level::Omodonmeka;
 
 PORT_EX(OmodonmekaFunc, 0, ALL_REGISTERS) { Omodonmeka(gb).start(); }
-PORT_LOCAL_EX(OmodonmekaFunc, Func_42199, 0, ALL_REGISTERS) { Omodonmeka(gb).got_on(REG_HL(gb)); }
+PORT_LOCAL_EX(OmodonmekaFunc, Func_42199, 0, ALL_REGISTERS) { wl3::level::through_h(gb, wCurObjState); Omodonmeka(gb).got_on(); }
 PORT_LOCAL_EX(OmodonmekaFunc, Func_42218, 0, ALL_REGISTERS) { Omodonmeka(gb).run(wl3::level::UPDATE); }
 PORT_LOCAL_EX(OmodonmekaFunc, Func_42261, 0, ALL_REGISTERS) { Omodonmeka(gb).run(wl3::level::CARRY_WAIT); }
 PORT_LOCAL_EX(OmodonmekaFunc, Func_42291, 0, ALL_REGISTERS) { Omodonmeka(gb).run(wl3::level::CARRY_UP); }

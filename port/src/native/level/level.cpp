@@ -71,8 +71,9 @@ void LevelState::start()
 	home::fill_bg_map0(gb_, 0x7f);
 	routines_.clear_virtual_oam();
 	home::clear_particles(gb_);
-	for (uint16_t scroll : {rSCY, wSCY, rSCX, wSCX})
-		mem_[scroll] = 0;
+	zero(mem_.scy(), mem_.scx());
+	mem_[rSCY] = 0;
+	mem_[rSCX] = 0;
 	routines_.in_bank(BANK_LoadLevelCommonGfxAndTreasures, ADDR_LoadLevelCommonGfxAndTreasures, [&] { load_graphics(); });
 	RoomStart(gb_).from_level_start();
 	home::update_level_music(gb_);

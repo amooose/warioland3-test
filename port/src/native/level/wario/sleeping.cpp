@@ -13,7 +13,7 @@ constexpr Animation WAKE_UP{ADDR_Frameset_14240, ADDR_Frameset_14249};
 void Sleeping::enter()
 {
 	mem_.wario_state() = WST_SLEEPING;
-	clear({wSFXLoopCounter, wWarioStateCounter, wWarioStateCycles});
+	zero(mem_.sfx_loop_counter(), mem_.wario_state_counter(), mem_.wario_state_cycles());
 	animate(IDLE_LOOK, DOZE_OFF);
 }
 

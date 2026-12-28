@@ -59,51 +59,19 @@ constexpr Particles::Kind KINDS[] = {
 
 const Particles::Kind *Particles::kind(uint8_t id) { return id && id < std::size(KINDS) ? &KINDS[id] : nullptr; }
 
-// A particle_struct. (The asm goes through it with inc c, so its fields
-// stay in a page.)
-class Particles::Slot {
-public:
-	Slot(Memory mem, uint16_t address) : mem_(mem), address_(address) {}
-
-	uint16_t address(uint8_t field) const { return static_cast<uint16_t>((address_ & 0xff00) | static_cast<uint8_t>(address_ + field)); }
-	Byte operator[](uint8_t field) const { return mem_[address(field)]; }
-	uint16_t y() const { return word(PARTICLE_STRUCT_Y_POS); }
-	void set_position(uint16_t y, uint16_t x)
-	{
-		set_word(PARTICLE_STRUCT_Y_POS, y);
-		set_word(PARTICLE_STRUCT_X_POS, x);
-	}
-	void move_up(uint8_t by)
-	{
-		const uint16_t to = static_cast<uint16_t>(y() - by);
-		(*this)[PARTICLE_STRUCT_Y_POS + 1] = static_cast<uint8_t>(to);
-		(*this)[PARTICLE_STRUCT_Y_POS] = static_cast<uint8_t>(to >> 8);
-	}
-
-private:
-	uint16_t word(uint8_t field) const { return static_cast<uint16_t>((*this)[field] << 8 | (*this)[field + 1]); }
-	void set_word(uint8_t field, uint16_t value)
-	{
-		(*this)[field] = static_cast<uint8_t>(value >> 8);
-		(*this)[field + 1] = static_cast<uint8_t>(value);
-	}
-
-	Memory mem_;
-	uint16_t address_;
-};
-
 // ---- A new one ----
 
 void Particles::create(uint8_t id)
 {
 	const uint8_t index = mem_.cur_particle_index();
 	mem_.cur_particle_index() = (index + 1) & (MAX_NUM_PARTICLES - 1);
-	Slot slot(mem_, static_cast<uint16_t>(wParticles + static_cast<uint8_t>(index * PARTICLE_STRUCT_LENGTH)));
-	if (!slot[PARTICLE_STRUCT_ID])
+	const Particle particle = mem_.particle(index & 0x0f);
+	if (!particle.id())
 		++mem_.num_particles();
-	slot[PARTICLE_STRUCT_ID] = id;
-	slot[PARTICLE_STRUCT_INITIALISED] = FALSE;
-	slot.set_position(mem_.pos_y(), mem_.pos_x());
+	particle.id() = id;
+	particle.initialised() = FALSE;
+	particle.y() = mem_.pos_y();
+	particle.x() = mem_.pos_x();
 }
 
 void Particles::look_in_block(uint16_t block)
@@ -127,41 +95,40 @@ void Particles::update()
 	if (!mem_.num_particles())
 		return;
 	for (int n = 0; n < MAX_NUM_PARTICLES; n++) {
-		const uint16_t slot = static_cast<uint16_t>(wParticles + n * PARTICLE_STRUCT_LENGTH);
-		const uint8_t id = mem_[slot];
+		const Particle particle = mem_.particle(n);
+		const uint8_t id = particle.id();
 		if (id >= NUM_PARTICLES) { // never: the asm would jump past its table
 			if (gb_->test.active)
 				gb_->test.unrealistic = true;
 			return;
 		}
 		if (id)
-			update_one(id, slot);
+			update_one(id, particle);
 	}
 }
 
-void Particles::update_one(uint8_t id, uint16_t address)
+void Particles::update_one(uint8_t id, Particle particle)
 {
 	const Kind *found = kind(id);
 	if (!found)
 		return;
 	const Kind &kind = *found;
 	if (!goes_on(kind)) {
-		remove(address);
+		remove(particle);
 		return;
 	}
-	Slot slot(mem_, address);
-	if (slot[PARTICLE_STRUCT_INITIALISED]) {
-		move(kind, slot);
+	if (particle.initialised()) {
+		move(kind, particle);
 	} else {
-		slot[PARTICLE_STRUCT_INITIALISED] = TRUE;
-		slot[PARTICLE_STRUCT_DURATION] = 0;
-		slot[PARTICLE_STRUCT_FRAMESET_OFFSET] = 0;
+		particle.initialised() = TRUE;
+		particle.duration() = 0;
+		particle.frameset_offset() = 0;
 		if (kind.sfx)
 			play_sfx(mem_, kind.sfx);
 	}
-	draw(kind.look, slot.address(PARTICLE_STRUCT_DURATION));
+	draw(kind.look, particle);
 	if (finished(kind))
-		remove(address);
+		remove(particle);
 }
 
 bool Particles::goes_on(const Kind &kind) const
@@ -174,19 +141,20 @@ bool Particles::goes_on(const Kind &kind) const
 	return true;
 }
 
-void Particles::move(const Kind &kind, Slot &slot)
+void Particles::move(const Kind &kind, Particle particle)
 {
 	int up = 0, right = 0;
 	switch (kind.moves) {
 	case Moves::NO: return;
-	case Moves::UP: slot.move_up(2); return;
+	case Moves::UP: particle.y() -= 2; return;
 	case Moves::WITH_WARIO: break;
 	case Moves::BEHIND_ON_LEFT: up = 12, right = -12; break;
 	case Moves::BEHIND_ON_RIGHT: up = 12, right = 12; break;
 	}
 	mem_.pos_y() = static_cast<uint16_t>(mem_.wario_y() - up);
 	mem_.pos_x() = static_cast<uint16_t>(mem_.wario_x() + right);
-	slot.set_position(mem_.pos_y(), mem_.pos_x());
+	particle.y() = mem_.pos_y();
+	particle.x() = mem_.pos_x();
 }
 
 bool Particles::finished(const Kind &kind) const
@@ -200,22 +168,20 @@ bool Particles::finished(const Kind &kind) const
 	return false;
 }
 
-void Particles::remove(uint16_t slot)
+void Particles::remove(Particle particle)
 {
-	mem_[slot] = PARTICLE_NONE;
+	particle.id() = PARTICLE_NONE;
 	--mem_.num_particles();
 }
 
 // ---- Drawing ----
 
 // A frameset has a frame and its duration at a time, and $ff at the end
-void Particles::animate(uint16_t frameset, uint16_t timer)
+void Particles::animate(uint16_t frameset, Particle particle)
 {
-	Byte duration = mem_[timer], offset = mem_[static_cast<uint16_t>(timer + 1)], frame = mem_[static_cast<uint16_t>(timer + 2)];
+	uint8_t &duration = particle.duration(), &offset = particle.frameset_offset();
 	mem_.cur_particle_anim_ended() = FALSE;
-	const uint8_t left = duration;
-	duration = static_cast<uint8_t>(left - 1);
-	if (left)
+	if (duration--)
 		return;
 	const RomPtr next = RomPtr(gb_, BANK_UpdateParticles, frameset) + offset;
 	if (next[0] == 0xff) {
@@ -224,21 +190,17 @@ void Particles::animate(uint16_t frameset, uint16_t timer)
 		mem_.cur_particle_anim_ended() = TRUE;
 		return;
 	}
-	frame = next[0];
+	particle.frame() = next[0];
 	offset += 2;
 	duration = next[1];
 }
 
-void Particles::draw(const Look &look, uint16_t timer)
+void Particles::draw(const Look &look, Particle particle)
 {
-	animate(mem_.direction() ? look.right : look.left, timer);
-	// (from its frame back, some of the steps staying in the page)
-	auto back = [](uint16_t at, int n) { return static_cast<uint16_t>((at & 0xff00) | static_cast<uint8_t>(at - n)); };
-	const uint16_t frame = static_cast<uint16_t>(timer + 2);
-	const uint16_t x = back(static_cast<uint16_t>(frame - 1), 2), y = back(static_cast<uint16_t>(x - 1), 1);
-	mem_.cur_particle_frame() = mem_[frame];
-	mem_.cur_particle_x_coord() = mem_[x];
-	mem_.cur_particle_y_coord() = mem_[y];
+	animate(mem_.direction() ? look.right : look.left, particle);
+	mem_.cur_particle_frame() = particle.frame();
+	mem_.cur_particle_x_coord() = particle.x().lo();
+	mem_.cur_particle_y_coord() = particle.y().lo();
 	mem_.cur_particle_attributes() = 0;
 	draw_sprite(look.sprites);
 }
@@ -264,49 +226,58 @@ void create_particle_in_block(GB *gb, uint16_t block, uint8_t id) { Particles(gb
 
 using namespace wl3::level;
 
+// The particle a register points at (the asm's steps through it stay in the
+// page, so it does too)
+static wl3::Particle particle_at(GB *gb, int address)
+{
+	if (gb->test.active && (address & 0xff) > 0x100 - PARTICLE_STRUCT_LENGTH)
+		gb->test.unrealistic = true;
+	return wl3::Particle(gb, static_cast<uint16_t>(address));
+}
+
 // No caller reads a register these leave
 PORT_EX(UpdateParticles, 0, ALL_REGISTERS) { Particles(gb).update(); }
 PORT_EX(CreateParticle, 0, ALL_REGISTERS) { Particles(gb).create(gb->cpu.b); }
 PORT_EX(CreateParticleInBlock, 0, ALL_REGISTERS) { Particles(gb).create_in_block(gb->cpu.b, REG_HL(gb)); }
 PORT_EX(Func_ce3e, 0, ALL_REGISTERS) { Particles(gb).look_in_block(REG_HL(gb)); }
-PORT_EX(UpdateParticleAnimation, 0, ALL_REGISTERS) { Particles(gb).animate(REG_DE(gb), REG_HL(gb)); }
+PORT_EX(UpdateParticleAnimation, 0, ALL_REGISTERS) { Particles(gb).animate(REG_DE(gb), particle_at(gb, REG_HL(gb) - PARTICLE_STRUCT_DURATION)); }
 PORT_EX(LoadParticleSprite, 0, ALL_REGISTERS) { Particles(gb).draw_sprite(REG_HL(gb)); }
 
 // bc = the particle
 PORT_EX(ParticleFunc_None, 0, ALL_REGISTERS) {}
-PORT_EX(ParticleFunc_Debris, 0, ALL_REGISTERS) { Particles(gb).update_one(PARTICLE_DEBRIS, REG_BC(gb)); }
-PORT_EX(ParticleFunc_Stars, 0, ALL_REGISTERS) { Particles(gb).update_one(PARTICLE_STARS, REG_BC(gb)); }
-PORT_EX(ParticleFunc_Splash, 0, ALL_REGISTERS) { Particles(gb).update_one(PARTICLE_SPLASH, REG_BC(gb)); }
-PORT_EX(ParticleFunc_Dust, 0, ALL_REGISTERS) { Particles(gb).update_one(PARTICLE_DUST, REG_BC(gb)); }
-PORT_EX(ParticleFunc_SlideDustRight, 0, ALL_REGISTERS) { Particles(gb).update_one(PARTICLE_SLIDE_DUST_RIGHT, REG_BC(gb)); }
-PORT_EX(ParticleFunc_SlideDustLeft, 0, ALL_REGISTERS) { Particles(gb).update_one(PARTICLE_SLIDE_DUST_LEFT, REG_BC(gb)); }
-PORT_EX(ParticleFunc_SmokeLarge, 0, ALL_REGISTERS) { Particles(gb).update_one(PARTICLE_SMOKE_LARGE, REG_BC(gb)); }
-PORT_EX(ParticleFunc_SmokeSmall, 0, ALL_REGISTERS) { Particles(gb).update_one(PARTICLE_SMOKE_SMALL, REG_BC(gb)); }
-PORT_EX(ParticleFunc_Bubbles, 0, ALL_REGISTERS) { Particles(gb).update_one(PARTICLE_BUBBLES, REG_BC(gb)); }
-PORT_EX(ParticleFunc_BouncyJump, 0, ALL_REGISTERS) { Particles(gb).update_one(PARTICLE_BOUNCY_JUMP, REG_BC(gb)); }
-PORT_EX(ParticleFunc_BubbleBurst, 0, ALL_REGISTERS) { Particles(gb).update_one(PARTICLE_BUBBLE_BURST, REG_BC(gb)); }
-PORT_EX(ParticleFunc_Ice, 0, ALL_REGISTERS) { Particles(gb).update_one(PARTICLE_ICE, REG_BC(gb)); }
-PORT_EX(ParticleFunc_TreasureGlow, 0, ALL_REGISTERS) { Particles(gb).update_one(PARTICLE_TREASURE_GLOW, REG_BC(gb)); }
-PORT_EX(ParticleFunc_Owl, 0, ALL_REGISTERS) { Particles(gb).update_one(PARTICLE_OWL, REG_BC(gb)); }
-PORT_EX(ParticleFunc_Snow, 0, ALL_REGISTERS) { Particles(gb).update_one(PARTICLE_SNOW, REG_BC(gb)); }
-PORT_EX(ParticleFunc_Magic1, 0, ALL_REGISTERS) { Particles(gb).update_one(PARTICLE_MAGIC_1, REG_BC(gb)); }
-PORT_EX(ParticleFunc_Magic2, 0, ALL_REGISTERS) { Particles(gb).update_one(PARTICLE_MAGIC_2, REG_BC(gb)); }
-PORT_EX(ParticleFunc_MagicStop, 0, ALL_REGISTERS) { Particles(gb).update_one(PARTICLE_MAGIC_STOP, REG_BC(gb)); }
+PORT_EX(ParticleFunc_Debris, 0, ALL_REGISTERS) { Particles(gb).update_one(PARTICLE_DEBRIS, particle_at(gb, REG_BC(gb))); }
+PORT_EX(ParticleFunc_Stars, 0, ALL_REGISTERS) { Particles(gb).update_one(PARTICLE_STARS, particle_at(gb, REG_BC(gb))); }
+PORT_EX(ParticleFunc_Splash, 0, ALL_REGISTERS) { Particles(gb).update_one(PARTICLE_SPLASH, particle_at(gb, REG_BC(gb))); }
+PORT_EX(ParticleFunc_Dust, 0, ALL_REGISTERS) { Particles(gb).update_one(PARTICLE_DUST, particle_at(gb, REG_BC(gb))); }
+PORT_EX(ParticleFunc_SlideDustRight, 0, ALL_REGISTERS) { Particles(gb).update_one(PARTICLE_SLIDE_DUST_RIGHT, particle_at(gb, REG_BC(gb))); }
+PORT_EX(ParticleFunc_SlideDustLeft, 0, ALL_REGISTERS) { Particles(gb).update_one(PARTICLE_SLIDE_DUST_LEFT, particle_at(gb, REG_BC(gb))); }
+PORT_EX(ParticleFunc_SmokeLarge, 0, ALL_REGISTERS) { Particles(gb).update_one(PARTICLE_SMOKE_LARGE, particle_at(gb, REG_BC(gb))); }
+PORT_EX(ParticleFunc_SmokeSmall, 0, ALL_REGISTERS) { Particles(gb).update_one(PARTICLE_SMOKE_SMALL, particle_at(gb, REG_BC(gb))); }
+PORT_EX(ParticleFunc_Bubbles, 0, ALL_REGISTERS) { Particles(gb).update_one(PARTICLE_BUBBLES, particle_at(gb, REG_BC(gb))); }
+PORT_EX(ParticleFunc_BouncyJump, 0, ALL_REGISTERS) { Particles(gb).update_one(PARTICLE_BOUNCY_JUMP, particle_at(gb, REG_BC(gb))); }
+PORT_EX(ParticleFunc_BubbleBurst, 0, ALL_REGISTERS) { Particles(gb).update_one(PARTICLE_BUBBLE_BURST, particle_at(gb, REG_BC(gb))); }
+PORT_EX(ParticleFunc_Ice, 0, ALL_REGISTERS) { Particles(gb).update_one(PARTICLE_ICE, particle_at(gb, REG_BC(gb))); }
+PORT_EX(ParticleFunc_TreasureGlow, 0, ALL_REGISTERS) { Particles(gb).update_one(PARTICLE_TREASURE_GLOW, particle_at(gb, REG_BC(gb))); }
+PORT_EX(ParticleFunc_Owl, 0, ALL_REGISTERS) { Particles(gb).update_one(PARTICLE_OWL, particle_at(gb, REG_BC(gb))); }
+PORT_EX(ParticleFunc_Snow, 0, ALL_REGISTERS) { Particles(gb).update_one(PARTICLE_SNOW, particle_at(gb, REG_BC(gb))); }
+PORT_EX(ParticleFunc_Magic1, 0, ALL_REGISTERS) { Particles(gb).update_one(PARTICLE_MAGIC_1, particle_at(gb, REG_BC(gb))); }
+PORT_EX(ParticleFunc_Magic2, 0, ALL_REGISTERS) { Particles(gb).update_one(PARTICLE_MAGIC_2, particle_at(gb, REG_BC(gb))); }
+PORT_EX(ParticleFunc_MagicStop, 0, ALL_REGISTERS) { Particles(gb).update_one(PARTICLE_MAGIC_STOP, particle_at(gb, REG_BC(gb))); }
 
 // bc = its frame duration
-PORT_EX(ParticleAnim_Debris, 0, ALL_REGISTERS) { Particles(gb).draw(DEBRIS, REG_BC(gb)); }
-PORT_EX(ParticleAnim_Stars, 0, ALL_REGISTERS) { Particles(gb).draw(STARS, REG_BC(gb)); }
-PORT_EX(ParticleAnim_Splash, 0, ALL_REGISTERS) { Particles(gb).draw(SPLASH, REG_BC(gb)); }
-PORT_EX(ParticleAnim_Dust, 0, ALL_REGISTERS) { Particles(gb).draw(DUST, REG_BC(gb)); }
-PORT_EX(ParticleAnim_SmokeLarge, 0, ALL_REGISTERS) { Particles(gb).draw(SMOKE_LARGE, REG_BC(gb)); }
-PORT_EX(ParticleAnim_SmokeSmall, 0, ALL_REGISTERS) { Particles(gb).draw(SMOKE_SMALL, REG_BC(gb)); }
-PORT_EX(ParticleAnim_Bubbles, 0, ALL_REGISTERS) { Particles(gb).draw(BUBBLES, REG_BC(gb)); }
-PORT_EX(ParticleAnim_BouncyJump, 0, ALL_REGISTERS) { Particles(gb).draw(BOUNCY_JUMP, REG_BC(gb)); }
-PORT_EX(ParticleAnim_BubbleBurst, 0, ALL_REGISTERS) { Particles(gb).draw(BUBBLE_BURST, REG_BC(gb)); }
-PORT_EX(ParticleAnim_Ice, 0, ALL_REGISTERS) { Particles(gb).draw(ICE, REG_BC(gb)); }
-PORT_EX(ParticleAnim_TreasureGlow, 0, ALL_REGISTERS) { Particles(gb).draw(TREASURE_GLOW, REG_BC(gb)); }
-PORT_EX(ParticleAnim_Owl, 0, ALL_REGISTERS) { Particles(gb).draw(OWL_FEATHERS, REG_BC(gb)); }
-PORT_EX(ParticleAnim_Snow, 0, ALL_REGISTERS) { Particles(gb).draw(SNOW, REG_BC(gb)); }
-PORT_EX(ParticleAnim_Magic1, 0, ALL_REGISTERS) { Particles(gb).draw(MAGIC_1, REG_BC(gb)); }
-PORT_EX(ParticleAnim_Magic2, 0, ALL_REGISTERS) { Particles(gb).draw(MAGIC_2, REG_BC(gb)); }
-PORT_EX(ParticleAnim_MagicStop, 0, ALL_REGISTERS) { Particles(gb).draw(MAGIC_STOP, REG_BC(gb)); }
+PORT_EX(ParticleAnim_Debris, 0, ALL_REGISTERS) { Particles(gb).draw(DEBRIS, particle_at(gb, REG_BC(gb) - PARTICLE_STRUCT_DURATION)); }
+PORT_EX(ParticleAnim_Stars, 0, ALL_REGISTERS) { Particles(gb).draw(STARS, particle_at(gb, REG_BC(gb) - PARTICLE_STRUCT_DURATION)); }
+PORT_EX(ParticleAnim_Splash, 0, ALL_REGISTERS) { Particles(gb).draw(SPLASH, particle_at(gb, REG_BC(gb) - PARTICLE_STRUCT_DURATION)); }
+PORT_EX(ParticleAnim_Dust, 0, ALL_REGISTERS) { Particles(gb).draw(DUST, particle_at(gb, REG_BC(gb) - PARTICLE_STRUCT_DURATION)); }
+PORT_EX(ParticleAnim_SmokeLarge, 0, ALL_REGISTERS) { Particles(gb).draw(SMOKE_LARGE, particle_at(gb, REG_BC(gb) - PARTICLE_STRUCT_DURATION)); }
+PORT_EX(ParticleAnim_SmokeSmall, 0, ALL_REGISTERS) { Particles(gb).draw(SMOKE_SMALL, particle_at(gb, REG_BC(gb) - PARTICLE_STRUCT_DURATION)); }
+PORT_EX(ParticleAnim_Bubbles, 0, ALL_REGISTERS) { Particles(gb).draw(BUBBLES, particle_at(gb, REG_BC(gb) - PARTICLE_STRUCT_DURATION)); }
+PORT_EX(ParticleAnim_BouncyJump, 0, ALL_REGISTERS) { Particles(gb).draw(BOUNCY_JUMP, particle_at(gb, REG_BC(gb) - PARTICLE_STRUCT_DURATION)); }
+PORT_EX(ParticleAnim_BubbleBurst, 0, ALL_REGISTERS) { Particles(gb).draw(BUBBLE_BURST, particle_at(gb, REG_BC(gb) - PARTICLE_STRUCT_DURATION)); }
+PORT_EX(ParticleAnim_Ice, 0, ALL_REGISTERS) { Particles(gb).draw(ICE, particle_at(gb, REG_BC(gb) - PARTICLE_STRUCT_DURATION)); }
+PORT_EX(ParticleAnim_TreasureGlow, 0, ALL_REGISTERS) { Particles(gb).draw(TREASURE_GLOW, particle_at(gb, REG_BC(gb) - PARTICLE_STRUCT_DURATION)); }
+PORT_EX(ParticleAnim_Owl, 0, ALL_REGISTERS) { Particles(gb).draw(OWL_FEATHERS, particle_at(gb, REG_BC(gb) - PARTICLE_STRUCT_DURATION)); }
+PORT_EX(ParticleAnim_Snow, 0, ALL_REGISTERS) { Particles(gb).draw(SNOW, particle_at(gb, REG_BC(gb) - PARTICLE_STRUCT_DURATION)); }
+PORT_EX(ParticleAnim_Magic1, 0, ALL_REGISTERS) { Particles(gb).draw(MAGIC_1, particle_at(gb, REG_BC(gb) - PARTICLE_STRUCT_DURATION)); }
+PORT_EX(ParticleAnim_Magic2, 0, ALL_REGISTERS) { Particles(gb).draw(MAGIC_2, particle_at(gb, REG_BC(gb) - PARTICLE_STRUCT_DURATION)); }
+PORT_EX(ParticleAnim_MagicStop, 0, ALL_REGISTERS) { Particles(gb).draw(MAGIC_STOP, particle_at(gb, REG_BC(gb) - PARTICLE_STRUCT_DURATION)); }

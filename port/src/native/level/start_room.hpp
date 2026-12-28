@@ -22,11 +22,6 @@ private:
 	enum { ROOMS_ACROSS = 10 };
 
 	uint8_t way_in() const { return mem_.room_transition_param() & ROOMTRANSITION_MASK; }
-	void clear(std::initializer_list<uint16_t> vars)
-	{
-		for (uint16_t var : vars)
-			mem_[var] = 0;
-	}
 	void start_golf();
 	void reset_level();
 	void load_room();

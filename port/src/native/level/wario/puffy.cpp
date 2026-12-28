@@ -24,7 +24,8 @@ void Puffy::enter_inflating()
 	stand_collision_box();
 	stop_everything();
 	reset_jump();
-	clear({wSwimVelIndex, wWaterSurfaceFloatingCounter, wWaterCurrent, wLastWaterCurrent, wCurWaterCurrent});
+	zero(mem_.swim_vel_index(), mem_.water_surface_floating_counter(), mem_.water_current(),
+		mem_.last_water_current(), mem_.cur_water_current());
 	home::update_level_music(gb_);
 	animate(LOOK, INFLATE);
 }

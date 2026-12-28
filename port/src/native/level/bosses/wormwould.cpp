@@ -57,7 +57,7 @@ public:
 	explicit WormwouldHelper(GB *gb) : Object(gb, BANK_WormwouldFunc) {}
 
 	void rock_rolling(uint16_t then, uint16_t move); // RollingRockFunc_Left / _Right
-	void rock(uint16_t page); // RollingRockFunc
+	void rock(); // RollingRockFunc
 	void palm_tree_spawner(); // PalmTreeSpawnerFunc
 	void palm_tree(); // PalmTreeFunc
 	void palm_tree_update(); // .Update
@@ -341,18 +341,18 @@ void WormwouldHelper::rock_rolling(uint16_t then, uint16_t move)
 	if (count_down())
 		set_update(then);
 	call_home(move);
-	rock(wCurObjFlags & 0xff00);
+	rock();
 }
 
 // along the floor (high rocks: var1); hit, it's knocked away
-void WormwouldHelper::rock(uint16_t page)
+void WormwouldHelper::rock()
 {
 	if (!state()) {
 		apply_y_movement(var1() ? ADDR_Data_60900 : ADDR_Data_608b0);
 		return;
 	}
 	var3() = 0;
-	mem_.object(page).set_update_function(ROLLING_ROCK_HIT);
+	set_update(ROLLING_ROCK_HIT);
 	play_sfx(SFX_016);
 }
 
@@ -403,7 +403,7 @@ PORT_LOCAL_EX(WormwouldFunc, DefeatedFall, 0, ALL_REGISTERS) { Wormwould(gb).def
 
 PORT_EX(RollingRockFunc_Left, 0, ALL_REGISTERS) { WormwouldHelper(gb).rock_rolling(ADDR_RollingRockFunc_Left + 0x13, ADDR_MoveObjectLeft_Fast); }
 PORT_EX(RollingRockFunc_Right, 0, ALL_REGISTERS) { WormwouldHelper(gb).rock_rolling(ADDR_RollingRockFunc_Right + 0x13, ADDR_MoveObjectRight_Fast); }
-PORT_EX(RollingRockFunc, 0, ALL_REGISTERS) { WormwouldHelper(gb).rock(gb->cpu.h << 8); }
+PORT_EX(RollingRockFunc, 0, ALL_REGISTERS) { wl3::level::through_h(gb); WormwouldHelper(gb).rock(); }
 PORT_EX(PalmTreeSpawnerFunc, 0, ALL_REGISTERS) { WormwouldHelper(gb).palm_tree_spawner(); }
 PORT_EX(PalmTreeFunc, 0, ALL_REGISTERS) { WormwouldHelper(gb).palm_tree(); }
 PORT_LOCAL_EX(PalmTreeFunc, Update, 0, ALL_REGISTERS) { WormwouldHelper(gb).palm_tree_update(); }

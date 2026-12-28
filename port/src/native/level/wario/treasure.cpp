@@ -29,7 +29,8 @@ void TakingTreasure::enter(uint8_t state, const Look &look, Animation animation)
 void TakingTreasure::enter_start(bool facing_right, uint8_t distance)
 {
 	mem_.wario_state() = WST_GET_TREASURE_START;
-	clear({wWalkVelIndex, wJumpVelIndex, wIsSmashAttacking, wIsCrouching, wAttackCounter});
+	zero(mem_.walk_vel_index(), mem_.jump_vel_index(), mem_.is_smash_attacking(), mem_.is_crouching(),
+		mem_.attack_counter());
 	reset_state_counters();
 	mem_.is_intangible() = TRUE;
 	mem_.auto_move_state() = 1;

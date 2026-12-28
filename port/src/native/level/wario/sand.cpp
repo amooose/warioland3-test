@@ -14,8 +14,9 @@ void InSand::enter_sinking()
 	mem_.grab_state() = 0;
 	mem_.wario_state() = WST_SAND_FALLING;
 	stand_collision_box();
-	clear({wJumpVelIndex, wJumpVelTable, wWarioStateCounter, wWarioStateCycles, wIsSmashAttacking, wAttackCounter,
-		wIsRolling, wSwimVelIndex, wIsCrouching, wc0e0});
+	zero(mem_.jump_vel_index(), mem_.jump_vel_table(), mem_.wario_state_counter(), mem_.wario_state_cycles(),
+		mem_.is_smash_attacking(), mem_.attack_counter(), mem_.is_rolling(), mem_.swim_vel_index(),
+		mem_.is_crouching(), mem_.unk_c0e0());
 	set_pal(ADDR_WarioDefaultPal);
 	animate(AIRBORNE_LOOK, AFLOAT);
 }
@@ -45,7 +46,7 @@ void InSand::enter_jumping()
 {
 	play_sfx(SFX_JUMP);
 	mem_.wario_state() = WST_SAND_JUMPING;
-	clear({wJumpVelIndex, wWarioStateCounter, wWarioStateCycles});
+	zero(mem_.jump_vel_index(), mem_.wario_state_counter(), mem_.wario_state_cycles());
 	mem_.jump_vel_table() = 1;
 	animate(AIRBORNE_LOOK, AFLOAT);
 }
@@ -102,7 +103,7 @@ void InSand::enter_walking()
 		mem_.direction() = DIRECTION_RIGHT;
 	else if (held(PAD_LEFT))
 		mem_.direction() = DIRECTION_LEFT;
-	clear({wSFXLoopCounter, wJumpVelIndex, wJumpVelTable});
+	zero(mem_.sfx_loop_counter(), mem_.jump_vel_index(), mem_.jump_vel_table());
 	animate_walking();
 }
 

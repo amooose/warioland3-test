@@ -12,8 +12,9 @@ constexpr uint8_t TELEPORT_FRAMES = 180;
 void TakenAway::enter_dragged_down()
 {
 	mem_.wario_state() = WST_DRAGGED_DOWN;
-	clear({wSFXLoopCounter, wWarioStateCounter, wWarioStateCycles, wAttackCounter, wGrabState, wJumpVelTable,
-		wJumpVelIndex, wIsSmashAttacking, wIsCrouching, wIsRolling});
+	zero(mem_.sfx_loop_counter(), mem_.wario_state_counter(), mem_.wario_state_cycles(), mem_.attack_counter(),
+		mem_.grab_state(), mem_.jump_vel_table(), mem_.jump_vel_index(), mem_.is_smash_attacking(),
+		mem_.is_crouching(), mem_.is_rolling());
 	mem_.auto_move_state() = 1;
 	stand_collision_box();
 	animate(AIRBORNE_LOOK, DRAGGED_DOWN);

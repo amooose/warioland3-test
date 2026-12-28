@@ -16,8 +16,7 @@ public:
 	explicit SmallLeaf(GB *gb) : SharedStates(gb, BANK_SmallLeafFunc) {}
 
 	void init(); // SmallLeafFunc
-	// .Init: its update function, through h's page (wCurObj's from its callers)
-	void reset(uint16_t page = wCurObjUpdateFunction & 0xff00);
+	void reset(); // .Init
 	void regrown(); // .Update4
 	void idle(); // .Update1
 	void wilting(); // .Update2
@@ -38,10 +37,9 @@ void SmallLeaf::init()
 	reset();
 }
 
-void SmallLeaf::reset(uint16_t page)
+void SmallLeaf::reset()
 {
-	// high byte first, as the asm (h may point at the MBC's registers)
-	mem_.object(page).set_update_function(IDLE);
+	set_update(IDLE);
 	set_frameset(ADDR_Frameset_68a9f);
 }
 
@@ -107,7 +105,7 @@ void SmallLeaf::gone()
 using SmallLeaf = wl3::level::SmallLeaf;
 
 PORT_EX(SmallLeafFunc, 0, ALL_REGISTERS) { SmallLeaf(gb).init(); }
-PORT_LOCAL_EX(SmallLeafFunc, Init, 0, ALL_REGISTERS) { SmallLeaf(gb).reset(gb->cpu.h << 8); }
+PORT_LOCAL_EX(SmallLeafFunc, Init, 0, ALL_REGISTERS) { wl3::level::through_h(gb); SmallLeaf(gb).reset(); }
 PORT_LOCAL_EX(SmallLeafFunc, Update4, 0, ALL_REGISTERS) { SmallLeaf(gb).regrown(); }
 PORT_LOCAL_EX(SmallLeafFunc, Update1, 0, ALL_REGISTERS) { SmallLeaf(gb).idle(); }
 PORT_LOCAL_EX(SmallLeafFunc, Update2, 0, ALL_REGISTERS) { SmallLeaf(gb).wilting(); }

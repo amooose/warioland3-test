@@ -20,7 +20,7 @@ constexpr Animation GET_THIN{ADDR_Frameset_17844, ADDR_Frameset_1785b};
 void Fat::enter_eating()
 {
 	play_sfx(SFX_03A);
-	clear({wInvisibleFrame, wSFXLoopCounter});
+	zero(mem_.invisible_frame(), mem_.sfx_loop_counter());
 	stop_moves();
 	if (mem_.jump_vel_table())
 		mem_.jump_vel_index() = FALLING_JUMP_VEL_INDEX;
@@ -147,7 +147,7 @@ void Fat::update_bumped()
 void Fat::jump()
 {
 	play_sfx(SFX_JUMP);
-	clear({wJumpVelIndex, wIsSmashAttacking, wWarioStateCounter});
+	zero(mem_.jump_vel_index(), mem_.is_smash_attacking(), mem_.wario_state_counter());
 	mem_.jump_vel_table() = JUMP_VEL_KNOCK_BACK;
 	enter_airborne(HOP);
 }
@@ -197,7 +197,7 @@ void Fat::update_airborne()
 void Fat::enter_landing()
 {
 	mem_.wario_state() = WST_FAT_LANDING;
-	clear({wJumpVelTable, wJumpVelIndex, wIsSmashAttacking, wWarioStateCounter});
+	zero(mem_.jump_vel_table(), mem_.jump_vel_index(), mem_.is_smash_attacking(), mem_.wario_state_counter());
 	animate(LAND);
 }
 

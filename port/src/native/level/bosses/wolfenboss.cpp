@@ -57,7 +57,7 @@ private:
 	void start_movement();
 	void start_attack(uint16_t frameset);
 	void start_turning(uint16_t frameset);
-	void wait_then_start_movement(uint16_t page);
+	void wait_then_start_movement();
 	void do_movement();
 	void defeated();
 };
@@ -242,9 +242,9 @@ void Wolfenboss::defeated()
 	set_frameset(ADDR_Frameset_69e05);
 }
 
-void Wolfenboss::wait_then_start_movement(uint16_t page)
+void Wolfenboss::wait_then_start_movement()
 {
-	if (dec_at(page | OBJ_STATE_DURATION))
+	if (--state_duration())
 		return;
 	start_movement();
 }
@@ -336,7 +336,7 @@ void Wolfenboss::main()
 		return;
 	}
 	case 2:
-		wait_then_start_movement(wCurObjStateDuration & 0xff00);
+		wait_then_start_movement();
 		return;
 	case 3: // turning, then the attack he turned back for
 		apply_y_movement_loop(ADDR_Data_604c0);
@@ -352,12 +352,11 @@ void Wolfenboss::main()
 		return;
 	case 4: { // after hurt: rises; beaten on the last hit
 		move_up_slowly();
-		uint16_t page = wCurObjFlags & 0xff00; // the asm's hl is in wCurObj either way
-		if (mem_.object(page).frameset_offset() == 0x4 && !mem_.object(page).frame_duration() && (substate() & 0x0f) == 1) {
+		if (mem_.cur_obj_frameset_offset() == 0x4 && !frame_duration() && (substate() & 0x0f) == 1) {
 			defeated();
 			return;
 		}
-		wait_then_start_movement(page);
+		wait_then_start_movement();
 		return;
 	}
 	default:
@@ -434,14 +433,12 @@ void WolfenbossHelper::spiral_move()
 		flags() = 0;
 		return;
 	}
-	uint16_t page = wCurObjSubState & 0xff00;
 	if (!(substate() & OBJSUBFLAG_VDIR)) {
 		if (screen_y() < 24) {
 			substate() |= OBJSUBFLAG_VDIR;
 			spiral_reflect(substate());
 		} else {
 			move_up();
-			page = wCurObjFlags & 0xff00;
 		}
 	} else {
 		if (screen_y() >= SCREEN_HEIGHT_PX) {
@@ -449,10 +446,9 @@ void WolfenbossHelper::spiral_move()
 			spiral_reflect(substate());
 		} else {
 			move_down();
-			page = wCurObjFlags & 0xff00;
 		}
 	}
-	uint8_t &sub = mem_.object(page).sub_state();
+	uint8_t &sub = substate();
 	if (!(sub & OBJSUBFLAG_HDIR)) {
 		if (screen_x() >= 16) {
 			move_left();
@@ -601,9 +597,8 @@ void WolfenbossHelper::kuri_launched()
 		return;
 	}
 	move_up_fast();
-	uint16_t flags_addr = wCurObjFlags;
-	if (!(mem_[flags_addr] & OBJFLAG_ON_SCREEN)) {
-		mem_[flags_addr] = 0;
+	if (!(flags() & OBJFLAG_ON_SCREEN)) {
+		flags() = 0;
 		--mem_.wolfenboss_igaguri_or_kuri_active();
 		return;
 	}

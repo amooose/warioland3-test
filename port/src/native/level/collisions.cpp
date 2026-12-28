@@ -113,8 +113,8 @@ uint8_t Collisions::touch_above()
 uint8_t Collisions::body(int height, int right)
 {
 	look(height, right);
-	for (uint16_t var : {wWaterInteraction, wLadderInteraction, wRoomTransitionParam, wIsInSand, wIsNearFence, wIsInAirCurrent})
-		mem_[var] = 0;
+	zero(mem_.water_interaction(), mem_.ladder_interaction(), mem_.room_transition_param(), mem_.is_in_sand(),
+		mem_.is_near_fence(), mem_.is_in_air_current());
 	return at_hpos(BODY);
 }
 
@@ -204,11 +204,9 @@ uint8_t Collisions::under_gap()
 		const uint8_t wall = touch_above();
 		if (!(wall & 0x0f))
 			return wall;
-		for (uint16_t busy : {wJumpVelTable, wAttackCounter, wWaterInteraction, wIsCrouching, wIsOnSteppableObject, wTransformation,
-			     wIsInSand}) {
-			if (mem_[busy])
-				return wall;
-		}
+		if (mem_.jump_vel_table() || mem_.attack_counter() || mem_.water_interaction() ||
+			mem_.is_crouching() || mem_.is_on_steppable_object() || mem_.transformation() || mem_.is_in_sand())
+			return wall;
 		const uint8_t pad = mem_.joypad_down();
 		const bool right = (pad & PAD_RIGHT) || (!(pad & PAD_LEFT) && mem_.direction());
 		home::move_wario_x(gb_, right ? 2 : -2);

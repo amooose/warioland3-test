@@ -22,7 +22,7 @@ void Attacking::enter()
 {
 	mem_.wario_state() = WST_ATTACKING;
 	mem_.attack_counter() = MAX_ATTACK_COUNTER;
-	clear({wSFXLoopCounter, wIsCrouching});
+	zero(mem_.sfx_loop_counter(), mem_.is_crouching());
 	reset_state_counters();
 	reset_jump();
 	stand_collision_box();

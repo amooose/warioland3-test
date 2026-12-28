@@ -36,8 +36,8 @@ public:
 	void turning(); // .Func_45ddc
 	void throwing(); // .ThrowHead
 	void headless(); // .Headless
-	// .asm_45c83: knocked away from Wario; fields through h's page
-	void knocked(uint16_t page);
+	// .asm_45c83: knocked away from Wario
+	void knocked();
 	void head(bool right); // ZombieHeadFunc_Left, ZombieHeadFunc_Right
 	void head_fly(uint16_t movement); // ZombieHeadFunc
 	void head_flicker(); // .Flicker
@@ -187,7 +187,7 @@ void Zombie::on_surface()
 		}
 		if (!zombie || s == OBJSTATE_VANISH_TOUCH) {
 			set_frameset((substate() & 0x0f) == THROWING ? ADDR_Frameset_68d1f : ADDR_Frameset_68d1a);
-			knocked(wCurObjSubState & 0xff00);
+			knocked();
 			return;
 		}
 		state() = 0;
@@ -204,16 +204,14 @@ void Zombie::on_surface()
 	}
 }
 
-void Zombie::knocked(uint16_t page)
+void Zombie::knocked()
 {
-	uint8_t &sub = mem_.object(page).sub_state();
-	sub = sub & OBJSUBFLAGS_MASK;
-	mem_.object(page).var3() = 0;
-	mem_.object(page).var2() = 2;
+	substate() &= OBJSUBFLAGS_MASK;
+	var3() = 0;
+	var2() = 2;
 	play_sfx(SFX_017);
 	uint16_t routine = wario_to_right() ? ADDR_Func_33f8 : ADDR_Func_3407;
-	// high byte first, as the asm (h may point at the MBC)
-	mem_.object(page).set_update_function(routine);
+	set_update(routine);
 }
 
 void Zombie::set_turn(uint16_t frameset)
@@ -342,7 +340,7 @@ void Zombie::head_fly(uint16_t movement)
 	if (!s)
 		return;
 	if (s < 0x0b || s >= 0x0f) {
-		knocked(wCurObjSubState & 0xff00);
+		knocked();
 		return;
 	}
 	set_frameset(facing_right() ? ADDR_Frameset_68dda : ADDR_Frameset_68dd5);
@@ -368,7 +366,7 @@ PORT_LOCAL_EX(ZombieFunc, Init, 0, ALL_REGISTERS) { Zombie(gb).init(); }
 PORT_LOCAL_EX(ZombieFunc, OnUnderground, 0, ALL_REGISTERS) { Zombie(gb).underground(); }
 PORT_LOCAL_EX(ZombieFunc, StartRise, 0, ALL_REGISTERS) { Zombie(gb).start_rise(); }
 PORT_LOCAL_EX(ZombieFunc, Rising, 0, ALL_REGISTERS) { Zombie(gb).rising(); }
-PORT_LOCAL_EX(ZombieFunc, asm_45c83, 0, ALL_REGISTERS) { Zombie(gb).knocked(gb->cpu.h << 8); }
+PORT_LOCAL_EX(ZombieFunc, asm_45c83, 0, ALL_REGISTERS) { wl3::level::through_h(gb); Zombie(gb).knocked(); }
 PORT_LOCAL_EX(ZombieFunc, OnSurface, 0, ALL_REGISTERS) { Zombie(gb).on_surface(); }
 PORT_LOCAL_EX(ZombieFunc, Func_45ce2, 0, ALL_REGISTERS) { Zombie(gb).walking(); }
 PORT_LOCAL_EX(ZombieFunc, Func_45ddc, 0, ALL_REGISTERS) { Zombie(gb).turning(); }

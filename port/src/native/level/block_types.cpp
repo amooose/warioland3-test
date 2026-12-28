@@ -12,7 +12,7 @@ BlockTypes::Touch BlockTypes::touch()
 	mem_.is_in_water_or_sand() = FALSE;
 	map_sram(mem_.block_ptr_bank());
 	const uint8_t block = mem_[mem_.block_pointer()];
-	return touch_as(Word(gb_, static_cast<uint16_t>(wBlockFunctionTable + static_cast<uint8_t>(block * 2))));
+	return touch_as(mem_.block_function(static_cast<uint8_t>(block & 0x7f)));
 }
 
 BlockTypes::Touch BlockTypes::touch_as(uint16_t address)
@@ -94,7 +94,7 @@ BlockTypes::Touch BlockTypes::small_gap()
 
 void BlockTypes::set_slope(uint8_t slope)
 {
-	mem_[wario() ? wWarioSlopeInteraction : wObjSlopeInteraction] = ON_SLOPE | slope;
+	(wario() ? mem_.wario_slope_interaction() : mem_.obj_slope_interaction()) = ON_SLOPE | slope;
 }
 
 void BlockTypes::put_on_slope(uint8_t height)
@@ -311,9 +311,8 @@ BlockTypes::Touch BlockTypes::enter_pipe(bool down)
 	mem_.room_transition_param() = ROOMTRANSITION_PIPE | ROOMTRANSITIONF_RELOAD_OBJECTS | ROOMTRANSITIONF_DELAY;
 	play_sfx(mem_, SFX_PIPE_ENTER);
 	mem_.wario_state() = down ? WST_PIPE_GOING_DOWN : WST_PIPE_GOING_UP;
-	for (uint16_t var : {wFrameDuration, wAnimationFrame, wWarioStateCounter, wWarioStateCycles, wGrabState, wAttackCounter,
-		     wJumpVelIndex, wJumpVelTable, wIsCrouching})
-		mem_[var] = 0;
+	zero(mem_.frame_duration(), mem_.animation_frame(), mem_.wario_state_counter(), mem_.wario_state_cycles(),
+		mem_.grab_state(), mem_.attack_counter(), mem_.jump_vel_index(), mem_.jump_vel_table(), mem_.is_crouching());
 	if (down)
 		mem_.is_smash_attacking() = FALSE;
 	stand_facing_away(ADDR_Frameset_14cf6);
@@ -341,9 +340,9 @@ BlockTypes::Touch BlockTypes::enter_door()
 	mem_.wario_x().lo() = static_cast<uint8_t>((mem_.wario_x().lo() & 0xf0) + 8);
 	play_sfx(mem_, SFX_0E6);
 	mem_.wario_state() = WST_ENTERING_DOOR;
-	for (uint16_t var : {wSFXLoopCounter, wWarioStateCounter, wGrabState, wAttackCounter, wJumpVelIndex, wJumpVelTable,
-		     wIsCrouching, wFrameDuration, wAnimationFrame})
-		mem_[var] = 0;
+	zero(mem_.sfx_loop_counter(), mem_.wario_state_counter(), mem_.grab_state(), mem_.attack_counter(),
+		mem_.jump_vel_index(), mem_.jump_vel_table(), mem_.is_crouching(), mem_.frame_duration(),
+		mem_.animation_frame());
 	stand_facing_away(mem_.direction() ? ADDR_Frameset_14d10 : ADDR_Frameset_14d0b);
 	return free();
 }

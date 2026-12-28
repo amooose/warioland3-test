@@ -67,7 +67,8 @@ void Swimming::enter_diving()
 	mem_.collision_box_bottom() = static_cast<uint8_t>(-1);
 	mem_.collision_box_left() = static_cast<uint8_t>(-9);
 	mem_.collision_box_right() = 9;
-	clear({wIsSmashAttacking, wAttackCounter, wIsRolling, wSwimVelIndex, wIsCrouching, wc0e0});
+	zero(mem_.is_smash_attacking(), mem_.attack_counter(), mem_.is_rolling(), mem_.swim_vel_index(),
+		mem_.is_crouching(), mem_.unk_c0e0());
 	reset_jump();
 	reset_state_counters();
 	set_pal(ADDR_WarioDefaultPal);
@@ -119,7 +120,7 @@ void Swimming::enter_on_surface()
 	mem_.wario_state() = WST_WATER_SURFACE_IDLING;
 	stand_collision_box();
 	reset_state_counters();
-	clear({wSwimVelIndex, wc0e0, wSwimmingDirectionInput});
+	zero(mem_.swim_vel_index(), mem_.unk_c0e0(), mem_.swimming_direction_input());
 	if (!mem_.water_interaction())
 		mem_.water_interaction() = SUBMERSIBLE_WATER;
 	animate(SURFACE);
@@ -249,7 +250,7 @@ void Swimming::enter_submerged()
 {
 	mem_.wario_state() = WST_SUBMERGED;
 	reset_state_counters();
-	clear({wSwimVelIndex, wc0e0, wSwimmingDirectionInput});
+	zero(mem_.swim_vel_index(), mem_.unk_c0e0(), mem_.swimming_direction_input());
 	const bool can_swim = has(SWIMMING_FLIPPERS) && mem_.water_interaction() != NON_SUBMERSIBLE_WATER;
 	if (can_swim)
 		crouch_collision_box();
@@ -374,7 +375,7 @@ void Swimming::thrust(uint8_t ways)
 {
 	mem_.wario_state() = WST_UNDERWATER_THRUSTING;
 	crouch_collision_box();
-	clear({wSFXLoopCounter, wSwimVelIndex, wWarioStateCycles});
+	zero(mem_.sfx_loop_counter(), mem_.swim_vel_index(), mem_.wario_state_cycles());
 	if (!ways)
 		ways = mem_.direction() == DIRECTION_RIGHT ? PAD_RIGHT : PAD_LEFT;
 	mem_.swimming_direction_input() = ways;
@@ -492,7 +493,7 @@ void Swimming::enter_knock_back()
 	play_sfx(SFX_BUMP);
 	mem_.wario_state() = WST_SWIM_KNOCK_BACK;
 	reset_state_counters();
-	clear({wSwimVelIndex, wSwimmingDirectionInput, wc0e0});
+	zero(mem_.swim_vel_index(), mem_.swimming_direction_input(), mem_.unk_c0e0());
 	load_gfx(SWIMMING_LOOK.gfx_bank, SWIMMING_LOOK.gfx);
 	animate(KNOCKED_BACK);
 }
@@ -515,7 +516,7 @@ void Swimming::enter_stung()
 	play_sfx(SFX_STING);
 	mem_.invincible_counter() = 1;
 	mem_.wario_state() = WST_WATER_STUNG;
-	clear({wSwimVelIndex, wJumpVelTable});
+	zero(mem_.swim_vel_index(), mem_.jump_vel_table());
 	reset_state_counters();
 	mem_.is_intangible() = TRUE;
 	crouch_collision_box();

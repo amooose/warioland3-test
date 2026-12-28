@@ -46,8 +46,8 @@ void Flat::enter_squashed_down()
 	play_sfx(SFX_01B);
 	home::update_level_music(gb_);
 	touch_states(TOUCH_BUMP, 0x02);
-	clear({wWarioStateCycles, wGrabState, wAttackCounter, wJumpVelIndex, wIsCrouching, wIsRolling,
-		wIsSmashAttacking});
+	zero(mem_.wario_state_cycles(), mem_.grab_state(), mem_.attack_counter(), mem_.jump_vel_index(),
+		mem_.is_crouching(), mem_.is_rolling(), mem_.is_smash_attacking());
 	mem_.auto_move_state() = 1;
 	mem_.jump_vel_table() = JUMP_VEL_KNOCK_BACK;
 	mem_.wario_state() = WST_GETTING_FLAT_AIRBORNE;
@@ -71,7 +71,8 @@ void Flat::update_squashed_down()
 void Flat::enter_flattening()
 {
 	mem_.wario_state() = WST_GETTING_FLAT;
-	clear({wWalkVelIndex, wWarioStateCycles, wJumpVelIndex, wJumpVelTable, wAutoMoveState});
+	zero(mem_.walk_vel_index(), mem_.wario_state_cycles(), mem_.jump_vel_index(), mem_.jump_vel_table(),
+		mem_.auto_move_state());
 	mem_.is_intangible() = TRUE;
 	flat_collision_box();
 	animate(FLATTEN);

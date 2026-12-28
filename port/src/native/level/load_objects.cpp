@@ -32,7 +32,7 @@ void ObjectLoader::spawn(uint8_t object, uint16_t block)
 	obj.x().lo() = mem_.pos_x().lo();
 	obj.x().hi() = x_screen;
 
-	const RomPtr data(gb_, BANK_SpawnObject, Word(gb_, wObjDataPointers + static_cast<uint8_t>((object - 1) << 1)));
+	const RomPtr data(gb_, BANK_SpawnObject, mem_.object_data(static_cast<uint8_t>(object - 1) & 0x7f));
 	obj.id() = data[0];
 	obj.interaction_type() = data[1];
 	obj.coll_box_top() = data[2];
@@ -122,20 +122,21 @@ void ObjectLoader::despawn_all()
 
 // ---- A room's object group ----
 
-// Up to count pointers into wObjDataPointers, or to a $ffxx one; returns
+// The enemies' data come after the chest's, the key's and the coin's
+constexpr int FIRST_ENEMY = (wObjDataPtr01 - wObjDataPointers) / 2;
+
+// Up to count pointers into the kinds of objects, or to a $ffxx one; returns
 // what follows them
 RomPtr ObjectLoader::load_pointers(RomPtr from, uint8_t count)
 {
-	const uint16_t page = wObjDataPtr01 & 0xff00;
-	uint8_t at = static_cast<uint8_t>(wObjDataPtr01);
+	int n = FIRST_ENEMY;
 	uint8_t &left = mem_.unk_ffa0();
 	for (left = count; left; --left) {
 		const uint16_t object = from.word();
 		from += 2;
 		if (object >> 8 == 0xff)
 			break;
-		mem_[static_cast<uint16_t>(page | at++)] = static_cast<uint8_t>(object);
-		mem_[static_cast<uint16_t>(page | at++)] = static_cast<uint8_t>(object >> 8);
+		mem_.object_data(n++) = object;
 	}
 	return from;
 }
@@ -153,7 +154,7 @@ void ObjectLoader::load_group()
 	static constexpr uint16_t SLOTS[] = {v1Tiles0, v1Tiles0 + 0x40 * TILE_SIZE, v1Tiles1, v1Tiles1 + 0x40 * TILE_SIZE};
 
 	for (int i = 0; i < 16; i++)
-		Word(gb_, wObjDataPointers + 2 * i) = ADDR_DummyObjectData;
+		mem_.object_data(i) = ADDR_DummyObjectData;
 	const uint8_t group = mem_.object_group();
 	if (group == OBJECT_GROUP_HIDDEN_FIGURE) {
 		load_hidden_figure();
@@ -163,7 +164,7 @@ void ObjectLoader::load_group()
 	const RomPtr entry = ROM(gb_, ObjectGroups) + group * 4;
 	const RomPtr items = entry.with_addr(entry.word(0)), enemies = entry.with_addr(entry.word(2));
 	for (int i = 0; i < 6; i++)
-		mem_[wChestObjDataPtr + i] = items[i];
+		mem_.item_data(i) = items[i];
 	home::copy_short(gb_, items + 6, wTempPals2 + 3 * PAL_SIZE, PAL_SIZE);
 
 	mem_[rVBK] = 1;

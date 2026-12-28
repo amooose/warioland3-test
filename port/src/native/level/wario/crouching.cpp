@@ -35,7 +35,7 @@ void Crouching::enter()
 	}
 	mem_.wario_state() = WST_CROUCHING;
 	mem_.is_crouching() = TRUE;
-	clear({wGrabState, wAttackCounter, wWalkVelIndex});
+	zero(mem_.grab_state(), mem_.attack_counter(), mem_.walk_vel_index());
 	reset_state_counters();
 	reset_jump();
 	crouch_collision_box();
@@ -82,7 +82,7 @@ void Crouching::enter_walking()
 {
 	mem_.wario_state() = WST_CROUCH_WALKING;
 	mem_.is_crouching() = TRUE;
-	clear({wSFXLoopCounter, wAttackCounter, wGrabState});
+	zero(mem_.sfx_loop_counter(), mem_.attack_counter(), mem_.grab_state());
 	reset_state_counters();
 	crouch_collision_box();
 	animate_crouched(WALKING);
@@ -199,7 +199,7 @@ void Crouching::fall()
 void Crouching::enter_airborne()
 {
 	mem_.wario_state() = WST_CROUCH_AIRBORNE;
-	clear({wGrabState, wAttackCounter});
+	zero(mem_.grab_state(), mem_.attack_counter());
 	reset_state_counters();
 	mem_.jump_vel_table() = JUMP_VEL_NORMAL;
 	crouch_collision_box();
@@ -251,7 +251,7 @@ void Crouching::enter_sliding()
 	play_sfx(SFX_SLIDE);
 	mem_.wario_state() = WST_CROUCH_SLIDING;
 	mem_.is_crouching() = TRUE;
-	clear({wSFXLoopCounter, wAttackCounter});
+	zero(mem_.sfx_loop_counter(), mem_.attack_counter());
 	reset_state_counters();
 	crouch_collision_box();
 	animate_crouched(CROUCHED);

@@ -32,20 +32,17 @@ public:
 	void create_in_block(uint8_t id, uint16_t block);
 	void look_in_block(uint16_t block); // hPos = a block's middle
 	void update();
-	void update_one(uint8_t id, uint16_t slot);
+	void update_one(uint8_t id, Particle particle);
 
-	// `timer`: the address of a particle's frame duration
-	void draw(const Look &look, uint16_t timer);
-	void animate(uint16_t frameset, uint16_t timer);
+	void draw(const Look &look, Particle particle);
+	void animate(uint16_t frameset, Particle particle);
 	void draw_sprite(uint16_t sprites);
 
 private:
-	class Slot;
-
 	bool goes_on(const Kind &kind) const;
-	void move(const Kind &kind, Slot &slot);
+	void move(const Kind &kind, Particle particle);
 	bool finished(const Kind &kind) const;
-	void remove(uint16_t slot);
+	void remove(Particle particle);
 };
 
 } // namespace wl3::level

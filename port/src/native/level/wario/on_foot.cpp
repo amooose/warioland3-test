@@ -19,7 +19,8 @@ constexpr Animation TURNING{ADDR_Frameset_14cbe, ADDR_Frameset_14cc5};
 void OnFoot::enter_standing()
 {
 	mem_.wario_state() = WST_IDLING;
-	clear({wWalkVelIndex, wFrameDuration, wAnimationFrame, wIsSmashAttacking, wIsCrouching, wAttackCounter, wGrabState});
+	zero(mem_.walk_vel_index(), mem_.frame_duration(), mem_.animation_frame(), mem_.is_smash_attacking(),
+		mem_.is_crouching(), mem_.attack_counter(), mem_.grab_state());
 	reset_jump();
 	reset_state_counters();
 	stand_collision_box();
@@ -111,7 +112,7 @@ void OnFoot::enter_walking()
 	mem_.wario_state() = WST_WALKING;
 	if (held(PAD_RIGHT | PAD_LEFT))
 		face(held(PAD_RIGHT));
-	clear({wSFXLoopCounter, wIsSmashAttacking});
+	zero(mem_.sfx_loop_counter(), mem_.is_smash_attacking());
 	reset_jump();
 	reset_state_counters();
 	animate_walking();

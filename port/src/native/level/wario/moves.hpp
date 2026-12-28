@@ -230,12 +230,7 @@ protected:
 		mem_.wario_state_counter() = v;
 		return v;
 	}
-	void clear(std::initializer_list<uint16_t> addrs)
-	{
-		for (uint16_t a : addrs)
-			mem_[a] = 0;
-	}
-	void reset_anim() { clear({wFrameDuration, wAnimationFrame}); }
+	void reset_anim() { zero(mem_.frame_duration(), mem_.animation_frame()); }
 	void touch_states(uint8_t t, uint8_t ca94)
 	{
 		mem_.touch_state() = t;

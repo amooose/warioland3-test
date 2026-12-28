@@ -51,7 +51,7 @@ public:
 	void init(); // HandFunc
 	void update(); // .Update
 	void step(uint8_t index); // .Func_477b2 and the rest
-	void apply_offset(uint16_t page, uint8_t dy); // .ApplyOffsetToWario
+	void apply_offset(uint8_t dy); // .ApplyOffsetToWario
 
 private:
 	void next(const Step &s);
@@ -70,13 +70,12 @@ void Hand::init()
 	var1() = 0;
 }
 
-// Wario at the hand's position (in page's object), dy above it
-void Hand::apply_offset(uint16_t page, uint8_t dy)
+// Wario at the hand's position , dy above it
+void Hand::apply_offset(uint8_t dy)
 {
-	uint16_t y_pos = static_cast<uint16_t>(mem_.object(page).y() - dy);
+	uint16_t y_pos = static_cast<uint16_t>(y() - dy);
 	mem_.wario_y() = y_pos;
-	mem_.wario_x().lo() = mem_.object(page).x().lo();
-	mem_.wario_x().hi() = mem_.object(page).x().hi();
+	mem_.wario_x() = x();
 }
 
 void Hand::update()
@@ -84,7 +83,7 @@ void Hand::update()
 	uint8_t s = state();
 	if (s == GRABBED) {
 		state() = HOLDING;
-		apply_offset(wCurObj & 0xff00, 11);
+		apply_offset(11);
 	} else if (s != HOLDING) {
 		state() = 0;
 	}
@@ -108,7 +107,7 @@ void Hand::next(const Step &s)
 	else if (s.move > 0)
 		move_down_by_var2();
 	if (s.wario_dy >= 0 && state() == HOLDING)
-		apply_offset(wCurObj & 0xff00, static_cast<uint8_t>(s.wario_dy));
+		apply_offset(static_cast<uint8_t>(s.wario_dy));
 }
 
 void Hand::step(uint8_t index)
@@ -128,7 +127,7 @@ void Hand::step(uint8_t index)
 		uint8_t time = state_duration();
 		if (time < 26) {
 			if (state() == HOLDING)
-				apply_offset(wCurObj & 0xff00, 7);
+				apply_offset(7);
 		} else if (time < 49) {
 			uint8_t top = static_cast<uint8_t>(screen_y() - 4);
 			if (mem_.wario_screen_y_pos() < top) {
@@ -161,7 +160,7 @@ using Hand = wl3::level::Hand;
 
 PORT_EX(HandFunc, 0, ALL_REGISTERS) { Hand(gb).init(); }
 PORT_LOCAL_EX(HandFunc, Update, 0, ALL_REGISTERS) { Hand(gb).update(); }
-PORT_LOCAL_EX(HandFunc, ApplyOffsetToWario, 0, ALL_REGISTERS) { Hand(gb).apply_offset(gb->cpu.h << 8, gb->cpu.b); }
+PORT_LOCAL_EX(HandFunc, ApplyOffsetToWario, 0, ALL_REGISTERS) { wl3::level::through_h(gb); Hand(gb).apply_offset(gb->cpu.b); }
 PORT_LOCAL_EX(HandFunc, Func_477b2, 0, ALL_REGISTERS) { Hand(gb).step(0); }
 PORT_LOCAL_EX(HandFunc, Func_477de, 0, ALL_REGISTERS) { Hand(gb).step(1); }
 PORT_LOCAL_EX(HandFunc, Func_477f3, 0, ALL_REGISTERS) { Hand(gb).step(2); }

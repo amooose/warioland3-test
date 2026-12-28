@@ -28,7 +28,7 @@ public:
 	void breathing(); // .Func_499f8
 	void closing(); // .Func_49a57
 	void closed(); // .Func_49a7c
-	void set_sinking(uint16_t zero_addr); // .Func_49a85: clears [hl], substate in h's page
+	void set_sinking(); // .Func_49a85
 	void sinking(); // .Func_49aa1
 	void face_wario(); // .Func_49af0
 	void check_on_screen(); // .Func_49b76
@@ -82,11 +82,11 @@ void Snake::update()
 		flags() &= ~OBJFLAG_NO_COLLISION;
 		if (s == OBJSTATE_VANISH_TOUCH) {
 			play_sfx(SFX_VANISH);
-			set_sinking(wCurObjVar1);
+			set_sinking();
 			return;
 		}
 		if ((s & ~1) == OBJSTATE_ATTACKED_LEFT_START || (s & ~1) == OBJSTATE_28) {
-			set_sinking(wCurObjVar1);
+			set_sinking();
 			return;
 		}
 	}
@@ -229,16 +229,14 @@ void Snake::closed()
 {
 	var1() = 2;
 	if (count_down())
-		set_sinking(wCurObjVar1);
+		set_sinking();
 }
 
-void Snake::set_sinking(uint16_t zero_addr)
+void Snake::set_sinking()
 {
-	mem_[zero_addr] = 0;
-	Byte sub = mem_[static_cast<uint16_t>((zero_addr & 0xff00) | OBJ_SUBSTATE)];
-	uint8_t value = static_cast<uint8_t>((sub & 0xf0) | 8);
-	sub = value;
-	set_frameset((value & 0x80) ? ADDR_Frameset_6881d : ADDR_Frameset_68804);
+	var1() = 0;
+	substate() = static_cast<uint8_t>((substate() & 0xf0) | 8);
+	set_frameset(facing_right() ? ADDR_Frameset_6881d : ADDR_Frameset_68804);
 	state_duration() = 1;
 }
 
@@ -330,7 +328,7 @@ PORT_LOCAL_EX(SnakeFunc, Func_499b8, 0, ALL_REGISTERS) { Snake(gb).opening(); }
 PORT_LOCAL_EX(SnakeFunc, Func_499f8, 0, ALL_REGISTERS) { Snake(gb).breathing(); }
 PORT_LOCAL_EX(SnakeFunc, Func_49a57, 0, ALL_REGISTERS) { Snake(gb).closing(); }
 PORT_LOCAL_EX(SnakeFunc, Func_49a7c, 0, ALL_REGISTERS) { Snake(gb).closed(); }
-PORT_LOCAL_EX(SnakeFunc, Func_49a85, 0, ALL_REGISTERS) { Snake(gb).set_sinking(REG_HL(gb)); }
+PORT_LOCAL_EX(SnakeFunc, Func_49a85, 0, ALL_REGISTERS) { wl3::level::through_h(gb, wCurObjVar1); Snake(gb).set_sinking(); }
 PORT_LOCAL_EX(SnakeFunc, Func_49aa1, 0, ALL_REGISTERS) { Snake(gb).sinking(); }
 PORT_LOCAL_EX(SnakeFunc, Func_49af0, 0, ALL_REGISTERS) { Snake(gb).face_wario(); }
 PORT_LOCAL_EX(SnakeFunc, Func_49b76, 0, ALL_REGISTERS) { Snake(gb).check_on_screen(); }

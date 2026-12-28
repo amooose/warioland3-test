@@ -12,7 +12,7 @@ constexpr Animation HOLDING_SLIP{ADDR_Frameset_14a20, ADDR_Frameset_14a23};
 void Slipping::enter()
 {
 	mem_.wario_state() = WST_SLIPPING;
-	clear({wSFXLoopCounter, wWarioStateCounter, wAttackCounter});
+	zero(mem_.sfx_loop_counter(), mem_.wario_state_counter(), mem_.attack_counter());
 	mem_.wario_state_cycles() = mem_.direction();
 	animate(IDLE_LOOK, SLIP);
 }
@@ -73,7 +73,7 @@ void Slipping::enter_crouched()
 void Slipping::crouch()
 {
 	mem_.wario_state() = WST_CROUCH_SLIPPING;
-	clear({wSFXLoopCounter, wAttackCounter, wGrabState});
+	zero(mem_.sfx_loop_counter(), mem_.attack_counter(), mem_.grab_state());
 	mem_.is_crouching() = TRUE;
 	animate(WALKING_LOOK,
 		Animation(mem_.wario_state_cycles() == DIRECTION_RIGHT ? ADDR_Frameset_14a3b : ADDR_Frameset_14a38));
@@ -96,7 +96,7 @@ void Slipping::update_crouched()
 void Slipping::enter_holding()
 {
 	mem_.wario_state() = WST_GRAB_SLIPPING;
-	clear({wSFXLoopCounter, wWarioStateCounter, wAttackCounter});
+	zero(mem_.sfx_loop_counter(), mem_.wario_state_counter(), mem_.attack_counter());
 	animate(WALKING_LOOK, HOLDING_SLIP);
 }
 

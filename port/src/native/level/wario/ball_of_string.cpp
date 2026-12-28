@@ -40,7 +40,8 @@ void BallOfString::enter_rolling()
 {
 	mem_.wario_state() = WST_BALL_O_STRING;
 	mem_.transformation_progress() = 1;
-	clear({wSFXLoopCounter, wWalkVelIndex, wWarioStateCycles, wJumpVelTable, wJumpVelIndex});
+	zero(mem_.sfx_loop_counter(), mem_.walk_vel_index(), mem_.wario_state_cycles(), mem_.jump_vel_table(),
+		mem_.jump_vel_index());
 	collision_box(-1, -24, -9, 9);
 	animate(ROLL);
 }

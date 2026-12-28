@@ -29,7 +29,8 @@ void Climbing::enter_sliding(uint8_t state)
 {
 	mem_.wario_state() = state;
 	play_sfx(SFX_SLIDE);
-	clear({wSFXLoopCounter, wWarioStateCounter, wWarioStateCycles, wIsGettingOffLadder});
+	zero(mem_.sfx_loop_counter(), mem_.wario_state_counter(), mem_.wario_state_cycles(),
+		mem_.is_getting_off_ladder());
 	mem_.jump_vel_table() = 1;
 	if (mem_.power_up_level() >= LEAD_OVERALLS)
 		mem_.is_smash_attacking() = TRUE;
@@ -74,8 +75,8 @@ void OnLadder::enter_climbing()
 {
 	mem_.wario_state() = WST_LADDER_CLIMBING;
 	center_on_ladder();
-	clear({wSFXLoopCounter, wWarioStateCounter, wWarioStateCycles, wIsSmashAttacking, wJumpVelIndex, wJumpVelTable,
-		wIsGettingOffLadder});
+	zero(mem_.sfx_loop_counter(), mem_.wario_state_counter(), mem_.wario_state_cycles(), mem_.is_smash_attacking(),
+		mem_.jump_vel_index(), mem_.jump_vel_table(), mem_.is_getting_off_ladder());
 	stand_collision_box();
 	animate(CLIMBING_LOOK, CLIMB);
 }
@@ -132,8 +133,8 @@ void OnLadder::climb_down()
 void OnLadder::enter_holding()
 {
 	mem_.wario_state() = WST_LADDER_IDLING;
-	clear({wJumpVelIndex, wJumpVelTable, wWarioStateCounter, wWarioStateCycles, wIsSmashAttacking,
-		wIsGettingOffLadder});
+	zero(mem_.jump_vel_index(), mem_.jump_vel_table(), mem_.wario_state_counter(), mem_.wario_state_cycles(),
+		mem_.is_smash_attacking(), mem_.is_getting_off_ladder());
 	stand_collision_box();
 	animate(CLIMBING_LOOK, HOLD);
 }
@@ -202,7 +203,7 @@ void OnLadder::update_shaken()
 void OnLadder::enter_getting_off()
 {
 	mem_.wario_state() = WST_GETTING_OFF_LADDER;
-	clear({wSFXLoopCounter, wWarioStateCounter, wWarioStateCycles});
+	zero(mem_.sfx_loop_counter(), mem_.wario_state_counter(), mem_.wario_state_cycles());
 	mem_.is_getting_off_ladder() = TRUE;
 	mem_.is_intangible() = TRUE;
 	mem_.direction() = held(PAD_RIGHT) ? DIRECTION_RIGHT : DIRECTION_LEFT;
@@ -224,7 +225,8 @@ void OnLadder::enter_scratching()
 {
 	mem_.wario_state() = WST_LADDER_SCRATCHING;
 	stand_collision_box();
-	clear({wJumpVelIndex, wJumpVelTable, wWarioStateCounter, wWarioStateCycles, wIsGettingOffLadder});
+	zero(mem_.jump_vel_index(), mem_.jump_vel_table(), mem_.wario_state_counter(), mem_.wario_state_cycles(),
+		mem_.is_getting_off_ladder());
 	animate(SCRATCH);
 }
 
@@ -241,7 +243,7 @@ void OnLadder::update_scratching()
 void OnFence::enter_climbing()
 {
 	mem_.wario_state() = WST_FENCE_MOVING_VERTICAL;
-	clear({wSFXLoopCounter, wWarioStateCounter, wWarioStateCycles, wIsSmashAttacking});
+	zero(mem_.sfx_loop_counter(), mem_.wario_state_counter(), mem_.wario_state_cycles(), mem_.is_smash_attacking());
 	stand_collision_box();
 	animate(CLIMBING_LOOK, CLIMB);
 }
@@ -293,7 +295,7 @@ bool OnFence::jumped()
 void OnFence::enter_holding()
 {
 	mem_.wario_state() = WST_FENCE_IDLING;
-	clear({wWarioStateCounter, wWarioStateCycles, wIsSmashAttacking});
+	zero(mem_.wario_state_counter(), mem_.wario_state_cycles(), mem_.is_smash_attacking());
 	stand_collision_box();
 	animate(CLIMBING_LOOK, HOLD);
 }
@@ -312,7 +314,7 @@ void OnFence::update_holding()
 void OnFence::enter_crossing()
 {
 	mem_.wario_state() = WST_FENCE_MOVING_HORIZONTAL;
-	clear({wSFXLoopCounter, wWarioStateCounter, wWarioStateCycles, wIsSmashAttacking});
+	zero(mem_.sfx_loop_counter(), mem_.wario_state_counter(), mem_.wario_state_cycles(), mem_.is_smash_attacking());
 	stand_collision_box();
 	const bool right = held(PAD_RIGHT) || (!held(PAD_LEFT) && facing_right());
 	animate(Animation(right ? CROSS_FENCE.right : CROSS_FENCE.left));

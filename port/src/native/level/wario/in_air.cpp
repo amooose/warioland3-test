@@ -24,7 +24,7 @@ constexpr int SMASH_FRAMES = 0x1b;
 void InAir::enter()
 {
 	mem_.wario_state() = WST_AIRBORNE;
-	clear({wWarioSlopeInteraction, wIsCrouching, wAttackCounter});
+	zero(mem_.wario_slope_interaction(), mem_.is_crouching(), mem_.attack_counter());
 	reset_state_counters();
 	stand_collision_box();
 	animate(AIRBORNE_LOOK, JUMPING);

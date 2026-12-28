@@ -13,8 +13,8 @@ protected:
 	// Whatever he was doing before
 	void stop_everything()
 	{
-		clear({wWarioStateCounter, wWarioStateCycles, wGrabState, wAttackCounter, wIsCrouching, wIsRolling,
-			wIsSmashAttacking});
+		zero(mem_.wario_state_counter(), mem_.wario_state_cycles(), mem_.grab_state(), mem_.attack_counter(),
+			mem_.is_crouching(), mem_.is_rolling(), mem_.is_smash_attacking());
 	}
 
 	// -- Its end ------------------------------------------------------------

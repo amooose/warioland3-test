@@ -22,14 +22,14 @@ public:
 	void idle(); // .Idle
 	void preparing(); // .PreparingAttack
 	void attack(); // .Attack
-	// UnusedFlowerProjectileCommonFunc; page = h, where .Roll finds the position
-	void projectile(uint16_t page);
+	// UnusedFlowerProjectileCommonFunc
+	void projectile();
 	void destroy(); // .Destroy
 
 private:
 	bool waited(); // the state duration down, and the cycle back at var1
 	void set_destroy();
-	void pos_to_hram(uint16_t pos, uint8_t dy);
+	void look_above(uint8_t dy); // at its position
 };
 
 } // namespace
@@ -101,27 +101,21 @@ void UnusedFlower::set_destroy()
 	state_duration() = 8;
 }
 
-void UnusedFlower::pos_to_hram(uint16_t pos, uint8_t dy)
-{
-	uint16_t y_pos = static_cast<uint16_t>(mem_.word(pos) - dy);
-	mem_.pos_y() = y_pos;
-	mem_.pos_x().lo() = mem_[static_cast<uint16_t>(pos + 2)];
-	mem_.pos_x().hi() = mem_[static_cast<uint16_t>(pos + 3)];
-}
+void UnusedFlower::look_above(uint8_t dy) { look_at(y() - dy, x()); }
 
 // thrown (state 0) and falling, rolling (1) until it reaches a wall
 // (destroyed) or an edge, falling again (2) from there; any other state
 // (hit) destroys it
-void UnusedFlower::projectile(uint16_t page)
+void UnusedFlower::projectile()
 {
 	uint8_t s = state();
 	if (s == OBJSTATE_SPECIAL_1) { // .Roll
-		pos_to_hram(static_cast<uint16_t>(page | OBJ_Y_POS), 4);
+		look_above(4);
 		if (solid()) {
 			set_destroy();
 			return;
 		}
-		pos_to_hram(wCurObjYPos, 0);
+		look_above(0);
 		if (floor())
 			return;
 		state() = OBJSTATE_SPECIAL_2;
@@ -133,7 +127,7 @@ void UnusedFlower::projectile(uint16_t page)
 		return;
 	}
 	apply_y_movement(s ? ADDR_Data_60320 + 8 : ADDR_Data_60320); // .Jump, .Thrown
-	pos_to_hram(wCurObjYPos, 0);
+	look_above(0);
 	if (!landing_floor())
 		return;
 	stand_on_floor();
@@ -156,16 +150,15 @@ PORT_LOCAL_EX(UnusedFlowerFunc, Grow, 0, ALL_REGISTERS) { UnusedFlower(gb).grow(
 PORT_LOCAL_EX(UnusedFlowerFunc, Idle, 0, ALL_REGISTERS) { UnusedFlower(gb).idle(); }
 PORT_LOCAL_EX(UnusedFlowerFunc, PreparingAttack, 0, ALL_REGISTERS) { UnusedFlower(gb).preparing(); }
 PORT_LOCAL_EX(UnusedFlowerFunc, Attack, 0, ALL_REGISTERS) { UnusedFlower(gb).attack(); }
-// MoveObjectRight / Left leave h at wCurObj's page
 PORT_EX(UnusedFlowerProjectileRightFunc, 0, ALL_REGISTERS)
 {
 	wl3::home::move_object_x(gb, 1);
-	UnusedFlower(gb).projectile(wCurObjXPos & 0xff00);
+	UnusedFlower(gb).projectile();
 }
 PORT_EX(UnusedFlowerProjectileLeftFunc, 0, ALL_REGISTERS)
 {
 	wl3::home::move_object_x(gb, -1);
-	UnusedFlower(gb).projectile(wCurObjXPos & 0xff00);
+	UnusedFlower(gb).projectile();
 }
-PORT_EX(UnusedFlowerProjectileCommonFunc, 0, ALL_REGISTERS) { UnusedFlower(gb).projectile(gb->cpu.h << 8); }
+PORT_EX(UnusedFlowerProjectileCommonFunc, 0, ALL_REGISTERS) { wl3::level::through_h(gb); UnusedFlower(gb).projectile(); }
 PORT_LOCAL_EX(UnusedFlowerProjectileCommonFunc, Destroy, 0, ALL_REGISTERS) { UnusedFlower(gb).destroy(); }

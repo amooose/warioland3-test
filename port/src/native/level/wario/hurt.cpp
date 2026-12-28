@@ -121,7 +121,7 @@ void Hurt::enter_bumping_enemy()
 	mem_.wario_state() = WST_ENEMY_BUMPING;
 	mem_.jump_vel_index() = 14;
 	mem_.jump_vel_table() = JUMP_VEL_KNOCK_BACK;
-	clear({wIsSmashAttacking, wGrabState});
+	zero(mem_.is_smash_attacking(), mem_.grab_state());
 	reset_state_counters();
 	animate(WALKING_LOOK, mem_.is_crouching() ? BUMPING_ENEMY_CROUCHED : BUMPING_ENEMY);
 }
@@ -165,7 +165,7 @@ void Hurt::enter_stung()
 	play_sfx(SFX_STING);
 	mem_.invincible_counter() = 1;
 	mem_.wario_state() = WST_STUNG;
-	clear({wGrabState, wAttackCounter, wIsRolling, wIsSmashAttacking});
+	zero(mem_.grab_state(), mem_.attack_counter(), mem_.is_rolling(), mem_.is_smash_attacking());
 	reset_state_counters();
 	mem_.jump_vel_index() = 6;
 	stand_collision_box();
@@ -288,7 +288,7 @@ void Hurt::enter_picked_up()
 	mem_.auto_move_state() = 1;
 	mem_.wario_state() = WST_PICKED_UP;
 	stand_collision_box();
-	clear({wIsSmashAttacking, wAttackCounter, wIsCrouching, wGrabState});
+	zero(mem_.is_smash_attacking(), mem_.attack_counter(), mem_.is_crouching(), mem_.grab_state());
 	reset_state_counters();
 	mem_.jump_vel_table() = JUMP_VEL_KNOCK_BACK;
 	mem_.picked_up_wiggle_counter() = NUM_WIGGLES_TO_ESCAPE;
@@ -353,7 +353,7 @@ bool Hurt::stunned_by_shake() const
 void Hurt::enter_stunned()
 {
 	mem_.wario_state() = WST_GROUND_SHAKE_STUNNED;
-	clear({wAttackCounter, wIsRolling, wGrabState});
+	zero(mem_.attack_counter(), mem_.is_rolling(), mem_.grab_state());
 	reset_jump();
 	reset_state_counters();
 	if (mem_.is_crouching()) {
@@ -370,7 +370,7 @@ void Hurt::enter_shaken_off_ladder()
 {
 	mem_.wario_state() = WST_LADDER_SHAKE_SLIDING;
 	play_sfx(SFX_SLIDE);
-	clear({wSFXLoopCounter, wIsGettingOffLadder});
+	zero(mem_.sfx_loop_counter(), mem_.is_getting_off_ladder());
 	reset_state_counters();
 	mem_.jump_vel_table() = JUMP_VEL_KNOCK_BACK;
 	animate(SLIDING_DOWN_LADDER);

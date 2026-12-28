@@ -83,7 +83,7 @@ public:
 
 private:
 	void init_box();
-	void carry_wario(uint16_t flags_addr);
+	void carry_wario();
 };
 
 } // namespace
@@ -558,11 +558,11 @@ void Turtle::wait_stepped(uint16_t then)
 	set_update(then);
 }
 
-void Turtle::carry_wario(uint16_t flags_addr)
+void Turtle::carry_wario()
 {
-	if (!(mem_[flags_addr] & OBJFLAG_STEPPED))
+	if (!(flags() & OBJFLAG_STEPPED))
 		return;
-	mem_[flags_addr] &= ~OBJFLAG_STEPPED;
+	flags() &= ~OBJFLAG_STEPPED;
 	if (wario_bottom_collision(true))
 		return;
 	move_wario_right(0x01);
@@ -577,7 +577,7 @@ void Turtle::swimming1()
 		return;
 	if (!count_down()) {
 		move_right();
-		carry_wario(wCurObjFlags);
+		carry_wario();
 		return;
 	}
 	set_update(T1_STOPPED);
@@ -662,7 +662,7 @@ void Turtle::swimming()
 		return;
 	}
 	move_right();
-	carry_wario(wCurObjFlags);
+	carry_wario();
 }
 
 void Turtle::paddle_sfx()

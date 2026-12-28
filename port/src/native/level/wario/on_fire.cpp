@@ -27,8 +27,8 @@ void OnFire::catch_fire()
 void OnFire::enter_running()
 {
 	mem_.wario_state() = WST_ON_FIRE;
-	clear({wInvisibleFrame, wSFXLoopCounter, wWarioStateCycles, wGrabState, wAttackCounter, wIsCrouching, wIsRolling,
-		wIsSmashAttacking});
+	zero(mem_.invisible_frame(), mem_.sfx_loop_counter(), mem_.wario_state_cycles(), mem_.grab_state(),
+		mem_.attack_counter(), mem_.is_crouching(), mem_.is_rolling(), mem_.is_smash_attacking());
 	reset_jump();
 	stand_collision_box();
 	if (mem_.wario_state_counter())

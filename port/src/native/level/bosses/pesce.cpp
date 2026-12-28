@@ -26,15 +26,15 @@ public:
 
 	void start(); // PesceFunc
 	void update(); // .Func_51e28
-	void knocked(uint16_t at); // .asm_51d76: at, the state
-	void swallow(uint16_t at); // .asm_51dcb: at, the state
-	void spit_wait(uint16_t page); // .asm_51e5d
-	void spit(uint16_t page); // .asm_51e6e
-	void sink_wario(uint16_t page); // .asm_51e97
+	void knocked(); // .asm_51d76
+	void swallow(); // .asm_51dcb
+	void spit_wait(); // .asm_51e5d
+	void spit(); // .asm_51e6e
+	void sink_wario(); // .asm_51e97
 	void rising(); // .asm_51efc
 	void swim(); // .asm_51f46
 	void chase(); // .asm_51f8a
-	void turn(uint16_t page); // .asm_52068
+	void turn(); // .asm_52068
 	void lunge(); // .asm_520c5
 	void bite(); // .asm_52108
 	void swim_frameset(); // .asm_52155
@@ -42,7 +42,7 @@ public:
 
 private:
 	uint16_t pick(int n, const uint16_t (*framesets)[2], bool right);
-	void hpos(uint16_t page, int dy, int dx);
+	void hpos(int dy, int dx);
 };
 
 class PesceHelper : public Object {
@@ -72,7 +72,7 @@ public:
 private:
 	void spawner_frame();
 	void spawner_done(uint8_t e);
-	void move_wario_on(uint16_t flags_addr, uint16_t routine, uint16_t then);
+	void move_wario_on(uint16_t routine, uint16_t then);
 };
 
 } // namespace
@@ -105,11 +105,11 @@ void Pesce::update()
 	uint8_t s = state();
 	if (s) {
 		if (s == OBJSTATE_ACTIVATE) {
-			swallow(wCurObjState);
+			swallow();
 			return;
 		}
 		if ((s & ~1) == OBJSTATE_WOBBLE_LEFT_START) {
-			knocked(wCurObjState);
+			knocked();
 			return;
 		}
 		state() = 0;
@@ -117,18 +117,18 @@ void Pesce::update()
 	switch (var1()) {
 	case 0: chase(); return;
 	case 1: rising(); return;
-	case 2: spit(wCurObjState & 0xff00); return;
-	case 3: sink_wario(wCurObjState & 0xff00); return;
+	case 2: spit(); return;
+	case 3: sink_wario(); return;
 	case 4: no_actions(); return;
-	case 5: spit_wait(wCurObjState & 0xff00); return;
+	case 5: spit_wait(); return;
 	default: return;
 	}
 }
 
 // the collision box higher at each knock; the third beats him
-void Pesce::knocked(uint16_t at)
+void Pesce::knocked()
 {
-	mem_[at] = 0;
+	state() = 0;
 	state_duration() = 0;
 	play_sfx(SFX_0BB);
 	uint8_t knocks = ++mem_.unk_1d147();
@@ -155,16 +155,15 @@ void Pesce::knocked(uint16_t at)
 }
 
 // Wario in his mouth: carried to the left of him
-void Pesce::swallow(uint16_t at)
+void Pesce::swallow()
 {
 	stop_music2(mem_);
 	play_sfx(SFX_FAT_WALK);
-	mem_[at] = 0;
-	uint16_t page = at & 0xff00;
-	uint16_t y_pos = mem_.object(page).y();
+	state() = 0;
+	uint16_t y_pos = y();
 	y_pos = static_cast<uint16_t>(y_pos + 0x04);
 	mem_.wario_y() = y_pos;
-	uint16_t x_pos = mem_.object(page).x();
+	uint16_t x_pos = x();
 	if (facing_right()) {
 		mem_.wario_x() = x_pos;
 		set_frameset(ADDR_Frameset_69a15);
@@ -180,10 +179,10 @@ void Pesce::swallow(uint16_t at)
 	var1() = 3;
 }
 
-void Pesce::spit_wait(uint16_t page)
+void Pesce::spit_wait()
 {
-	mem_.object(page).flags() |= OBJFLAG_GRABBED;
-	if (dec_at(page | OBJ_STATE_DURATION)) {
+	flags() |= OBJFLAG_GRABBED;
+	if (--state_duration()) {
 		swim();
 		return;
 	}
@@ -192,11 +191,11 @@ void Pesce::spit_wait(uint16_t page)
 }
 
 // turned round: Wario at his left
-void Pesce::spit(uint16_t page)
+void Pesce::spit()
 {
-	if (dec_at(page | OBJ_STATE_DURATION))
+	if (--state_duration())
 		return;
-	uint16_t x_pos = mem_.object(page).x();
+	uint16_t x_pos = x();
 	x_pos = static_cast<uint16_t>(x_pos - 0x14);
 	mem_.wario_x() = x_pos;
 	set_frameset(ADDR_Frameset_6992d);
@@ -206,16 +205,15 @@ void Pesce::spit(uint16_t page)
 }
 
 // down to the floor with Wario, then lets him go
-void Pesce::sink_wario(uint16_t page)
+void Pesce::sink_wario()
 {
 	if (!(mem_.global_counter() & 0x5f))
 		play_sfx(SFX_WATER_SURFACE);
-	uint8_t &duration = mem_.object(page).state_duration();
-	if (duration) {
-		--duration;
+	if (state_duration()) {
+		--state_duration();
 		return;
 	}
-	hpos(page, 0x06, 0);
+	hpos(0x06, 0);
 	if (!landing_floor()) {
 		if (mem_.global_counter() & 0x03)
 			return;
@@ -231,9 +229,9 @@ void Pesce::sink_wario(uint16_t page)
 	set_frameset(facing_right() ? ADDR_Frameset_69942 : ADDR_Frameset_6990a);
 }
 
-void Pesce::hpos(uint16_t page, int dy, int dx)
+void Pesce::hpos(int dy, int dx)
 {
-	look_at(mem_.object(page).y() + dy, mem_.object(page).x() + dx);
+	look_at(y() + dy, x() + dx);
 }
 
 // up towards Wario's height
@@ -241,7 +239,7 @@ void Pesce::rising()
 {
 	if (mem_.cur_obj_frameset_offset() == 0x02 && frame_duration() == 1)
 		play_sfx(SFX_0AE);
-	hpos(wCurObjYPos & 0xff00, -0x18, 0);
+	hpos(-0x18, 0);
 	ceiling();
 	if (mem_.is_in_water_or_sand() && screen_y() >= mem_.wario_screen_y_pos() && !(mem_.global_counter() & 0x03)) {
 		++var3();
@@ -253,7 +251,7 @@ void Pesce::rising()
 void Pesce::swim()
 {
 	bool right = facing_right();
-	hpos(wCurObjYPos & 0xff00, -0x04, right ? 0x0f : -0x10);
+	hpos(-0x04, right ? 0x0f : -0x10);
 	if (!solid()) {
 		move(right ? RIGHT : LEFT);
 		return;
@@ -262,7 +260,7 @@ void Pesce::swim()
 		return;
 	var2() = 60;
 	var1() = 0;
-	turn(wCurObjSubState & 0xff00);
+	turn();
 }
 
 // the floor: lunges at Wario in the water ahead, bites at the cheese ahead,
@@ -305,7 +303,7 @@ void Pesce::chase()
 			}
 		}
 	}
-	hpos(wCurObjYPos & 0xff00, -0x04, right ? 0x0f : -0x10);
+	hpos(-0x04, right ? 0x0f : -0x10);
 	if (!solid()) {
 		move_slowly(right ? RIGHT : LEFT);
 		return;
@@ -313,7 +311,7 @@ void Pesce::chase()
 	if (--var2())
 		return;
 	var2() = 60;
-	turn(wCurObjSubState & 0xff00);
+	turn();
 }
 
 // the framesets by the knocks (w1d147 1 to n - 1, else 0, reset), and by
@@ -327,7 +325,7 @@ uint16_t Pesce::pick(int n, const uint16_t (*framesets)[2], bool right)
 	return framesets[level][right];
 }
 
-void Pesce::turn(uint16_t page)
+void Pesce::turn()
 {
 	static const uint16_t FRAMESETS[4][2] = {
 		{ADDR_Frameset_69981, ADDR_Frameset_6997a},
@@ -336,11 +334,10 @@ void Pesce::turn(uint16_t page)
 		{ADDR_Frameset_699ab, ADDR_Frameset_699a4},
 	};
 	static const uint8_t DURATIONS[4] = {0x17, 0x1b, 0x1f, 0x25};
-	uint8_t sub = mem_.object(page).sub_state() ^ OBJSUBFLAG_HDIR;
-	mem_.object(page).sub_state() = sub;
+	turn_round();
 	uint8_t knocks = mem_.unk_1d147();
 	uint8_t duration = DURATIONS[knocks >= 1 && knocks <= 3 ? knocks : 0];
-	set_frameset(pick(4, FRAMESETS, sub & 0x80));
+	set_frameset(pick(4, FRAMESETS, facing_right()));
 	state_duration() = duration;
 }
 
@@ -384,7 +381,7 @@ void Pesce::beaten()
 {
 	switch (var1()) {
 	case 0:
-		hpos(wCurObjYPos & 0xff00, 0x06, 0);
+		hpos(0x06, 0);
 		if (!landing_floor()) {
 			move_down_slowly();
 			return;
@@ -404,7 +401,7 @@ void Pesce::beaten()
 		set_frameset(ADDR_Frameset_6995e);
 		return;
 	case 2:
-		hpos(wCurObjYPos & 0xff00, -0x30, 0);
+		hpos(-0x30, 0);
 		if (!solid()) {
 			move_slowly(LEFT);
 			return;
@@ -528,10 +525,9 @@ void PesceHelper::dragonfly1_flying()
 	}
 	bool right = facing_right();
 	move(right ? RIGHT : LEFT);
-	uint16_t flags_addr = wCurObjFlags;
-	if (!(mem_[flags_addr] & OBJFLAG_STEPPED))
+	if (!(flags() & OBJFLAG_STEPPED))
 		return;
-	mem_[flags_addr] &= ~OBJFLAG_STEPPED;
+	flags() &= ~OBJFLAG_STEPPED;
 	move_wario(right ? ADDR_MoveWarioRight : ADDR_MoveWarioLeft, 0x01);
 }
 
@@ -566,11 +562,11 @@ void PesceHelper::dragonfly2_wait()
 	flags() &= ~OBJFLAG_INVISIBLE;
 }
 
-void PesceHelper::move_wario_on(uint16_t flags_addr, uint16_t routine, uint16_t then)
+void PesceHelper::move_wario_on(uint16_t routine, uint16_t then)
 {
-	if (!(mem_[flags_addr] & OBJFLAG_STEPPED))
+	if (!(flags() & OBJFLAG_STEPPED))
 		return;
-	mem_[flags_addr] &= ~OBJFLAG_STEPPED;
+	flags() &= ~OBJFLAG_STEPPED;
 	move_wario(routine, 0x01);
 	call_home(then);
 }
@@ -591,11 +587,10 @@ void PesceHelper::dragonfly2_flying()
 		return;
 	}
 	call_home(up ? ADDR_MoveObjectUp : ADDR_MoveObjectDown);
-	uint16_t flags_addr = wCurObjFlags;
 	if (up)
-		move_wario_on(flags_addr, ADDR_MoveWarioUp, ADDR_HandleUpwardsFloorTransition);
+		move_wario_on(ADDR_MoveWarioUp, ADDR_HandleUpwardsFloorTransition);
 	else
-		move_wario_on(flags_addr, ADDR_MoveWarioDown, ADDR_HandleDownwardsFloorTransition);
+		move_wario_on(ADDR_MoveWarioDown, ADDR_HandleDownwardsFloorTransition);
 }
 
 void PesceHelper::fly_spawner()
@@ -751,15 +746,15 @@ using wl3::level::PesceHelper;
 
 PORT_EX(PesceFunc, 0, ALL_REGISTERS) { Pesce(gb).start(); }
 PORT_LOCAL_EX(PesceFunc, Func_51e28, 0, ALL_REGISTERS) { Pesce(gb).update(); }
-PORT_LOCAL_EX(PesceFunc, asm_51d76, 0, ALL_REGISTERS) { Pesce(gb).knocked(REG_HL(gb)); }
-PORT_LOCAL_EX(PesceFunc, asm_51dcb, 0, ALL_REGISTERS) { Pesce(gb).swallow(REG_HL(gb)); }
-PORT_LOCAL_EX(PesceFunc, asm_51e5d, 0, ALL_REGISTERS) { Pesce(gb).spit_wait(gb->cpu.h << 8); }
-PORT_LOCAL_EX(PesceFunc, asm_51e6e, 0, ALL_REGISTERS) { Pesce(gb).spit(gb->cpu.h << 8); }
-PORT_LOCAL_EX(PesceFunc, asm_51e97, 0, ALL_REGISTERS) { Pesce(gb).sink_wario(gb->cpu.h << 8); }
+PORT_LOCAL_EX(PesceFunc, asm_51d76, 0, ALL_REGISTERS) { wl3::level::through_h(gb, wCurObjState); Pesce(gb).knocked(); }
+PORT_LOCAL_EX(PesceFunc, asm_51dcb, 0, ALL_REGISTERS) { wl3::level::through_h(gb, wCurObjState); Pesce(gb).swallow(); }
+PORT_LOCAL_EX(PesceFunc, asm_51e5d, 0, ALL_REGISTERS) { wl3::level::through_h(gb); Pesce(gb).spit_wait(); }
+PORT_LOCAL_EX(PesceFunc, asm_51e6e, 0, ALL_REGISTERS) { wl3::level::through_h(gb); Pesce(gb).spit(); }
+PORT_LOCAL_EX(PesceFunc, asm_51e97, 0, ALL_REGISTERS) { wl3::level::through_h(gb); Pesce(gb).sink_wario(); }
 PORT_LOCAL_EX(PesceFunc, asm_51efc, 0, ALL_REGISTERS) { Pesce(gb).rising(); }
 PORT_LOCAL_EX(PesceFunc, asm_51f46, 0, ALL_REGISTERS) { Pesce(gb).swim(); }
 PORT_LOCAL_EX(PesceFunc, asm_51f8a, 0, ALL_REGISTERS) { Pesce(gb).chase(); }
-PORT_LOCAL_EX(PesceFunc, asm_52068, 0, ALL_REGISTERS) { Pesce(gb).turn(gb->cpu.h << 8); }
+PORT_LOCAL_EX(PesceFunc, asm_52068, 0, ALL_REGISTERS) { wl3::level::through_h(gb); Pesce(gb).turn(); }
 PORT_LOCAL_EX(PesceFunc, asm_520c5, 0, ALL_REGISTERS) { Pesce(gb).lunge(); }
 PORT_LOCAL_EX(PesceFunc, asm_52108, 0, ALL_REGISTERS) { Pesce(gb).bite(); }
 PORT_LOCAL_EX(PesceFunc, asm_52155, 0, ALL_REGISTERS) { Pesce(gb).swim_frameset(); }

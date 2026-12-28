@@ -58,7 +58,7 @@ public:
 	void crumble(); // .Func_4ce01
 
 	void face(); // HiddenFigureFaceFunc
-	void face_laugh_start(uint16_t page); // Func_4ce39, with h's page
+	void face_laugh_start(); // Func_4ce39
 	void face_hurt(); // .Func_4cf13
 	void face_defeated(); // .Func_4cf3f
 	void face_laugh(); // .Func_4cf55
@@ -88,10 +88,12 @@ public:
 
 private:
 	void hold();
-	uint8_t next_offset(Byte index, uint16_t offsets);
+	uint8_t next_offset(uint8_t &index, uint16_t offsets);
 	void attack(uint8_t next, uint8_t which); // .Func_4cce2, .Func_4cd45
-	void hand_attack(uint16_t data, uint16_t hand, uint8_t next, uint8_t which); // .Func_4ccf6, .Func_4cd59
-	void wait_hand(uint16_t hand); // .Func_4cd28, .Func_4cd8b
+	void hand_attack(uint16_t data, bool right, uint8_t next, uint8_t which); // .Func_4ccf6, .Func_4cd59
+	uint8_t &hand_hit(bool right) const { return right ? mem_.unk_1d14d() : mem_.unk_1d14c(); }
+	uint8_t &hand_stuck(bool right) const { return right ? mem_.unk_1d15b() : mem_.unk_1d15c(); } // in the ground
+	void wait_hand(bool right); // .Func_4cd28, .Func_4cd8b
 	void face_by_x(uint16_t left, uint16_t middle, uint16_t right);
 	void face_hurt_frameset(); // .asm_4ce9d
 	void set_box(uint8_t type, uint8_t top, uint8_t bottom, uint8_t left, uint8_t right);
@@ -120,11 +122,9 @@ void HiddenFigure::hold()
 void HiddenFigure::start()
 {
 	mem_.is_boss_battle() = TRUE;
-	for (int i = 0; i < 7; i++)
-		mem_[w1d14b + i] = 0;
+	zero(mem_.unk_1d14b(), mem_.unk_1d14c(), mem_.unk_1d14d(), mem_.unk_1d14e(), mem_.unk_1d14f(), mem_.unk_1d150(), mem_.unk_1d151());
 	mem_.unk_1d15a() = 0x04;
-	for (int i = 1; i <= 7; i++)
-		mem_[w1d15a + i] = 0;
+	zero(mem_.unk_1d15b(), mem_.unk_1d15c(), mem_.unk_1d15d(), mem_.unk_1d15e(), mem_.unk_1d15f(), mem_.unk_1d160(), mem_.unk_1d161());
 	mem_.unk_1d162() = 0x02;
 	flags() |= OBJFLAG_NO_COLLISION;
 	set_update(START);
@@ -156,14 +156,14 @@ void HiddenFigure::main()
 }
 
 // the next of the offsets ($80-terminated: stays on the last), by index
-uint8_t HiddenFigure::next_offset(Byte index, uint16_t offsets)
+uint8_t HiddenFigure::next_offset(uint8_t &index, uint16_t offsets)
 {
-	uint8_t c = static_cast<uint8_t>(index + offsets);
-	uint16_t page = offsets & 0xff00;
-	RomPtr table(gb_, BANK_HiddenFigureFunc, page); // the offsets, in its own bank
-	uint8_t a = table[c];
+	if (index + (offsets & 0xff) > 0xff) // the asm stays in its page
+		unrealistic();
+	const RomPtr table(gb_, BANK_HiddenFigureFunc, offsets);
+	const uint8_t a = table[index];
 	if (a == 0x80)
-		return table[static_cast<uint8_t>(c - 1)];
+		return table[index - 1];
 	++index;
 	return a;
 }
@@ -206,14 +206,14 @@ void HiddenFigure::attack(uint8_t next, uint8_t which)
 
 // the hand's attack, shaking the screen; then waits for the hand, if it's
 // stunned
-void HiddenFigure::hand_attack(uint16_t data, uint16_t hand, uint8_t next, uint8_t which)
+void HiddenFigure::hand_attack(uint16_t data, bool right, uint8_t next, uint8_t which)
 {
 	shake_y(ADDR_Data_4c000);
 	shake_x(data);
 	if (!count_down())
 		return;
 	mem_.unk_1d14b() = 0x00;
-	if (!mem_[hand]) {
+	if (!hand_hit(right)) {
 		state_duration() = 30;
 		var1() = 0;
 		return;
@@ -223,7 +223,7 @@ void HiddenFigure::hand_attack(uint16_t data, uint16_t hand, uint8_t next, uint8
 	mem_.unk_1d14b() = which;
 }
 
-void HiddenFigure::wait_hand(uint16_t hand)
+void HiddenFigure::wait_hand(bool right)
 {
 	if (!mem_.unk_1d15a()) { // beaten
 		set_update(DEFEATED);
@@ -231,7 +231,7 @@ void HiddenFigure::wait_hand(uint16_t hand)
 		mem_.unk_1d14b() = 0x06;
 		return;
 	}
-	if (mem_[hand])
+	if (hand_hit(right))
 		return;
 	if (!count_down())
 		return;
@@ -331,16 +331,16 @@ void HiddenFigure::run(uint8_t phase)
 		attack(0x05, 0x02);
 		return;
 	case P_LEFT:
-		hand_attack(ADDR_Data_4c080, w1d14c, 0x09, 0x04);
+		hand_attack(ADDR_Data_4c080, false, 0x09, 0x04);
 		return;
 	case P_RIGHT:
-		hand_attack(ADDR_Data_4c100, w1d14d, 0x0a, 0x05);
+		hand_attack(ADDR_Data_4c100, true, 0x0a, 0x05);
 		return;
 	case P_LEFT_WAIT:
-		wait_hand(w1d14c);
+		wait_hand(false);
 		return;
 	case P_RIGHT_WAIT:
-		wait_hand(w1d14d);
+		wait_hand(true);
 		return;
 	default:
 		unrealistic();
@@ -408,13 +408,11 @@ void HiddenFigure::set_pals()
 
 // --- the face ---
 
-// laughs (Wario grabbed); the update function goes to h's page
-// bug: from the face, h is still w1d14e's page, so the laugh state never
-// takes (docs/ASM_BUGS.md)
-void HiddenFigure::face_laugh_start(uint16_t page)
+// laughs (Wario grabbed)
+void HiddenFigure::face_laugh_start()
 {
 	state_duration() = 60;
-	mem_.object(page).set_update_function(FACE_LAUGH);
+	set_update(FACE_LAUGH);
 }
 
 // the frameset by Wario's screen x: < $38, < $78, or further right
@@ -432,7 +430,7 @@ void HiddenFigure::face_hurt_frameset()
 void HiddenFigure::face()
 {
 	if (mem_.unk_1d14e() == 0x80) {
-		face_laugh_start(w1d14e & 0xff00);
+		face_laugh_start();
 		return;
 	}
 	uint8_t s = state();
@@ -528,13 +526,12 @@ void HiddenFigure::rest(bool right)
 	set_frameset(right ? ADDR_Frameset_6a131 : ADDR_Frameset_6a128);
 }
 
-// keeps its starting position (w1d152 / w1d156)
+// keeps its starting position
 void HiddenFigure::hand_start(bool right)
 {
 	set_update(right ? R_REST : L_REST);
-	uint16_t start = right ? w1d156 : w1d152;
-	mem_.word(start) = mem_.cur_obj_y();
-	mem_.word(start + 2) = mem_.cur_obj_x();
+	mem_.hand_home_y(right) = y();
+	mem_.hand_home_x(right) = x();
 }
 
 // waits for the body's attack (w1d14b)
@@ -555,7 +552,7 @@ void HiddenFigure::hand_rest(bool right)
 		frameset = right ? ADDR_Frameset_6a0c8 : ADDR_Frameset_6a0bc;
 	} else if (which == (right ? 0x04 : 0x05)) { // stuck in the ground
 		set_interaction(OBJ_INTERACTION_FULL_STING);
-		mem_[right ? w1d15b : w1d15c] = 0x01;
+		hand_stuck(right) = 0x01;
 		state_duration() = mem_.unk_1d15a() == 1 ? 0x1e : 0x3c;
 		update = right ? R_STING : L_STING;
 	} else if (which == 0x06) { // beaten
@@ -595,7 +592,7 @@ void HiddenFigure::hand_sting(bool right)
 		if (var3() != 63)
 			return;
 	}
-	mem_[right ? w1d15b : w1d15c] = 0;
+	hand_stuck(right) = 0;
 	rest(right);
 }
 
@@ -737,7 +734,7 @@ void HiddenFigure::hand_sweep(bool right)
 			set_update(STUNNED);
 			set_box(OBJ_INTERACTION_00, 0xec, 0xfe, 0xf8, 0x07);
 			var3() = 0;
-			mem_[right ? w1d14d : w1d14c] = 1;
+			hand_hit(right) = 1;
 			state_duration() = 1;
 			stop_sfx(mem_);
 			set_frameset(right ? ADDR_Frameset_6a0b7 : ADDR_Frameset_6a0b2);
@@ -862,24 +859,16 @@ void HiddenFigure::go_back()
 {
 	no_actions();
 	bool right = mem_.cur_obj_id() == HIDDEN_FIGURE_RIGHT_HAND;
-	uint16_t start = right ? w1d156 : w1d152;
-	uint8_t e = mem_[start + 0], d = mem_[start + 1], c = mem_[start + 2], b = mem_[start + 3];
-	if (mem_.cur_obj_y().lo() == e && mem_.cur_obj_y().hi() == d && mem_.cur_obj_x().lo() == c && mem_.cur_obj_x().hi() == b) {
-		mem_[right ? w1d14d : w1d14c] = 0;
+	const uint16_t home_y = mem_.hand_home_y(right), home_x = mem_.hand_home_x(right);
+	if (y() == home_y && x() == home_x) {
+		hand_hit(right) = 0;
 		rest(right);
 		return;
 	}
-	// the x position through the page in h (wCurObj's either way)
-	uint16_t page = wCurObjYPos & 0xff00;
-	if (mem_.cur_obj_y().lo() != e || mem_.cur_obj_y().hi() != d)
+	if (y() != home_y)
 		move_up();
-	uint8_t hi = mem_.object(page).x().hi(), lo = mem_.object(page).x().lo();
-	if (hi != b || lo != c) {
-		if (hi != b ? hi < b : lo < c)
-			move_right();
-		else
-			move_left();
-	}
+	if (x() != home_x)
+		move(x() < home_x ? RIGHT : LEFT);
 	if (mem_.global_counter() & 0x03)
 		flags() &= ~(1 << 4);
 	else
@@ -984,7 +973,7 @@ PORT_LOCAL_EX(HiddenFigureFunc, Func_4cd59, 0, ALL_REGISTERS) { HiddenFigure(gb)
 PORT_LOCAL_EX(HiddenFigureFunc, Func_4cd8b, 0, ALL_REGISTERS) { HiddenFigure(gb).run(wl3::level::P_RIGHT_WAIT); }
 PORT_LOCAL_EX(HiddenFigureFunc, Func_4cdbc, 0, ALL_REGISTERS) { HiddenFigure(gb).defeated(); }
 PORT_LOCAL_EX(HiddenFigureFunc, Func_4ce01, 0, ALL_REGISTERS) { HiddenFigure(gb).crumble(); }
-PORT_EX(Func_4ce39, 0, ALL_REGISTERS) { HiddenFigure(gb).face_laugh_start(static_cast<uint16_t>(gb->cpu.h << 8)); }
+PORT_EX(Func_4ce39, 0, ALL_REGISTERS) { wl3::level::through_h(gb); HiddenFigure(gb).face_laugh_start(); }
 PORT_EX(Func_4cf70, 0, ALL_REGISTERS) { HiddenFigure(gb).shake_y(REG_BC(gb)); }
 PORT_EX(Func_4cf87, 0, ALL_REGISTERS) { HiddenFigure(gb).shake_x(REG_BC(gb)); }
 PORT_EX(Func_4cf9e, 0, ALL_REGISTERS) { HiddenFigure(gb).move_y(REG_BC(gb)); }

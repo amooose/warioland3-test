@@ -21,7 +21,7 @@ constexpr uint8_t CURLED_UP = 2;
 void Rolling::enter_sliding()
 {
 	mem_.wario_state() = WST_SLIDING;
-	clear({wSFXLoopCounter, wIsCrouching, wWalkVelIndex, wGrabState});
+	zero(mem_.sfx_loop_counter(), mem_.is_crouching(), mem_.walk_vel_index(), mem_.grab_state());
 	reset_state_counters();
 	mem_.is_rolling() = CURLING_UP;
 	stand_collision_box();
@@ -133,7 +133,7 @@ void Rolling::fall()
 void Rolling::enter_airborne()
 {
 	mem_.wario_state() = WST_ROLLING_AIRBORNE;
-	clear({wWarioSlopeInteraction, wGrabState});
+	zero(mem_.wario_slope_interaction(), mem_.grab_state());
 	mem_.jump_vel_table() = JUMP_VEL_KNOCK_BACK;
 	mem_.is_rolling() = CURLED_UP;
 	animate(ROLLING_LOOK, ROLLING);

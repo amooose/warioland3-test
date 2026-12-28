@@ -10,10 +10,10 @@ namespace {
 void init_objects(GB *gb, bool level_start)
 {
 	Memory mem(gb);
-	for (uint16_t at = wObjects; at < wObjects + NUM_OBJECTS * OBJ_STRUCT_LENGTH; at++)
-		mem[at] = 0;
-	for (uint16_t at = wObjDataPointers; at < wObjDataPointersEnd; at++)
-		mem[at] = 0;
+	for (int n = 0; n < NUM_OBJECTS; n++)
+		mem.object_slot(n).clear();
+	for (int n = 0; n < (wObjDataPointersEnd - wObjDataPointers) / 2; n++)
+		mem.object_data(n) = 0;
 	if (level_start)
 		mem.flame_block_cleared() = 0;
 	mem.doll_boy_no_flashing_barrel() = 0;

@@ -25,7 +25,7 @@ public:
 	void surfacing(); // .Update2
 	void spitting(); // .Update3
 	void diving(); // .Update4
-	void spit(uint16_t page); // MizzouProjectileFunc; page = h
+	void spit(); // MizzouProjectileFunc
 	void splat(); // .Update
 
 private:
@@ -118,9 +118,9 @@ void Mizuuo::set_splat()
 }
 
 // rising (var1 0), then falling once its state duration's up
-void Mizuuo::spit(uint16_t page)
+void Mizuuo::spit()
 {
-	mem_.object(page).flags() |= OBJFLAG_NO_COLLISION;
+	flags() |= OBJFLAG_NO_COLLISION;
 	look_at(y(), x());
 	if (solid()) {
 		set_splat();
@@ -165,16 +165,15 @@ PORT_LOCAL_EX(MizuuoFunc, Update1, 0, ALL_REGISTERS) { Mizuuo(gb).swimming(); }
 PORT_LOCAL_EX(MizuuoFunc, Update2, 0, ALL_REGISTERS) { Mizuuo(gb).surfacing(); }
 PORT_LOCAL_EX(MizuuoFunc, Update3, 0, ALL_REGISTERS) { Mizuuo(gb).spitting(); }
 PORT_LOCAL_EX(MizuuoFunc, Update4, 0, ALL_REGISTERS) { Mizuuo(gb).diving(); }
-// MoveObjectLeft_Fast / Right_Fast leave h at wCurObj's page
 PORT_EX(MizzouProjectileFunc_Left, 0, ALL_REGISTERS)
 {
 	wl3::home::move_object_x(gb, -2);
-	Mizuuo(gb).spit(wCurObjFlags & 0xff00);
+	Mizuuo(gb).spit();
 }
 PORT_EX(MizzouProjectileFunc_Right, 0, ALL_REGISTERS)
 {
 	wl3::home::move_object_x(gb, 2);
-	Mizuuo(gb).spit(wCurObjFlags & 0xff00);
+	Mizuuo(gb).spit();
 }
-PORT_EX(MizzouProjectileFunc, 0, ALL_REGISTERS) { Mizuuo(gb).spit(gb->cpu.h << 8); }
+PORT_EX(MizzouProjectileFunc, 0, ALL_REGISTERS) { wl3::level::through_h(gb); Mizuuo(gb).spit(); }
 PORT_LOCAL_EX(MizzouProjectileFunc, Update, 0, ALL_REGISTERS) { Mizuuo(gb).splat(); }

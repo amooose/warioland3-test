@@ -84,8 +84,8 @@ void RoomStart::from_transition()
 	mem_.unused_ca6c() = static_cast<uint8_t>(x_screen | y_screen << 4 | y_screen >> 4);
 	set_room_id(y_screen, x_screen);
 
-	clear({wFloorTransitionDir, wFloorTransitionTimer, wCameraYDelta, wCameraXDelta, wScrollUpEdge,
-		wScrollDownEdge, wGroundShakeCounter, wSCYShake});
+	zero(mem_.floor_transition_dir(), mem_.floor_transition_timer(), mem_.camera_y_delta(), mem_.camera_x_delta(),
+		mem_.scroll_up_edge(), mem_.scroll_down_edge(), mem_.ground_shake_counter(), mem_.scy_shake());
 	mem_.temp_level_room_id() = mem_.level_room_id();
 
 	load_room();
@@ -126,15 +126,17 @@ void RoomStart::from_transition()
 
 void RoomStart::reset_level()
 {
-	clear({wLevelRoomID, wUnused_ca6c, wTempLevelRoomID, wLevelEndScreen, wNumMusicalCoins, wFloorTransitionDir,
-		wFloorTransitionTimer, wCameraYDelta, wCameraXDelta, wScrollUpEdge, wScrollDownEdge, wIsIntangible,
-		wInvincibleCounter, wIsMinigameCleared, wIsRolling, wIsGettingOffLadder, wWarioAttributes,
-		wSwitchStateUpdated, wLevelTime + 0, wLevelTime + 1, wLevelTime + 2, wBossState, wSwimVelIndex,
-		wWaterSurfaceFloatingCounter});
+	zero(mem_.level_room_id(), mem_.unused_ca6c(), mem_.temp_level_room_id(), mem_.level_end_screen(),
+		mem_.num_musical_coins(), mem_.floor_transition_dir(), mem_.floor_transition_timer(), mem_.camera_y_delta(),
+		mem_.camera_x_delta(), mem_.scroll_up_edge(), mem_.scroll_down_edge(), mem_.is_intangible(),
+		mem_.invincible_counter(), mem_.is_minigame_cleared(), mem_.is_rolling(), mem_.is_getting_off_ladder(),
+		mem_.wario_attributes(), mem_.switch_state_updated(), mem_.level_time(0), mem_.level_time(1),
+		mem_.level_time(2), mem_.boss_state(), mem_.swim_vel_index(), mem_.water_surface_floating_counter());
 	home::clear_transformation_values(gb_);
-	clear({wInvisibleFrame, wCameraRoomYScrollLimit, wIsOnSteppableObject, wGroundShakeCounter, wSCYShake,
-		wSwimmingDirectionInput, wAnimatedTilesFrameDuration, wRoomPalCycleDuration, wRoomAnimatedTilesEnabled,
-		wRoomAnimatedPalsEnabled, wWaterCurrent, wLastWaterCurrent, wCurWaterCurrent});
+	zero(mem_.invisible_frame(), mem_.camera_room_y_scroll_limit(), mem_.is_on_steppable_object(),
+		mem_.ground_shake_counter(), mem_.scy_shake(), mem_.swimming_direction_input(),
+		mem_.animated_tiles_frame_duration(), mem_.room_pal_cycle_duration(), mem_.room_animated_tiles_enabled(),
+		mem_.room_animated_pals_enabled(), mem_.water_current(), mem_.last_water_current(), mem_.cur_water_current());
 	in_objects_wram([&] {
 		routines_.in_bank(BANK_InitObjectVars_FromLevelStart, ADDR_InitObjectVars_FromLevelStart, [&] { init_objects_for_level(gb_); });
 	});
@@ -154,10 +156,11 @@ void RoomStart::load_palettes()
 // itself
 void RoomStart::start_hidden_figure_screen()
 {
-	for (uint16_t var : {wc08a, wHiddenFigureSCYShake, wSCY, rSCY})
-		mem_[var] = mem_.camera_scy().lo();
-	for (uint16_t var : {wc08c, wc08b, wSCX, rSCX})
-		mem_[var] = mem_.camera_scx().lo();
+	const uint8_t scy = mem_.camera_scy().lo(), scx = mem_.camera_scx().lo();
+	mem_.unk_c08a() = mem_.hidden_figure_scy_shake() = mem_.scy() = scy;
+	mem_[rSCY] = scy;
+	mem_.unk_c08c() = mem_.unk_c08b() = mem_.scx() = scx;
+	mem_[rSCX] = scx;
 }
 
 void RoomStart::from_level_start()

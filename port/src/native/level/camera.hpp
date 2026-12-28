@@ -46,15 +46,15 @@ private:
 
 	uint8_t scrolling() const { return mem_.camera_config_flags() & CAM_SCROLLING_MASK; }
 	bool floor_by_floor() const { return scrolling() >= CAM_TRANSITIONS; }
-	uint8_t spacing() const { return mem_[mem_.direction() ? wCamRightSpacing : wCamLeftSpacing]; } // on his side
+	uint8_t spacing() const { return mem_.direction() ? mem_.cam_right_spacing() : mem_.cam_left_spacing(); } // on his side
 
-	void scroll(void (Camera::*to)(uint8_t), uint8_t by, uint16_t edge, int new_edge, uint16_t delta);
-	bool first_frame(Byte counter);
+	void scroll(void (Camera::*to)(uint8_t), uint8_t by, const uint8_t &edge, int new_edge, uint8_t &delta);
+	bool first_frame(uint8_t &counter);
 
 	bool stop_at_near(WordBE scroll, uint16_t view, uint8_t limit, Byte at_limit);
 	bool stop_at_far(WordBE scroll, uint8_t view, uint8_t limit, Byte at_limit);
 	void place_on_floor();
-	void show_axis(uint16_t scroll, uint16_t reg, uint16_t copy, uint8_t low);
+	void show_axis(Big16 &scroll, uint16_t reg, uint8_t &copy, uint8_t low);
 };
 
 } // namespace wl3::level

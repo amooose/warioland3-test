@@ -176,10 +176,9 @@ void LevelFrame::finish()
 void LevelFrame::end_level()
 {
 	mem_.reset_disabled() = TRUE;
-	for (uint16_t var : {wGroundShakeCounter, wSCYShake, wAnimatedTilesFrameDuration, wRoomPalCycleDuration,
-		     wRoomAnimatedTilesEnabled, wRoomAnimatedPalsEnabled, wWaterCurrent, wLastWaterCurrent, wCurWaterCurrent,
-		     wSwimmingDirectionInput})
-		mem_[var] = 0;
+	zero(mem_.ground_shake_counter(), mem_.scy_shake(), mem_.animated_tiles_frame_duration(),
+		mem_.room_pal_cycle_duration(), mem_.room_animated_tiles_enabled(), mem_.room_animated_pals_enabled(),
+		mem_.water_current(), mem_.last_water_current(), mem_.cur_water_current(), mem_.swimming_direction_input());
 
 	uint8_t &modes = mem_.game_mode_flags();
 	const uint8_t end = mem_.level_end_screen();

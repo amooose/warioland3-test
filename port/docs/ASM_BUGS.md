@@ -19,7 +19,6 @@ whether a player can ever see it.
 | Where | What | Status | Visible |
 |---|---|---|---|
 | Shoot, `.interacted_with_ball_wario` (shoot.cpp, `Shoot::interacted_with_ball_wario`) | Meant to compare Shoot's x position with 123 to pick which way to kick Wario. It compares `a`, which holds the low byte of SFX_FAT_WALK (0x3b), so the comparison always passes and Shoot always kicks to the right. | confirmed (marked in the disassembly) | yes, if the kick was meant to go both ways |
-| Hidden Figure, `Func_4ce39` (hidden_figure.cpp, `face_laugh_start`) | The face is meant to switch to its laugh state (`.Func_4cf55`) when a hand grabs Wario. It writes the new update function through `h`, which still points at w1d14e's page, not wCurObj. The two bytes land in the w1d1xx page, so the face never laughs. Only the state duration (0x3c) is set. | confirmed | yes: the laugh animation and sound never play |
 | Hidden Figure, hand `.Func_4d0c7` vs `.Func_4d3c8` (hidden_figure.cpp, `hand_rest`) | When starting an attack, the left hand clears var2, var3 and the state. The right hand clears var2, var3 and the **substate**: its `ld [hli]` is an `ld [hl]`. | suspected | unknown |
 | Nobiiru, sting step (nobiiru.cpp) | Stores the new interaction type as the collision box's left edge (the asm reuses `a`). | suspected | maybe: odd hitbox while stinging |
 | Shoot, `.ScoreGoal` (shoot.cpp, `SCORE_GOAL`) | If wShootGoals is already 3 it skips the increment and compares a stale `b`. Unreachable in normal play (Shoot has won by then). | confirmed, latent | no |
