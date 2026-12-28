@@ -261,8 +261,8 @@ bool TopBar::handle_selection()
 		wram_.ow_bars_state_counter() = 0;
 		wram_.is_collection_open() = FALSE;
 	} else if (has_bit(selection, TOPBAR_NEXT_MAP_F) || has_bit(selection, TOPBAR_PREV_MAP_F)) {
-		advance_obj_state(wOWUIObj1State);
-		advance_obj_state(wOWUIObj2State); // the NEXT MAP indicator flashes
+		advance_obj_state(mem_.ui_object(1));
+		advance_obj_state(mem_.ui_object(2)); // the NEXT MAP indicator flashes
 		wram_.ow_bars_state() = OWBARS_NEXT_MAP;
 		wram_.ow_bars_state_counter() = 0;
 	} else {
@@ -275,17 +275,15 @@ bool TopBar::handle_selection()
 // HandleTopBarSelection.ShowPressedButton and .ApplyPressedButtonAttrs
 void TopBar::press_button(uint16_t attrs)
 {
-	advance_obj_state(wOWUIObj1State);
+	advance_obj_state(mem_.ui_object(1));
 	write_button_attrs(attrs, PRESSED);
 	apply_button_attributes();
 }
 
 // A UI object's next state (the pressed button's animation), from its start.
-void TopBar::advance_obj_state(uint16_t state)
+void TopBar::advance_obj_state(SceneObject obj)
 {
-	++mem_[state];
-	mem_[state - 1] = 0; // frameset offset
-	mem_[state - 2] = 0; // duration
+	obj.start(static_cast<uint8_t>(obj.state() + 1));
 }
 
 // HandleTopBarDPad: right and left move the selection to the next button
@@ -415,45 +413,34 @@ void TopBar::apply_button_attributes()
 void TopBar::draw()
 {
 	wram_.ow_animation_finished() = 0;
-	draw_obj(wram_.owui_obj1_state(), wOWUIObj1Duration, wOWUIObj1); // Func_824f1
-	uint8_t indicator = wram_.owui_obj2_state(); // Func_8250a
-	if (indicator)
-		draw_obj(indicator, wOWUIObj2Duration, wOWUIObj2);
+	draw_obj(mem_.ui_object(1)); // Func_824f1
+	if (mem_.ui_object(2).state()) // Func_8250a
+		draw_obj(mem_.ui_object(2));
 }
 
-void TopBar::draw_obj(uint8_t state, uint16_t duration, uint16_t obj)
+void TopBar::draw_obj(SceneObject obj)
 {
-	animate(state, duration);
-	home::load_ow_sprite_with_scroll(gb_, BANK_OAM_a9fe2, ADDR_OAM_a9fe2, obj);
+	animate(obj);
+	home::load_ow_sprite_with_scroll(gb_, BANK_OAM_a9fe2, ADDR_OAM_a9fe2, obj.addr());
 }
 
 // Func_82521: the object's animation in its state. States 6 and 8 end in
-// state 7 and 5: when their animation ends, the next state's animation
-// starts (written through the hl UpdateOWAnimation leaves, with bit 2 set).
-void TopBar::animate(uint8_t state, uint16_t duration)
+// state 7 and 5: when their animation ends, the next state's starts.
+void TopBar::animate(SceneObject obj)
 {
-	uint16_t hl = duration;
 	for (;;) {
+		uint8_t state = obj.state();
 		if (state >= 15) {
 			unrealistic();
 			return;
 		}
 		if (!state)
 			return;
-		home::update_ow_animation(gb_, OW_ANIMATION_BANK, hl, FRAMESETS[state]);
+		home::update_ow_animation(gb_, OW_ANIMATION_BANK, static_cast<uint16_t>(obj.addr() + 4), FRAMESETS[state]);
 		uint8_t next = state == 6 ? 0x07 : state == 8 ? 0x05 : 0;
 		if (!next || wram_.ow_animation_finished() != 0xff)
 			return;
-		// UpdateOWAnimation leaves hl at the object's start: its frame's
-		// 8-byte block (the frame is 2 below the duration, in its page)
-		uint16_t frame_at = static_cast<uint16_t>(((hl - 1) & 0xff00) | static_cast<uint8_t>(hl - 2));
-		hl = static_cast<uint16_t>((frame_at & 0xfff8) | 1 << 2);
-		uint8_t low = static_cast<uint8_t>(hl);
-		uint16_t page = hl & 0xff00;
-		mem_[hl] = 0;
-		mem_[page | static_cast<uint8_t>(low + 1)] = 0;
-		mem_[page | static_cast<uint8_t>(low + 2)] = next;
-		state = next;
+		obj.start(next);
 	}
 }
 

@@ -116,10 +116,10 @@ constexpr Machine PROLOGUE_MACHINE = {PROLOGUE_ANIMS, sizeof(PROLOGUE_ANIMS) / s
 
 } // namespace
 
-void SceneSprites::run(const void *machine_ptr, uint16_t state_addr)
+void SceneSprites::run(const void *machine_ptr, SceneObject obj)
 {
 	const Machine &machine = *static_cast<const Machine *>(machine_ptr);
-	uint8_t state = mem_[state_addr];
+	uint8_t state = obj.state();
 	if (state >= machine.count) {
 		unrealistic();
 		return;
@@ -127,15 +127,9 @@ void SceneSprites::run(const void *machine_ptr, uint16_t state_addr)
 	if (!state)
 		return;
 	const ObjAnim &anim = machine.anims[state];
-	// Func_ac000 and the like: the animation (hl the object's duration)
-	auto anim_duration = static_cast<uint16_t>(state_addr & ~(1 << 1));
-	int anim_frame = home::update_ow_animation(gb_, anim.anim_bank, anim_duration, anim.frameset);
-	// as the asm finds them: the object by UpdateOWAnimation's hl, its
-	// counter by inc c
-	uint16_t obj = home::ow_anim_object(anim_duration, anim_frame);
-	uint16_t unk7_addr = static_cast<uint16_t>((state_addr & 0xff00) | static_cast<uint8_t>(state_addr + 1));
-
-	Byte unk7 = mem_[unk7_addr];
+	// Func_ac000 and the like: the animation
+	home::update_ow_animation(gb_, anim.anim_bank, static_cast<uint16_t>(obj.addr() + 4), anim.frameset);
+	uint8_t &unk7 = obj.unk7();
 	switch (anim.special) {
 	case Special::SFX_138_EVERY_30:
 		++unk7;
@@ -159,25 +153,21 @@ void SceneSprites::run(const void *machine_ptr, uint16_t state_addr)
 			unk7 = 0;
 		break;
 	case Special::CARRY:
-		carry(obj, unk7_addr);
+		carry(obj);
 		break;
 	default:
 		break;
 	}
 
 	if (anim.next != STAY && mem_.ow_animation_finished() == 0xff) { // SetObjStateIfAnimationIsFinished
-		uint16_t duration = static_cast<uint16_t>(obj | 0x04); // set 2, l
-		mem_[duration] = 0;
-		mem_[static_cast<uint16_t>(duration + 1)] = 0; // frameset offset
-		mem_[static_cast<uint16_t>(duration + 2)] = anim.next; // state
-		run(machine_ptr, static_cast<uint16_t>(duration + 2));
+		obj.start(anim.next);
+		run(machine_ptr, obj);
 		return;
 	}
-	// the sprite (hl still the object, from UpdateOWAnimation)
 	if (anim.scroll)
-		home::load_ow_sprite_with_scroll(gb_, anim.oam_bank, anim.oam, obj);
+		home::load_ow_sprite_with_scroll(gb_, anim.oam_bank, anim.oam, obj.addr());
 	else
-		home::load_ow_sprite(gb_, anim.oam_bank, anim.oam, obj);
+		home::load_ow_sprite(gb_, anim.oam_bank, anim.oam, obj.addr());
 	if (mem_.ow_animation_finished() == 0xff) {
 		if (anim.special == Special::SFX_0F3_AT_END)
 			play_sfx(mem_, SFX_0F3);
@@ -188,9 +178,9 @@ void SceneSprites::run(const void *machine_ptr, uint16_t state_addr)
 
 // Func_ac0b6.Func_ac1c3: the carried object (unk7 its phase) bobs as
 // Wario walks, and follows his hands as he picks it up
-void SceneSprites::carry(uint16_t obj, uint16_t phase_addr)
+void SceneSprites::carry(SceneObject obj)
 {
-	Byte phase = mem_[phase_addr];
+	uint8_t &phase = obj.unk7();
 	uint8_t frame = mem_.scene_wario_frame();
 	switch (mem_.scene_wario_state()) {
 	case SCENEWARIO_CARRY_WALK: { // .asm_ac254
@@ -201,7 +191,7 @@ void SceneSprites::carry(uint16_t obj, uint16_t phase_addr)
 			return;
 		int8_t dy = phase ? 1 : -1;
 		phase = phase ^ 1;
-		mem_[obj] = static_cast<uint8_t>(mem_[obj] + dy);
+		obj.y() += static_cast<uint8_t>(dy);
 		return;
 	}
 	case SCENEWARIO_PICKUP: { // .asm_ac275
@@ -215,8 +205,8 @@ void SceneSprites::carry(uint16_t obj, uint16_t phase_addr)
 		if (frame != HANDS[i].frame)
 			return;
 		phase = i == 2 ? 0x80 : static_cast<uint8_t>(p + 1);
-		mem_.scene_object(obj).y() = static_cast<uint8_t>(mem_.scene_wario_y_coord() + HANDS[i].dy);
-		mem_.scene_object(obj).x() = static_cast<uint8_t>(mem_.scene_wario_x_coord() + HANDS[i].dx);
+		obj.y() = static_cast<uint8_t>(mem_.scene_wario_y_coord() + HANDS[i].dy);
+		obj.x() = static_cast<uint8_t>(mem_.scene_wario_x_coord() + HANDS[i].dx);
 		return;
 	}
 	default:
@@ -224,75 +214,51 @@ void SceneSprites::carry(uint16_t obj, uint16_t phase_addr)
 	}
 }
 
-// bc: a scene object's state (wCurSceneObj's to wSceneObj15's), else a
-// fuzzed one no caller passes
-bool SceneSprites::scene_obj(uint16_t state)
-{
-	if (state >= wCurSceneObjState && state < wSceneObjsEnd && (state & 7) == (wCurSceneObjState & 7))
-		return true;
-	unrealistic();
-	return false;
-}
-
-void SceneSprites::epilogue_obj(uint16_t state)
-{
-	if (scene_obj(state))
-		run(&EPILOGUE_MACHINE, state);
-}
-
-void SceneSprites::temple_obj(uint16_t state)
-{
-	if (scene_obj(state))
-		run(&TEMPLE_MACHINE, state);
-}
-
-void SceneSprites::prologue_obj(uint16_t state)
-{
-	if (scene_obj(state))
-		run(&PROLOGUE_MACHINE, state);
-}
+void SceneSprites::epilogue_obj(SceneObject obj) { run(&EPILOGUE_MACHINE, obj); }
+void SceneSprites::temple_obj(SceneObject obj) { run(&TEMPLE_MACHINE, obj); }
+void SceneSprites::prologue_obj(SceneObject obj) { run(&PROLOGUE_MACHINE, obj); }
 
 // Func_ac074 / Func_ac080: the epilogue's
 void SceneSprites::epilogue_front_objs()
 {
-	for (uint16_t state : {wCurSceneObjState, wSceneObj1State})
-		epilogue_obj(state);
+	for (const SceneObject obj : {cur_object(), object(1)})
+		epilogue_obj(obj);
 }
 
 void SceneSprites::epilogue_back_objs()
 {
-	for (uint16_t state : {wSceneObj5State, wSceneObj6State, wSceneObj7State, wSceneObj8State,
-		wSceneObj9State, wSceneObj10State, wSceneObj11State, wSceneObj12State, wSceneObj13State})
-		epilogue_obj(state);
+	for (const SceneObject obj : {object(5), object(6), object(7), object(8),
+		object(9), object(10), object(11), object(12), object(13)})
+		epilogue_obj(obj);
 }
 
 // Func_ac2b2 / UpdateTempleSceneObjs: the temple's
 void SceneSprites::temple_front_objs()
 {
-	for (uint16_t state : {wCurSceneObjState, wSceneObj1State, wSceneObj2State})
-		temple_obj(state);
+	for (const SceneObject obj : {cur_object(), object(1), object(2)})
+		temple_obj(obj);
 }
 
 void SceneSprites::temple_back_objs()
 {
-	for (uint16_t state : {wSceneObj3State, wSceneObj4State, wSceneObj7State, wSceneObj8State,
-		wSceneObj9State, wSceneObj10State, wSceneObj11State, wSceneObj12State, wSceneObj13State,
-		wSceneObj14State, wSceneObj15State})
-		temple_obj(state);
+	for (const SceneObject obj : {object(3), object(4), object(7), object(8),
+		object(9), object(10), object(11), object(12), object(13),
+		object(14), object(15)})
+		temple_obj(obj);
 }
 
 // UpdatePrologueSceneObjects / Func_ac3fd: the prologue's
 void SceneSprites::prologue_front_objs()
 {
-	for (uint16_t state : {wCurSceneObjState, wSceneObj1State, wSceneObj2State, wSceneObj3State,
-		wSceneObj4State, wSceneObj5State})
-		prologue_obj(state);
+	for (const SceneObject obj : {cur_object(), object(1), object(2), object(3),
+		object(4), object(5)})
+		prologue_obj(obj);
 }
 
 void SceneSprites::prologue_back_objs()
 {
-	for (uint16_t state : {wSceneObj8State, wSceneObj9State})
-		prologue_obj(state);
+	for (const SceneObject obj : {object(8), object(9)})
+		prologue_obj(obj);
 }
 
 } // namespace wl3::overworld
@@ -305,9 +271,20 @@ PORT_EX(Func_ac2b2, 0, ALL_REGISTERS) { SceneSprites(gb).temple_front_objs(); }
 PORT_EX(UpdateTempleSceneObjs, 0, ALL_REGISTERS) { SceneSprites(gb).temple_back_objs(); }
 PORT_EX(UpdatePrologueSceneObjects, 0, ALL_REGISTERS) { SceneSprites(gb).prologue_front_objs(); }
 PORT_EX(Func_ac3fd, 0, ALL_REGISTERS) { SceneSprites(gb).prologue_back_objs(); }
-PORT_EX(Func_ac0b6, 0, ALL_REGISTERS) { SceneSprites(gb).epilogue_obj(REG_BC(gb)); }
-PORT_EX(UpdateTempleSceneObjAnimation, 0, ALL_REGISTERS) { SceneSprites(gb).temple_obj(REG_BC(gb)); }
-PORT_EX(Func_ac409, 0, ALL_REGISTERS) { SceneSprites(gb).prologue_obj(REG_BC(gb)); }
+// bc: a scene object's state (wCurSceneObj's to wSceneObj15's), else a
+// fuzzed one no caller passes
+static void run_obj(GB *gb, void (SceneSprites::*run)(wl3::SceneObject))
+{
+	uint16_t state = REG_BC(gb);
+	if (state < wCurSceneObjState || state >= wSceneObjsEnd || (state & 7) != (wCurSceneObjState & 7)) {
+		gb->test.unrealistic = true;
+		return;
+	}
+	(SceneSprites(gb).*run)(wl3::Memory(gb).scene_object_at(static_cast<uint16_t>(state - 6)));
+}
+PORT_EX(Func_ac0b6, 0, ALL_REGISTERS) { run_obj(gb, &SceneSprites::epilogue_obj); }
+PORT_EX(UpdateTempleSceneObjAnimation, 0, ALL_REGISTERS) { run_obj(gb, &SceneSprites::temple_obj); }
+PORT_EX(Func_ac409, 0, ALL_REGISTERS) { run_obj(gb, &SceneSprites::prologue_obj); }
 
 // Only the machines above run these.
 PORT_COVERED(Func_ac000);

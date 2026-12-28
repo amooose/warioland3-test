@@ -53,19 +53,19 @@ void VolcanoEruption::play()
 		if (c < 0x0a)
 			return;
 		c = 0;
-		play_sfx(mem_, mem_.scene_obj5_frame() < 0x09 ? SFX_110 : SFX_111);
+		play_sfx(mem_, object(5).frame() < 0x09 ? SFX_110 : SFX_111);
 	};
 	switch (wram_.scene_step()) {
 	case 0:
 		wait(30);
 		break;
 	case 1: // .Func_9ec9b
-		place(wSceneObj2, 120, 82, 0x01);
-		place(wSceneObj3, 145, 68, 0x02);
-		place(wSceneObj4, 145, 96, 0x03);
+		place(object(2), 120, 82, 0x01);
+		place(object(3), 145, 68, 0x02);
+		place(object(4), 145, 96, 0x03);
 		mem_.cur_scene_obj() = 0xbc; // the shadow (Func_9fb87)
 		mem_.cur_scene_obj_x_coord() = 0x50;
-		mem_.scene_obj1_y_coord() = 2;
+		object(1).y() = 2;
 		set_bob_pointers({0x99, 0x6e, 0xe7, 0x6e, 0x33, 0x6f});
 		advance();
 		break;
@@ -73,9 +73,9 @@ void VolcanoEruption::play()
 		bob_rocks();
 		if (wram_.global_counter() & 1)
 			break;
-		--mem_.scene_obj2_y_coord();
-		--mem_.scene_obj3_y_coord();
-		--mem_.scene_obj4_y_coord();
+		--object(2).y();
+		--object(3).y();
+		--object(4).y();
 		uint8_t y = --mem_.cur_scene_obj();
 		if (y == 0x87) {
 			play_sfx(mem_, SFX_112); // Func_9ce1f
@@ -93,9 +93,9 @@ void VolcanoEruption::play()
 		bob_rocks();
 		if (wram_.global_counter() & 0x03)
 			break;
-		++mem_.scene_obj2_y_coord();
-		++mem_.scene_obj3_y_coord();
-		++mem_.scene_obj4_y_coord();
+		++object(2).y();
+		++object(3).y();
+		++object(4).y();
 		if (++mem_.cur_scene_obj() == 0x82)
 			advance();
 		break;
@@ -105,7 +105,7 @@ void VolcanoEruption::play()
 			break;
 		if (++mem_.cur_scene_obj() != 0x92)
 			break;
-		mem_.scene_obj1_y_coord() = 0;
+		object(1).y() = 0;
 		advance();
 		break;
 	case 6: // .Func_9ed54: at the bob's end, the next paths
@@ -122,10 +122,10 @@ void VolcanoEruption::play()
 		wait(30);
 		break;
 	case 9: // .Func_9ed7c: the volcano
-		place(wSceneObj5, 76, 80, 0x04);
-		mem_.scene_obj2_state() = 0;
-		mem_.scene_obj3_state() = 0;
-		mem_.scene_obj4_state() = 0;
+		place(object(5), 76, 80, 0x04);
+		object(2).state() = 0;
+		object(3).state() = 0;
+		object(4).state() = 0;
 		wram_.colour_fade_diff() = 0;
 		advance();
 		break;
@@ -140,12 +140,12 @@ void VolcanoEruption::play()
 		break;
 	}
 	case 11: // .Func_9edb7
-		set_state(wSceneObj5, 0x05);
+		set_state(object(5), 0x05);
 		advance();
 		break;
 	case 12: // .Func_9edc2
 		rumble();
-		if (mem_.scene_obj5_state() == 0x06)
+		if (object(5).state() == 0x06)
 			advance();
 		break;
 	case 13: // .Func_9edf1
@@ -156,7 +156,7 @@ void VolcanoEruption::play()
 		rumble();
 		uint8_t f = wram_.scene_frames();
 		uint8_t dy = f < 0x08 ? 1 : f < 0x10 ? 2 : 3;
-		uint8_t &y = mem_.scene_obj5();
+		uint8_t &y = object(5).y();
 		y += dy;
 		if (y >= 0x70)
 			advance();
@@ -189,38 +189,34 @@ void VolcanoEruption::play()
 	draw_scene();
 }
 
-// .Func_9ee5b: wSceneObj4, 3 and 2 each a step along their path
-// (.Func_9ee77); whether wSceneObj2's path came round (the asm's carry)
+// .Func_9ee5b: object 4, 3 and 2 each a step along their path
+// (.Func_9ee77); whether object 2's path came round (the asm's carry)
 bool VolcanoEruption::bob_rocks()
 {
-	auto step = [&](uint16_t ptr, uint16_t obj) {
-		uint16_t hi = static_cast<uint16_t>((ptr & 0xff00) | static_cast<uint8_t>(ptr + 1)); // inc c
-		uint16_t de = static_cast<uint16_t>(mem_[ptr] | mem_[hi] << 8);
-		mem_.scene_object(obj).y() += mem_[de];
-		mem_.scene_object(obj).x() += mem_[static_cast<uint16_t>(de + 1)];
-		de = static_cast<uint16_t>(de + 2);
-		bool round = mem_[de] == BOB_END;
-		if (round)
-			de = BOB_DATA;
-		mem_[ptr] = static_cast<uint8_t>(de); // .Func_9ee92
-		mem_[hi] = static_cast<uint8_t>(de >> 8);
+	auto step = [&](Little16 &path, SceneObject rock) {
+		uint16_t at = path;
+		rock.y() += mem_[at];
+		rock.x() += mem_[static_cast<uint16_t>(at + 1)];
+		at = static_cast<uint16_t>(at + 2);
+		const bool round = mem_[at] == BOB_END;
+		path = round ? BOB_DATA : at; // .Func_9ee92
 		return round;
 	};
-	step(wPalFade1Colour1RedUnk1, wSceneObj4);
-	step(wPalFade1Colour1RedSign, wSceneObj3);
-	return step(wPalFade1, wSceneObj2);
+	step(mem_.rock_path(2), object(4));
+	step(mem_.rock_path(1), object(3));
+	return step(mem_.rock_path(0), object(2));
 }
 
-// Func_9fba9: the shadow, then wSceneObj4, 2, 3 and 5; state 5 (the volcano
+// Func_9fba9: the shadow, then object 4, 2, 3 and 5; state 5 (the volcano
 // erupting) ends in 6
 void VolcanoEruption::draw_scene()
 {
-	if (mem_.scene_obj1_y_coord() == 0x02) { // Func_9fb87
+	if (object(1).y() == 0x02) { // Func_9fb87
 		mem_.cur_scene_obj_frame() = 0x04;
 		mem_.cur_scene_obj_attributes() = 0;
-		draw(static_cast<uint16_t>(wCurSceneObjAttributes & 0xfffc), ADDR_OAM_bc000); // Func_9fb61
+		draw(object(0), ADDR_OAM_bc000); // Func_9fb61
 	}
-	animate_all({wSceneObj4State, wSceneObj2State, wSceneObj3State, wSceneObj5State}, VOLCANO_FRAMESETS,
+	animate_all({object(4), object(2), object(3), object(5)}, VOLCANO_FRAMESETS,
 		ADDR_OAM_bcfb3, {{0x05, 0x06}});
 }
 

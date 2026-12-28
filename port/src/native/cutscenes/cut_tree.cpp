@@ -31,12 +31,12 @@ void CutTree::play()
 		wait(30);
 		break;
 	case 1: // .ShowAxe
-		place(wSceneObj2, SCREEN_HEIGHT_PX, 0x6c, 0x01);
-		mem_.scene_obj1_y_coord() = 3; // its shadow (draw_shadow)
+		place(object(2), SCREEN_HEIGHT_PX, 0x6c, 0x01);
+		object(1).y() = 3; // its shadow (draw_shadow)
 		advance();
 		break;
 	case 2: // .RaiseAxe: up and left a pixel a frame
-		rise(wSceneObj2, 0x86, 0x60, 0xff);
+		rise(object(2), 0x86, 0x60, 0xff);
 		break;
 	case 3: // .Wait30
 		wait(30);
@@ -50,20 +50,20 @@ void CutTree::play()
 		break;
 	case 6: // .HideAxe
 		wram_.lcdc_flags_to_flip() = LCDC_BG_MAP;
-		set_state(wSceneObj2, 0);
-		mem_.scene_obj1_y_coord() = 0;
+		set_state(object(2), 0);
+		object(1).y() = 0;
 		advance();
 		break;
 	case 7: // .Wait16
 		wait(16);
 		break;
 	case 8: // .ShowCut
-		place(wSceneObj2, 96, 66, 0x02);
+		place(object(2), 96, 66, 0x02);
 		play_sfx(mem_, SFX_101);
 		advance();
 		break;
 	case 9: // .WaitCutAnimation
-		if (!mem_.scene_obj2_state())
+		if (!object(2).state())
 			advance();
 		break;
 	case 10:
@@ -80,21 +80,21 @@ void CutTree::play()
 // with the shadow
 void CutTree::draw_scene()
 {
-	uint16_t obj;
+	const SceneObject obj = object(2);
 	for (;;) {
-		draw_shadow(wSceneObj2, wCurSceneObj, 0x03, 0x05); // Func_9fb97
-		uint8_t state = mem_.scene_obj2_state();
+		draw_shadow(obj, SHADOW_1, 0x03, 0x05); // Func_9fb97
+		uint8_t state = obj.state();
 		if (!state)
 			return;
 		if (state == 1) {
-			obj = animate(wSceneObj2State, ADDR_Frameset_bc1f3, OAM2_BANK);
+			animate(obj, ADDR_Frameset_bc1f3, OAM2_BANK);
 			break;
 		}
 		if (state != 2) { // debug_nop
 			unrealistic();
 			return;
 		}
-		obj = animate(wSceneObj2State, ADDR_Frameset_bc1e8, OAM2_BANK);
+		animate(obj, ADDR_Frameset_bc1e8, OAM2_BANK);
 		if (!next_state_when_done(obj, 0))
 			break;
 	}

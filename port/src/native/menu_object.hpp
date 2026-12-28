@@ -20,7 +20,15 @@ public:
 	uint8_t &duration() const { return byte(5); }
 	// menu_obj_ext_struct
 	uint8_t &var() const { return byte(8); }
+	uint8_t &frameset_bank() const { return byte(10); }
 	uint8_t &animation_ended() const { return byte(11); }
+
+	// all but animation_ended
+	void copy_from(const MenuObject &from) const
+	{
+		for (int i = 0; i < 11; i++)
+			byte(i) = from.byte(i);
+	}
 
 	// at (y, x), with a new frame, attributes and animation
 	void init(uint8_t y_, uint8_t x_, uint16_t frameset)
@@ -89,5 +97,16 @@ public:
 		mem.cur_sprite_attributes() = attributes();
 	}
 };
+
+// The menus' and screens' objects, 1 to 11 (the action help's 4 to 7 have
+// the longer struct's fields)
+inline MenuObject menu_object(GB *gb, int n)
+{
+	static constexpr uint16_t PLACES[] = {
+		wMenuObj1, wMenuObj2, wMenuObj3, wMenuObj4, wMenuObj5, wMenuObj6, wMenuObj7,
+		wMenuObj8, wMenuObj9, wMenuObj10, wMenuObj11,
+	};
+	return MenuObject(gb, PLACES[n - 1]);
+}
 
 } // namespace wl3

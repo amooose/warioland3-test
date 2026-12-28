@@ -5,6 +5,7 @@
 #pragma once
 
 #include "map_part.hpp"
+#include "palettes.hpp"
 
 namespace wl3::overworld {
 
@@ -64,11 +65,10 @@ private:
 	uint8_t step() { return wram_.map_function_step(); }
 	void next_step(); // AdvanceOWFunc
 	void wait(uint8_t frames); // WaitOWFunc
-	void wait_state(uint16_t state, uint8_t value); // WaitOWObjState
+	void wait_state(SceneObject obj, uint8_t state); // WaitOWObjState
 	void load_level_name(); // LoadOWSceneLevelName
 	void wait_level_name(); // WaitOWSceneLevelNameFadeIn
-	uint8_t falling_offset(uint16_t counter); // GetSceneFallingYOffset
-	bool move(uint16_t obj, uint16_t data); // ApplyOWMovement; whether still moving
+	uint8_t falling_offset(uint8_t &frame); // GetSceneFallingYOffset
 
 	struct Seed {
 		uint8_t land_y, land, landed, grow, grown; // y, then scene object 4's states
@@ -76,9 +76,9 @@ private:
 	void magic_seed(const Seed &seed);
 	struct Snake {
 		uint8_t wait; // before the level name
-		uint16_t flag; // the notes moving
+		int flag_obj; // the scene object with the notes moving (its unk7)
 		uint8_t notes_x; // where the snake comes out
-		uint16_t obj; // the snake
+		int obj; // the snake
 		uint8_t state, out_frame;
 		int in_frame; // the frame it's back in at (north), or -1
 	};
@@ -93,15 +93,16 @@ private:
 	void start_shaking(uint8_t script);
 	void stop_shaking();
 	void quake(bool on);
-	uint8_t seed_x_offset(uint16_t counter);
+	uint8_t seed_x_offset(uint8_t &frame);
 	void castle_pals();
 	struct Fountain {
-		uint16_t flag, state; // the phase (and its frames after), the object's state
-		uint8_t start;
+		StepTimerFields timer;
+		int obj;
+		uint8_t start; // its state
 		int done; // the object's state when it's up, or -1
 	};
 	void lava_fountain(const Fountain &fountain);
-	void freeze_tiles(uint16_t base, uint16_t offset, uint16_t update, uint16_t attributes);
+	void freeze_tiles(IceStream ice, uint16_t offset, uint16_t update);
 	void crumble_cliffs();
 	void load_pals(uint8_t bank, uint16_t src, uint16_t dest);
 	void canyon_flash();
@@ -114,20 +115,21 @@ private:
 		uint8_t a;
 	};
 	Bob bob_tower(uint8_t period, uint8_t step_mask);
-	bool blow_gusts(uint16_t flag, uint16_t obj);
+	bool blow_gusts(StepTimer timer, SceneObject obj);
 	struct Place {
 		uint8_t y, x, state;
 	};
 	struct Rock {
-		uint16_t flag, obj; // the phase (and a byte after it), the object
+		StepTimerFields timer;
+		int obj;
 		int8_t dx;
 		uint8_t phases; // 8, or 2 for a single place
 		Place places[4];
 	};
 	void fly_rock(const Rock &rock);
 
-	void move_leaf(uint16_t flag, uint16_t leaf, uint16_t twin, uint16_t twin_flag, bool sfx);
-	void move_twin(uint16_t flag, uint16_t leaf);
+	void move_leaf(uint8_t &phase, SceneObject leaf, SceneObject twin, uint8_t &twin_moving, bool sfx);
+	void move_twin(uint8_t &moving, SceneObject leaf);
 };
 
 } // namespace wl3::overworld

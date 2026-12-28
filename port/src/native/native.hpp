@@ -307,6 +307,11 @@ public:
 	Big16 &music() const { return hram_field<Big16>(hMusicID); }
 	Big16 &pos_y() const { return hram_field<Big16>(hYPosHi); } // hPos
 	Big16 &pos_x() const { return hram_field<Big16>(hXPosHi); }
+	// the path preview's: this level's paths
+	Little16 &preview_level_paths() const { return field<Little16, BANK_w2d889>(w2d889); }
+	uint8_t &preview_arrow_wait() const { return field<uint8_t, BANK_w2d880>(w2d880 + 8); }
+	// Volcano Eruption's: where each rock is on its path (over wPalFade1)
+	Little16 &rock_path(int n) const { return field<Little16, BANK_wPalFade1>(static_cast<uint16_t>(wPalFade1 + n * 2)); }
 	Little16 &timer_word() const { return field<Little16, 0>(wTimer); } // where it counts in 16 bits
 	Little16 &scroll_word() const { return field<Little16, 0>(wSCY); } // the credits'
 	Little16 &cur_obj_y() const { return field<Little16, 1>(wCurObjYPos); }
@@ -330,6 +335,22 @@ protected:
 };
 
 // The Game Boy's address space, as the CPU sees it.
+// One of the state's bytes, for a table to name
+using Field = uint8_t &(GameState::*)() const;
+
+// A step of a sequence and how long it's been on it
+struct StepTimer {
+	uint8_t &step, &frames;
+	void next() const
+	{
+		frames = 0;
+		++step;
+	}
+};
+struct StepTimerFields {
+	Field step, frames;
+};
+
 class Memory : public GameState {
 public:
 	explicit Memory(GB *gb) : GameState(gb) {}
@@ -338,6 +359,7 @@ public:
 	Memory(GB *gb, uint8_t code_bank) : GameState(gb), bank_(code_bank) {}
 
 	Byte operator[](uint16_t addr) const { return Byte(gb_, addr, bank_); }
+	Byte operator[](int addr) const { return (*this)[static_cast<uint16_t>(addr)]; } // a constant's sum
 	Byte byte(uint16_t addr) const { return Byte(gb_, addr, bank_); }
 	Word word(uint16_t addr) const { return Word(gb_, addr, bank_); }
 	// the module's code bank (-1: none, ROM through the memory map), for a
@@ -348,13 +370,18 @@ public:
 		return code_bank < 0 ? Memory(gb) : Memory(gb, static_cast<uint8_t>(code_bank));
 	}
 
+	uint8_t &operator[](Field field) const { return (this->*field)(); }
+	StepTimer operator[](StepTimerFields f) const { return {(this->*f.step)(), (this->*f.frames)()}; }
+
 	// The structs (structs.hpp): the object at base, in slot n (0 to 7), the
 	// current one
 	class ObjectSlot object(uint16_t base) const;
 	// a big-endian word at addr
 	WordBE word_be(uint16_t addr) const { return WordBE(gb_, addr); }
 	class SpriteOam sprite(uint16_t base) const;
-	class SceneObject scene_object(uint16_t base) const;
+	class SceneObject scene_object(int n) const; // 1 to 15, 0 the current one (wCurSceneObj)
+	class SceneObject scene_object_at(uint16_t base) const;
+	class SceneObject ui_object(int n) const; // the overworld's bars' (wOWUIObj1 on), 1 to 8
 	class HdmaConfig hdma_config(uint16_t base) const; // wHDMA or w2d0b5
 	class PalConfig pal_config(uint16_t base) const; // wPalConfig1 or 2
 	class ObjectSlot object_slot(int n) const;

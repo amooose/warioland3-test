@@ -26,7 +26,6 @@ public:
 
 private:
 	void bounce(); // Prologue_WarioFallFromPlane.DoBounce
-	void next_action(uint16_t counter); // Func_ae915
 	void plane_part(int index); // Func_ae924 and the like
 	void music_box_glow(); // Func_ae2dd
 	void far_copy(uint8_t bank, uint16_t src, uint16_t dest, uint8_t count);

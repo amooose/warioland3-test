@@ -20,18 +20,21 @@ public:
 protected:
 	void unrealistic();
 
+	// its objects, 1 to 15
+	SceneObject object(int n) const { return mem_.scene_object(n); }
+
 	// the steps' helpers
 	uint8_t frame() { return wram_.scene_frames(); } // [bc] in the asm
 	void advance(); // AdvanceCutsceneFunc
 	void wait(uint8_t frames); // WaitCutsceneFunc
 	void end(uint8_t frames); // EndCutscene
 	void finish(); // Func_9cd16: the cutscene's over
-	void place(uint16_t obj, uint8_t y, uint8_t x, uint8_t state); // Func_9ccf9
-	void set_state(uint16_t obj, uint8_t state); // SetSceneObjState
+	void place(SceneObject obj, uint8_t y, uint8_t x, uint8_t state); // Func_9ccf9
+	static void set_state(SceneObject obj, uint8_t state) { obj.start(state); } // SetSceneObjState
 	void stop_sfx();
 	// obj up a pixel (and dx across): the whoosh (Func_9ce1f) at y sound_at,
 	// the next step at stop_at
-	void rise(uint16_t obj, uint8_t sound_at, uint8_t stop_at, uint8_t dx = 0);
+	void rise(SceneObject obj, uint8_t sound_at, uint8_t stop_at, uint8_t dx = 0);
 	void whiten(); // Func_9cd8d: to white, then the next step
 	void fade(); // Func_84fff: to the palettes to load, then the next step
 	// the palettes shown now (Func_9cd74), and pals to fade to; the next step
@@ -47,21 +50,23 @@ protected:
 
 	// the scene objects' animation
 	uint16_t frameset(uint16_t table, uint8_t state); // Func_9f0a5
-	uint16_t animate(uint16_t state, uint16_t frameset, uint8_t bank = ANIMATION_BANK); // Func_9f0ae
-	bool next_state_when_done(uint16_t obj, uint8_t next); // Func_9f0d0
-	void draw(uint16_t obj, uint16_t oam, uint8_t bank = ANIMATION_BANK); // Func_9f0bc
-	void draw_shadow(uint16_t obj, uint16_t dest, uint8_t y_check, uint8_t frame); // Func_9fb53
-	// a sound looping every period frames, counted in counter (an Unk7)
-	void loop_sound(uint16_t counter, uint8_t period, uint16_t sfx);
+	SceneObject animate(SceneObject obj, uint16_t frameset, uint8_t bank = ANIMATION_BANK); // Func_9f0ae
+	bool next_state_when_done(SceneObject obj, uint8_t next); // Func_9f0d0
+	void draw(SceneObject obj, uint16_t oam, uint8_t bank = ANIMATION_BANK); // Func_9f0bc
+	// a second or third sprite with obj, kept in the current object's place
+	enum Shadow { SHADOW_1, SHADOW_2 };
+	void draw_shadow(SceneObject obj, Shadow shadow, uint8_t y_check, uint8_t frame); // Func_9fb53
+	// a sound looping every period frames, counted in counter (an unk7)
+	void loop_sound(uint8_t &counter, uint8_t period, uint16_t sfx);
 	// the sound when counter reaches period, then from 0 again
-	void periodic_sound(uint16_t counter, uint8_t period, uint16_t sfx);
+	void periodic_sound(uint8_t &counter, uint8_t period, uint16_t sfx);
 	// the plain animation routines: each object by its state's frameset
-	void animate_all(std::initializer_list<uint16_t> states, uint16_t framesets, uint16_t oam);
+	void animate_all(std::initializer_list<SceneObject> objects, uint16_t framesets, uint16_t oam);
 	// the same, with states that go on to the next when their animation ends
 	struct Next {
 		uint8_t from, to;
 	};
-	void animate_all(std::initializer_list<uint16_t> states, uint16_t framesets, uint16_t oam,
+	void animate_all(std::initializer_list<SceneObject> objects, uint16_t framesets, uint16_t oam,
 		std::initializer_list<Next> next);
 
 	static constexpr uint8_t ANIMATION_BANK = 0x2f;
@@ -69,8 +74,8 @@ protected:
 	// shared by a few cutscenes
 	// Cut Tree and Expel Tornado: palettes, graphics and BG maps
 	void load_north(uint16_t pals2, uint8_t pals2_bank, void (*load_gfx)(GB *gb));
-	void draw_with_shadows(); // Func_9f1f3: wSceneObj2 with its shadows
-	void move_debris(); // Func_9ea9e, Func_9eab4: wSceneObj10 and 11 along their paths
+	void draw_with_shadows(); // Func_9f1f3: object 2 with its shadows
+	void move_debris(); // Func_9ea9e, Func_9eab4: object 10 and 11 along their paths
 
 	GB *gb_;
 	Memory mem_;

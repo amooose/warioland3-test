@@ -27,9 +27,9 @@ void CraterHole::load()
 	load_level_main_tiles29_vram1(gb_);
 	load_cutscene_bg_maps(gb_, 39);
 	load_cutscene_bg_maps(gb_, 40);
-	place(wSceneObj2, SCREEN_HEIGHT_PX, 0x48, 0x01);
-	place(wSceneObj3, 0x48, 0x58, 0x01);
-	animate_all({wSceneObj11State, wSceneObj10State, wSceneObj2State}, ADDR_Func_9f9c1 + 0x2e, ADDR_OAM_bf66d,
+	place(object(2), SCREEN_HEIGHT_PX, 0x48, 0x01);
+	place(object(3), 0x48, 0x58, 0x01);
+	animate_all({object(11), object(10), object(2)}, ADDR_Func_9f9c1 + 0x2e, ADDR_OAM_bf66d,
 		{{0x02, 0x01}}); // Func_9f9c1
 	draw_scene();
 }
@@ -39,10 +39,10 @@ void CraterHole::play()
 	move_debris();
 	// .asm_9e8dc: the debris flies off
 	auto debris = [&] {
-		place(wSceneObj10, 0x48, 0x54, 0x03);
-		place(wSceneObj11, 0x44, 0x58, 0x03);
-		mem_.scene_obj12_y_coord() = 0x01;
-		mem_.scene_obj12_x_coord() = 0x01;
+		place(object(10), 0x48, 0x54, 0x03);
+		place(object(11), 0x44, 0x58, 0x03);
+		object(12).y() = 0x01;
+		object(12).x() = 0x01;
 		play_sfx(mem_, SFX_132);
 		advance();
 	};
@@ -64,24 +64,24 @@ void CraterHole::play()
 		wait(30);
 		break;
 	case 4: // .Func_9e8b7
-		rise(wSceneObj2, 0x76, 0x50);
+		rise(object(2), 0x76, 0x50);
 		break;
 	case 6: // .Func_9e8c7
 	case 8:
 		if (frame() < 0x1a)
 			break;
-		set_state(wSceneObj2, 0x02);
+		set_state(object(2), 0x02);
 		advance();
 		break;
 	case 7: // .Func_9e8d6
-		if (mem_.scene_obj2_state() == 0x01)
+		if (object(2).state() == 0x01)
 			debris();
 		break;
 	case 9: // .Func_9e905
-		if (mem_.scene_obj2_state() != 0x01)
+		if (object(2).state() != 0x01)
 			break;
 		wram_.collection_row() = 0x08;
-		set_state(wSceneObj3, 0x02);
+		set_state(object(3), 0x02);
 		debris();
 		break;
 	case 10:
@@ -92,24 +92,24 @@ void CraterHole::play()
 		return;
 	}
 	// Func_9f9c1: state 2 ends in 1
-	animate_all({wSceneObj11State, wSceneObj10State, wSceneObj2State}, ADDR_Func_9f9c1 + 0x2e, ADDR_OAM_bf66d,
+	animate_all({object(11), object(10), object(2)}, ADDR_Func_9f9c1 + 0x2e, ADDR_OAM_bf66d,
 		{{0x02, 0x01}});
 	draw_scene();
 }
 
-// Func_9f9f5: wSceneObj3 (bank $1a's animations, bank $63's sprites),
+// Func_9f9f5: object 3 (bank $1a's animations, bank $63's sprites),
 // rumbling in states 1 and 2
 void CraterHole::draw_scene()
 {
-	uint8_t state = mem_.scene_obj3_state();
+	uint8_t state = object(3).state();
 	if (!state)
 		return;
-	uint16_t obj = animate(wSceneObj3State, frameset(ADDR_Func_9f9f5 + 0x1d, state), 0x1a);
-	uint8_t now = mem_.scene_obj3_state();
+	const SceneObject obj = animate(object(3), frameset(ADDR_Func_9f9f5 + 0x1d, state), 0x1a);
+	uint8_t now = object(3).state();
 	if (now == 0x01)
-		periodic_sound(wSceneObj3Unk7, 0x1b, SFX_135); // .Func_9fa1b
+		periodic_sound(object(3).unk7(), 0x1b, SFX_135); // .Func_9fa1b
 	else if (now == 0x02)
-		periodic_sound(wSceneObj3Unk7, 0x1b, SFX_080); // .Func_9fa34
+		periodic_sound(object(3).unk7(), 0x1b, SFX_080); // .Func_9fa34
 	draw(obj, ADDR_OAM_18c806, 0x63); // Func_9f0cb
 }
 

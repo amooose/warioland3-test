@@ -33,12 +33,12 @@ void PurifyWater::play()
 		wait(30);
 		break;
 	case 1: // .Func_9d87f
-		place(wSceneObj2, 164, 112, 0x04);
-		mem_.scene_obj1_y_coord() = 3;
+		place(object(2), 164, 112, 0x04);
+		object(1).y() = 3;
 		advance();
 		break;
 	case 2: // .Func_9d897: up and left
-		rise(wSceneObj2, 0x8a, 0x64, 0xff);
+		rise(object(2), 0x8a, 0x64, 0xff);
 		break;
 	case 3: // .Func_9d8a8
 		wait(20);

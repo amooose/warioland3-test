@@ -34,16 +34,16 @@ void OpenNorthGate::play()
 		wait(30);
 		break;
 	case 1: // .Func_9cf36
-		place(wSceneObj2, 59, 40, 0x01);
-		place(wSceneObj3, 59, 120, 0x02);
+		place(object(2), 59, 40, 0x01);
+		place(object(3), 59, 120, 0x02);
 		advance();
 		break;
 	case 2: // .Func_9cf59: the two close in, every other frame
 		if (frame() & 1)
 			break;
-		--mem_.scene_obj3_x_coord();
-		++mem_.scene_obj2_x_coord();
-		if (mem_.scene_obj2_x_coord() == 79)
+		--object(3).x();
+		++object(2).x();
+		if (object(2).x() == 79)
 			advance();
 		break;
 	case 3: // .Wait30_1
@@ -53,19 +53,19 @@ void OpenNorthGate::play()
 		wait(30);
 		break;
 	case 4: // .Func_9cf71
-		set_state(wSceneObj2, 0x03);
-		mem_.scene_obj2_x_coord() = 80;
-		mem_.scene_obj3_state() = 0;
+		set_state(object(2), 0x03);
+		object(2).x() = 80;
+		object(3).state() = 0;
 		play_sfx(mem_, SFX_CLICK);
 		advance();
 		break;
 	case 6: // .Func_9cf92
-		place(wSceneObj3, 59, 80, 0x05);
+		place(object(3), 59, 80, 0x05);
 		play_sfx(mem_, SFX_106);
 		advance();
 		break;
 	case 7: // .Func_9cfad
-		if (!mem_.scene_obj3_state())
+		if (!object(3).state())
 			advance();
 		break;
 	case 8: // .Wait60_1
@@ -75,24 +75,24 @@ void OpenNorthGate::play()
 	case 9: // .Func_9cfba: down, every other frame
 		if (!(frame() & 1))
 			break;
-		++mem_.scene_obj2_y_coord();
-		if (mem_.scene_obj2_y_coord() == 0x54)
+		++object(2).y();
+		if (object(2).y() == 0x54)
 			advance();
 		break;
 	case 11: // .Func_9cfce
-		set_state(wSceneObj2, 0x04);
-		++mem_.scene_obj2_x_coord();
+		set_state(object(2), 0x04);
+		++object(2).x();
 		play_sfx(mem_, SFX_CLICK);
 		advance();
 		break;
 	case 13: // .Func_9cfea
-		mem_.scene_obj3_y_coord() = mem_.scene_obj2_y_coord();
-		mem_.scene_obj3_x_coord() = mem_.scene_obj2_x_coord();
-		set_state(wSceneObj3, 0x06);
+		object(3).y() = object(2).y();
+		object(3).x() = object(2).x();
+		set_state(object(3), 0x06);
 		advance();
 		break;
 	case 14: // .Func_9d001
-		if (mem_.scene_obj3_state() == 0x07)
+		if (object(3).state() == 0x07)
 			advance();
 		break;
 	case 15: // .Func_9d00a
@@ -112,17 +112,16 @@ void OpenNorthGate::play()
 	draw_scene();
 }
 
-// Func_9f0e0: wSceneObj3 and wSceneObj2; states 5 and 6 end in 0 and 7
+// Func_9f0e0: object 3 and object 2; states 5 and 6 end in 0 and 7
 void OpenNorthGate::draw_scene()
 {
-	for (uint16_t state : {wSceneObj3State, wSceneObj2State}) {
-		uint16_t obj = 0;
+	for (const SceneObject obj : {object(3), object(2)}) {
 		for (;;) {
-			uint8_t s = mem_[state];
+			uint8_t s = obj.state();
 			if (!s)
 				break;
-			obj = animate(state, frameset(FUNC_9F0E0_FRAMESETS, s));
-			uint8_t now = mem_[state];
+			animate(obj, frameset(FUNC_9F0E0_FRAMESETS, s));
+			uint8_t now = obj.state();
 			if (now != 5 && now != 6) {
 				draw(obj, ADDR_OAM_bd1fd);
 				break;

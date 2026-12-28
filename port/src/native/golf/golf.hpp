@@ -33,8 +33,11 @@ public:
 protected:
 	Byte ram(uint16_t addr) const { return mem_[addr]; }
 	Word ram_word(uint16_t addr) const { return mem_.word(addr); }
-	GolfObject object(uint16_t base) const { return GolfObject(gb_, base); }
-	GolfObject wario() const { return object(wGolfWario); }
+	GolfObject object(int n) const { return GolfObject(gb_, static_cast<uint16_t>(wGolfObj1 + (n - 1) * 8)); } // 1 to 5
+	GolfObject wario() const { return GolfObject(gb_, wGolfWario); }
+	GolfObject paragoom_sprite() const { return GolfObject(gb_, wGolfParaGoom); }
+	GolfObject paragoom_ghost() const { return GolfObject(gb_, wGolfParaGoomGhost); }
+	GolfObject overlay_text() const { return GolfObject(gb_, wGolfOverlayText); }
 	void set_oam_pointer(uint16_t oam);
 	// sets the object's position, animates it and loads its sprite
 	void update_object(GolfObject obj, uint8_t y, uint8_t x, uint16_t frameset);

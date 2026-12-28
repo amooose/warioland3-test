@@ -52,17 +52,11 @@ void Cutscene::stop_sfx()
 }
 
 // Func_9ccf9 (and the steps' own copies): the object at (x, y) in state
-void Cutscene::place(uint16_t obj, uint8_t y, uint8_t x, uint8_t state)
+void Cutscene::place(SceneObject obj, uint8_t y, uint8_t x, uint8_t state)
 {
-	SceneObject object = mem_.scene_object(obj);
-	object.y() = y;
-	object.x() = x;
-	set_state(obj, state);
-}
-
-void Cutscene::set_state(uint16_t obj, uint8_t state)
-{
-	home::set_scene_obj_state(gb_, static_cast<uint16_t>(obj + 6), state);
+	obj.y() = y;
+	obj.x() = x;
+	obj.start(state);
 }
 
 // Func_9cd40
@@ -153,17 +147,13 @@ void Cutscene::load_pals2(uint8_t bank, uint16_t pals)
 	home::load_far_pals_to_temp_pals2(gb_, bank, pals);
 }
 
-void Cutscene::rise(uint16_t obj, uint8_t sound_at, uint8_t stop_at, uint8_t dx)
+void Cutscene::rise(SceneObject obj, uint8_t sound_at, uint8_t stop_at, uint8_t dx)
 {
-	uint8_t &at = mem_.scene_object(obj).y();
-	--at;
-	if (dx)
-		mem_.scene_object(obj).x() += dx;
-	if (at == sound_at) {
+	--obj.y();
+	obj.x() += dx;
+	if (obj.y() == sound_at)
 		play_sfx(mem_, SFX_112); // Func_9ce1f
-		return;
-	}
-	if (at == stop_at)
+	else if (obj.y() == stop_at)
 		advance();
 }
 
@@ -174,95 +164,80 @@ uint16_t Cutscene::frameset(uint16_t table, uint8_t state)
 	return mem_.word(static_cast<uint16_t>(table + index * 2));
 }
 
-// Func_9f0ae (UpdateOWAnimation): the object's animation, by the address of
-// its state; returns the object
-uint16_t Cutscene::animate(uint16_t state, uint16_t frameset, uint8_t bank)
+// Func_9f0ae (UpdateOWAnimation): the object, animated
+SceneObject Cutscene::animate(SceneObject obj, uint16_t frameset, uint8_t bank)
 {
-	// dec c / dec c: the duration, two bytes before the state
-	uint16_t duration = static_cast<uint16_t>((state & 0xff00) | static_cast<uint8_t>(state - 2));
-	home::update_ow_animation(gb_, bank, duration, frameset);
-	return static_cast<uint16_t>((duration & 0xff00) | (duration & 0xf8));
+	home::update_ow_animation(gb_, bank, static_cast<uint16_t>(obj.addr() + 4), frameset);
+	return obj;
 }
 
 // Func_9f0d0: when the animation's over, the object's next state from its
 // first frame; whether it was over
-bool Cutscene::next_state_when_done(uint16_t obj, uint8_t next)
+bool Cutscene::next_state_when_done(SceneObject obj, uint8_t next)
 {
 	if (wram_.ow_animation_finished() != 0xff)
 		return false;
-	mem_.scene_object(obj).start(next);
+	obj.start(next);
 	return true;
 }
 
 // Func_9f0bc and the like (LoadOWSprite)
-void Cutscene::draw(uint16_t obj, uint16_t oam, uint8_t bank)
+void Cutscene::draw(SceneObject obj, uint16_t oam, uint8_t bank)
 {
-	home::load_ow_sprite(gb_, bank, oam, obj);
+	home::load_ow_sprite(gb_, bank, oam, obj.addr());
 }
 
-// Func_9fb53: while wSceneObj1YCoord is y_check, a sprite of frame at the
-// object's coords, through a 4-byte slot at dest (in wCurSceneObj)
-void Cutscene::draw_shadow(uint16_t obj, uint16_t dest, uint8_t y_check, uint8_t frame)
+// Func_9fb53: while object 1's y is y_check, a sprite of frame at the
+// object's coords
+void Cutscene::draw_shadow(SceneObject obj, Shadow shadow, uint8_t y_check, uint8_t frame)
 {
-	if (mem_.scene_obj1_y_coord() != y_check)
+	if (object(1).y() != y_check)
 		return;
-	mem_[dest] = mem_[obj];
-	mem_[static_cast<uint16_t>(dest + 1)] = mem_[static_cast<uint16_t>((obj & 0xff00) | static_cast<uint8_t>(obj + 1))];
-	mem_.sprite(dest).frame() = frame;
-	mem_.sprite(dest).attributes() = 0;
-	draw(static_cast<uint16_t>(dest & 0xfffc), ADDR_OAM_bc000); // Func_9fb61
+	const SpriteOam sprite = mem_.sprite(static_cast<uint16_t>(wCurSceneObj + shadow * 4));
+	sprite.y() = obj.y();
+	sprite.x() = obj.x();
+	sprite.frame() = frame;
+	sprite.attributes() = 0;
+	home::load_ow_sprite(gb_, ANIMATION_BANK, ADDR_OAM_bc000, sprite.addr()); // Func_9fb61
 }
 
 // .Func_9f52e and the like: the sound at count 1, the count back to 0 at
 // period
-void Cutscene::loop_sound(uint16_t counter, uint8_t period, uint16_t sfx)
+void Cutscene::loop_sound(uint8_t &counter, uint8_t period, uint16_t sfx)
 {
-	Byte c = mem_[counter];
-	++c;
-	if (c == 1) {
+	++counter;
+	if (counter == 1)
 		play_sfx(mem_, sfx);
-		return;
-	}
-	if (c >= period)
-		c = 0;
+	else if (counter >= period)
+		counter = 0;
 }
 
 // .Func_9f4d8 and the like
-void Cutscene::periodic_sound(uint16_t counter, uint8_t period, uint16_t sfx)
+void Cutscene::periodic_sound(uint8_t &counter, uint8_t period, uint16_t sfx)
 {
-	Byte c = mem_[counter];
-	++c;
-	if (c < period)
+	++counter;
+	if (counter < period)
 		return;
-	c = 0;
+	counter = 0;
 	play_sfx(mem_, sfx);
 }
 
-// Func_9f3cd and the like: each object (by the address of its state) in
-// its state's frameset, drawn with oam
-void Cutscene::animate_all(std::initializer_list<uint16_t> states, uint16_t framesets, uint16_t oam)
+// Func_9f3cd and the like: each object in its state's frameset, drawn with
+// oam
+void Cutscene::animate_all(std::initializer_list<SceneObject> objects, uint16_t framesets, uint16_t oam)
 {
-	for (uint16_t state : states) {
-		uint8_t s = mem_[state];
-		if (!s)
-			continue;
-		draw(animate(state, frameset(framesets, s)), oam);
-	}
+	animate_all(objects, framesets, oam, {});
 }
 
-void Cutscene::animate_all(std::initializer_list<uint16_t> states, uint16_t framesets, uint16_t oam,
+void Cutscene::animate_all(std::initializer_list<SceneObject> objects, uint16_t framesets, uint16_t oam,
 	std::initializer_list<Next> next)
 {
-	for (uint16_t state : states) {
-		for (;;) {
-			uint8_t s = mem_[state];
-			if (!s)
-				break;
-			uint16_t obj = animate(state, frameset(framesets, s));
-			uint8_t now = mem_[state];
+	for (const SceneObject obj : objects) {
+		while (obj.state()) {
+			animate(obj, frameset(framesets, obj.state()));
 			bool again = false;
 			for (const Next &n : next) {
-				if (now == n.from) {
+				if (obj.state() == n.from) {
 					again = next_state_when_done(obj, n.to);
 					break;
 				}
@@ -287,34 +262,27 @@ void Cutscene::load_north(uint16_t pals2, uint8_t pals2_bank, void (*load_gfx)(G
 	load_cutscene_bg_maps(gb_, 2);
 }
 
-// Func_9f1f3: wSceneObj2 with its shadows
+// Func_9f1f3: object 2 with its shadows
 void Cutscene::draw_with_shadows()
 {
-	draw_shadow(wSceneObj2, wCurSceneObjDuration, 0x01, 0x02); // Func_9fb75
-	draw_shadow(wSceneObj2, wCurSceneObj, 0x03, 0x05); // Func_9fb97
-	animate_all({wSceneObj2State}, FUNC_9F1F3_FRAMESETS, ADDR_OAM_bd7a1);
-	draw_shadow(wSceneObj2, wCurSceneObjDuration, 0x01, 0x03); // Func_9fb7e
+	draw_shadow(object(2), SHADOW_2, 0x01, 0x02); // Func_9fb75
+	draw_shadow(object(2), SHADOW_1, 0x03, 0x05); // Func_9fb97
+	animate_all({object(2)}, FUNC_9F1F3_FRAMESETS, ADDR_OAM_bd7a1);
+	draw_shadow(object(2), SHADOW_2, 0x01, 0x03); // Func_9fb7e
 }
 
-// Func_9ea9e, Func_9eab4: while wSceneObj12's y (x), wSceneObj10 (11)
-// follows Data_9ec16 (Data_9ec41); at its end, both cleared with what
-// ApplyOWMovement leaves in a
+// Func_9ea9e, Func_9eab4: while object 12's y (x), object 10 (11) follows
+// Data_9ec16 (Data_9ec41); at its end, both cleared
 void Cutscene::move_debris()
 {
-	static constexpr struct {
-		uint16_t flag, obj, path;
-	} DEBRIS[2] = {
-		{wSceneObj12YCoord, wSceneObj10, ADDR_Data_9ec16},
-		{wSceneObj12XCoord, wSceneObj11, ADDR_Data_9ec41},
+	auto move = [&](uint8_t &moving, SceneObject debris, uint16_t path) {
+		if (!moving || !home::apply_ow_movement(gb_, debris.addr(), path, false, mem_.code_bank()).finished)
+			return;
+		moving = 0;
+		debris.state() = 0;
 	};
-	for (const auto &d : DEBRIS) {
-		if (!mem_[d.flag])
-			continue;
-		if (!home::apply_ow_movement(gb_, d.obj, d.path, false, mem_.code_bank()).finished)
-			continue;
-		mem_[d.flag] = 0;
-		mem_.scene_object(d.obj).state() = 0;
-	}
+	move(object(12).y(), object(10), ADDR_Data_9ec16);
+	move(object(12).x(), object(11), ADDR_Data_9ec41);
 }
 
 } // namespace wl3::cutscenes

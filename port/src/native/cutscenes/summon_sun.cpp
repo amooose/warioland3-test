@@ -44,15 +44,15 @@ void SummonSun::play()
 		wait(30);
 		break;
 	case 1: // .Func_9d46c
-		place(wSceneObj2, 50, 80, 0x01);
-		place(wSceneObj3, 130, 80, 0x02);
+		place(object(2), 50, 80, 0x01);
+		place(object(3), 130, 80, 0x02);
 		advance();
 		break;
 	case 2: { // .Func_9d48f: together, on odd frames
 		if (!(frame() & 1))
 			break;
-		uint8_t y = ++mem_.scene_obj2_y_coord(); // .Func_9d4a4
-		--mem_.scene_obj3_y_coord();
+		uint8_t y = ++object(2).y(); // .Func_9d4a4
+		--object(3).y();
 		if (y != 0x5a)
 			break;
 		play_sfx(mem_, SFX_CLICK);
@@ -75,8 +75,8 @@ void SummonSun::play()
 		wait(60);
 		break;
 	case 8: // .Func_9d4bd: the new palettes, BG and OB
-		mem_.scene_obj2_state() = 0;
-		mem_.scene_obj3_state() = 0;
+		object(2).state() = 0;
+		object(3).state() = 0;
 		copy_far(BANK_Pals_b8340, ADDR_Pals_b8340, wTempPals1, 8 * PAL_SIZE);
 		set_bg_pals_to_load();
 		copy_far(BANK_Pals_b8340, ADDR_Pals_b8340, wTempPals2, 8 * PAL_SIZE);
@@ -85,14 +85,14 @@ void SummonSun::play()
 		advance();
 		break;
 	case 9: // .Func_9d4ec
-		place(wSceneObj5, 32, 80, 0x02);
+		place(object(5), 32, 80, 0x02);
 		advance();
 		break;
 	case 10: // .Func_9d4ff
 		wait(20);
 		break;
 	case 11: { // .Func_9d504: the owl down, every 4 frames, then every 8
-		uint8_t &y = mem_.scene_obj5();
+		uint8_t &y = object(5).y();
 		uint8_t mask = y < 0x44 ? 0x03 : 0x07;
 		if (wram_.scene_frames() & mask)
 			break;
@@ -104,8 +104,8 @@ void SummonSun::play()
 	case 12: // .Func_9d51d
 		if (frame() < 0x1e)
 			break;
-		set_state(wSceneObj5, 0x01);
-		mem_.scene_obj5() = mem_.scene_obj5(); // add [hl] with a = 0
+		set_state(object(5), 0x01);
+		object(5).y() = object(5).y(); // add [hl] with a = 0
 		advance();
 		break;
 	case 13: // .Func_9d531
@@ -118,7 +118,7 @@ void SummonSun::play()
 		unrealistic();
 		return;
 	}
-	animate_all({wSceneObj2State, wSceneObj3State}, ADDR_Func_9f225 + 0x1b, ADDR_OAM_bd911); // Func_9f225
+	animate_all({object(2), object(3)}, ADDR_Func_9f225 + 0x1b, ADDR_OAM_bd911); // Func_9f225
 	draw_scene();
 }
 
@@ -126,17 +126,17 @@ void SummonSun::play()
 // (state 2) or perched (state 1, a hoot when its frame goes back to 1)
 void SummonSun::draw_scene()
 {
-	uint8_t state = mem_.scene_obj5_state();
+	uint8_t state = object(5).state();
 	if (!state)
 		return;
-	uint16_t obj = animate(wSceneObj5State, frameset(ADDR_Func_9f244 + 0x1e, state), 0x1a); // Func_9f0b5
-	uint8_t now = mem_.scene_obj5_state();
+	const SceneObject obj = animate(object(5), frameset(ADDR_Func_9f244 + 0x1e, state), 0x1a); // Func_9f0b5
+	uint8_t now = object(5).state();
 	if (now == 0x02) { // .Func_9f26b
 		if (wram_.ow_animation_finished() == 0xff)
 			play_sfx(mem_, SFX_FLAP);
 	} else if (now == 0x01) { // .Func_9f27f: unk7 tracks frame 1
-		uint8_t frame = mem_[static_cast<uint16_t>(obj | 2)];
-		Byte seen = mem_[static_cast<uint16_t>(obj | 7)];
+		uint8_t frame = obj.frame();
+		uint8_t &seen = obj.unk7();
 		if (!seen) {
 			if (frame != 1)
 				seen = 1;

@@ -28,7 +28,7 @@ void RevealDarkRoom::load()
 	load_cutscenes8_10_gfx_vram1(gb_);
 	load_cutscene_bg_maps(gb_, 24);
 	load_cutscene_bg_maps(gb_, 25);
-	place(wSceneObj2, 0x56, 0x50, 0x01);
+	place(object(2), 0x56, 0x50, 0x01);
 	draw_scene();
 }
 
@@ -50,21 +50,21 @@ void RevealDarkRoom::play()
 	case 3: // .Func_9e735
 		if (frame() < 0x2d)
 			break;
-		place(wSceneObj2, 0x56, 0x50, 0x01);
+		place(object(2), 0x56, 0x50, 0x01);
 		advance();
 		break;
 	case 4: // .Func_9e747
-		if (mem_.scene_obj2_state() == 0x02)
+		if (object(2).state() == 0x02)
 			advance();
 		break;
 	case 5: // .Func_9e750
-		if (mem_.scene_obj2_state() == 0x01)
+		if (object(2).state() == 0x01)
 			advance();
 		break;
 	case 6: // .Func_9e759
 		if (frame() < 0x14)
 			break;
-		mem_.scene_obj2_state() = 0;
+		object(2).state() = 0;
 		wram_.collection_row() = 0x08;
 		copy_far(BANK_Pals_b8800, ADDR_Pals_b8800, wTempPals1, 8 * PAL_SIZE);
 		set_bg_pals_to_load();
@@ -95,19 +95,19 @@ void RevealDarkRoom::play()
 }
 
 // Func_9f91f: the lamp flickers between states 1 and 2, with sounds at its
-// frames 2 (and 4 or 5), once each (wSceneObj2Unk7)
+// frames 2 (and 4 or 5), once each (object 2)
 void RevealDarkRoom::draw_scene()
 {
 	for (;;) {
-		uint8_t s = mem_.scene_obj2_state();
+		uint8_t s = object(2).state();
 		if (!s)
 			return;
-		uint16_t obj = animate(wSceneObj2State, frameset(ADDR_Func_9f91f + 0x30, s));
-		uint8_t now = mem_.scene_obj2_state();
+		const SceneObject obj = animate(object(2), frameset(ADDR_Func_9f91f + 0x30, s));
+		uint8_t now = object(2).state();
 		if (now == 0x01 || now == 0x02) {
 			// .Func_9f953
-			uint8_t frame = mem_.scene_obj2_frame();
-			uint8_t &heard = mem_.scene_obj2_unk7();
+			uint8_t frame = object(2).frame();
+			uint8_t &heard = object(2).unk7();
 			bool key = frame == 0x02 || frame == 0x04 || frame == 0x05;
 			if (heard) {
 				if (!key)

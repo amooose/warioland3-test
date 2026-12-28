@@ -219,7 +219,7 @@ void Demo::show_slide()
 
 void Demo::show_overhead_pillar()
 {
-	init_object(object(wMenuObj6), 0x20, 0xe8, ADDR_Frameset_1e6b85, ADDR_OAM_1e697c, BANK_OAM_1e697c, false);
+	init_object(object(6), 0x20, 0xe8, ADDR_Frameset_1e6b85, ADDR_OAM_1e697c, BANK_OAM_1e697c, false);
 }
 
 void Demo::hide_block_debris(MenuObject obj)
@@ -230,7 +230,7 @@ void Demo::hide_block_debris(MenuObject obj)
 void Demo::show_block_debris(MenuObject obj, uint8_t y, uint8_t x)
 {
 	play_sfx(mem_, SFX_BLOCK_BREAK);
-	// each read just before its write: obj may be wMenuObj4 itself
+	// each read just before its write: obj may be object 4 itself
 	obj.y() = static_cast<uint8_t>(enemy().y() - y);
 	obj.x() = static_cast<uint8_t>(enemy().x() - x);
 	init_object(obj, obj.y(), obj.x(), ADDR_Frameset_d49a, ADDR_OAM_d20e, BANK_OAM_d20e);

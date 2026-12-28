@@ -244,13 +244,12 @@ void Demo::approach_last_slide()
 	next_state();
 }
 
-void Demo::animate_object(MenuObject obj, uint16_t bank_field, uint16_t ended_field)
+void Demo::animate_object(MenuObject obj, uint8_t bank, bool note_end)
 {
-	uint8_t bank = mem_[bank_field];
 	wram_.temp_bank() = bank;
 	obj.animate_far(bank);
-	if (ended_field)
-		mem_[ended_field] = wram_.obj_anim_was_reset();
+	if (note_end)
+		obj.animation_ended() = wram_.obj_anim_was_reset();
 }
 
 void Demo::animate_wario(uint8_t bank)

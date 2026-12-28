@@ -20,8 +20,8 @@ public:
 	void run_state(); // _ClearScreenStateTable
 
 private:
-	MenuObject object(uint16_t base) const { return MenuObject(gb_, base); }
-	MenuObject wario() const { return object(wClearScreenWario); }
+	MenuObject object(int n) const { return menu_object(gb_, n); }
+	MenuObject wario() const { return MenuObject(gb_, wClearScreenWario); }
 	void unrealistic();
 	// animates obj and draws it (LoadClearScreenSprite)
 	void update_object(MenuObject obj);
@@ -51,7 +51,7 @@ private:
 
 	// musical_coins.asm, musical_coin_flags.asm, pencil.asm
 	void init_musical_coins(); // InitMusicalCoinScreen
-	void update_coin_box(); // the box of coins, wMenuObj3
+	void update_coin_box(); // the box of coins, object 3
 	void count_coins(); // Func_d4472
 	void finish_soon(); // Func_d45e1
 	void pencil_moves(); // Func_d4507

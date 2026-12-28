@@ -28,20 +28,20 @@ void ExpelTornado::play()
 	case 1: // .Func_9db1b
 		if (frame() < 0x14)
 			break;
-		place(wSceneObj2, 128, 80, 0x02);
+		place(object(2), 128, 80, 0x02);
 		advance();
 		break;
 	case 2: // .Func_9db32: up
-		rise(wSceneObj2, 0x70, 0x4a);
+		rise(object(2), 0x70, 0x4a);
 		break;
 	case 3: // .Func_9db46
 		if (frame() < 0x32)
 			break;
-		place(wSceneObj3, 128, 80, 0x03);
+		place(object(3), 128, 80, 0x03);
 		advance();
 		break;
 	case 4: { // .Func_9db5d
-		uint8_t &y = mem_.scene_obj3_y_coord();
+		uint8_t &y = object(3).y();
 		--y;
 		if (y != 0x4a)
 			break;
@@ -50,8 +50,8 @@ void ExpelTornado::play()
 		break;
 	}
 	case 5: // .Func_9db71
-		set_state(wSceneObj2, 0x01);
-		mem_.scene_obj3_state() = 0;
+		set_state(object(2), 0x01);
+		object(3).state() = 0;
 		wram_.collection_row() = 0x08;
 		advance();
 		break;
@@ -62,7 +62,7 @@ void ExpelTornado::play()
 		unrealistic();
 		return;
 	}
-	animate_all({wSceneObj3State, wSceneObj2State}, ADDR_Func_9f3cd + 0x1b, ADDR_OAM_bddcf); // Func_9f3cd
+	animate_all({object(3), object(2)}, ADDR_Func_9f3cd + 0x1b, ADDR_OAM_bddcf); // Func_9f3cd
 }
 
 } // namespace

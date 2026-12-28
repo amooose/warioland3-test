@@ -34,11 +34,11 @@ void SummonSnakes::play()
 		wait(30);
 		break;
 	case 1: // .Func_9d8d9
-		place(wSceneObj2, 156, 72, 0x01);
+		place(object(2), 156, 72, 0x01);
 		advance();
 		break;
 	case 2: // .Func_9d8ec
-		rise(wSceneObj2, 0x7a, 0x54);
+		rise(object(2), 0x7a, 0x54);
 		break;
 	case 3: // .Func_9d8fc
 		wait(20);
@@ -51,31 +51,31 @@ void SummonSnakes::play()
 		wait(60);
 		break;
 	case 6: // .Func_9d90e
-		place(wSceneObj3, 88, 64, 0x02);
+		place(object(3), 88, 64, 0x02);
 		play_sfx(mem_, SFX_117);
 		advance();
 		break;
-	case 7: // .Func_9d929: wSceneObj3 left on odd frames, to x $1c, then
-	case 9: // wSceneObj4 takes over
+	case 7: // .Func_9d929: object 3 left on odd frames, to x $1c, then
+	case 9: // object 4 takes over
 		if (!(frame() & 1))
 			break;
-		if (--mem_.scene_obj3_x_coord() != 0x1c)
+		if (--object(3).x() != 0x1c)
 			break;
-		mem_.scene_obj3_state() = 0;
-		place(wSceneObj4, 80, 60, 0x03);
+		object(3).state() = 0;
+		place(object(4), 80, 60, 0x03);
 		advance();
 		break;
-	case 8: // .Func_9d94c: wSceneObj4 left on even frames, to x $18
+	case 8: // .Func_9d94c: object 4 left on even frames, to x $18
 		if (!snake_left())
 			break;
-		mem_.scene_obj4_state() = 0;
-		place(wSceneObj3, 88, 64, 0x02);
+		object(4).state() = 0;
+		place(object(3), 88, 64, 0x02);
 		advance();
 		break;
 	case 10: // .Func_9d973
 		if (!snake_left())
 			break;
-		mem_.scene_obj4_state() = 0;
+		object(4).state() = 0;
 		advance();
 		break;
 	case 11: // .Func_9d980
@@ -89,15 +89,15 @@ void SummonSnakes::play()
 		return;
 	}
 	// Func_9f340
-	animate_all({wSceneObj3State, wSceneObj4State, wSceneObj2State}, ADDR_Func_9f340 + 0x21, ADDR_OAM_bdb06);
+	animate_all({object(3), object(4), object(2)}, ADDR_Func_9f340 + 0x21, ADDR_OAM_bdb06);
 }
 
-// .Func_9d967: on even frames, wSceneObj4 left a pixel; whether it got to x $18
+// .Func_9d967: on even frames, object 4 left a pixel; whether it got to x $18
 bool SummonSnakes::snake_left()
 {
 	if (frame() & 1)
 		return false;
-	return --mem_.scene_obj4_x_coord() == 0x18;
+	return --object(4).x() == 0x18;
 }
 
 } // namespace

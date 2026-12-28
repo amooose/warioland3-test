@@ -15,7 +15,8 @@ public:
 
 private:
 	void staff(); // Func_15848a.Func_15849a
-	void note(uint16_t note, uint16_t obj, bool waits, uint8_t dy, uint8_t dx, uint16_t rise, uint8_t x_step);
+	// waits: frames before it goes (0: none, and it goes once)
+	void note(StepTimer timer, SceneObject obj, uint8_t waits, uint8_t dy, uint8_t dx, uint16_t rise, uint8_t x_step);
 };
 
 } // namespace wl3::overworld

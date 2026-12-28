@@ -27,8 +27,8 @@ void SprayIronWall::load()
 	load_pals2(BANK_Pals_b8480, ADDR_Pals_b8480);
 	home::load_far_tiles(gb_, BANK_LevelMainTiles23, ADDR_LevelMainTiles23);
 	load_cutscene_bg_maps(gb_, 22);
-	place(wSceneObj2, 0x20, 0x4c, 0x01);
-	place(wSceneObj3, 0x50, 0x60, 0x04);
+	place(object(2), 0x20, 0x4c, 0x01);
+	place(object(3), 0x50, 0x60, 0x04);
 	draw_scene();
 }
 
@@ -39,7 +39,7 @@ void SprayIronWall::play()
 	auto move = [&](bool down) {
 		if (frame() & 0x03)
 			return;
-		uint8_t &y = mem_.scene_obj2_y_coord();
+		uint8_t &y = object(2).y();
 		if (down)
 			++y;
 		else
@@ -54,7 +54,7 @@ void SprayIronWall::play()
 	case 1: { // .Func_9e5e2: down on even frames
 		if (frame() & 1)
 			break;
-		uint8_t y = ++mem_.scene_obj2_y_coord();
+		uint8_t y = ++object(2).y();
 		if (y == 0x31) {
 			play_sfx(mem_, SFX_112); // Func_9ce1f
 			break;
@@ -66,7 +66,7 @@ void SprayIronWall::play()
 	case 2: // .Func_9e5f6
 		if (frame() < 0x3c)
 			break;
-		set_state(wSceneObj2, 0x02);
+		set_state(object(2), 0x02);
 		advance();
 		break;
 	case 3: // .Func_9e605
@@ -88,17 +88,17 @@ void SprayIronWall::play()
 	case 11: // .Func_9e62e
 		if (frame() < 0x1e)
 			break;
-		set_state(wSceneObj2, 0x01);
+		set_state(object(2), 0x01);
 		advance();
 		break;
 	case 12: // .Func_9e63d
 		if (frame() < 0x3c)
 			break;
-		set_state(wSceneObj3, 0x03);
+		set_state(object(3), 0x03);
 		advance();
 		break;
 	case 13: // .Func_9e64c
-		if (mem_.scene_obj3_state() == 0x05)
+		if (object(3).state() == 0x05)
 			advance();
 		break;
 	case 14:
@@ -111,21 +111,21 @@ void SprayIronWall::play()
 	draw_scene();
 }
 
-// Func_9f86a: wSceneObj2 and 3. State 2 hisses (wSceneObj2Unk7); state 3
-// crumbles (wSceneObj3Unk7) and ends in 5.
+// Func_9f86a: object 2 and 3. State 2 hisses (object 2); state 3
+// crumbles (object 3) and ends in 5.
 void SprayIronWall::draw_scene()
 {
-	for (uint16_t state : {wSceneObj2State, wSceneObj3State}) {
+	for (const SceneObject obj : {object(2), object(3)}) {
 		for (;;) {
-			uint8_t s = mem_[state];
+			uint8_t s = obj.state();
 			if (!s)
 				break;
-			uint16_t obj = animate(state, frameset(ADDR_Func_9f86a + 0x2f, s));
-			uint8_t now = mem_[state];
+			animate(obj, frameset(ADDR_Func_9f86a + 0x2f, s));
+			uint8_t now = obj.state();
 			if (now == 0x02) {
-				loop_sound(wSceneObj2Unk7, 0x1a, SFX_076); // .Func_9f8a8
+				loop_sound(object(2).unk7(), 0x1a, SFX_076); // .Func_9f8a8
 			} else if (now == 0x03) {
-				loop_sound(wSceneObj3Unk7, 0x0a, SFX_0C4); // .Func_9f8c1
+				loop_sound(object(3).unk7(), 0x0a, SFX_0C4); // .Func_9f8c1
 				if (next_state_when_done(obj, 0x05))
 					continue;
 			}

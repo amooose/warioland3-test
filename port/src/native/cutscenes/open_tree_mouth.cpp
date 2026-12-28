@@ -30,7 +30,7 @@ void OpenTreeMouth::load()
 	mem_[rVBK] = 1;
 	home::load_far_tiles(gb_, BANK_SpecialTiles0, ADDR_SpecialTiles0);
 	mem_[rVBK] = 0;
-	place(wSceneObj2, 104, 80, 0x01);
+	place(object(2), 104, 80, 0x01);
 	draw_scene();
 }
 
@@ -43,26 +43,26 @@ void OpenTreeMouth::play()
 	case 1: // .Func_9dbb2
 		if (frame() < 0x28)
 			break;
-		place(wSceneObj3, 70, 16, 0x02);
+		place(object(3), 70, 16, 0x02);
 		advance();
 		break;
 	case 2: { // .Func_9dbc9: right, off the screen
-		uint8_t x = ++mem_.scene_obj3_x_coord();
+		uint8_t x = ++object(3).x();
 		if (x == 0x30) {
 			play_sfx(mem_, SFX_128);
 			break;
 		}
 		if (x != SCREEN_WIDTH_PX)
 			break;
-		mem_.scene_obj3_state() = 0;
+		object(3).state() = 0;
 		advance();
 		break;
 	}
 	case 3: // .Func_9dbe5
 		if (frame() < 0x46)
 			break;
-		++mem_.scene_obj2_y_coord();
-		set_state(wSceneObj2, 0x03);
+		++object(2).y();
+		set_state(object(2), 0x03);
 		advance();
 		break;
 	case 4: // .Func_9dbf8
@@ -73,14 +73,14 @@ void OpenTreeMouth::play()
 		if (f >= 0x44)
 			f = 0x40;
 		uint8_t dy = ROM(gb_, Cutscene24Func)[0x87 + f];
-		uint8_t &y = mem_.scene_obj2_y_coord();
+		uint8_t &y = object(2).y();
 		y += dy;
 		if (y >= 0x88)
 			advance();
 		break;
 	}
 	case 6: // .Func_9dc63
-		mem_.scene_obj2_state() = 0;
+		object(2).state() = 0;
 		advance();
 		break;
 	case 7:
@@ -93,15 +93,15 @@ void OpenTreeMouth::play()
 	draw_scene();
 }
 
-// Func_9f3ee: wSceneObj2 and 3; a sound when state 3's animation ends
+// Func_9f3ee: object 2 and 3; a sound when state 3's animation ends
 void OpenTreeMouth::draw_scene()
 {
-	for (uint16_t state : {wSceneObj2State, wSceneObj3State}) {
-		uint8_t s = mem_[state];
+	for (const SceneObject obj : {object(2), object(3)}) {
+		uint8_t s = obj.state();
 		if (!s)
 			continue;
-		uint16_t obj = animate(state, frameset(ADDR_Func_9f3ee + 0x20, s));
-		if (mem_[state] == 0x03 && wram_.ow_animation_finished() == 0xff) // .Func_9f414
+		animate(obj, frameset(ADDR_Func_9f3ee + 0x20, s));
+		if (obj.state() == 0x03 && wram_.ow_animation_finished() == 0xff) // .Func_9f414
 			play_sfx(mem_, SFX_131);
 		draw(obj, ADDR_OAM_bde69);
 	}

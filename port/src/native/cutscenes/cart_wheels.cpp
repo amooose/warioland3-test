@@ -31,7 +31,7 @@ void CartWheels::load()
 	copy_far(BANK_Pals_cc5c0, ADDR_Pals_cc5c0, wTempPals1, 8 * PAL_SIZE);
 	decompress(BANK_CartGfx, ADDR_CartGfx, v0Tiles1, true);
 	routines_.copy(ROM(gb_, InitCutscene27) + 0x91, wTempPals2 + 6 * PAL_SIZE, PAL_SIZE); // .palette
-	place(wSceneObj2, 86, 88, 0x01);
+	place(object(2), 86, 88, 0x01);
 	draw_scene();
 }
 
@@ -42,7 +42,7 @@ void CartWheels::play()
 		wait(30);
 		break;
 	case 1: // .Func_9d674
-		set_state(wSceneObj2, 0x02);
+		set_state(object(2), 0x02);
 		play_sfx(mem_, SFX_CLICK);
 		advance();
 		break;
@@ -50,7 +50,7 @@ void CartWheels::play()
 		wait(50);
 		break;
 	case 3: // .Func_9d68c
-		set_state(wSceneObj2, 0x03);
+		set_state(object(2), 0x03);
 		play_sfx(mem_, SFX_CLICK);
 		advance();
 		break;
@@ -71,11 +71,11 @@ void CartWheels::play()
 // when state 3's animation ends
 void CartWheels::draw_scene()
 {
-	uint8_t state = mem_.scene_obj2_state();
+	uint8_t state = object(2).state();
 	if (!state)
 		return;
-	uint16_t obj = animate(wSceneObj2State, frameset(ADDR_Func_9f2f3 + 0x2a, state), 0x1a);
-	if (mem_.scene_obj2_state() == 0x03 && wram_.ow_animation_finished() == 0xff) // .Func_9f30e
+	const SceneObject obj = animate(object(2), frameset(ADDR_Func_9f2f3 + 0x2a, state), 0x1a);
+	if (object(2).state() == 0x03 && wram_.ow_animation_finished() == 0xff) // .Func_9f30e
 		play_sfx(mem_, SFX_06D);
 	draw(obj, ADDR_OAM_188279, 0x62);
 }

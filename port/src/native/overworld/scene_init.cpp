@@ -13,12 +13,11 @@ constexpr uint8_t DONE = 0x01; // and after it
 } // namespace
 
 // InitSceneObjParams: the scene object's place and state, from the start
-void SceneInit::place(uint16_t obj, Place place)
+void SceneInit::place(SceneObject obj, Place place)
 {
-	SceneObject object = mem_.scene_object(obj);
-	object.y() = place.y;
-	object.x() = place.x;
-	object.start(place.state);
+	obj.y() = place.y;
+	obj.x() = place.x;
+	obj.start(place.state);
 }
 
 // Func_b586d: a block of the map's tiles (Func_854ee's data)
@@ -71,20 +70,20 @@ void SceneInit::north(uint8_t param, uint8_t c)
 		return;
 	case NOWFUNC_CUT_TREE: // Func_b403e
 		if (c != DONE)
-			place(wSceneObj8, {0x44, 0x30, 0x01});
+			place(object(8), {0x44, 0x30, 0x01});
 		if (!wram_.cur_event()) { // .Func_b4055
-			place(wSceneObj15, {0x56, 0x1c, 0x19});
-			place(wSceneObj14, {0x36, 0x50, 0x1b});
+			place(object(15), {0x56, 0x1c, 0x19});
+			place(object(14), {0x36, 0x50, 0x1b});
 			if (wram_.is_night()) {
-				mem_.scene_obj15_state() = 0x18;
-				mem_.scene_obj14_state() = 0x1a;
+				object(15).state() = 0x18;
+				object(14).state() = 0x1a;
 			}
 		}
-		place(wSceneObj13, {0x84, 0x82, 0x00}); // Func_b4082
+		place(object(13), {0x84, 0x82, 0x00}); // Func_b4082
 		return;
 	case NOWFUNC_OPEN_GATE: // Func_b408e
 		if (c != DONE)
-			place(wSceneObj10, {0x40, 0x80, 0x03});
+			place(object(10), {0x40, 0x80, 0x03});
 		return;
 	case NOWFUNC_GARLIC: // Func_b409c
 		if (home::is_treasure_collected(gb_, GREEN_MUSIC_BOX))
@@ -92,33 +91,33 @@ void SceneInit::north(uint8_t param, uint8_t c)
 		if (!wram_.cur_event() && !wram_.next_map_side()
 			&& wram_.map_side_level_id() == OWNORTH_SEA_TURTLE_ROCKS)
 			return;
-		place(wSceneObj3, {0x66, 0x74, 0x05});
+		place(object(3), {0x66, 0x74, 0x05});
 		return;
 	case NOWFUNC_MAGIC_SEED: // Func_b40c0
 		if (!c)
 			return;
-		place(wSceneObj4, c == PLAY ? Place{0x00, 0x68, 0x07} : Place{0x4c, 0x66, 0x0b});
+		place(object(4), c == PLAY ? Place{0x00, 0x68, 0x07} : Place{0x4c, 0x66, 0x0b});
 		return;
 	case NOWFUNC_SUMMON_SNAKE: // Func_b40d9
 		if (!c)
 			return;
 		if (c != DONE)
-			place(wSceneObj1, {0x51, SCREEN_WIDTH_PX, 0x0f});
-		place(wSceneObj2, {0x59, 0x2d, 0x1d});
+			place(object(1), {0x51, SCREEN_WIDTH_PX, 0x0f});
+		place(object(2), {0x59, 0x2d, 0x1d});
 		if (c != DONE)
-			mem_.scene_obj2_state() = 0;
+			object(2).state() = 0;
 		return;
 	case NOWFUNC_FALL_LEAVES: // Func_b40ff
 		if (!c)
 			return;
 		if (c & 0x80) {
-			place(wSceneObj6, {0x38, 0x15, 0x14});
-			place(wSceneObj7, {0x41, 0x19, 0x14});
+			place(object(6), {0x38, 0x15, 0x14});
+			place(object(7), {0x41, 0x19, 0x14});
 		} else {
 			mem_.unk_2d12c() = 0x01;
-			place(wSceneObj6, {0x48, 0x14, 0x11});
+			place(object(6), {0x48, 0x14, 0x11});
 			mem_.unk_2d12e() = 0x04;
-			place(wSceneObj7, {0x38, 0x0f, 0x10});
+			place(object(7), {0x38, 0x0f, 0x10});
 		}
 		return;
 	case NOWFUNC_BLUE_MUSIC_BOX: case NOWFUNC_GOLD_MUSIC_BOX: // Func_b4140
@@ -130,9 +129,9 @@ void SceneInit::north(uint8_t param, uint8_t c)
 		static constexpr uint8_t PALETTES[] = {0, 0, 2, 3, 3, 2, 1};
 		if (!(c & 0x80))
 			return;
-		place(wSceneObj5, {0x00, 0x70, 0x1f});
-		mem_.scene_obj5_attributes() = PALETTES[param - NOWFUNC_CRAYON_RED];
-		place(wSceneObj1, {0x00, 0x70, 0x21});
+		place(object(5), {0x00, 0x70, 0x1f});
+		object(5).attributes() = PALETTES[param - NOWFUNC_CRAYON_RED];
+		place(object(1), {0x00, 0x70, 0x21});
 		return;
 	}
 	case NOWFUNC_BOTTOM_BAR: // Func_b417a
@@ -147,9 +146,9 @@ void SceneInit::north(uint8_t param, uint8_t c)
 		uint8_t transition = wram_.transition_param();
 		if (transition != TRANSITION_EPILOGUE_NOT_PERFECT && transition != TRANSITION_EPILOGUE_PERFECT)
 			return;
-		for (uint16_t i = 0; i < 15 * 8; i++)
-			mem_[wSceneObj1 + i] = 0;
-		place(wSceneObj1, {0x28, 0x50, 0x00});
+		for (int n = 1; n <= 15; n++)
+			object(n).clear();
+		place(object(1), {0x28, 0x50, 0x00});
 		return;
 	}
 	default:
@@ -162,14 +161,13 @@ void SceneInit::north(uint8_t param, uint8_t c)
 // below the screen, and the bar's tiles
 void SceneInit::bottom_bar()
 {
-	place(wSceneObj1, {0xa0, 0x08, 0x22});
-	place(wSceneObj5, {0xa8, 0x18, 0x24});
-	place(wSceneObj8, {0xa8, 0x34, 0x24});
-	place(wSceneObj9, {0xa8, 0x50, 0x24});
-	place(wSceneObj10, {0xa8, 0x6c, 0x24});
-	for (uint16_t attributes : {wSceneObj5Attributes, wSceneObj8Attributes,
-		wSceneObj9Attributes, wSceneObj10Attributes})
-		mem_[attributes] |= 1 << 2;
+	place(object(1), {0xa0, 0x08, 0x22});
+	place(object(5), {0xa8, 0x18, 0x24});
+	place(object(8), {0xa8, 0x34, 0x24});
+	place(object(9), {0xa8, 0x50, 0x24});
+	place(object(10), {0xa8, 0x6c, 0x24});
+	for (int n : {5, 8, 9, 10})
+		object(n).attributes() |= 1 << 2;
 	routines_.in_bank(BANK_Func_80bd9, ADDR_Func_80bd9, [&] { clear_bottom_left_bg_priority(gb_); });
 	routines_.in_bank(BANK_VBlank_Overworld, ADDR_VBlank_Overworld, [&] { set_vblank_overworld(gb_); });
 	decompress(BANK_OverworldBottomBarTreasuresTilemap, ADDR_OverworldBottomBarTreasuresTilemap, v0BGMap1, false);
@@ -196,12 +194,12 @@ void SceneInit::top_bar()
 	routines_.copy(v0BGMap0 + 30 * TILEMAP_WIDTH, wAttrmap + 19 * TILEMAP_WIDTH, 2 * TILEMAP_WIDTH);
 	mem_[rVBK] = 0;
 	home::copy_far_bytes(gb_, BANK_Pals_84a20, ADDR_Pals_84a20, wTempPals2 + 4 * PAL_SIZE, 4 * PAL_SIZE);
-	place(wSceneObj5, {0x00, 0x60, 0x00});
+	place(object(5), {0x00, 0x60, 0x00});
 	routines_.in_bank(BANK_VBlank_Overworld, ADDR_VBlank_Overworld, [&] { set_vblank_overworld(gb_); });
 	routines_.in_bank(BANK_DrawCoinCount, ADDR_DrawCoinCount, [&] { draw_coin_count(gb_); });
-	mem_.scene_obj6_state() = 0;
-	mem_.scene_obj7_state() = 0;
-	mem_.scene_obj2_state() = 0;
+	object(6).state() = 0;
+	object(7).state() = 0;
+	object(2).state() = 0;
 }
 
 // ---------------------------------------------------------------------------
@@ -218,36 +216,36 @@ void SceneInit::west(uint8_t param, uint8_t c)
 		return;
 	case WOWFUNC_RAIN: // Func_b431f
 		if (c == PLAY) {
-			place(wSceneObj15, {0x56, 0x5c, 0x00});
-			place(wSceneObj14, {0x3a, 0x5c, 0x03});
+			place(object(15), {0x56, 0x5c, 0x00});
+			place(object(14), {0x3a, 0x5c, 0x03});
 		} else if (c) {
 			tiles(ADDR_Data_8550b);
 		}
 		return;
 	case WOWFUNC_CLEAR_TORNADO: // Func_b4351
 		if (c != DONE)
-			place(wSceneObj1, {0x44, 0x28, 0x02});
+			place(object(1), {0x44, 0x28, 0x02});
 		return;
 	case WOWFUNC_ELEVATOR_WORKING: // Func_b435f
-		place(wSceneObj8, {0x3b, 0x80, 0x09});
+		place(object(8), {0x3b, 0x80, 0x09});
 		if (!static_cast<uint8_t>(c * 2) || wram_.cur_event())
 			return;
-		place(wSceneObj7, {0x3b, 0x80, 0x00});
-		mem_.scene_obj8_state() = wram_.is_night() ? 0x08 : 0x06;
+		place(object(7), {0x3b, 0x80, 0x00});
+		object(8).state() = wram_.is_night() ? 0x08 : 0x06;
 		return;
 	case WOWFUNC_MAGIC_SEED: // Func_b438f
 		if (!c)
 			return;
-		place(wSceneObj4, c == PLAY ? Place{0x00, 0x68, 0x0a} : Place{0x5b, 0x60, 0x0e});
+		place(object(4), c == PLAY ? Place{0x00, 0x68, 0x0a} : Place{0x5b, 0x60, 0x0e});
 		return;
 	case WOWFUNC_SUMMON_SNAKE: // Func_b43a8
 		if (!c)
 			return;
 		if (c != DONE)
-			place(wSceneObj1, {0x32, SCREEN_WIDTH_PX, 0x12});
-		place(wSceneObj5, {0x3a, 0x2e, 0x13});
+			place(object(1), {0x32, SCREEN_WIDTH_PX, 0x12});
+		place(object(5), {0x3a, 0x2e, 0x13});
 		if (c != DONE) {
-			mem_.scene_obj5_state() = 0;
+			object(5).state() = 0;
 			mem_[wAttrmap + 5 * TILEMAP_WIDTH + 16] &= ~(1 << B_BG_PRIO);
 			mem_[wAttrmap + 6 * TILEMAP_WIDTH + 16] &= ~(1 << B_BG_PRIO);
 			mem_[wAttrmap + 7 * TILEMAP_WIDTH + 0] &= ~(1 << B_BG_PRIO);
@@ -260,12 +258,12 @@ void SceneInit::west(uint8_t param, uint8_t c)
 			tiles(ADDR_Data_85549);
 			return;
 		}
-		place(wSceneObj11, VOLCANO_SMOKE);
-		place(wSceneObj12, {0x3c, 0x4b, 0x00});
-		place(wSceneObj13, {0x3c, 0x51, 0x00});
-		place(wSceneObj14, {0x3c, 0x57, 0x00});
-		place(wSceneObj15, {0x3c, 0x5d, 0x00});
-		place(wSceneObj10, VOLCANO);
+		place(object(11), VOLCANO_SMOKE);
+		place(object(12), {0x3c, 0x4b, 0x00});
+		place(object(13), {0x3c, 0x51, 0x00});
+		place(object(14), {0x3c, 0x57, 0x00});
+		place(object(15), {0x3c, 0x5d, 0x00});
+		place(object(10), VOLCANO);
 		routines_.copy(ROM(gb_, Func_b43dd) + 0x63, wTempPals2 + 2 * PAL_SIZE, PAL_SIZE); // .pal
 		gfx(BANK_OverworldRocksGfx, ADDR_OverworldRocksGfx, 0x58); // LoadOverworldRocksGfx
 		return;
@@ -273,8 +271,8 @@ void SceneInit::west(uint8_t param, uint8_t c)
 		if (!c)
 			return;
 		if ((c & 0x80) && unlockable()) {
-			place(wSceneObj11, VOLCANO_SMOKE);
-			place(wSceneObj10, VOLCANO);
+			place(object(11), VOLCANO_SMOKE);
+			place(object(10), VOLCANO);
 			gfx(BANK_Overworld4Gfx, ADDR_Overworld4Gfx, 0x00); // LoadOverworld4Gfx
 			return;
 		}
@@ -284,13 +282,13 @@ void SceneInit::west(uint8_t param, uint8_t c)
 		if (!c)
 			return;
 		gfx(BANK_Overworld3Gfx, ADDR_Overworld3Gfx, 0x00); // LoadOverworld3Gfx
-		place(wSceneObj6, {0x78, 0x3c, 0x23});
+		place(object(6), {0x78, 0x3c, 0x23});
 		if (static_cast<uint8_t>(c * 2)) {
 			tiles(ADDR_Data_8556e);
 			return;
 		}
-		mem_.scene_obj6_state() = 0;
-		++mem_.scene_obj6_y_coord();
+		object(6).state() = 0;
+		++object(6).y();
 		return;
 	default:
 		unrealistic();
@@ -314,35 +312,35 @@ void SceneInit::south(uint8_t param, uint8_t c)
 	case SOWFUNC_SEND_SEEDS: // Func_b44b7
 		if (c != PLAY || !unlockable())
 			return;
-		place(wSceneObj2, {0x38, 0x44, 0x00});
-		place(wSceneObj3, {0x38, 0x54, 0x00});
-		place(wSceneObj4, {0x38, 0x4c, 0x00});
+		place(object(2), {0x38, 0x44, 0x00});
+		place(object(3), {0x38, 0x54, 0x00});
+		place(object(4), {0x38, 0x4c, 0x00});
 		return;
 	case SOWFUNC_MAGIC_SEED: // Func_b44e7
 		if (!c)
 			return;
 		if (c == PLAY) {
 			if (unlockable())
-				place(wSceneObj4, {0x00, 0x16, 0x05});
+				place(object(4), {0x00, 0x16, 0x05});
 			return;
 		}
-		place(wSceneObj4, {0x56, 0x1a, 0x01});
+		place(object(4), {0x56, 0x1a, 0x01});
 		return;
 	case SOWFUNC_YELLOW_MUSIC_BOX: // Func_b4509
-		place(wSceneObj6, {0x3d, 0x31, 0x07});
+		place(object(6), {0x3d, 0x31, 0x07});
 		if (c == DONE)
-			mem_.scene_obj6_state() += 2;
+			object(6).state() += 2;
 		return;
 	case SOWFUNC_CANYON_THUNDER: // Func_b4520
 		if (c == PLAY) {
-			place(wSceneObj2, {0x48, 0x38, 0x00});
-			place(wSceneObj10, {0x3d, 0x2f, 0x00});
-			place(wSceneObj5, THUNDER_CLOUD);
-			mem_.scene_obj5_state() = 0;
+			place(object(2), {0x48, 0x38, 0x00});
+			place(object(10), {0x3d, 0x2f, 0x00});
+			place(object(5), THUNDER_CLOUD);
+			object(5).state() = 0;
 			gfx(BANK_OverworldThunderGfx, ADDR_OverworldThunderGfx, 0x00); // LoadOverworldThunderGfx
 		} else if (c == DONE) {
 			tiles(ADDR_Data_855b2);
-			place(wSceneObj5, THUNDER_CLOUD);
+			place(object(5), THUNDER_CLOUD);
 		}
 		return;
 	case SOWFUNC_RAISE_TOWER: // Func_b4567
@@ -350,15 +348,15 @@ void SceneInit::south(uint8_t param, uint8_t c)
 			tiles(ADDR_Data_85579);
 			if (wram_.cur_event())
 				return;
-			place(wSceneObj15, {0x29, 0x78, 0x1f});
+			place(object(15), {0x29, 0x78, 0x1f});
 			if (wram_.is_night())
-				mem_.scene_obj15_state() = 0x1e;
+				object(15).state() = 0x1e;
 			return;
 		}
 		if (!(c & 0x80))
 			return;
-		place(wSceneObj2, {0x49, 0x78, 0x00});
-		place(wSceneObj3, {0x50, 0x78, 0x0c});
+		place(object(2), {0x49, 0x78, 0x00});
+		place(object(3), {0x50, 0x78, 0x0c});
 		for (int row = 9; row < 9 + 3; row++)
 			priority(static_cast<uint16_t>(wAttrmap + row * TILEMAP_WIDTH + 14), 2);
 		gfx(BANK_OverworldTowerGfx, ADDR_OverworldTowerGfx, 0x60); // LoadOverworldTowerGfx
@@ -367,20 +365,20 @@ void SceneInit::south(uint8_t param, uint8_t c)
 		if (c == DONE)
 			return;
 		if (c) {
-			place(wSceneObj1, {0x5c, 0x82, 0x00});
-			place(wSceneObj8, {0x64, 0x78, 0x19});
+			place(object(1), {0x5c, 0x82, 0x00});
+			place(object(8), {0x64, 0x78, 0x19});
 			gfx(BANK_OverworldFanGfx, ADDR_OverworldFanGfx, 0x60); // LoadOverworldFanGfx
 		}
-		place(wSceneObj9, FAN_STONE);
+		place(object(9), FAN_STONE);
 		return;
 	case SOWFUNC_SUMMON_SNAKE: // Func_b45f5
 		if (!c)
 			return;
 		if (c != DONE)
-			place(wSceneObj1, {0x37, SCREEN_WIDTH_PX, 0x16});
-		place(wSceneObj7, SNAKE_PLACE);
+			place(object(1), {0x37, SCREEN_WIDTH_PX, 0x16});
+		place(object(7), SNAKE_PLACE);
 		if (c != DONE)
-			mem_.scene_obj7_state() = 0;
+			object(7).state() = 0;
 		return;
 	case SOWFUNC_EARTHQUAKE: // Func_b461b
 	case SOWFUNC_GREEN_MUSIC_BOX: { // Func_b4637
@@ -388,7 +386,7 @@ void SceneInit::south(uint8_t param, uint8_t c)
 		if (!c)
 			return;
 		if (c & 0x80) {
-			place(wSceneObj2, quake ? Place{0x5f, 0x3d, 0x00} : Place{0x20, 0x48, 0x00});
+			place(object(2), quake ? Place{0x5f, 0x3d, 0x00} : Place{0x20, 0x48, 0x00});
 			gfx(BANK_OverworldThunderGfx, ADDR_OverworldThunderGfx, 0x00); // LoadOverworldThunderGfx
 			return;
 		}
@@ -398,17 +396,17 @@ void SceneInit::south(uint8_t param, uint8_t c)
 	case SOWFUNC_EXPLOSIVES: // Func_b4653
 		if (!(c & 0x80))
 			return;
-		place(wSceneObj2, {0x20, 0x44, 0x00});
+		place(object(2), {0x20, 0x44, 0x00});
 		gfx(BANK_OverworldExplosion1Gfx, ADDR_OverworldExplosion1Gfx, 0x00); // LoadOverworldExplosion1Gfx
 		return;
 	case SOWFUNC_FULL_MOON: // Func_b4665
 		if (!c)
 			return;
-		place(wSceneObj14, {0x25, 0x70, 0x20});
+		place(object(14), {0x25, 0x70, 0x20});
 		if (c == PLAY || !wram_.is_night())
 			return;
-		mem_.scene_obj14_x_coord() = 0x80;
-		mem_.scene_obj14_y_coord() = 0x15;
+		object(14).x() = 0x80;
+		object(14).y() = 0x15;
 		return;
 	default:
 		unrealistic();
@@ -433,7 +431,7 @@ void SceneInit::east(uint8_t param, uint8_t c)
 		if (!static_cast<uint8_t>(c * 2))
 			routines_.copy(ROM(gb_, Func_b4874) + 0xb, wTempPals1 + 4 * PAL_SIZE, PAL_SIZE); // Func_b4874: the sea's palette
 		if (c == PLAY) {
-			place(wSceneObj1, {0x64, 0xe8, 0x01});
+			place(object(1), {0x64, 0xe8, 0x01});
 		} else if (c == DONE) { // the frozen sea
 			mem_.unk_2d03e() = 0;
 			mem_.unk_2d046() = 0;
@@ -443,10 +441,10 @@ void SceneInit::east(uint8_t param, uint8_t c)
 		return;
 	case EOWFUNC_EARTHQUAKE: // Func_b46d9
 		if (!c) {
-			place(wSceneObj6, TOWER);
+			place(object(6), TOWER);
 		} else if (c == PLAY) {
-			place(wSceneObj6, TOWER);
-			place(wSceneObj15, {0x10, 0x5c, 0x07});
+			place(object(6), TOWER);
+			place(object(15), {0x10, 0x5c, 0x07});
 			priority(wAttrmap + 10 * TILEMAP_WIDTH + 3, 4);
 			priority(wAttrmap + 11 * TILEMAP_WIDTH + 3, 4);
 		} else {
@@ -457,13 +455,13 @@ void SceneInit::east(uint8_t param, uint8_t c)
 		if (!c)
 			return;
 		if (wram_.temp_ow_scene_action() != UNLOCK_LEVEL) { // .Func_b4757: the castle
-			place(wSceneObj7, {0x28, 0x28, 0x12});
+			place(object(7), {0x28, 0x28, 0x12});
 			if (!wram_.is_night())
-				mem_.scene_obj7_state() = 0x13;
+				object(7).state() = 0x13;
 		}
 		if (c == PLAY) {
-			place(wSceneObj1, {0x3f, 0x1c, 0x00});
-			mem_.scene_obj7_state() = 0;
+			place(object(1), {0x3f, 0x1c, 0x00});
+			object(7).state() = 0;
 			gfx(BANK_OverworldExplosion2Gfx, ADDR_OverworldExplosion2Gfx, 0x00); // LoadOverworldExplosion2Gfx
 			return;
 		}
@@ -474,8 +472,8 @@ void SceneInit::east(uint8_t param, uint8_t c)
 	case EOWFUNC_EXPLOSIVES: // Func_b4771
 		if (!(c & 0x80))
 			return;
-		place(wSceneObj2, {0x54, 0x22, 0x00});
-		place(wSceneObj1, {0x4c, 0x48, 0x00});
+		place(object(2), {0x54, 0x22, 0x00});
+		place(object(1), {0x4c, 0x48, 0x00});
 		gfx(BANK_OverworldExplosion3Gfx, ADDR_OverworldExplosion3Gfx, 0x00); // LoadOverworldExplosion3Gfx
 		gfx(BANK_OverworldSmokeGfx, ADDR_OverworldSmokeGfx, 0x32); // LoadOverworldSmokeGfx
 		return;
@@ -483,12 +481,12 @@ void SceneInit::east(uint8_t param, uint8_t c)
 		if (!c)
 			return;
 		if ((c & 0x80) && unlockable()) {
-			place(wSceneObj10, {0x54, 0x78, 0x09});
-			place(wSceneObj12, {0x58, 0x44, 0x0c});
-			place(wSceneObj13, {0x44, 0x3c, 0x0c});
-			place(wSceneObj14, {0x3d, 0x45, 0x0f});
-			place(wSceneObj15, {0x3e, 0x74, 0x0f});
-			place(wSceneObj11, {0x10, 0x5c, 0x1e});
+			place(object(10), {0x54, 0x78, 0x09});
+			place(object(12), {0x58, 0x44, 0x0c});
+			place(object(13), {0x44, 0x3c, 0x0c});
+			place(object(14), {0x3d, 0x45, 0x0f});
+			place(object(15), {0x3e, 0x74, 0x0f});
+			place(object(11), {0x10, 0x5c, 0x1e});
 			gfx(BANK_OverworldFireGfx, ADDR_OverworldFireGfx, 0x00); // LoadOverworldFireGfx
 		}
 		tiles(ADDR_Data_85b48);
@@ -496,27 +494,27 @@ void SceneInit::east(uint8_t param, uint8_t c)
 	case EOWFUNC_BURN_VINES: // Func_b47f7
 		if (c == DONE)
 			return;
-		place(wSceneObj9, VINES);
+		place(object(9), VINES);
 		if (c) {
-			place(wSceneObj1, {0x45, 0x87, 0x00});
+			place(object(1), {0x45, 0x87, 0x00});
 			gfx(BANK_OverworldTorchGfx, ADDR_OverworldTorchGfx, 0x40); // LoadOverworldTorchGfx
 		}
 		return;
 	case EOWFUNC_SHOW_WARPED_VOID: // Func_b481b
 		if (!c)
 			return;
-		place(wSceneObj5, {0x60, 0x88, 0x19});
+		place(object(5), {0x60, 0x88, 0x19});
 		if (c & 0x80)
-			mem_.scene_obj5_state() = 0;
+			object(5).state() = 0;
 		return;
 	case EOWFUNC_RAISE_PIPE: // Func_b4832
 		if (!c)
 			return;
-		place(wSceneObj8, PIPE);
+		place(object(8), PIPE);
 		if (c == DONE)
 			return;
-		mem_.scene_obj8_y_coord() += 0x08;
-		place(wSceneObj2, {0x40, 0x7c, 0x21});
+		object(8).y() += 0x08;
+		place(object(2), {0x40, 0x7c, 0x21});
 		priority(wAttrmap + 7 * TILEMAP_WIDTH + 14, 3);
 		priority(wAttrmap + 8 * TILEMAP_WIDTH + 14, 3);
 		priority(wAttrmap + 9 * TILEMAP_WIDTH + 14, 2);

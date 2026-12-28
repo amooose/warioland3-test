@@ -32,16 +32,16 @@ void FootStone::play()
 		wait(30);
 		break;
 	case 1: // .Func_9d9a1
-		place(wSceneObj2, 176, 72, 0x01);
-		mem_.scene_obj3_y_coord() = mem_.scene_obj2_y_coord();
-		mem_.scene_obj3_x_coord() = mem_.scene_obj2_x_coord();
-		mem_.scene_obj1_y_coord() = 1;
+		place(object(2), 176, 72, 0x01);
+		object(3).y() = object(2).y();
+		object(3).x() = object(2).x();
+		object(1).y() = 1;
 		advance();
 		break;
 	case 2: { // .Func_9d9c5: up, with the shadow
-		uint8_t &y = mem_.scene_obj2_y_coord();
+		uint8_t &y = object(2).y();
 		--y;
-		mem_.scene_obj3_y_coord() = y;
+		object(3).y() = y;
 		if (y == 0x86) {
 			play_sfx(mem_, SFX_112); // Func_9ce1f
 			break;
@@ -51,7 +51,7 @@ void FootStone::play()
 		break;
 	}
 	case 3: { // .Func_9d9d8: on up, to y $40
-		uint8_t &y = mem_.scene_obj2_y_coord();
+		uint8_t &y = object(2).y();
 		--y;
 		if (y >= 0x40)
 			break;
@@ -62,14 +62,14 @@ void FootStone::play()
 	case 4: // .Func_9d9e5: the shadow down on odd frames, off the screen
 		if (!(frame() & 1))
 			break;
-		if (++mem_.scene_obj3_y_coord() == SCREEN_HEIGHT_PX)
+		if (++object(3).y() == SCREEN_HEIGHT_PX)
 			advance();
 		break;
 	case 5: // .Func_9d9f4
 		wait(30);
 		break;
 	case 6: { // .Func_9d9f9: the stone falls, 3 pixels a frame
-		uint8_t &y = mem_.scene_obj2_y_coord();
+		uint8_t &y = object(2).y();
 		y += 3;
 		if (y < 0xb0)
 			break;
@@ -88,9 +88,9 @@ void FootStone::play()
 		return;
 	}
 	// Func_9f367
-	draw_shadow(wSceneObj3, wCurSceneObj, 0x01, 0x00); // Func_9fb4c
-	animate_all({wSceneObj2State}, ADDR_Func_9f367 + 0x24, ADDR_OAM_bdc9c);
-	draw_shadow(wSceneObj3, wCurSceneObjDuration, 0x01, 0x01); // Func_9fb6c
+	draw_shadow(object(3), SHADOW_1, 0x01, 0x00); // Func_9fb4c
+	animate_all({object(2)}, ADDR_Func_9f367 + 0x24, ADDR_OAM_bdc9c);
+	draw_shadow(object(3), SHADOW_2, 0x01, 0x01); // Func_9fb6c
 }
 
 } // namespace

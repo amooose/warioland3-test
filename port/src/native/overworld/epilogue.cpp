@@ -118,9 +118,9 @@ void Epilogue::step()
 	case 0: next_step(); return;
 	case 1: wait(0x3c); return; // .Func_af197
 	case 2: // .Func_af19c: the old man
-		mem_.scene_obj9() = 0x60;
-		mem_.scene_obj9_x_coord() = 0x50;
-		set_state(wSceneObj9State, 0x18);
+		object(9).y() = 0x60;
+		object(9).x() = 0x50;
+		set_state(object(9), 0x18);
 		load_pals();
 		load_gift_pals();
 		wram_.pal_config1_total_steps() = 0;
@@ -161,14 +161,14 @@ void Epilogue::step()
 		hdma(BANK_PrologueBackgroundGfx, 0, ADDR_PrologueBackgroundGfx, (v0Tiles2 >> 8) - 0x80, 0x80 - 1);
 		return;
 	case 26: // .Func_af2f2: the castle
-		mem_.scene_obj9() = 0x3c;
-		mem_.scene_obj9_x_coord() = 0xb2;
-		set_state(wSceneObj9State, 0x13);
+		object(9).y() = 0x3c;
+		object(9).x() = 0xb2;
+		set_state(object(9), 0x13);
 		mem_.owui_obj1_y_coord() = 0x3c;
 		mem_.owui_obj1_x_coord() = 0xc8;
 		set_wario_state(0x1c);
-		for (uint16_t state : {wSceneObj10State, wSceneObj11State, wSceneObj12State, wSceneObj13State})
-			mem_[state] = 0;
+		for (int n = 10; n <= 13; n++)
+			object(n).state() = 0;
 		mem_.collection_row() = 0x08;
 		SceneCommon(gb_).copy_temp_pals();
 		far_pals(BANK_Pals_869cd, ADDR_Pals_869cd, wTempPals1);
@@ -195,21 +195,21 @@ void Epilogue::step()
 // .Func_af8bc: the crowd's enemies walking right, while the first walks
 void Epilogue::crowd()
 {
-	if (mem_.scene_obj10_state() != 0x1b)
+	if (object(10).state() != 0x1b)
 		return;
 	static constexpr struct {
-		uint16_t obj;
+		int obj;
 		uint8_t state, mask;
 	} WALKERS[] = {
-		{wSceneObj10, 0x1b, 0x03}, // .Func_af8d0
-		{wSceneObj11, 0x1c, 0x07}, // .Func_af8dc
-		{wSceneObj12, 0x1b, 0x03}, // .Func_af8ef
-		{wSceneObj13, 0x1c, 0x07}, // .Func_af902
+		{10, 0x1b, 0x03}, // .Func_af8d0
+		{11, 0x1c, 0x07}, // .Func_af8dc
+		{12, 0x1b, 0x03}, // .Func_af8ef
+		{13, 0x1c, 0x07}, // .Func_af902
 	};
 	for (const auto &w : WALKERS) {
-		if (mem_.scene_object(w.obj).state() != w.state || (wram_.global_counter() & w.mask))
+		if (object(w.obj).state() != w.state || (wram_.global_counter() & w.mask))
 			continue;
-		++mem_.scene_object(w.obj).x();
+		++object(w.obj).x();
 	}
 }
 
@@ -225,16 +225,16 @@ void Epilogue::crowd_start()
 	mem_.owui_obj2_y_coord() = 0xff;
 	set_wario_state(0x0c);
 	static constexpr struct {
-		uint16_t obj;
+		int obj;
 		uint8_t y, x, state;
 	} ENEMIES[] = {
-		{wSceneObj10, 0x30, 0x00, 0x1b}, {wSceneObj11, 0x35, 0x20, 0x1c},
-		{wSceneObj12, 0x32, 0x70, 0x1b}, {wSceneObj13, 0x38, 0xc0, 0x1c},
+		{10, 0x30, 0x00, 0x1b}, {11, 0x35, 0x20, 0x1c},
+		{12, 0x32, 0x70, 0x1b}, {13, 0x38, 0xc0, 0x1c},
 	};
 	for (const auto &e : ENEMIES) { // .Func_af2ab
-		mem_.scene_object(e.obj).y() = e.y;
-		mem_.scene_object(e.obj).x() = e.x;
-		set_state(static_cast<uint16_t>(e.obj + 6), e.state);
+		object(e.obj).y() = e.y;
+		object(e.obj).x() = e.x;
+		set_state(object(e.obj), e.state);
 	}
 	far_pals(BANK_Pals_86add, ADDR_Pals_86add, wTempPals1);
 	far_pals(BANK_Pals_86add, ADDR_Pals_86b1d, wTempPals2);
@@ -255,11 +255,11 @@ void Epilogue::old_man_talks()
 	uint8_t line = mem_.pal_fade7_colour3_red_sign();
 	auto talk = [&] { // .asm_af3bf
 		if (line == 1)
-			set_state(wSceneObj9State, 0x0b);
+			set_state(object(9), 0x0b);
 	};
 	auto gesture = [&](uint8_t state, uint8_t at_line) { // .asm_af3d0 / .asm_af3ea
 		if (line == at_line)
-			set_state(wSceneObj9State, state);
+			set_state(object(9), state);
 		else if (at_line != 1) // (on line 1's, only then)
 			talk();
 	};
@@ -290,26 +290,25 @@ void Epilogue::old_man_talks()
 void Epilogue::music_boxes()
 {
 	auto boxes = [this](uint8_t attributes, bool started) { // .asm_af7ff
-		for (uint16_t a : {wSceneObj5Attributes, wSceneObj6Attributes, wSceneObj7Attributes,
-			wSceneObj8Attributes, wSceneObj1Attributes})
-			mem_[a] = attributes;
+		for (int n : {5, 6, 7, 8, 1})
+			object(n).attributes() = attributes;
 		if (started) {
 			mem_.unk_2d8a0() = 0x01;
 			next_sub();
 		}
 	};
 	auto turn = [this](uint8_t state, uint8_t dx) { // .Func_af82d and the like
-		set_state(wSceneObj9State, state);
-		mem_.scene_obj9_x_coord() -= dx;
-		mem_.scene_obj1_state() = 0; // .asm_af839
+		set_state(object(9), state);
+		object(9).x() -= dx;
+		object(1).state() = 0; // .asm_af839
 		load_pals();
 		next_sub();
 	};
 	auto face = [this](uint8_t state, uint8_t x) { // .Func_af843 / .Func_af871
 		if (sub_frames() < 0x50)
 			return;
-		set_state(wSceneObj9State, state);
-		mem_.scene_obj9_x_coord() = x;
+		set_state(object(9), state);
+		object(9).x() = x;
 		load_gift_pals();
 		SceneCommon(gb_).set_pal_config(wPalConfig2, ADDR_Data_aca04);
 		next_sub();
@@ -325,7 +324,7 @@ void Epilogue::music_boxes()
 		return;
 	case 1: boxes(0x04, true); return; // .Func_af7fd
 	case 2: case 8: case 14: // .Func_af816: once the light's down
-		if (mem_.scene_obj1_y_coord() < 0x50)
+		if (object(1).y() < 0x50)
 			return;
 		play_sfx(mem_, SFX_0EB);
 		SceneCommon(gb_).copy_temp_pals();
@@ -359,7 +358,7 @@ void Epilogue::music_boxes()
 void Epilogue::transformation()
 {
 	auto walk = [this] { // .Func_af7a7
-		uint8_t &x = mem_.scene_obj9_x_coord();
+		uint8_t &x = object(9).x();
 		++x;
 		return static_cast<uint8_t>(x & 0xfe);
 	};
@@ -369,9 +368,9 @@ void Epilogue::transformation()
 	case 0: // .Func_af755
 		if (frames < 0x3c)
 			return;
-		set_state(wSceneObj9State, 0x08);
-		mem_.scene_obj9() = 0x60;
-		mem_.scene_obj9_x_coord() = 0x80;
+		set_state(object(9), 0x08);
+		object(9).y() = 0x60;
+		object(9).x() = 0x80;
 		next_sub();
 		return;
 	case 1: // .Func_af76c
@@ -384,18 +383,18 @@ void Epilogue::transformation()
 		++scx;
 		if (scx)
 			return;
-		set_state(wSceneObj9State, 0x09);
+		set_state(object(9), 0x09);
 		next_sub();
 		return;
 	}
 	case 3: // .Func_af788
 		if (frames < 0x1e)
 			return;
-		set_state(wSceneObj9State, 0x06);
+		set_state(object(9), 0x06);
 		next_sub();
 		return;
 	case 4: // .Func_af797
-		if (mem_.scene_obj9_state() == 0x0a)
+		if (object(9).state() == 0x0a)
 			next_sub();
 		return;
 	case 5: // .Func_af7a0
@@ -418,16 +417,16 @@ void Epilogue::leave_on_gift()
 	case 0: // .Func_af68b: the text arrow
 		if (frames < 0x1e)
 			return;
-		set_state(wSceneObj1State, 0x01);
+		set_state(object(1), 0x01);
 		next_sub();
 		return;
 	case 1: // .Func_af69a
 		if (!(wram_.joypad_pressed() & (1 << B_PAD_A)))
 			return;
-		set_state(wSceneObj1State, 0x00);
+		set_state(object(1), 0x00);
 		stop_music2(mem_);
 		SceneCommon(gb_).clear_textbox();
-		set_state(wSceneObj9State, 0x0f);
+		set_state(object(9), 0x0f);
 		next_sub();
 		return;
 	case 2: // .Func_af6c1
@@ -440,9 +439,9 @@ void Epilogue::leave_on_gift()
 		if (frames < 0x28)
 			return;
 		mem_.unk_2d150() = 0x80;
-		mem_.cur_scene_obj() = static_cast<uint8_t>(mem_.owui_obj1_y_coord() - 4);
-		mem_.cur_scene_obj_x_coord() = mem_.owui_obj1_x_coord();
-		set_state(wCurSceneObjState, 0x11);
+		cur_object().y() = static_cast<uint8_t>(mem_.owui_obj1_y_coord() - 4);
+		cur_object().x() = mem_.owui_obj1_x_coord();
+		set_state(cur_object(), 0x11);
 		next_sub();
 		return;
 	case 4: // .Func_af6ee
@@ -456,7 +455,7 @@ void Epilogue::leave_on_gift()
 			next_sub();
 		return;
 	case 6: { // .Func_af700: the gift rises, slowly then fast
-		uint8_t &y = mem_.cur_scene_obj();
+		uint8_t &y = cur_object().y();
 		if (y >= 0x50) {
 			if (!(frames & 0x03))
 				--y;
@@ -464,15 +463,15 @@ void Epilogue::leave_on_gift()
 		}
 		y -= 3;
 		if (y < 0x18) {
-			mem_.cur_scene_obj_state() = 0;
+			cur_object().state() = 0;
 			sub_frames() = 0; // Func_ae1ce: the next step
 			++sub_step();
 			return;
 		}
-		if (y >= 0x40 || mem_.cur_scene_obj_state() == 0x12)
+		if (y >= 0x40 || cur_object().state() == 0x12)
 			return;
-		set_state(wCurSceneObjState, 0x12);
-		set_state(wSceneObj9State, 0x0a);
+		set_state(cur_object(), 0x12);
+		set_state(object(9), 0x0a);
 		return;
 	}
 	case 7: // .Func_af73a
@@ -500,8 +499,8 @@ void Epilogue::thrown_out()
 		next_sub();
 	};
 	auto treasure_at = [this](uint8_t dy, uint8_t dx) { // .asm_af50a
-		mem_.scene_obj9() = static_cast<uint8_t>(mem_.owui_obj1_y_coord() + dy);
-		mem_.scene_obj9_x_coord() = static_cast<uint8_t>(mem_.owui_obj1_x_coord() + dx);
+		object(9).y() = static_cast<uint8_t>(mem_.owui_obj1_y_coord() + dy);
+		object(9).x() = static_cast<uint8_t>(mem_.owui_obj1_x_coord() + dx);
 	};
 	switch (s) {
 	case 0: // .Func_af466
@@ -537,12 +536,12 @@ void Epilogue::thrown_out()
 		if (frames < 0x2d)
 			return;
 		set_wario_state(0x0b);
-		mem_.scene_obj9_unk7() = 0;
+		object(9).unk7() = 0;
 		play_sfx(mem_, SFX_GRAB);
 		next_sub();
 		return;
 	case 9: // .Func_af4e7
-		if (mem_.scene_obj9_unk7() == 0x80 && mem_.owui_obj1_state() == 0x0a)
+		if (object(9).unk7() == 0x80 && mem_.owui_obj1_state() == 0x0a)
 			next_sub();
 		return;
 	case 10: // .Func_af4f6: lifting it
@@ -567,17 +566,17 @@ void Epilogue::thrown_out()
 		if (frames < 0x32)
 			return;
 		set_wario_state(0x09);
-		mem_.scene_obj9_unk7() = 0;
+		object(9).unk7() = 0;
 		next_sub();
 		return;
 	case 15: { // .Func_af55a: off left, carrying it
 		--mem_.owui_obj1_x_coord(); // Func_aca63
 		uint8_t x = mem_.owui_obj1_x_coord();
-		mem_.scene_obj9_x_coord() = static_cast<uint8_t>(x - 4);
+		object(9).x() = static_cast<uint8_t>(x - 4);
 		if (x != 0xf0)
 			return;
 		mem_.owui_obj1_state() = 0;
-		mem_.scene_obj9_state() = 0;
+		object(9).state() = 0;
 		next_sub();
 		return;
 	}
@@ -596,7 +595,7 @@ void Epilogue::thrown_out()
 void Epilogue::bounce_wario()
 {
 	if (mem_.pal_fade2_colour2_green_unk1() && (sub_frames() & 0x03)) {
-		if (home::apply_ow_movement(gb_, wOWUIObj1YCoord, ADDR_Data_aed06, true, mem_.code_bank()).finished)
+		if (!move(mem_.ui_object(1), ADDR_Data_aed06, true))
 			mem_.pal_fade2_colour2_green_unk1() = 0;
 	}
 	uint8_t &action = mem_.unk_2d892();
@@ -644,7 +643,7 @@ void Epilogue::bounce_wario()
 void Epilogue::bounce_treasure()
 {
 	if (mem_.pal_fade2_colour4_green_sign()) {
-		if (home::apply_ow_movement(gb_, wSceneObj9, ADDR_Data_aed06, true, mem_.code_bank()).finished)
+		if (!move(object(9), ADDR_Data_aed06, true))
 			mem_.pal_fade2_colour4_green_sign() = 0;
 	}
 	uint8_t &action = mem_.temple_rock5_action();
@@ -658,11 +657,11 @@ void Epilogue::bounce_treasure()
 	case 0: return;
 	case 1: // .Func_af63a
 		mem_.pal_fade2_colour4_green_sign() = 0x01;
-		mem_.scene_obj9_unk7() = 0;
+		object(9).unk7() = 0;
 		next();
 		return;
 	case 2: case 4: case 6: // .Func_af64c
-		if (mem_.scene_obj9_y_coord() != 0x60)
+		if (object(9).y() != 0x60)
 			return;
 		play_sfx(mem_, SFX_BUMP);
 		next();

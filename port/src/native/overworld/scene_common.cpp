@@ -102,9 +102,9 @@ void SceneCommon::init_text()
 	fill(wText, 4 * TEXT_LINE_LENGTH, NO_CHAR); // ClearText
 	routines_.copy(wTextBuffer, wTextLine1, TEXT_LINE_LENGTH);
 	fill(wTextPrintInfo, wTextPrintInfoEnd - wTextPrintInfo, 0);
-	mem_.scene_obj1() = 0x8e;
-	mem_.scene_obj1_x_coord() = 0x98;
-	set_state(wSceneObj1State, 0);
+	object(1).y() = 0x8e;
+	object(1).x() = 0x98;
+	set_state(object(1), 0);
 	next_step();
 }
 
@@ -125,7 +125,7 @@ bool SceneCommon::next_page()
 		next_step();
 		return true;
 	}
-	set_state(wSceneObj1State, 0x01);
+	set_state(object(1), 0x01);
 	mem_.scene_step() = static_cast<uint8_t>(mem_.scene_step() - 3);
 	mem_.scene_frames() = 0;
 	return false;
@@ -153,7 +153,7 @@ void SceneCommon::wait_for_a()
 	if (mem_.cur_text_buffer_page() != 1) {
 		if (!(mem_.joypad_pressed() & PAD_A))
 			return;
-		set_state(wSceneObj1State, 0);
+		set_state(object(1), 0);
 	}
 	clear_textbox_except_header();
 	next_step();

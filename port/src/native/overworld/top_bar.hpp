@@ -31,7 +31,7 @@ private:
 
 	bool handle_selection(); // HandleTopBarSelection
 	void press_button(uint16_t attrs);
-	void advance_obj_state(uint16_t state);
+	void advance_obj_state(SceneObject obj);
 	bool handle_dpad(); // HandleTopBarDPad
 
 	void show_selected_button(); // ShowTopBarSelectedButton
@@ -39,8 +39,8 @@ private:
 	void write_button_attrs(uint16_t dest, const uint8_t *attrs); // Func_8269f
 	void apply_button_attributes(); // ApplyTopBarButtonAttributes
 	void draw(); // DrawTopBar
-	void draw_obj(uint8_t state, uint16_t duration, uint16_t obj);
-	void animate(uint8_t state, uint16_t duration); // Func_82521
+	void draw_obj(SceneObject obj);
+	void animate(SceneObject obj); // Func_82521
 
 	void copy_far_bytes(uint8_t bank, uint16_t src, uint16_t dest, uint8_t count);
 	void set_obj_pals_to_load();

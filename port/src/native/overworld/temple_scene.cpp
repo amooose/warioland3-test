@@ -1,5 +1,6 @@
 // The temple, inside (bank2b.asm, _InitTempleScene and _UpdateTempleScene).
 // See overworld.hpp.
+#include "temple_rocks.hpp"
 #include "temple_scene.hpp"
 #include "scene_wario.hpp"
 #include "scene_sprites.hpp"
@@ -270,13 +271,13 @@ void TempleScene::reveal()
 	case 10: case 39: // .WaitThenShowTextArrow, .Func_ad308
 		if (frames < 30)
 			return;
-		set_state(wSceneObj1State, 0x01);
+		set_state(object(1), 0x01);
 		next_step();
 		return;
 	case 11: // .WaitAButtonThenClearTextbox
 		if (!(wram_.joypad_pressed() & (1 << B_PAD_A)))
 			return;
-		set_state(wSceneObj1State, 0x00);
+		set_state(object(1), 0x00);
 		SceneCommon(gb_).clear_textbox();
 		next_step();
 		return;
@@ -319,15 +320,15 @@ void TempleScene::reveal()
 		panic();
 		if (frames < 30)
 			return;
-		set_state(wSceneObj7State, 0x0d);
-		set_state(wSceneObj3State, 0x11);
-		set_state(wSceneObj4State, 0x12);
-		mem_.scene_obj7() = 0x38;
-		mem_.scene_obj7_x_coord() = 0x50;
-		mem_.scene_obj3() = 0x58;
-		mem_.scene_obj3_x_coord() = 0x20;
-		mem_.scene_obj4() = 0x58;
-		mem_.scene_obj4_x_coord() = 0x80;
+		set_state(object(7), 0x0d);
+		set_state(object(3), 0x11);
+		set_state(object(4), 0x12);
+		object(7).y() = 0x38;
+		object(7).x() = 0x50;
+		object(3).y() = 0x58;
+		object(3).x() = 0x20;
+		object(4).y() = 0x58;
+		object(4).x() = 0x80;
 		mem_.unk_2d8da() = 0x01;
 		mem_.unk_2d8dc() = 0x01;
 		fade(0x04);
@@ -353,11 +354,11 @@ void TempleScene::reveal()
 		next_step();
 		return;
 	case 29: // .StartHiddenFigureMouthMovement
-		mem_.scene_obj7_state() = 0x10;
+		object(7).state() = 0x10;
 		next_step();
 		return;
 	case 30: // .PlayHiddenFigureLaughSFX: once the mouth is opening
-		if (mem_.scene_obj7_state() != 0x0e)
+		if (object(7).state() != 0x0e)
 			return;
 		play_sfx(mem_, SFX_HIDDEN_FIGURE_LAUGH);
 		next_step();
@@ -369,25 +370,25 @@ void TempleScene::reveal()
 		return;
 	case 32: // .Func_ad23a
 		if (frames == 40) { // .finish_mouth_movement
-			mem_.scene_obj7_state() = 0x0f;
+			object(7).state() = 0x0f;
 			return;
 		}
 		if (frames < 70)
 			return;
 		++mem_.cur_text_buffer_page();
-		set_state(wSceneObj1State, 0x01);
+		set_state(object(1), 0x01);
 		next_step();
 		return;
 	case 34: // .Func_ad259
 		if (!(wram_.joypad_pressed() & (1 << B_PAD_A)))
 			return;
-		set_state(wSceneObj1State, 0x00);
+		set_state(object(1), 0x00);
 		SceneCommon(gb_).clear_textbox_except_header();
-		mem_.scene_obj7_state() = 0x10;
+		object(7).state() = 0x10;
 		next_step(); // Func_aca6d
 		return;
 	case 35: // .Func_ad271
-		if (mem_.scene_obj7_state() == 0x0e)
+		if (object(7).state() == 0x0e)
 			next_step(); // Func_aca6d
 		return;
 	case 36: // .Func_ad27a
@@ -398,7 +399,7 @@ void TempleScene::reveal()
 		return;
 	case 37: // .Func_ad2f4: the next page once the mouth is closed (back
 		// one more step than Func_acaf3 goes)
-		if (mem_.scene_obj7_state() != 0x0d)
+		if (object(7).state() != 0x0d)
 			return;
 		if (!SceneCommon(gb_).next_page())
 			--scene_step();
@@ -410,7 +411,7 @@ void TempleScene::reveal()
 	case 40: // .Func_ad319
 		if (!(wram_.joypad_pressed() & (1 << B_PAD_A)))
 			return;
-		mem_.scene_obj1_state() = 0;
+		object(1).state() = 0;
 		SceneCommon(gb_).clear_textbox();
 		next_step();
 		return;
@@ -433,7 +434,7 @@ void TempleScene::close_mouth()
 	uint8_t pos = (wram_.language() ? ENGLISH_POS : JAPANESE_POS)[page - 5];
 	if (mem_.cur_text_line_pos() != pos || mem_.cur_text_buffer_line() != 2) // .check_pos
 		return;
-	mem_.scene_obj7_state() = 0x0f;
+	object(7).state() = 0x0f;
 }
 
 // ---------------------------------------------------------------------------
@@ -473,19 +474,19 @@ void TempleScene::enter_with_music_boxes()
 		if (frames < 20)
 			return;
 		set_wario_state(SCENEWARIO_BOW);
-		mem_.scene_obj1() = 0x8e;
-		mem_.scene_obj1_x_coord() = 0x98;
-		set_state(wSceneObj1State, 0x01);
+		object(1).y() = 0x8e;
+		object(1).x() = 0x98;
+		set_state(object(1), 0x01);
 		next_sub();
 		return;
 	case 8: { // .WaitInput
 		uint8_t pressed = wram_.joypad_pressed();
 		if (pressed & (1 << B_PAD_A)) { // .a_btn
 			set_wario_state(SCENEWARIO_LOOK_BACK);
-			mem_.scene_obj1_state() = 0;
+			object(1).state() = 0;
 			end_sub();
 		} else if (pressed & (PAD_B | PAD_LEFT)) {
-			mem_.scene_obj1_state() = 0;
+			object(1).state() = 0;
 			wram_.temple_scene() = TEMPLE_SCENE_EXITING;
 			mem_.temple_scene_counter() = 0;
 		}
@@ -578,17 +579,17 @@ void TempleScene::figure_appears()
 namespace {
 
 struct MusicBox {
-	uint16_t action, counter; // wTempleMusicBoxN, its counter
-	uint16_t obj; // the scene object
+	StepTimerFields timer; // wTempleMusicBoxN
+	int obj; // the scene object
 	uint8_t state;
 };
 
 constexpr MusicBox MUSIC_BOXES[] = { // yellow, blue, green, red, gold
-	{wTempleMusicBox1, wTempleMusicBox1Counter, wSceneObj8, 0x03},
-	{wTempleMusicBox2, wTempleMusicBox2Counter, wSceneObj9, 0x04},
-	{wTempleMusicBox3, wTempleMusicBox3Counter, wSceneObj10, 0x05},
-	{wTempleMusicBox4, wTempleMusicBox4Counter, wSceneObj11, 0x06},
-	{wTempleMusicBox5, wTempleMusicBox5Counter, wSceneObj12, 0x07},
+	{{&GameState::temple_music_box1_action, &GameState::temple_music_box1_counter}, 8, 0x03},
+	{{&GameState::temple_music_box2_action, &GameState::temple_music_box2_counter}, 9, 0x04},
+	{{&GameState::temple_music_box3_action, &GameState::temple_music_box3_counter}, 10, 0x05},
+	{{&GameState::temple_music_box4_action, &GameState::temple_music_box4_counter}, 11, 0x06},
+	{{&GameState::temple_music_box5_action, &GameState::temple_music_box5_counter}, 12, 0x07},
 };
 
 } // namespace
@@ -599,21 +600,20 @@ constexpr MusicBox MUSIC_BOXES[] = { // yellow, blue, green, red, gold
 void TempleScene::music_box_hover(int index)
 {
 	const MusicBox &box = MUSIC_BOXES[index];
-	auto next = [&] { // Func_ad557
-		mem_[box.counter] = 0;
-		++mem_[box.action];
-	};
-	switch (mem_[box.action]) {
+	const StepTimer timer = mem_[box.timer];
+	const SceneObject obj = object(box.obj);
+	auto next = [&] { timer.next(); }; // Func_ad557
+	switch (timer.step) {
 	case 0: return;
 	case 1: // .Init
-		mem_.scene_object(box.obj).y() = 0x50;
-		mem_.scene_object(box.obj).x() = 0x4e;
-		set_state(static_cast<uint16_t>(box.obj + 6), box.state);
+		obj.y() = 0x50;
+		obj.x() = 0x4e;
+		set_state(obj, box.state);
 		next();
 		return;
 	case 2: { // .MoveUpLeft, to 0x2c
-		--mem_.scene_object(box.obj).x();
-		uint8_t &y = mem_.scene_object(box.obj).y();
+		--obj.x();
+		uint8_t &y = obj.y();
 		y -= 2;
 		if (y != 0x2c)
 			return;
@@ -623,7 +623,7 @@ void TempleScene::music_box_hover(int index)
 		return;
 	}
 	case 3: // .MoveCircle
-		home::apply_ow_movement(gb_, box.obj, ADDR_Data_ad654, false, mem_.code_bank());
+		move(obj, ADDR_Data_ad654);
 		return;
 	default: // InvalidMusicBoxAction
 		unrealistic();
@@ -650,17 +650,18 @@ void TempleScene::music_boxes()
 	if (s >= 1 && s <= 5) { // .InitYellowMusicBox and the like
 		if (frames < 16)
 			return;
-		mem_[MUSIC_BOXES[s - 1].action] = 0x01;
+		mem_[MUSIC_BOXES[s - 1].timer.step] = 0x01;
 		next();
 		return;
 	}
 	if (s >= 8 && s <= 12) { // .DeinitYellowMusicBox and the like: once it
 		// has circled 16 times
 		const MusicBox &box = MUSIC_BOXES[s - 8];
-		if (mem_.scene_object(box.obj).unk7() != 16)
+		const SceneObject obj = object(box.obj);
+		if (obj.unk7() != 16)
 			return;
-		mem_.scene_object(box.obj).state() = 0;
-		mem_[box.action] = 0;
+		obj.state() = 0;
+		mem_[box.timer.step] = 0;
 		next();
 		return;
 	}
@@ -687,11 +688,11 @@ void TempleScene::shake_scene()
 	SceneCommon(gb_).temple_shake();
 	uint8_t frames = ++sub_frames();
 	uint8_t s = sub_step();
-	auto rock = [](int i) { return static_cast<uint16_t>(wTempleRocks + i * TEMPLE_ROCK_STRUCT_LENGTH); };
+	auto rock = [this](int i) { return temple_rock(gb_, i + 1); };
 	auto drop = [&](int i, uint8_t size) { // .InitTempleRock
-		mem_[rock(i)] = 0x01; // action
-		mem_[rock(i) + 1] = 0; // counter
-		mem_[rock(i) + 2] = size;
+		rock(i).action() = 0x01;
+		rock(i).counter() = 0;
+		rock(i).size() = size;
 		next_sub();
 	};
 	if (s >= 1 && s <= 6) { // .InitSmallRock1 to .InitSmallRock6
@@ -704,7 +705,7 @@ void TempleScene::shake_scene()
 		if (frames < LARGE_WAITS[i])
 			return;
 		if (i >= 6) // the music boxes' objects, for the last four
-			mem_[static_cast<uint16_t>(wSceneObj8Unk7 + (i - 6) * 8)] = 0;
+			object(8 + i - 6).unk7() = 0;
 		drop(i, 0x02);
 		return;
 	}
@@ -718,14 +719,14 @@ void TempleScene::shake_scene()
 	case 7: // .ShowExclamationMark
 		if (frames < 60)
 			return;
-		mem_.cur_scene_obj() = static_cast<uint8_t>(mem_.scene_wario_y_coord() - 0x1c);
-		mem_.cur_scene_obj_x_coord() = mem_.scene_wario_x_coord();
-		set_state(wCurSceneObjState, 0x02);
+		cur_object().y() = static_cast<uint8_t>(mem_.scene_wario_y_coord() - 0x1c);
+		cur_object().x() = mem_.scene_wario_x_coord();
+		set_state(cur_object(), 0x02);
 		play_sfx(mem_, SFX_106);
 		next_sub();
 		return;
 	case 8: // .WaitExclamationMark
-		if (!mem_.cur_scene_obj_state())
+		if (!cur_object().state())
 			next_sub();
 		return;
 	case 9: wait_sub(45); return; // .Wait
@@ -737,13 +738,13 @@ void TempleScene::shake_scene()
 	case 12: // .StopShakeAndDeinitRocks
 		mem_.unk_2d896() = 0x01;
 		for (int i = 0; i < 6; i++)
-			mem_[rock(i) + 2] = 0;
+			rock(i).size() = 0;
 		next_sub();
 		return;
 	case 13: { // .WaitUntilRocksDeinit
 		uint8_t sum = 0;
 		for (int i = 0; i < NUM_FALLING_TEMPLE_ROCKS; i++)
-			sum = static_cast<uint8_t>(sum + mem_[rock(i)]);
+			sum = static_cast<uint8_t>(sum + rock(i).action());
 		if (!sum)
 			next_sub();
 		return;
@@ -843,7 +844,7 @@ void TempleScene::left_hand()
 {
 	if (!mem_.unk_2d8da())
 		return;
-	home::apply_ow_movement(gb_, wSceneObj3, ADDR_Data_ad939, false, mem_.code_bank());
+	move(object(3), ADDR_Data_ad939);
 }
 
 // DoHiddenFigureRightHandMovement: and the right one (4), mirrored
@@ -851,7 +852,7 @@ void TempleScene::right_hand()
 {
 	if (!mem_.unk_2d8dc())
 		return;
-	home::apply_ow_movement(gb_, wSceneObj4, ADDR_Data_ad939, true, mem_.code_bank());
+	move(object(4), ADDR_Data_ad939, true);
 }
 
 } // namespace wl3::overworld

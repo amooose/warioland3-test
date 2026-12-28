@@ -10,8 +10,8 @@ void OwlDemo::run()
 	if (wram_.action_help_blacked_out())
 		return;
 	if (!wram_.action_help_frozen()) {
-		animate_object(enemy(), wMenuObj4FramesetBank, wMenuObj4AnimationEnded);
-		animate_object(wario(), wActionHelpWarioOAMBank, 0);
+		animate_object(enemy());
+		animate_object(wario(), wram_.action_help_wario_oam_bank(), false);
 	}
 	load_wario_sprite_from_bank();
 	load_object_sprite(enemy());

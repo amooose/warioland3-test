@@ -526,8 +526,7 @@ void Scenes::unlock_level()
 		get_unlocked_level_data();
 		wram_.ow_path_shape() = 0;
 		wram_.unk_2d072() = 0;
-		for (uint16_t i = 0; i < 8; i++)
-			mem_[wCurSceneObj + i] = 0;
+		cur_object().clear();
 		next_step();
 		return;
 	case 6: // Func_82a96
@@ -576,9 +575,9 @@ void Scenes::unlock_level()
 				next_step();
 				return;
 			}
-			wram_.cur_scene_obj_y_coord() = wram_.owy_coord2();
-			wram_.cur_scene_obj_x_coord() = wram_.owx_coord2();
-			wram_.cur_scene_obj_state() = 1;
+			cur_object().y() = wram_.owy_coord2();
+			cur_object().x() = wram_.owx_coord2();
+			cur_object().state() = 1;
 			play_sfx(mem_, SFX_104);
 			return;
 		}
@@ -663,13 +662,13 @@ void Scenes::highlight_level()
 		wait(12);
 		return;
 	case 7: // .Func_82c93: the star on the level
-		set_obj_position_to_level_coords(gb_, wCurSceneObj, wram_.level2());
-		home::set_scene_obj_state(gb_, wCurSceneObjState, 0x02);
+		set_obj_position_to_level_coords(gb_, cur_object(), wram_.level2());
+		set_state(cur_object(), 0x02);
 		play_sfx(mem_, SFX_104);
 		next_step();
 		return;
 	case 8: // .Func_82cb0: until its animation ends
-		if (wram_.cur_scene_obj_state())
+		if (cur_object().state())
 			return;
 		next_step();
 		return;
@@ -688,7 +687,7 @@ void Scenes::highlight_level()
 // Func_82bb8: the unlocked level's marker
 void Scenes::draw_unlock_marker()
 {
-	if (wram_.ow_scene_action() != UNLOCK_LEVEL || !wram_.cur_scene_obj_state())
+	if (wram_.ow_scene_action() != UNLOCK_LEVEL || !cur_object().state())
 		return;
 	update_marker_animation(BANK_Frameset_aa544, ADDR_Frameset_aa544);
 	draw_marker();
@@ -697,11 +696,11 @@ void Scenes::draw_unlock_marker()
 // Func_82bda: the highlighted level's star, until its animation ends
 void Scenes::draw_highlight_marker()
 {
-	if (wram_.ow_scene_action() != HIGHLIGHT_LEVEL || !wram_.cur_scene_obj_state())
+	if (wram_.ow_scene_action() != HIGHLIGHT_LEVEL || !cur_object().state())
 		return;
 	update_marker_animation(BANK_Frameset_aa555, ADDR_Frameset_aa555);
 	if (wram_.ow_animation_finished() == 0xff) {
-		wram_.cur_scene_obj_state() = 0;
+		cur_object().state() = 0;
 		return;
 	}
 	draw_marker();
@@ -709,12 +708,12 @@ void Scenes::draw_highlight_marker()
 
 void Scenes::update_marker_animation(uint8_t bank, uint16_t frameset)
 {
-	home::update_ow_animation(gb_, bank, wCurSceneObjDuration, frameset);
+	home::update_ow_animation(gb_, bank, static_cast<uint16_t>(cur_object().addr() + 4), frameset);
 }
 
 void Scenes::draw_marker()
 {
-	home::load_ow_sprite_with_scroll(gb_, BANK_OAM_aa445, ADDR_OAM_aa445, wCurSceneObj);
+	home::load_ow_sprite_with_scroll(gb_, BANK_OAM_aa445, ADDR_OAM_aa445, cur_object().addr());
 }
 
 } // namespace wl3::overworld

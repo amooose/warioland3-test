@@ -8,11 +8,11 @@ void HeadSmashHelmetDemo::run()
 	run_state();
 	if (wram_.action_help_blacked_out())
 		return;
-	MenuObject debris = object(wMenuObj5);
-	animate_object(debris, wMenuObj5FramesetBank, wMenuObj5AnimationEnded);
+	MenuObject debris = object(5);
+	animate_object(debris);
 	load_object_sprite(debris);
 	if (!wram_.action_help_frozen()) {
-		animate_object(enemy(), wMenuObj4FramesetBank, wMenuObj4AnimationEnded);
+		animate_object(enemy());
 		animate_wario(0x05);
 	}
 	load_object_sprite(enemy());
@@ -60,7 +60,7 @@ void HeadSmashHelmetDemo::run_state()
 	}
 }
 
-// Wario walks in; a block (wMenuObj4) comes in above.
+// Wario walks in; a block (object 4) comes in above.
 void HeadSmashHelmetDemo::start()
 {
 	show_initial_wario_walk();
@@ -108,7 +108,7 @@ void HeadSmashHelmetDemo::land()
 
 void HeadSmashHelmetDemo::hide_debris_when_done()
 {
-	if (wram_.menu_obj5_animation_ended())
+	if (object(5).animation_ended())
 		hide_obj5_debris();
 }
 

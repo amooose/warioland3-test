@@ -23,18 +23,7 @@ constexpr uint16_t LINK_COL_X = ADDR_Func_9a78e + 0x18;
 constexpr uint16_t CELL_MAP_LOW = ADDR_ApplyPageTreasuresPals + 0x7e;
 constexpr uint8_t NO_LINK = 0x80;
 
-static_assert(wSceneObj1State == wSceneObj1 + 6);
 static_assert(wCollectionCol == wCollectionRow + 1);
-
-// a scene object's state, by number (1 to 10)
-uint16_t scene_obj_state(int n)
-{
-	static constexpr uint16_t STATES[10] = {
-		wSceneObj1State, wSceneObj2State, wSceneObj3State, wSceneObj4State, wSceneObj5State,
-		wSceneObj6State, wSceneObj7State, wSceneObj8State, wSceneObj9State, wSceneObj10State,
-	};
-	return STATES[n - 1];
-}
 
 } // namespace
 
@@ -83,7 +72,7 @@ void TreasureCollection::init()
 		wram_.collection_cell() = cell;
 		wram_.is_collection_open() = TRUE;
 	}
-	set_row_and_column(wCollectionRow, wram_.collection_cell());
+	set_row_and_column(wram_.collection_row(), wram_.collection_col(), wram_.collection_cell());
 	move_cursor();
 
 	routines_.load_pals_to_temp_pals1(ROM(gb_, Pals_9ad45));
@@ -109,12 +98,12 @@ void TreasureCollection::init()
 	mem_[rVBK] = 0;
 		routines_.in_bank(BANK_PrintNumCollectedTreasures, ADDR_PrintNumCollectedTreasures, [&] { engine::print_num_collected_treasures(gb_, v0BGMap1 + 1 * TILEMAP_WIDTH + 2); });
 
-	set_state(wSceneObj1State, 0x01); // the cursor
+	set_state(object(1), 0x01); // the cursor
 	// the page arrows
-	mem_.scene_obj9_x_coord() = 0x08;
-	mem_[wSceneObj9XCoord - 1] = 0x10;
-	mem_.scene_obj10_x_coord() = 0x98;
-	mem_[wSceneObj10XCoord - 1] = 0x10;
+	object(9).x() = 0x08;
+	object(9).y() = 0x10;
+	object(10).x() = 0x98;
+	object(10).y() = 0x10;
 	mem_[rLCDC] = LCDC_ON | LCDC_BG_9C00 | LCDC_OBJ_16 | LCDC_OBJ_ON | LCDC_BG_ON;
 	++wram_.sub_state();
 }
@@ -179,22 +168,22 @@ bool TreasureCollection::routines_treasure_collected(uint8_t treasure)
 }
 
 // a cell's row and column, at dest and dest + 1 (stepping in its page)
-void TreasureCollection::set_row_and_column(uint16_t dest, uint8_t cell)
+void TreasureCollection::set_row_and_column(uint8_t &to_row, uint8_t &to_column, uint8_t cell)
 {
 	uint8_t row = 0;
 	while (cell >= NUM_COLLECTION_COLS) {
 		cell = static_cast<uint8_t>(cell - NUM_COLLECTION_COLS);
 		++row;
 	}
-	mem_[dest] = row;
-	mem_[static_cast<uint16_t>((dest & 0xff00) | static_cast<uint8_t>(dest + 1))] = cell;
+	to_row = row;
+	to_column = cell;
 }
 
 // GetCollectionCellCoords: the cursor (scene object 1) on the cell
 void TreasureCollection::move_cursor()
 {
-	mem_.scene_obj1_y_coord() = mem_[static_cast<uint16_t>(CELL_Y + wram_.collection_row())];
-	mem_.scene_obj1_x_coord() = mem_[static_cast<uint16_t>(CELL_X + wram_.collection_col())];
+	object(1).y() = mem_[static_cast<uint16_t>(CELL_Y + wram_.collection_row())];
+	object(1).x() = mem_[static_cast<uint16_t>(CELL_X + wram_.collection_col())];
 }
 
 void TreasureCollection::update()
@@ -221,8 +210,8 @@ void TreasureCollection::handle_input()
 	if (has_bit(held, B_PAD_A)) {
 		if (!wram_.collection_scroll_mode()) {
 			wram_.collection_scroll_mode() = TRUE;
-			set_state(wSceneObj9State, 0x03);
-			set_state(wSceneObj10State, 0x04);
+			set_state(object(9), 0x03);
+			set_state(object(10), 0x04);
 		}
 		if (has_bit(held, B_PAD_RIGHT))
 			page = page == 0x04 ? 0 : static_cast<uint8_t>(page + 1);
@@ -237,8 +226,8 @@ void TreasureCollection::handle_input()
 	}
 
 	wram_.collection_scroll_mode() = 0;
-	wram_.scene_obj9_state() = 0;
-	wram_.scene_obj10_state() = 0;
+	object(9).state() = 0;
+	object(10).state() = 0;
 	uint8_t &pressed = wram_.joypad_pressed();
 	uint8_t &col = wram_.collection_col();
 	uint8_t &row = wram_.collection_row();
@@ -286,7 +275,7 @@ void TreasureCollection::handle_input()
 	wram_.collection_cell() = cell;
 	play_sfx(mem_, SFX_0E2);
 	for (int n = 2; n <= 8; n++)
-		mem_[scene_obj_state(n)] = 0;
+		object(n).state() = 0;
 	wram_.collection_link_state() = 0;
 	mem_.collection_link_state_counter() = 0;
 	move_cursor();
@@ -343,10 +332,6 @@ void TreasureCollection::advance_link_state()
 // scene objects 2 to 8 on the linked cells, other than the cursor's
 void TreasureCollection::place_link_markers()
 {
-	static constexpr uint16_t MARKERS[7] = {
-		wSceneObj2YCoord, wSceneObj3YCoord, wSceneObj4YCoord, wSceneObj5YCoord,
-		wSceneObj6YCoord, wSceneObj7YCoord, wSceneObj8YCoord,
-	};
 	for (int i = 0; i < 7; i++) {
 		uint8_t linked = mem_[static_cast<uint16_t>(wCollectionLinkedCells + i)];
 		if (linked == NO_LINK)
@@ -354,14 +339,12 @@ void TreasureCollection::place_link_markers()
 		uint8_t cell = static_cast<uint8_t>(linked - 1);
 		if (cell == wram_.collection_cell())
 			continue;
-		uint16_t marker = MARKERS[i];
-		set_row_and_column(marker, cell);
-		set_state(static_cast<uint16_t>(marker + 6), 0x02);
+		const SceneObject marker = object(2 + i);
+		set_row_and_column(marker.y(), marker.x(), cell);
+		set_state(marker, 0x02);
 		// row and column to y and x
-		Byte y = mem_[marker];
-		Byte x = mem_[static_cast<uint16_t>((marker & 0xff00) | static_cast<uint8_t>(marker + 1))];
-		y = mem_[static_cast<uint16_t>(LINK_ROW_Y + y)];
-		x = mem_[static_cast<uint16_t>(LINK_COL_X + x)];
+		marker.y() = mem_[static_cast<uint16_t>(LINK_ROW_Y + marker.y())];
+		marker.x() = mem_[static_cast<uint16_t>(LINK_COL_X + marker.x())];
 	}
 	advance_link_state();
 }
@@ -373,8 +356,8 @@ void TreasureCollection::animate()
 		ADDR_Frameset_9ace1, ADDR_Frameset_9acea, ADDR_Frameset_9acf3, ADDR_Frameset_9acfc,
 	};
 	for (int n = 1; n <= 10; n++) {
-		uint16_t state = scene_obj_state(n);
-		uint8_t s = mem_[state];
+		const SceneObject obj = object(n);
+		uint8_t s = obj.state();
 		if (!s)
 			continue;
 		if (s > 4) {
@@ -382,9 +365,8 @@ void TreasureCollection::animate()
 			continue;
 		}
 		// Func_9a9ec, then Func_9aa59
-		auto duration = static_cast<uint16_t>(state & ~(1 << 1));
-		int frame = home::update_ow_animation(gb_, COLLECTION_BANK, duration, FRAMESETS[s - 1]);
-		home::load_ow_sprite_with_scroll(gb_, COLLECTION_BANK, ADDR_OAM_9ac5d, home::ow_anim_object(duration, frame));
+		home::update_ow_animation(gb_, COLLECTION_BANK, static_cast<uint16_t>(obj.addr() + 4), FRAMESETS[s - 1]);
+		home::load_ow_sprite_with_scroll(gb_, COLLECTION_BANK, ADDR_OAM_9ac5d, obj.addr());
 	}
 }
 

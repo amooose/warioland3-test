@@ -10,14 +10,14 @@ void SuperGrabGlovesDemo::run()
 	if (wram_.action_help_blacked_out())
 		return;
 	if (!wram_.action_help_frozen()) {
-		animate_object(enemy(), wMenuObj4FramesetBank, wMenuObj4AnimationEnded);
+		animate_object(enemy());
 		animate_wario(0x05);
 		wario().animation_ended() = wram_.obj_anim_was_reset();
 	}
 	load_object_sprite(enemy());
 	load_wario_sprite();
-	MenuObject wall = object(wMenuObj6);
-	animate_object(wall, wMenuObj6FramesetBank, 0);
+	MenuObject wall = object(6);
+	animate_object(wall, wall.frameset_bank(), false);
 	load_object_sprite(wall);
 }
 
@@ -154,12 +154,12 @@ void GrabDemo::throw_arc(uint16_t stun, bool pillar)
 	uint8_t &y = enemy().y();
 	if (t < 0x10) {
 		enemy().x() += 2;
-		if (pillar && enemy().x() >= object(wMenuObj6).x()) {
+		if (pillar && enemy().x() >= object(6).x()) {
 			// the Para-Goom breaks the pillar (.Func_1f9a25)
 			show_block_debris_with_y_offset(0x00);
-			MenuObject debris = object(wMenuObj5);
-			debris.y() = object(wMenuObj6).y();
-			debris.x() = object(wMenuObj6).x();
+			MenuObject debris = object(5);
+			debris.y() = object(6).y();
+			debris.x() = object(6).x();
 			show_overhead_pillar();
 		}
 		if (t < 0x03)
@@ -245,7 +245,7 @@ void GrabDemo::high_throw_arc(uint16_t stun)
 
 void SuperGrabGlovesDemo::approach_wall()
 {
-	if (--object(wMenuObj6).x() >= 0x80)
+	if (--object(6).x() >= 0x80)
 		return;
 	show_wario_begin_throw();
 	clear_dpad();
@@ -280,7 +280,7 @@ void GrabDemo::charged_throw(uint16_t thrown)
 void GrabDemo::hit_wall()
 {
 	idle_when_done();
-	uint8_t wall = static_cast<uint8_t>(object(wMenuObj6).x() - 0x10);
+	uint8_t wall = static_cast<uint8_t>(object(6).x() - 0x10);
 	if ((enemy().x() += 4) < wall)
 		return;
 	show_wario_idle();
@@ -290,7 +290,7 @@ void GrabDemo::hit_wall()
 
 void GrabDemo::enemy_gone()
 {
-	if (!wram_.menu_obj4_animation_ended())
+	if (!object(4).animation_ended())
 		return;
 	enemy().x() = 0xe8;
 	show_wario_walk();

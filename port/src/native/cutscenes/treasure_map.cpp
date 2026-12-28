@@ -42,18 +42,18 @@ void TreasureMap::play()
 		wait(45);
 		break;
 	case 4: // .Func_9d616
-		place(wSceneObj2, 76, 83, 0x01);
+		place(object(2), 76, 83, 0x01);
 		play_sfx(mem_, SFX_103);
 		advance();
 		break;
 	case 5: // .Func_9d631
-		if (mem_.scene_obj2_frame() != 0x05)
+		if (object(2).frame() != 0x05)
 			break;
 		play_sfx(mem_, SFX_107);
 		advance();
 		break;
 	case 6: // .Func_9d642
-		if (mem_.scene_obj2_state() == 0x02)
+		if (object(2).state() == 0x02)
 			advance();
 		break;
 	case 7:
@@ -64,7 +64,7 @@ void TreasureMap::play()
 		return;
 	}
 	// Func_9f2cd
-	animate_all({wSceneObj2State}, ADDR_Func_9f2cd + 0x22, ADDR_OAM_bda01, {{0x01, 0x02}});
+	animate_all({object(2)}, ADDR_Func_9f2cd + 0x22, ADDR_OAM_bda01, {{0x01, 0x02}});
 }
 
 } // namespace

@@ -8,16 +8,16 @@ void GarlicDemo::run()
 	run_state();
 	if (wram_.action_help_blacked_out())
 		return;
-	MenuObject debris = object(wMenuObj5);
-	animate_object(debris, wMenuObj5FramesetBank, wMenuObj5AnimationEnded);
+	MenuObject debris = object(5);
+	animate_object(debris);
 	load_object_sprite(debris);
-	MenuObject debris2 = object(wMenuObj7);
-	animate_object(debris2, wMenuObj7FramesetBank, wMenuObj7AnimationEnded);
+	MenuObject debris2 = object(7);
+	animate_object(debris2);
 	load_object_sprite(debris2);
-	MenuObject block2 = object(wMenuObj6);
+	MenuObject block2 = object(6);
 	if (!wram_.action_help_frozen()) {
-		animate_object(enemy(), wMenuObj4FramesetBank, wMenuObj4AnimationEnded);
-		animate_object(block2, wMenuObj6FramesetBank, 0);
+		animate_object(enemy());
+		animate_object(block2, block2.frameset_bank(), false);
 		animate_wario(0x05);
 		wario().animation_ended() = wram_.obj_anim_was_reset();
 	}
@@ -97,7 +97,7 @@ void GarlicDemo::run_state()
 	case 28: blocks_come(); break;
 	case 29: blocks_break(); break;
 	case 30: {
-		if (wram_.menu_obj5_animation_ended())
+		if (object(5).animation_ended())
 			hide_obj5_debris();
 		uint8_t &x = enemy().x();
 		dec_twice_odd(x);
@@ -120,15 +120,15 @@ void GarlicDemo::run_state()
 	}
 }
 
-// Wario walks in; two cracked blocks (wMenuObj4, wMenuObj6) come in.
+// Wario walks in; two cracked blocks (object 4, object 6) come in.
 void GarlicDemo::start()
 {
 	show_initial_wario_walk();
 	show_dright();
 	init_object(enemy(), 0x40, 0xe8, ADDR_Frameset_1e6b9c, ADDR_OAM_1e697c, BANK_OAM_1e697c);
 	hide_obj5_debris();
-	init_object(object(wMenuObj6), 0x40, 0xf8, ADDR_Frameset_1e6b9c, ADDR_OAM_1e697c, BANK_OAM_1e697c, false);
-	hide_block_debris(object(wMenuObj7));
+	init_object(object(6), 0x40, 0xf8, ADDR_Frameset_1e6b9c, ADDR_OAM_1e697c, BANK_OAM_1e697c, false);
+	hide_block_debris(object(7));
 	load_pals_without_water();
 	next_state();
 }
@@ -136,7 +136,7 @@ void GarlicDemo::start()
 void GarlicDemo::push_blocks(int times)
 {
 	for (int i = 0; i < times; i++) {
-		--object(wMenuObj6).x();
+		--object(6).x();
 		--enemy().x();
 	}
 }
@@ -170,17 +170,17 @@ bool GarlicDemo::attack_enemy()
 	return x < 0x50;
 }
 
-// the front block's debris, and wMenuObj7's
+// the front block's debris, and object 7's
 void GarlicDemo::break_blocks()
 {
 	show_block_debris_with_y_offset(0x00);
-	show_block_debris(object(wMenuObj7), 0x10, 0x00);
+	show_block_debris(object(7), 0x10, 0x00);
 }
 
 void GarlicDemo::hide_debris()
 {
 	hide_obj5_debris();
-	hide_block_debris(object(wMenuObj7));
+	hide_block_debris(object(7));
 }
 
 void GarlicDemo::break_first_block()
@@ -188,8 +188,8 @@ void GarlicDemo::break_first_block()
 	if (!attack_blocks())
 		return;
 	break_blocks();
-	enemy().x() = object(wMenuObj6).x();
-	init_object(object(wMenuObj6), 0x40, 0xf8, ADDR_Frameset_1e6b96, ADDR_OAM_1e697c, BANK_OAM_1e697c, false);
+	enemy().x() = object(6).x();
+	init_object(object(6), 0x40, 0xf8, ADDR_Frameset_1e6b96, ADDR_OAM_1e697c, BANK_OAM_1e697c, false);
 	next_state();
 }
 
@@ -209,7 +209,7 @@ void GarlicDemo::break_second_block()
 void GarlicDemo::charge_ends()
 {
 	play_sfx_rept(6, SFX_ATTACK_POWERED_UP);
-	if (wram_.menu_obj5_animation_ended())
+	if (object(5).animation_ended())
 		hide_debris();
 	if (--wario_var())
 		return;
@@ -224,8 +224,8 @@ void GarlicDemo::break_blocks_again()
 	if (!attack_blocks())
 		return;
 	break_blocks();
-	enemy().x() = object(wMenuObj6).x();
-	init_object(object(wMenuObj6), 0xa0, 0xf8, ADDR_Frameset_1e6ba2, ADDR_OAM_1e697c, BANK_OAM_1e697c, false);
+	enemy().x() = object(6).x();
+	init_object(object(6), 0xa0, 0xf8, ADDR_Frameset_1e6ba2, ADDR_OAM_1e697c, BANK_OAM_1e697c, false);
 	clear_dpad();
 	clear_buttons();
 	show_wario_attack();
@@ -325,7 +325,7 @@ void GarlicDemo::count_falls()
 	if (count.y() < 0x80)
 		return;
 	init_object(count, 0x40, 0xd8, ADDR_Frameset_1e6b64, ADDR_OAM_1e697c, BANK_OAM_1e697c, false);
-	object(wMenuObj6).y() = 0x40;
+	object(6).y() = 0x40;
 	wario_var() = 0;
 	next_state();
 }
@@ -337,8 +337,8 @@ void GarlicDemo::blocks_come()
 		return;
 	enemy().x() = 0x48;
 	show_block_debris_with_y_offset(0x00);
-	routines_.copy(wMenuObj6, wMenuObj4, 0x0b);
-	hide_block_debris(object(wMenuObj6));
+	object(4).copy_from(object(6));
+	hide_block_debris(object(6));
 	next_state();
 }
 

@@ -16,9 +16,9 @@ public:
 
 private:
 	struct Peek {
-		uint16_t flag, timer; // out (and how long it's waited)
+		StepTimerFields timer; // out or not, and how long it's waited
 		uint8_t level_a, level_b; // the map's levels it shows at
-		uint16_t state; // the object's
+		int obj;
 		uint8_t hide, show;
 	};
 	bool by_day() const { return !mem_.is_night(); }
@@ -27,7 +27,7 @@ private:
 	void south(uint8_t state); // Func_b7c18
 	void east(uint8_t state); // Func_b7b61
 	void peek(const Peek &peek); // Func_b7a32, Func_b7b26, Func_b7c5c
-	void leaf(uint16_t phase, uint16_t obj); // Func_b542e.Func_b5435 / .Func_b54ba
+	void leaf(StepTimer timer, SceneObject obj); // Func_b542e.Func_b5435 / .Func_b54ba
 	bool east_busy(); // Func_b7be9
 	void moon(); // Func_b7cb3
 };

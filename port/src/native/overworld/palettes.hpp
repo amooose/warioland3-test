@@ -7,6 +7,19 @@
 
 namespace wl3::overworld {
 
+// One of the freezing sea's three streams of tile columns
+// (MapFunctions::freeze_sea), over the UI objects
+class IceStream : public Struct<BANK_wOWUIObj1, 8> {
+public:
+	using Struct::Struct;
+	uint8_t &frames() const { return byte(0); } // 0: not running
+	Little16 &list() const { return word(1); } // its next column, in ROM
+	uint8_t &rows() const { return byte(3); } // the column's, left
+	Little16 &dest() const { return word(4); }
+	Little16 &source() const { return word(6); }
+};
+inline IceStream ice_stream(GB *gb, int n) { return {gb, static_cast<uint16_t>(wOWUIObj1 + n * 8)}; }
+
 class Palettes : public MapPart {
 public:
 	explicit Palettes(GB *gb) : MapPart(gb, BANK_DayNightTransition) {}
@@ -35,7 +48,7 @@ public:
 	void prologue_fade(); // _PrologueFade
 	void star_indicator_pals(); // LoadOWStarIndicatorPals
 	void update_tiles(uint16_t data); // Func_854ee
-	void freeze_column(uint16_t base); // Func_85a68, Func_85aa2, Func_85acb
+	void freeze_column(IceStream ice); // Func_85a68, Func_85aa2, Func_85acb
 
 private:
 	bool fade_pal_config(uint16_t steps); // FadePalConfig; whether short of 0x20

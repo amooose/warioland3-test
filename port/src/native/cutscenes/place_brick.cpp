@@ -43,13 +43,13 @@ void PlaceBrick::play()
 	case 3: // .Func_9e578
 		if (frame() < 0x14)
 			break;
-		place(wSceneObj2, 0x78, 0x50, 0x01);
+		place(object(2), 0x78, 0x50, 0x01);
 		advance();
 		break;
 	case 4: // .Func_9e58a: up on even frames
 		if (frame() & 1)
 			break;
-		if (--mem_.scene_obj2_y_coord() != 0x50)
+		if (--object(2).y() != 0x50)
 			break;
 		play_sfx(mem_, SFX_CLICK);
 		advance();
@@ -62,8 +62,8 @@ void PlaceBrick::play()
 		return;
 	}
 	// Func_9f857: one frameset
-	if (mem_.scene_obj2_state())
-		draw(animate(wSceneObj2State, ADDR_Frameset_bf154), ADDR_OAM_bf131);
+	if (object(2).state())
+		draw(animate(object(2), ADDR_Frameset_bf154), ADDR_OAM_bf131);
 }
 
 } // namespace

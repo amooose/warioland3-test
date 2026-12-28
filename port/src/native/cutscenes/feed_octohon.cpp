@@ -38,22 +38,22 @@ void FeedOctohon::play()
 	// .Func_9ebbc: the food sinks a pixel every 4 frames (wGlobalCounter)
 	auto sink = [&] {
 		if (!(wram_.global_counter() & 0x03))
-			++mem_.scene_obj2_y_coord();
+			++object(2).y();
 	};
 	switch (wram_.scene_step()) {
 	case 0:
 		wait(30);
 		break;
 	case 1: // .Func_9eaf7
-		place(wSceneObj2, 0x20, 0x4c, 0x01);
+		place(object(2), 0x20, 0x4c, 0x01);
 		advance();
 		break;
 	case 2: // .Func_9eb05: down on even frames, out of sight
 		if (frame() & 1)
 			break;
-		if (++mem_.scene_obj2_y_coord() != 0xa8)
+		if (++object(2).y() != 0xa8)
 			break;
-		mem_.scene_obj2_state() = 0;
+		object(2).state() = 0;
 		advance();
 		break;
 	case 3: // .Func_9eb18
@@ -63,8 +63,8 @@ void FeedOctohon::play()
 		advance();
 		break;
 	case 4: // .Func_9eb24
-		place(wSceneObj2, 0x20, 0x50, 0x02);
-		place(wSceneObj3, 0x48, 0x20, 0x01);
+		place(object(2), 0x20, 0x50, 0x02);
+		place(object(3), 0x48, 0x20, 0x01);
 		advance();
 		break;
 	case 5: // .Func_9eb3d
@@ -82,27 +82,27 @@ void FeedOctohon::play()
 	case 7: // .Func_9eb5c
 		if (frame() < 0x02)
 			break;
-		mem_.scene_obj3_x_coord() -= 2;
+		object(3).x() -= 2;
 		advance();
 		break;
 	case 8: // .Func_9eb68
 		if (frame() < 0x06)
 			break;
-		mem_.scene_obj2_state() = 0;
+		object(2).state() = 0;
 		advance();
 		break;
 	case 9: // .Func_9eb73
 		if (frame() < 0x3c)
 			break;
-		set_state(wSceneObj3, 0x02);
+		set_state(object(3), 0x02);
 		play_sfx(mem_, SFX_11A);
 		advance();
 		break;
 	case 10: // .Func_9eb8a
-		if (mem_.scene_obj3_state() != 0x03)
+		if (object(3).state() != 0x03)
 			break;
-		mem_.scene_obj3_unk7() = 0;
-		mem_.scene_obj4_y_coord() = 0;
+		object(3).unk7() = 0;
+		object(4).y() = 0;
 		advance();
 		break;
 	case 11: // .Func_9eb9a
@@ -111,7 +111,7 @@ void FeedOctohon::play()
 	case 12: // .Func_9eb9f
 		if (octohon_step() != 0x88)
 			break;
-		mem_.scene_obj3_state() = 0;
+		object(3).state() = 0;
 		advance();
 		break;
 	case 13: // .Func_9ebad
@@ -131,26 +131,26 @@ void FeedOctohon::play()
 		return;
 	}
 	// Func_9fab4: the food, bubbling in state 1
-	uint8_t state = mem_.scene_obj2_state();
+	uint8_t state = object(2).state();
 	if (state) {
-		uint16_t obj = animate(wSceneObj2State, frameset(ADDR_Func_9fab4 + 0x19, state));
-		if (mem_.scene_obj2_state() == 0x01)
-			periodic_sound(wSceneObj2Unk7, 0x30, SFX_08E); // .Func_9fad6
+		const SceneObject obj = animate(object(2), frameset(ADDR_Func_9fab4 + 0x19, state));
+		if (object(2).state() == 0x01)
+			periodic_sound(object(2).unk7(), 0x30, SFX_08E); // .Func_9fad6
 		draw(obj, ADDR_OAM_bf847);
 	}
 	// Func_9faea: the Octohon (bank $1a's animations, bank $62's sprites);
 	// state 2 ends in 3; states 1 and 3 make sounds every $28 frames
-	// (counted in wSceneObj4YCoord)
+	// (counted in object 4)
 	for (;;) {
-		uint8_t s = mem_.scene_obj3_state();
+		uint8_t s = object(3).state();
 		if (!s)
 			break;
-		uint16_t obj = animate(wSceneObj3State, frameset(ADDR_Func_9faea + 0x2a, s), 0x1a);
-		uint8_t now = mem_.scene_obj3_state();
+		const SceneObject obj = animate(object(3), frameset(ADDR_Func_9faea + 0x2a, s), 0x1a);
+		uint8_t now = object(3).state();
 		if (now == 0x01)
-			periodic_sound(wSceneObj4YCoord, 0x28, SFX_08F); // .Func_9fb1f
+			periodic_sound(object(4).y(), 0x28, SFX_08F); // .Func_9fb1f
 		else if (now == 0x03)
-			periodic_sound(wSceneObj4YCoord, 0x28, SFX_083); // .Func_9fb38
+			periodic_sound(object(4).y(), 0x28, SFX_083); // .Func_9fb38
 		else if (now == 0x02 && next_state_when_done(obj, 0x03))
 			continue;
 		draw(obj, ADDR_OAM_18a895, 0x62);
@@ -158,11 +158,11 @@ void FeedOctohon::play()
 	}
 }
 
-// .Func_9ebc7: the Octohon right by .data_9ebe6's steps (by wSceneObj3Unk7,
+// .Func_9ebc7: the Octohon right by .data_9ebe6's steps (by object 3,
 // round every $30 frames); its new x
 uint8_t FeedOctohon::octohon_step()
 {
-	uint8_t &i = mem_.scene_obj3_unk7(); // .Func_9ebd3
+	uint8_t &i = object(3).unk7(); // .Func_9ebd3
 	uint8_t index = i;
 	++i;
 	if (index >= 0x30) {
@@ -171,7 +171,7 @@ uint8_t FeedOctohon::octohon_step()
 		++i;
 	}
 	uint8_t dx = ROM(gb_, Cutscene44Func)[0x11c + index];
-	uint8_t &x = mem_.scene_obj3_x_coord();
+	uint8_t &x = object(3).x();
 	x += dx;
 	return x;
 }

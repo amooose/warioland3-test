@@ -8,18 +8,18 @@ void GrabGlovesDemo::run()
 	run_state();
 	if (wram_.action_help_blacked_out())
 		return;
-	MenuObject debris = object(wMenuObj5);
-	animate_object(debris, wMenuObj5FramesetBank, wMenuObj5AnimationEnded);
+	MenuObject debris = object(5);
+	animate_object(debris);
 	load_object_sprite(debris);
 	if (!wram_.action_help_frozen()) {
-		animate_object(enemy(), wMenuObj4FramesetBank, wMenuObj4AnimationEnded);
+		animate_object(enemy());
 		animate_wario(0x05);
 		wario().animation_ended() = wram_.obj_anim_was_reset();
 	}
 	load_object_sprite(enemy());
 	load_wario_sprite();
-	MenuObject pillar = object(wMenuObj6);
-	animate_object(pillar, wMenuObj6FramesetBank, 0);
+	MenuObject pillar = object(6);
+	animate_object(pillar, pillar.frameset_bank(), false);
 	load_object_sprite(pillar);
 }
 
@@ -73,7 +73,7 @@ void GrabGlovesDemo::run_state()
 	case 24: throw_after_wait(); break;
 	case 25: throw_arc(ADDR_ActionHelp_ShowParaGoomStun, true); break;
 	case 26:
-		if (wram_.menu_obj5_animation_ended())
+		if (object(5).animation_ended())
 			hide_obj5_debris();
 		wait_then_walk();
 		break;
@@ -101,14 +101,14 @@ void GrabGlovesDemo::run_state()
 	}
 }
 
-// Wario walks in towards a Para-Goom; a pillar (wMenuObj6) comes later.
+// Wario walks in towards a Para-Goom; a pillar (object 6) comes later.
 void GrabGlovesDemo::start()
 {
 	show_initial_wario_walk();
 	show_dright();
 	show_paragoom_walk();
 	hide_obj5_debris();
-	init_object(object(wMenuObj6), 0x40, 0xe8, ADDR_Frameset_1e6b6a, ADDR_OAM_1e697c, BANK_OAM_1e697c, false);
+	init_object(object(6), 0x40, 0xe8, ADDR_Frameset_1e6b6a, ADDR_OAM_1e697c, BANK_OAM_1e697c, false);
 	load_pals_without_water();
 	next_state();
 }
@@ -217,7 +217,7 @@ void GrabGlovesDemo::grab_walk()
 
 bool GrabGlovesDemo::walk_to_pillar(uint8_t x)
 {
-	uint8_t &pillar_x = object(wMenuObj6).x();
+	uint8_t &pillar_x = object(6).x();
 	dec_twice_odd(pillar_x);
 	if (pillar_x >= x)
 		return false;

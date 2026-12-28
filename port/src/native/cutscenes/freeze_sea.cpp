@@ -38,8 +38,8 @@ void FreezeSea::play()
 	// .asm_9d3aa: the sky's palettes, from pals
 	auto change_sky = [&](uint16_t pals) {
 		home::copy_far_bytes(gb_, BANK_Pals_b8040, pals, wTempPals1, 8 * PAL_SIZE);
-		mem_.scene_obj1_y_coord() = 0;
-		mem_.scene_obj2_state() = 0;
+		object(1).y() = 0;
+		object(2).state() = 0;
 		wram_.collection_row() = 0x08;
 		set_bg_pals_to_load();
 		advance();
@@ -55,13 +55,13 @@ void FreezeSea::play()
 		break;
 	case 2: // .Func_9d37a
 	case 10:
-		place(wSceneObj2, 172, 88, 0x01);
-		mem_.scene_obj1_y_coord() = 1;
+		place(object(2), 172, 88, 0x01);
+		object(1).y() = 1;
 		advance();
 		break;
 	case 3: // .Func_9d392
 	case 11:
-		rise(wSceneObj2, 0x92, 0x6c);
+		rise(object(2), 0x92, 0x6c);
 		break;
 	case 4: // .Func_9d3a2
 	case 12:
@@ -76,12 +76,12 @@ void FreezeSea::play()
 		wait(30);
 		break;
 	case 7: // .Func_9d3e1
-		place(wSceneObj2, 176, 50, 0x02);
-		mem_.scene_obj1_y_coord() = 3;
+		place(object(2), 176, 50, 0x02);
+		object(1).y() = 3;
 		advance();
 		break;
 	case 8: { // .Func_9d3f9: up 2 pixels a frame
-		uint8_t &y = mem_.scene_obj2_y_coord();
+		uint8_t &y = object(2).y();
 		y -= 2;
 		if (y == 0x74) {
 			play_sfx(mem_, SFX_113); // .asm_9d438
@@ -99,13 +99,13 @@ void FreezeSea::play()
 		change_sky(ADDR_Pals_b8200);
 		break;
 	case 16: // .Func_9d413
-		place(wSceneObj2, 164, 240, 0x03);
+		place(object(2), 164, 240, 0x03);
 		advance();
 		break;
 	case 17: { // .Func_9d426: up and right 2 pixels a frame
-		uint8_t &y = mem_.scene_obj2_y_coord();
+		uint8_t &y = object(2).y();
 		y -= 2;
-		mem_.scene_obj2_x_coord() += 2;
+		object(2).x() += 2;
 		if (y == 0x70) {
 			play_sfx(mem_, SFX_113);
 			break;

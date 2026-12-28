@@ -19,7 +19,7 @@ private:
 	bool routines_treasure_collected(uint8_t treasure);
 	void load_page_gfx(); // LoadCollectionPageTreasureGfx
 	void apply_page_pals(); // ApplyPageTreasuresPals
-	void set_row_and_column(uint16_t dest, uint8_t cell); // GetCollectionCellRowAndColumn
+	void set_row_and_column(uint8_t &to_row, uint8_t &to_column, uint8_t cell); // GetCollectionCellRowAndColumn
 	void move_cursor(); // GetCollectionCellCoords
 	void handle_input(); // HandleTreasureCollectionInput
 	void change_page();

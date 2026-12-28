@@ -21,7 +21,7 @@ public:
 
 private:
 	Byte ram(uint16_t addr) const { return mem_[addr]; }
-	MenuObject object(uint16_t base) const { return MenuObject(gb_, base); }
+	MenuObject object(int n) const { return menu_object(gb_, n); }
 	bool main_power_up() const; // not a transformation's
 	void unrealistic();
 

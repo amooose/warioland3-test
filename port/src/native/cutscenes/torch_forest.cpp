@@ -30,15 +30,15 @@ void TorchForest::play()
 		wait(30);
 		break;
 	case 1: // .Func_9de1b
-		place(wSceneObj2, 192, 50, 0x01);
-		mem_.scene_obj1_y_coord() = 3;
+		place(object(2), 192, 50, 0x01);
+		object(1).y() = 3;
 		advance();
 		break;
 	case 2: // .Func_9de33
 		wait(40);
 		break;
 	case 3: // .Func_9de38
-		rise(wSceneObj2, 0x8e, 0x68);
+		rise(object(2), 0x8e, 0x68);
 		break;
 	case 4:
 		end(100);
@@ -48,13 +48,13 @@ void TorchForest::play()
 		return;
 	}
 	// Func_9f508
-	draw_shadow(wSceneObj2, wCurSceneObj, 0x03, 0x05); // Func_9fb97
-	uint8_t state = mem_.scene_obj2_state();
+	draw_shadow(object(2), SHADOW_1, 0x03, 0x05); // Func_9fb97
+	uint8_t state = object(2).state();
 	if (!state)
 		return;
-	uint16_t obj = animate(wSceneObj2State, frameset(ADDR_Func_9f508 + 0x1f, state));
-	if (mem_.scene_obj2_state() == 0x01)
-		loop_sound(wSceneObj2Unk7, 0x0e, SFX_01E); // .Func_9f52e
+	const SceneObject obj = animate(object(2), frameset(ADDR_Func_9f508 + 0x1f, state));
+	if (object(2).state() == 0x01)
+		loop_sound(object(2).unk7(), 0x0e, SFX_01E); // .Func_9f52e
 	draw(obj, ADDR_OAM_be2d9);
 }
 

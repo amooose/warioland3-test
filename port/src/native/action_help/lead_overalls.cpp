@@ -9,13 +9,13 @@ void LeadOverallsDemo::run()
 	if (wram_.action_help_blacked_out())
 		return;
 	if (!wram_.action_help_frozen()) {
-		animate_object(enemy(), wMenuObj4FramesetBank, wMenuObj4AnimationEnded);
+		animate_object(enemy());
 		animate_wario(0x05);
 	}
 	load_object_sprite(enemy());
 	load_wario_sprite();
-	MenuObject debris = object(wMenuObj5);
-	animate_object(debris, wMenuObj5FramesetBank, wMenuObj5AnimationEnded);
+	MenuObject debris = object(5);
+	animate_object(debris);
 	load_object_sprite(debris);
 }
 
@@ -114,7 +114,7 @@ void LeadOverallsDemo::land()
 
 void LeadOverallsDemo::blocks_come()
 {
-	if (!wram_.menu_obj4_animation_ended())
+	if (!object(4).animation_ended())
 		return;
 	show_vertical_block_pair();
 	show_wario_idle();
@@ -191,14 +191,14 @@ void LeadOverallsDemo::fall_off()
 	show_wario_walk();
 	show_dright();
 	init_object(enemy(), 0x50, 0xc0, ADDR_Frameset_1e6f66, ADDR_OAM_1e6bab, BANK_OAM_1e6bab);
-	init_object(object(wMenuObj5), 0x40, 0xb8, ADDR_Frameset_1e6b8b, ADDR_OAM_1e697c, BANK_OAM_1e697c);
+	init_object(object(5), 0x40, 0xb8, ADDR_Frameset_1e6b8b, ADDR_OAM_1e697c, BANK_OAM_1e697c);
 	next_state();
 }
 
 bool LeadOverallsDemo::move_futamogu(uint8_t x)
 {
 	dec_twice_odd(enemy().x());
-	uint8_t &debris_x = object(wMenuObj5).x();
+	uint8_t &debris_x = object(5).x();
 	debris_x = static_cast<uint8_t>(enemy().x() - 8);
 	return debris_x < x;
 }

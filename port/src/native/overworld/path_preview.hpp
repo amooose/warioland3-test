@@ -19,9 +19,13 @@ private:
 	void step_arrow(); // Func_8150c.Func_81615
 	uint8_t next_path_leg(); // Func_810fc
 	void face_path(); // Func_8150c.Func_816f6
-	void copy_trail(uint16_t dest); // Func_8150c.Func_815c1, .Func_815e5
-	void hide_trail(uint16_t state); // Func_8150c.Func_81609
+	void copy_trail(int first); // Func_8150c.Func_815c1, .Func_815e5
+	void hide_trail(int first); // Func_8150c.Func_81609
 	void draw_arrows(); // Func_81714
+	void draw_arrow(SceneObject obj);
+	SceneObject arrow() const; // the one being moved; its unk7 is its step
+	SceneObject arrow(int n) const; // in its slot, 0 to 3
+	Little16 &level_paths() const { return mem_.preview_level_paths(); } // Func_82111
 	void set_wario_oam(uint8_t oam);
 };
 

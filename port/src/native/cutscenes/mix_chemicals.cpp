@@ -26,8 +26,8 @@ void MixChemicals::load()
 	load_cutscene_bg_maps(gb_, 18);
 	load_cutscene_bg_maps(gb_, 19);
 	set_bg_priority_on_top_rows_vram0(gb_);
-	place(wSceneObj2, 0x40, 0x58, 0x02);
-	place(wSceneObj3, 0x58, 0x58, 0x01);
+	place(object(2), 0x40, 0x58, 0x02);
+	place(object(3), 0x58, 0x58, 0x01);
 	draw_scene();
 }
 
@@ -40,7 +40,7 @@ void MixChemicals::play()
 	case 1: { // .Func_9e688: down on even frames
 		if (frame() & 1)
 			break;
-		uint8_t y = ++mem_.scene_obj2_y_coord();
+		uint8_t y = ++object(2).y();
 		if (y == 0x45) {
 			play_sfx(mem_, SFX_112); // Func_9ce1f
 			break;
@@ -50,27 +50,27 @@ void MixChemicals::play()
 		break;
 	}
 	case 2: // .Func_9e69c
-		set_state(wSceneObj2, 0x03);
+		set_state(object(2), 0x03);
 		advance();
 		break;
 	case 3: // .Func_9e6a7
-		if (mem_.scene_obj2_frame() != 0x04)
+		if (object(2).frame() != 0x04)
 			break;
 		play_sfx(mem_, SFX_0A1);
 		advance();
 		break;
 	case 4: // .Func_9e6b8
-		if (!mem_.scene_obj2_state())
+		if (!object(2).state())
 			advance();
 		break;
 	case 5: // .Func_9e6c0
 		wait(45);
 		break;
 	case 6: // .Func_9e6c5: down a pixel every 4 frames, bubbling
-		loop_sound(wSceneObj3Unk7, 0x10, SFX_01F); // .Func_9e6d7
+		loop_sound(object(3).unk7(), 0x10, SFX_01F); // .Func_9e6d7
 		if (frame() & 0x03)
 			break;
-		if (++mem_.scene_obj3_y_coord() == 0x78)
+		if (++object(3).y() == 0x78)
 			advance();
 		break;
 	case 7:
@@ -83,24 +83,24 @@ void MixChemicals::play()
 	draw_scene();
 }
 
-// Func_9f8da: wSceneObj2 and 3. State 3 (pouring) ends in 0; at its frame 7
-// the BG map flips, once (wSceneObj2Unk7).
+// Func_9f8da: object 2 and 3. State 3 (pouring) ends in 0; at its frame 7
+// the BG map flips, once (object 2).
 void MixChemicals::draw_scene()
 {
-	for (uint16_t state : {wSceneObj2State, wSceneObj3State}) {
-		uint8_t s = mem_[state];
+	for (const SceneObject obj : {object(2), object(3)}) {
+		uint8_t s = obj.state();
 		if (!s)
 			continue;
-		uint16_t obj = animate(state, frameset(ADDR_Func_9f8da + 0x3f, s));
-		if (mem_[state] != 0x03) {
+		animate(obj, frameset(ADDR_Func_9f8da + 0x3f, s));
+		if (obj.state() != 0x03) {
 			draw(obj, ADDR_OAM_bf2ab);
 			continue;
 		}
 		// .Func_9f912: when it ends, state 0 (and nothing to draw)
 		if (!next_state_when_done(obj, 0x00))
 			draw(obj, ADDR_OAM_bf2ab);
-		uint8_t &flipped = mem_.scene_obj2_unk7();
-		if (flipped || mem_.scene_obj2_frame() != 0x07)
+		uint8_t &flipped = object(2).unk7();
+		if (flipped || object(2).frame() != 0x07)
 			continue;
 		wram_.lcdc_flags_to_flip() = LCDC_BG_MAP;
 		flipped = 0x01;

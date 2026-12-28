@@ -19,7 +19,7 @@ public:
 	Screen(GB *gb, uint8_t code_bank) : gb_(gb), mem_(gb, code_bank), wram_(gb), hram_(gb), routines_(gb, code_bank) {}
 
 protected:
-	MenuObject object(uint16_t base) const { return MenuObject(gb_, base); }
+	MenuObject object(int n) const { return menu_object(gb_, n); }
 	void unrealistic();
 
 	GB *gb_;
@@ -73,8 +73,8 @@ public:
 	void run_state(); // _CreditsStateTable
 
 private:
-	MenuObject music_box() const { return object(wCreditsMusicBox); }
-	MenuObject winding_key() const { return object(wMenuObj1); }
+	MenuObject music_box() const { return MenuObject(gb_, wCreditsMusicBox); }
+	MenuObject winding_key() const { return object(1); }
 
 	void init(); // InitCredits
 	void load_gfx(); // LoadCreditsGfx

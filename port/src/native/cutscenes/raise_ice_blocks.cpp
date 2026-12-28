@@ -27,14 +27,14 @@ void RaiseIceBlocks::load()
 	load_cutscenes8_5_gfx_vram1(gb_);
 	load_cutscene_bg_maps(gb_, 26);
 	clear_temp_pals(gb_);
-	place(wSceneObj2, 88, 98, 0x03);
-	place(wSceneObj3, 88, 70, 0x01);
-	mem_.scene_obj4_y_coord() = 72;
-	mem_.scene_obj4_x_coord() = 82;
-	mem_.scene_obj5_y_coord() = 68;
-	mem_.scene_obj5_x_coord() = 70;
-	mem_.scene_obj6_y_coord() = 60;
-	mem_.scene_obj6_x_coord() = 52;
+	place(object(2), 88, 98, 0x03);
+	place(object(3), 88, 70, 0x01);
+	object(4).y() = 72;
+	object(4).x() = 82;
+	object(5).y() = 68;
+	object(5).x() = 70;
+	object(6).y() = 60;
+	object(6).x() = 52;
 	draw_scene();
 }
 
@@ -42,12 +42,11 @@ void RaiseIceBlocks::play()
 {
 	// .Func_9dfb6, .Func_9dfa6, .Func_9dfae: the bubbles up on even frames,
 	// gone at y $20
-	for (uint16_t obj : {wSceneObj4, wSceneObj5, wSceneObj6}) {
-		uint16_t state = static_cast<uint16_t>(obj + 6);
-		if (!mem_[state] || (wram_.scene_frames() & 1))
+	for (const SceneObject obj : {object(4), object(5), object(6)}) {
+		if (!obj.state() || (wram_.scene_frames() & 1))
 			continue;
-		if (--mem_[obj] == 0x20)
-			mem_[state] = 0;
+		if (--obj.y() == 0x20)
+			obj.state() = 0;
 	}
 	switch (wram_.scene_step()) {
 	case 0:
@@ -68,13 +67,13 @@ void RaiseIceBlocks::play()
 	case 4: // .Func_9df57
 	case 6:
 	case 8:
-		set_state(wSceneObj2, 0x02);
+		set_state(object(2), 0x02);
 		advance();
 		break;
 	case 5: // .Func_9df62
 	case 7:
 	case 9:
-		if (mem_.scene_obj2_state() == 0x03)
+		if (object(2).state() == 0x03)
 			advance();
 		break;
 	case 10: // .Func_9df6b
@@ -83,10 +82,10 @@ void RaiseIceBlocks::play()
 	case 11: { // .Func_9df70: up a pixel every 8 frames, letting the bubbles go
 		if (wram_.scene_frames() & 0x07)
 			break;
-		uint8_t y = --mem_.scene_obj3_y_coord();
-		uint16_t bubble = y == 0x48 ? wSceneObj4State : y == 0x44 ? wSceneObj5State : y == 0x3c ? wSceneObj6State : 0;
+		uint8_t y = --object(3).y();
+		const int bubble = y == 0x48 ? 4 : y == 0x44 ? 5 : y == 0x3c ? 6 : 0;
 		if (bubble) {
-			mem_[bubble] = 0x04;
+			object(bubble).y() = 0x04;
 			play_sfx(mem_, SFX_00F);
 			break;
 		}
@@ -104,20 +103,20 @@ void RaiseIceBlocks::play()
 	draw_scene();
 }
 
-// Func_9f5a0: wSceneObj4, 6, 2, 3 and 5; state 2 (on to 3) thuds at
-// wSceneObj2's frame 3, once each time (wSceneObj2Unk7 remembers)
+// Func_9f5a0: object 4, 6, 2, 3 and 5; state 2 (on to 3) thuds at
+// object 2's frame 3, once each time (object 2 remembers)
 void RaiseIceBlocks::draw_scene()
 {
-	for (uint16_t state : {wSceneObj4State, wSceneObj6State, wSceneObj2State, wSceneObj3State, wSceneObj5State}) {
+	for (const SceneObject obj : {object(4), object(6), object(2), object(3), object(5)}) {
 		for (;;) {
-			uint8_t s = mem_[state];
+			uint8_t s = obj.state();
 			if (!s)
 				break;
-			uint16_t obj = animate(state, frameset(ADDR_Func_9f5a0 + 0x3d, s));
-			if (mem_[state] == 0x02) {
+			animate(obj, frameset(ADDR_Func_9f5a0 + 0x3d, s));
+			if (obj.state() == 0x02) {
 				// .Func_9f5e5
-				uint8_t frame = mem_.scene_obj2_frame();
-				uint8_t &hit = mem_.scene_obj2_unk7();
+				uint8_t frame = object(2).frame();
+				uint8_t &hit = object(2).unk7();
 				if (!hit) {
 					if (frame == 0x03) {
 						play_sfx(mem_, SFX_0BA);

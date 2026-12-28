@@ -25,9 +25,9 @@ void Prologue::set_fade(uint8_t fade)
 // Prologue.Func_ae067: the music box on its pedestal (scene object 3)
 void Prologue::place_music_box()
 {
-	mem_.scene_obj3_y_coord() = 195;
-	mem_.scene_obj3_x_coord() = 120;
-	set_state(wSceneObj3State, 0x09);
+	object(3).y() = 195;
+	object(3).x() = 120;
+	set_state(object(3), 0x09);
 }
 
 // Prologue.Func_ae0ab: the BG palettes from pals, and the configs for
@@ -122,12 +122,12 @@ void Prologue::step()
 		mem_.scene_wario_x_coord() = 240;
 		set_wario_state(SCENEWARIO_NONE);
 		place_music_box();
-		mem_.scene_obj1() = 187;
-		mem_.scene_obj2_y_coord() = 187;
-		mem_.scene_obj1_x_coord() = 120;
-		mem_.scene_obj2_x_coord() = 120;
+		object(1).y() = 187;
+		object(2).y() = 187;
+		object(1).x() = 120;
+		object(2).x() = 120;
 		mem_.unk_2d8b0() = 0;
-		set_state(wSceneObj1State, 0x00);
+		set_state(object(1), 0x00);
 		play_music2(mem_, MUSIC_MUSIC_BOX_CAVE);
 		set_fade(0x06);
 		return;
@@ -136,10 +136,10 @@ void Prologue::step()
 		wram_.scy() = 0;
 		wram_.scx() = 0;
 		mem_.lcdc_flags_to_flip() = LCDC_BG_MAP;
-		mem_.scene_obj8() = 80;
-		mem_.scene_obj8_x_coord() = 80;
-		set_state(wSceneObj8State, 0x0d);
-		set_state(wSceneObj3State, 0x00);
+		object(8).y() = 80;
+		object(8).x() = 80;
+		set_state(object(8), 0x0d);
+		set_state(object(3), 0x00);
 		far_copy(BANK_Pals_86a8d, ADDR_Pals_86a8d, wTempOBPals, PAL_SIZE);
 		load_pals(ADDR_Pals_86a0d);
 		return;
@@ -150,8 +150,8 @@ void Prologue::step()
 		mem_.lcdc_flags_to_flip() = LCDC_BG_MAP;
 		set_wario_state(SCENEWARIO_HOLD_MUSIC_BOX);
 		place_music_box();
-		set_state(wSceneObj1State, 0x0e);
-		set_state(wSceneObj8State, 0x00);
+		set_state(object(1), 0x0e);
+		set_state(object(8), 0x00);
 		routines_.copy(wTempPals2, wTempOBPals, PAL_SIZE);
 		load_pals(ADDR_Pals_869cd);
 		return;
@@ -201,13 +201,13 @@ void Prologue::step()
 	case 35: // .Func_ae19e: the text arrow once he looks back
 		if (mem_.scene_wario_state() != SCENEWARIO_LOOK_BACK)
 			return;
-		set_state(wSceneObj1State, 0x01);
+		set_state(object(1), 0x01);
 		next_step();
 		return;
 	case 36: // .Func_ae1af
 		if (!(wram_.joypad_pressed() & (1 << B_PAD_A)))
 			return;
-		set_state(wSceneObj1State, 0x00);
+		set_state(object(1), 0x00);
 		SceneCommon(gb_).clear_textbox();
 		next_step();
 		return;
@@ -229,17 +229,17 @@ void Prologue::music_box_close_up()
 	switch (sub_step()) {
 	case 0: wait_sub(20); return; // .Wait20
 	case 1: // .Func_ae1f5
-		mem_.scene_obj4() = 56;
-		mem_.scene_obj4_x_coord() = 56;
-		set_state(wSceneObj4State, 0x0e);
+		object(4).y() = 56;
+		object(4).x() = 56;
+		set_state(object(4), 0x0e);
 		play_sfx(mem_, SFX_104);
 		next_sub();
 		return;
 	case 2: wait_sub(10); return; // .Wait10
 	case 3: // .Func_ae215
-		mem_.scene_obj5() = 48;
-		mem_.scene_obj5_x_coord() = 120;
-		set_state(wSceneObj5State, 0x0e);
+		object(5).y() = 48;
+		object(5).x() = 120;
+		set_state(object(5), 0x0e);
 		next_sub();
 		return;
 	case 4: wait_sub(90); return; // .Wait90
@@ -279,14 +279,14 @@ void Prologue::enter_cave()
 	case 3: // .ShowEmote
 		if (sub_frames() < 0x16)
 			return;
-		mem_.cur_scene_obj() = static_cast<uint8_t>(mem_.scene_wario_y_coord() - 24);
-		mem_.cur_scene_obj_x_coord() = static_cast<uint8_t>(mem_.scene_wario_x_coord() + 16);
-		set_state(wCurSceneObjState, 0x11);
+		cur_object().y() = static_cast<uint8_t>(mem_.scene_wario_y_coord() - 24);
+		cur_object().x() = static_cast<uint8_t>(mem_.scene_wario_x_coord() + 16);
+		set_state(cur_object(), 0x11);
 		play_sfx(mem_, SFX_106);
 		next_sub();
 		return;
 	case 4: // .WaitEmoteAnimation
-		if (!mem_.cur_scene_obj_state())
+		if (!cur_object().state())
 			next_sub();
 		return;
 	case 5: wait_sub(26); return; // .Wait26
@@ -328,17 +328,17 @@ void Prologue::music_box_glow()
 	switch (glow) {
 	case 0: return; // Func_ae2fb
 	case 1: case 3: // Func_ae2ed
-		set_state(wSceneObj1State, 0x0e);
+		set_state(object(1), 0x0e);
 		next();
 		return;
 	case 2: // Func_ae303
-		if (mem_.scene_obj1_state())
+		if (object(1).state())
 			return;
 		glow = 0;
 		mem_.unk_2d8b1() = 0;
 		return;
 	case 4: // Func_ae2fc
-		if (!mem_.scene_obj1_state())
+		if (!object(1).state())
 			next();
 		return;
 	case 5: // Func_ae30e: again after 20 frames
@@ -388,7 +388,7 @@ void Prologue::sucked_into_music_box()
 	auto bump = [this] { play_sfx(mem_, SFX_BUMP); }; // .PlayBumpSFX
 	switch (sub_step()) {
 	case 0: // .Func_ae352: the glow over
-		if (!mem_.scene_obj1_state())
+		if (!object(1).state())
 			next_sub();
 		return;
 	case 1: // .Func_ae35a
@@ -405,7 +405,7 @@ void Prologue::sucked_into_music_box()
 	case 4: // .Func_ae37c
 		if (frames >= 0x08)
 			return;
-		set_state(wSceneObj3State, 0x0a);
+		set_state(object(3), 0x0a);
 		next_sub();
 		return;
 	case 5: // .WarioShortHopBack
@@ -422,10 +422,10 @@ void Prologue::sucked_into_music_box()
 	case 6: { // .MusicBoxRise: a pixel every 8 frames, its glow at 180
 		if (frames & 0x07)
 			return;
-		uint8_t y = --mem_.scene_obj3_y_coord();
-		mem_.scene_obj2_y_coord() = static_cast<uint8_t>(y - 8);
+		uint8_t y = --object(3).y();
+		object(2).y() = static_cast<uint8_t>(y - 8);
 		if (y == 180) {
-			set_state(wSceneObj2State, 0x0c);
+			set_state(object(2), 0x0c);
 			mem_.unk_2d150() = 0x01;
 		} else if (y == 165) {
 			next_sub();
@@ -434,26 +434,26 @@ void Prologue::sucked_into_music_box()
 	}
 	case 7: case 20: wait_sub(120); return; // .Wait120_1, .Wait120
 	case 8: // .Func_ae3d8
-		set_state(wSceneObj2State, 0x00);
+		set_state(object(2), 0x00);
 		next_sub();
 		return;
 	case 9: // .Func_ae3e2: the sparkle over Wario
-		mem_.cur_scene_obj() = static_cast<uint8_t>(mem_.scene_wario_y_coord() - 8);
-		mem_.cur_scene_obj_x_coord() = mem_.scene_wario_x_coord();
-		set_state(wCurSceneObjState, 0x0e);
+		cur_object().y() = static_cast<uint8_t>(mem_.scene_wario_y_coord() - 8);
+		cur_object().x() = mem_.scene_wario_x_coord();
+		set_state(cur_object(), 0x0e);
 		next_sub();
 		return;
 	case 10: // .Func_ae3fa
-		if (mem_.cur_scene_obj_state())
+		if (cur_object().state())
 			return;
 		mem_.unk_2d150() = 0x80;
 		next_sub();
 		return;
 	case 11: { // .Func_ae407: Wario turned into a light, OB palette 0
 		// all (28, 28, 28)
-		mem_.cur_scene_obj() = static_cast<uint8_t>(mem_.scene_wario_y_coord() - 16);
-		mem_.cur_scene_obj_x_coord() = static_cast<uint8_t>(mem_.scene_wario_x_coord() + 2);
-		set_state(wCurSceneObjState, 0x15);
+		cur_object().y() = static_cast<uint8_t>(mem_.scene_wario_y_coord() - 16);
+		cur_object().x() = static_cast<uint8_t>(mem_.scene_wario_x_coord() + 2);
+		set_state(cur_object(), 0x15);
 		constexpr uint16_t GREY = 28 | 28 << 5 | 28 << 10;
 		for (uint16_t i = 0; i < 4; i++) {
 			mem_[wTempOBPals + i * 2] = static_cast<uint8_t>(GREY);
@@ -464,15 +464,15 @@ void Prologue::sucked_into_music_box()
 		return;
 	}
 	case 12: // .Func_ae435
-		if (mem_.cur_scene_obj_state() != 0x16)
+		if (cur_object().state() != 0x16)
 			return;
 		set_wario_state(SCENEWARIO_NONE);
 		next_sub();
 		return;
 	case 13: wait_sub(60); return; // .Wait60
 	case 14: { // .Func_ae447: the light flies into the box
-		uint8_t &y = mem_.cur_scene_obj();
-		uint8_t &x = mem_.cur_scene_obj_x_coord();
+		uint8_t &y = cur_object().y();
+		uint8_t &x = cur_object().x();
 		if (y >= 181) {
 			if (frames & 0x03)
 				return;
@@ -484,25 +484,25 @@ void Prologue::sucked_into_music_box()
 		++x; // .above_181
 		y -= 2;
 		if (y == 168)
-			set_state(wCurSceneObjState, 0x17);
+			set_state(cur_object(), 0x17);
 		else if (y == 156)
 			next_sub();
 		return;
 	}
 	case 15: // .Func_ae476
-		set_state(wSceneObj3State, 0x09);
-		set_state(wCurSceneObjState, 0x00);
+		set_state(object(3), 0x09);
+		set_state(cur_object(), 0x00);
 		next_sub();
 		return;
 	case 16: // .Func_ae488: the box shakes, every other frame
 		if (frames & 1)
 			return;
 		if (frames >> 1 == 0x01) { // .IncreaseX
-			++mem_.scene_obj3_x_coord();
+			++object(3).x();
 		} else if (frames >> 1 == 0x02) { // .DecreaseX
-			mem_.scene_obj3_x_coord() -= 2;
+			object(3).x() -= 2;
 		} else {
-			++mem_.scene_obj3_x_coord();
+			++object(3).x();
 			next_sub();
 		}
 		return;
@@ -511,7 +511,7 @@ void Prologue::sucked_into_music_box()
 		uint8_t &counter = sub_frames();
 		if (counter >= 0x14) // .Func_ae4c0
 			counter = 0x10;
-		uint8_t &y = mem_.scene_obj3_y_coord();
+		uint8_t &y = object(3).y();
 		y += mem_[static_cast<uint16_t>(FALL + counter)];
 		if (y < 195)
 			return;
@@ -526,7 +526,7 @@ void Prologue::sucked_into_music_box()
 		uint8_t last = mem_[static_cast<uint16_t>(entry + 1)];
 		if (!dy)
 			return;
-		uint8_t &y = mem_.scene_obj3_y_coord();
+		uint8_t &y = object(3).y();
 		y += dy;
 		if (y == 195)
 			bump();
@@ -567,9 +567,9 @@ void Prologue::wake_up()
 	case 4: // Func_ae5b1: the sweat drop
 		if (frames < 0x05)
 			return;
-		mem_.cur_scene_obj_y_coord() = static_cast<uint8_t>(mem_.scene_wario_y_coord() - 1);
-		mem_.cur_scene_obj_x_coord() = static_cast<uint8_t>(mem_.scene_wario_x_coord() + 9);
-		set_state(wCurSceneObjState, 0x14);
+		cur_object().y() = static_cast<uint8_t>(mem_.scene_wario_y_coord() - 1);
+		cur_object().x() = static_cast<uint8_t>(mem_.scene_wario_x_coord() + 9);
+		set_state(cur_object(), 0x14);
 		next_sub();
 		return;
 	case 5: after(0x8c, SCENEWARIO_SIT_STILL); return; // Func_ae5d0
@@ -719,9 +719,9 @@ void Prologue::bounce()
 		set_wario_state(state);
 		play_sfx(mem_, SFX_BUMP); // .PlayBumpSfx
 		if (stars) { // .asm_ae77f
-			mem_.cur_scene_obj() = mem_.scene_wario_y_coord();
-			mem_.cur_scene_obj_x_coord() = mem_.scene_wario_x_coord();
-			set_state(wCurSceneObjState, 0x10);
+			cur_object().y() = mem_.scene_wario_y_coord();
+			cur_object().x() = mem_.scene_wario_x_coord();
+			set_state(cur_object(), 0x10);
 		}
 		next();
 	};
@@ -782,14 +782,14 @@ void Prologue::walk_to_cave()
 		return;
 	case 5: wait_wario(SCENEWARIO_IDLE_RIGHT); return; // .WarioIdleRight
 	case 6: // .ShowEmote
-		mem_.cur_scene_obj() = static_cast<uint8_t>(mem_.scene_wario_y_coord() - 24);
-		mem_.cur_scene_obj_x_coord() = static_cast<uint8_t>(mem_.scene_wario_x_coord() + 16);
-		set_state(wCurSceneObjState, 0x11);
+		cur_object().y() = static_cast<uint8_t>(mem_.scene_wario_y_coord() - 24);
+		cur_object().x() = static_cast<uint8_t>(mem_.scene_wario_x_coord() + 16);
+		set_state(cur_object(), 0x11);
 		play_sfx(mem_, SFX_106);
 		next_sub();
 		return;
 	case 7: // .WaitEmoteAnimation
-		if (!mem_.cur_scene_obj_state())
+		if (!cur_object().state())
 			next_sub();
 		return;
 	case 8: case 11: wait_sub(40); return; // .Wait40_1, .Wait40_2
@@ -862,56 +862,48 @@ constexpr PartStep PART4[] = {
 };
 
 struct Part {
-	uint16_t counter; // its action the byte before
-	uint16_t obj, shadow;
+	StepTimerFields timer; // the action, and its frames
+	int obj, shadow; // scene objects
 	const PartStep *steps;
 	uint8_t count;
 };
 
 constexpr Part PARTS[] = {
-	{wPlanePart1Counter, wSceneObj3, 0, PART1, sizeof(PART1) / sizeof(PART1[0])},
-	{wPlanePart2Counter, wSceneObj4, wSceneObj1, PART2, sizeof(PART2) / sizeof(PART2[0])},
-	{wPlanePart3Counter, wSceneObj5, wSceneObj2, PART3, sizeof(PART3) / sizeof(PART3[0])},
-	{wPlanePart4Counter, wSceneObj9, wSceneObj8, PART4, sizeof(PART4) / sizeof(PART4[0])},
+	{{&GameState::plane_part1_action, &GameState::plane_part1_counter}, 3, 0, PART1, sizeof(PART1) / sizeof(PART1[0])},
+	{{&GameState::plane_part2_action, &GameState::plane_part2_counter}, 4, 1, PART2, sizeof(PART2) / sizeof(PART2[0])},
+	{{&GameState::plane_part3_action, &GameState::plane_part3_counter}, 5, 2, PART3, sizeof(PART3) / sizeof(PART3[0])},
+	{{&GameState::plane_part4_action, &GameState::plane_part4_counter}, 9, 8, PART4, sizeof(PART4) / sizeof(PART4[0])},
 };
 
 } // namespace
-
-// Func_ae915: the counter's action's next step
-void Prologue::next_action(uint16_t counter)
-{
-	mem_[counter] = 0;
-	++mem_[static_cast<uint16_t>(counter - 1)];
-}
 
 // Func_ae8bb: the parts, each starting 8 frames after the last
 void Prologue::plane_parts()
 {
 	for (int i = 0; i < 4; i++)
 		plane_part(i);
-	uint8_t &frames = mem_.unk_2d8a1();
-	++frames;
-	uint8_t part = mem_.unk_2d8a0();
+	const StepTimer starts = {mem_.unk_2d8a0(), mem_.unk_2d8a1()};
+	++starts.frames;
+	uint8_t part = starts.step;
 	if (part == 4) // .Func_ae8d8: all started
 		return;
 	if (part > 4) {
 		unrealistic();
 		return;
 	}
-	if (frames < 0x08)
+	if (starts.frames < 0x08)
 		return;
-	next_action(PARTS[part].counter);
-	next_action(w2d8a1); // .asm_ae912
+	mem_[PARTS[part].timer].next(); // Func_ae915
+	starts.next(); // .asm_ae912
 }
 
 // Func_ae924, Func_ae9ee, Func_aeb0d, Func_aec1f: a part's script
 void Prologue::plane_part(int index)
 {
 	const Part &part = PARTS[index];
-	uint16_t counter = part.counter;
-	Byte frames = mem_[counter];
-	++frames;
-	Byte action = mem_[static_cast<uint16_t>(counter - 1)];
+	const StepTimer timer = mem_[part.timer];
+	uint8_t &action = timer.step;
+	++timer.frames;
 	if (!action)
 		return;
 	uint8_t i = action - 1;
@@ -920,55 +912,53 @@ void Prologue::plane_part(int index)
 		return;
 	}
 	const PartStep &step = part.steps[i];
-	uint16_t obj = part.obj;
-	auto move = [&] { // ApplyOWMovement: whether still moving
-		return !home::apply_ow_movement(gb_, obj, step.data, false, mem_.code_bank()).finished;
-	};
+	const SceneObject obj = object(part.obj);
+	const SceneObject shadow = object(part.shadow);
 	auto follow = [&] { // the shadow under it
-		mem_.scene_object(part.shadow).y() = mem_.scene_object(obj).y();
-		mem_.scene_object(part.shadow).x() = mem_.scene_object(obj).x();
+		shadow.y() = obj.y();
+		shadow.x() = obj.x();
 	};
 	switch (step.op) {
 	case PartOp::PLACE: // SetSceneObjCoordAndState
-		mem_.scene_object(obj).y() = step.y;
-		mem_.scene_object(obj).x() = step.x;
-		set_state(static_cast<uint16_t>(obj + 6), step.state);
+		obj.y() = step.y;
+		obj.x() = step.x;
+		set_state(obj, step.state);
 		if (step.shadow == HIDE_SHADOW) {
-			set_state(static_cast<uint16_t>(part.shadow + 6), 0x00);
+			set_state(shadow, 0x00);
 		} else if (step.shadow == SHOW_SHADOW) {
 			follow();
-			set_state(static_cast<uint16_t>(part.shadow + 6), 0x0f);
+			set_state(shadow, 0x0f);
 		}
-		next_action(counter);
+		timer.next();
 		return;
 	case PartOp::FALL:
-		move();
+		move(obj, step.data);
 		if (step.shadow == FOLLOW)
 			follow();
-		if (mem_.scene_object(obj).y() != 0x62)
+		if (obj.y() != 0x62)
 			return;
 		if (step.shadow == FOLLOW)
-			set_state(static_cast<uint16_t>(part.shadow + 6), 0x10);
+			set_state(shadow, 0x10);
 		play_sfx(mem_, SFX_006);
 		++action;
 		return;
 	case PartOp::ROLL:
-		if (move())
+		if (move(obj, step.data))
 			return;
 		play_sfx(mem_, SFX_006);
-		next_action(counter);
+		timer.next();
 		return;
 	case PartOp::WAIT:
-		if (frames >= step.y)
-			next_action(counter);
+		if (timer.frames >= step.y)
+			timer.next();
 		return;
 	case PartOp::STATE:
-		set_state(static_cast<uint16_t>(obj + 6), step.state);
-		next_action(counter);
+		set_state(obj, step.state);
+		timer.next();
 		return;
 	case PartOp::END:
 		action = 0;
-		set_state(static_cast<uint16_t>(obj + 6), 0x00);
+		set_state(obj, 0x00);
 		return;
 	}
 }

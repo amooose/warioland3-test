@@ -48,6 +48,8 @@ public:
 // (wSceneObj1 on, wOWUIObj1 on, wCurSceneObj): a sprite and its animation
 class SceneObject : public Sprite<2, 8> {
 public:
+	static constexpr int LENGTH = 8;
+
 	using Sprite::Sprite;
 	uint8_t &duration() const { return byte(4); }
 	uint8_t &frameset_offset() const { return byte(5); }
@@ -55,6 +57,8 @@ public:
 	uint8_t &unk7() const { return byte(7); } // a counter, for most
 
 	// state, from its first frame
+	void copy_from(const SceneObject &from) const { for (int i = 0; i < LENGTH; i++) byte(i) = from.byte(i); }
+	void clear() const { for (int i = 0; i < LENGTH; i++) byte(i) = 0; }
 	void start(uint8_t new_state) const
 	{
 		duration() = 0;
@@ -160,7 +164,9 @@ inline ObjectSlot Memory::active_object(uint8_t id) const
 }
 inline ObjectSlot Memory::current_object() const { return object(wCurObj); }
 inline SpriteOam Memory::sprite(uint16_t base) const { return SpriteOam(gb_, base); }
-inline SceneObject Memory::scene_object(uint16_t base) const { return SceneObject(gb_, base); }
+inline SceneObject Memory::scene_object_at(uint16_t base) const { return SceneObject(gb_, base); }
+inline SceneObject Memory::scene_object(int n) const { return scene_object_at(static_cast<uint16_t>(wCurSceneObj + n * SceneObject::LENGTH)); }
+inline SceneObject Memory::ui_object(int n) const { return scene_object_at(static_cast<uint16_t>(wOWUIObj1 + (n - 1) * SceneObject::LENGTH)); }
 inline HdmaConfig Memory::hdma_config(uint16_t base) const { return HdmaConfig(gb_, base); }
 inline PalConfig Memory::pal_config(uint16_t base) const { return PalConfig(gb_, base); }
 

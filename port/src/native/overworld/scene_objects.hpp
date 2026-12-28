@@ -18,8 +18,8 @@ public:
 	void update_after(); // Func_b4aa9
 
 private:
-	void run(uint8_t side, uint16_t state); // Func_b4fa2 and the like
-	void run_state(uint8_t side, uint16_t state, uint8_t s); // Func_b4fab and the like
+	void run(uint8_t side, SceneObject obj); // Func_b4fa2 and the like
+	void run_state(uint8_t side, SceneObject obj, uint8_t s); // Func_b4fab and the like
 	void after(uint8_t special);
 };
 

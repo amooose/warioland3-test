@@ -16,14 +16,13 @@ public:
 	void temple_back_objs(); // UpdateTempleSceneObjs
 	void prologue_front_objs(); // UpdatePrologueSceneObjects
 	void prologue_back_objs(); // Func_ac3fd
-	void epilogue_obj(uint16_t state); // Func_ac0b6
-	void temple_obj(uint16_t state); // UpdateTempleSceneObjAnimation
-	void prologue_obj(uint16_t state); // Func_ac409
+	void epilogue_obj(SceneObject obj); // Func_ac0b6
+	void temple_obj(SceneObject obj); // UpdateTempleSceneObjAnimation
+	void prologue_obj(SceneObject obj); // Func_ac409
 
 private:
-	bool scene_obj(uint16_t state);
-	void run(const void *machine, uint16_t state);
-	void carry(uint16_t obj, uint16_t phase); // Func_ac0b6.Func_ac1c3
+	void run(const void *machine, SceneObject obj);
+	void carry(SceneObject obj); // Func_ac0b6.Func_ac1c3
 };
 
 } // namespace wl3::overworld

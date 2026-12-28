@@ -83,7 +83,7 @@ void LanguageSelection::init()
 	mem_[rSCX] = 0;
 	wram_.language() = ENGLISH;
 
-	MenuObject cursor = object(wMenuObj1);
+	MenuObject cursor = object(1);
 	cursor.init(70, 24, ADDR_Frameset_76b5);
 	cursor.animate_in(BANK_LanguageSelectionStateTable);
 	cursor.load_sprite(ROM(gb_, OAM_75c3));
@@ -114,7 +114,7 @@ void LanguageSelection::update()
 
 void LanguageSelection::choose(uint8_t language, uint8_t cursor_y)
 {
-	object(wMenuObj1).y() = cursor_y;
+	object(1).y() = cursor_y;
 	wram_.language() = language;
 	wram_.unk_cee4() = static_cast<uint8_t>(language + 0x80); // the V-Blank function recolours
 	play_sfx(mem_, SFX_0E2);
@@ -122,7 +122,7 @@ void LanguageSelection::choose(uint8_t language, uint8_t cursor_y)
 
 void LanguageSelection::draw_cursor()
 {
-	MenuObject cursor = object(wMenuObj1);
+	MenuObject cursor = object(1);
 	cursor.animate_in(BANK_LanguageSelectionStateTable);
 	cursor.load_sprite(ROM(gb_, OAM_75c3));
 	routines_.clear_unused_virtual_oam();
@@ -165,7 +165,7 @@ void Perfect::init()
 	mem_[rSCY] = 0;
 	wram_.scy() = 0;
 
-	MenuObject text = object(wMenuObj1);
+	MenuObject text = object(1);
 	text.init(0x23, 0x2b, ADDR_Frameset_dd848);
 	text.animate_in(BANK__PerfectStateTable);
 	draw_sprite();
@@ -179,7 +179,7 @@ void Perfect::init()
 
 void Perfect::update()
 {
-	object(wMenuObj1).animate_in(BANK__PerfectStateTable);
+	object(1).animate_in(BANK__PerfectStateTable);
 	draw_sprite();
 	routines_.clear_unused_virtual_oam();
 
@@ -230,7 +230,7 @@ void Perfect::set_colours(uint16_t pals)
 
 void Perfect::draw_sprite()
 {
-	object(wMenuObj1).load_sprite(ROM(gb_, OAM_dd710), false);
+	object(1).load_sprite(ROM(gb_, OAM_dd710), false);
 }
 
 } // namespace wl3::screens

@@ -22,7 +22,7 @@ public:
 
 protected:
 	Byte ram(uint16_t addr) const { return mem_[addr]; }
-	MenuObject object(uint16_t base) const { return MenuObject(gb_, base); }
+	MenuObject object(int n) const { return menu_object(gb_, n); }
 	// a jump table index out of range: the original jumps to whatever
 	// follows the table
 	void unrealistic();
@@ -48,7 +48,7 @@ public:
 	void return_from_action_help();
 
 private:
-	MenuObject plane() const { return object(wPlaneWario); }
+	MenuObject plane() const { return MenuObject(gb_, wPlaneWario); }
 
 	// intro.asm
 	void init_intro(); // InitIntroSequence
@@ -107,7 +107,7 @@ public:
 	void load_hidden_figure_gfx(); // LoadHiddenFigureGfx (for the final battle)
 
 private:
-	MenuObject wario() const { return object(wGameOverWario); }
+	MenuObject wario() const { return MenuObject(gb_, wGameOverWario); }
 
 	void init(); // InitGameOverScreen
 	void update(); // UpdateGameOverScreen

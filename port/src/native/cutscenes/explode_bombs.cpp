@@ -22,10 +22,10 @@ void ExplodeBombs::load()
 	load_cutscenes3_gfx(gb_);
 	decompress(BANK_Cutscene09Attrmap, ADDR_Cutscene09Attrmap, v1BGMap0, true);
 	decompress(BANK_Cutscene09Tilemap, ADDR_Cutscene09Tilemap, v0BGMap0);
-	place(wSceneObj2, 83, 80, 0x04);
-	place(wSceneObj3, 54, 80, 0x02);
-	place(wSceneObj4, 83, 80, 0x03);
-	animate_all({wSceneObj2State, wSceneObj4State, wSceneObj3State}, ADDR_Func_9f2a2 + 0x21, ADDR_OAM_bd971);
+	place(object(2), 83, 80, 0x04);
+	place(object(3), 54, 80, 0x02);
+	place(object(4), 83, 80, 0x03);
+	animate_all({object(2), object(4), object(3)}, ADDR_Func_9f2a2 + 0x21, ADDR_OAM_bd971);
 }
 
 void ExplodeBombs::play()
@@ -38,7 +38,7 @@ void ExplodeBombs::play()
 		wait(15);
 		break;
 	case 2: // .Func_9d58e
-		if (++mem_.scene_obj3_y_coord() != 0x3b)
+		if (++object(3).y() != 0x3b)
 			break;
 		play_sfx(mem_, SFX_SWITCH);
 		advance();
@@ -47,7 +47,7 @@ void ExplodeBombs::play()
 		wait(60);
 		break;
 	case 4: // .Func_9d5a6
-		set_state(wSceneObj2, 0x01);
+		set_state(object(2), 0x01);
 		play_sfx(mem_, SFX_10E);
 		advance();
 		break;
@@ -55,11 +55,11 @@ void ExplodeBombs::play()
 		wait(70);
 		break;
 	case 6: // .Func_9d5be
-		if (mem_.scene_obj2_frame() == 0x03)
+		if (object(2).frame() == 0x03)
 			advance();
 		break;
 	case 7: // .Func_9d5c7
-		set_state(wSceneObj2, 0x05);
+		set_state(object(2), 0x05);
 		advance();
 		break;
 	case 8: // .Func_9d5d2
@@ -76,7 +76,7 @@ void ExplodeBombs::play()
 		return;
 	}
 	// Func_9f2a2
-	animate_all({wSceneObj2State, wSceneObj4State, wSceneObj3State}, ADDR_Func_9f2a2 + 0x21, ADDR_OAM_bd971);
+	animate_all({object(2), object(4), object(3)}, ADDR_Func_9f2a2 + 0x21, ADDR_OAM_bd971);
 }
 
 } // namespace

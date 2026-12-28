@@ -1,6 +1,6 @@
 // What the power-up demonstrations (power_ups/*.asm) share: a state machine
-// on wActionHelpState that moves Wario, an enemy or object (wMenuObj4) and
-// block debris (wMenuObj5), and shows the inputs that do it.
+// on wActionHelpState that moves Wario, an enemy or object (object 4) and
+// block debris (object 5), and shows the inputs that do it.
 //
 // The prompts, Wario's animations and the other helpers they call
 // (common1.asm, LoadActionHelpSprite_Far...) are still register-level C,
@@ -21,9 +21,9 @@ public:
 		: gb_(gb), mem_(gb, code_bank), wram_(gb), hram_(gb), routines_(gb, code_bank) {}
 
 protected:
-	MenuObject object(uint16_t base) const { return MenuObject(gb_, base); }
-	MenuObject wario() const { return object(wActionHelpWario); }
-	MenuObject enemy() const { return object(wMenuObj4); }
+	MenuObject object(int n) const { return menu_object(gb_, n); }
+	MenuObject wario() const { return MenuObject(gb_, wActionHelpWario); }
+	MenuObject enemy() const { return object(4); }
 	uint8_t &wario_var() const { return wram_.action_help_wario_var(); }
 	uint8_t &timer() const { return wram_.timer(); }
 	void unrealistic();
@@ -56,7 +56,7 @@ protected:
 	// the velocity of Wario's next jump step, its index held at the
 	// table's last entry
 	uint8_t capped_velocity();
-	// the slide (wMenuObj4)
+	// the slide (object 4)
 	void jump_over(); // over it as it moves left
 	void ride_slide(); // on top of it, until it goes down
 	void slide_down(); // Wario down to the ground as it moves left
@@ -103,7 +103,8 @@ protected:
 	// animation and sprites
 	// an object whose framesets are in the bank at bank_field; whether the
 	// animation restarted goes to ended_field (unless 0)
-	void animate_object(MenuObject obj, uint16_t bank_field, uint16_t ended_field);
+	void animate_object(MenuObject obj, uint8_t bank, bool note_end); // and, noted, whether its animation ended
+	void animate_object(MenuObject obj) { animate_object(obj, obj.frameset_bank(), true); }
 	void load_object_sprite(MenuObject obj); // LoadActionHelpSprite_Far
 	void animate_wario(uint8_t bank); // UpdateObjAnim with bank mapped
 	void load_wario_sprite(); // LoadActionHelpWarioSprite
@@ -129,14 +130,14 @@ protected:
 	// flashes a prompt (on obj, between two framesets) 4 times, then the
 	// next state
 	void flash(MenuObject obj, uint16_t off, uint16_t on);
-	void flash_b() { flash(object(wMenuObj3), ADDR_Frameset_1e6b6d, ADDR_Frameset_1e6b73); }
-	void flash_a() { flash(object(wMenuObj3), ADDR_Frameset_1e6b6d, ADDR_Frameset_1e6b70); }
-	void flash_ddown() { flash(object(wMenuObj2), ADDR_Frameset_1e6b76, ADDR_Frameset_1e6b7f); }
-	void flash_dup() { flash(object(wMenuObj2), ADDR_Frameset_1e6b76, ADDR_Frameset_1e6b79); }
+	void flash_b() { flash(object(3), ADDR_Frameset_1e6b6d, ADDR_Frameset_1e6b73); }
+	void flash_a() { flash(object(3), ADDR_Frameset_1e6b6d, ADDR_Frameset_1e6b70); }
+	void flash_ddown() { flash(object(2), ADDR_Frameset_1e6b76, ADDR_Frameset_1e6b7f); }
+	void flash_dup() { flash(object(2), ADDR_Frameset_1e6b76, ADDR_Frameset_1e6b79); }
 
-	// the d-pad (wMenuObj2) and button (wMenuObj3) prompts
-	void dpad(uint16_t frameset) { object(wMenuObj2).set_frameset(frameset); }
-	void buttons(uint16_t frameset) { object(wMenuObj3).set_frameset(frameset); }
+	// the d-pad (object 2) and button (object 3) prompts
+	void dpad(uint16_t frameset) { object(2).set_frameset(frameset); }
+	void buttons(uint16_t frameset) { object(3).set_frameset(frameset); }
 	void clear_dpad() { dpad(ADDR_Frameset_1e6b76); }
 	void show_dright() { dpad(ADDR_Frameset_1e6b7c); }
 	void show_dleft() { dpad(ADDR_Frameset_1e6b82); }
@@ -198,10 +199,10 @@ protected:
 	void show_slide();
 	void show_overhead_pillar();
 	void hide_block_debris(MenuObject obj);
-	void hide_obj5_debris() { hide_block_debris(object(wMenuObj5)); }
-	// debris (obj) where wMenuObj4 is, less (y, x)
+	void hide_obj5_debris() { hide_block_debris(object(5)); }
+	// debris (obj) where object 4 is, less (y, x)
 	void show_block_debris(MenuObject obj, uint8_t y, uint8_t x);
-	void show_block_debris_with_y_offset(uint8_t y) { show_block_debris(object(wMenuObj5), y, 0); }
+	void show_block_debris_with_y_offset(uint8_t y) { show_block_debris(object(5), y, 0); }
 
 	GB *gb_;
 	Memory mem_;
@@ -408,8 +409,8 @@ private:
 };
 
 // What the grabbing demonstrations share (grab_gloves.asm and
-// super_grab_gloves.asm): Wario carries an enemy (wMenuObj4) over his head
-// and throws it, forwards, high, and fully charged at a wall (wMenuObj6).
+// super_grab_gloves.asm): Wario carries an enemy (object 4) over his head
+// and throws it, forwards, high, and fully charged at a wall (object 6).
 class GrabDemo : public Demo {
 public:
 	using Demo::Demo;
@@ -428,7 +429,7 @@ protected:
 	template <class F>
 	void walk_off(F restart) // Func_1f9b8f, Func_1fb58e
 	{
-		uint8_t &x = object(wMenuObj6).x();
+		uint8_t &x = object(6).x();
 		dec_twice_odd(x);
 		if (x >= 0xe8)
 			finish(restart);
@@ -486,7 +487,7 @@ private:
 	void run_state();
 	void start(); // Func_1f9d1f
 	bool move_blocks(); // whether they're close enough
-	void push_blocks(int times); // both blocks (wMenuObj4, wMenuObj6) left
+	void push_blocks(int times); // both blocks (object 4, object 6) left
 	bool attack_countdown(); // whether the charge is on
 	bool attack_blocks(); // whether they're pushed far enough
 	bool attack_enemy();

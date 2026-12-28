@@ -23,7 +23,17 @@ protected:
 	}
 
 	// Starts a scene object's state (its animation from the beginning)
-	void set_state(uint16_t state, uint8_t value) { home::set_scene_obj_state(gb_, state, value); }
+	static void set_state(SceneObject obj, uint8_t state) { obj.start(state); }
+	// The scene objects, 1 to 15; 0 is the "current" one's place, used as
+	// one more
+	SceneObject object(int n) const { return mem_.scene_object(n); }
+	SceneObject cur_object() const { return object(0); }
+	// ApplyOWMovement(_Mirrored): obj's next step along the ROM's movement
+	// data; whether still moving
+	bool move(SceneObject obj, uint16_t data, bool mirrored = false)
+	{
+		return !home::apply_ow_movement(gb_, obj.addr(), data, mirrored, mem_.code_bank()).finished;
+	}
 	void set_wario_state(uint8_t state); // scene Wario's
 
 	template <class F>

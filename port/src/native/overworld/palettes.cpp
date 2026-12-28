@@ -562,7 +562,7 @@ void Palettes::to_daytime()
 		load_base_and_target(1);
 		next_transition();
 		mem_.pal_transition_delay() = 0x02;
-		home::set_scene_obj_state(gb_, wSceneObj7State, 0x13);
+		mem_.scene_object(7).start(0x13);
 		return;
 	case 5: // .Func_84be7
 		fade_colours();
@@ -722,23 +722,22 @@ void Palettes::prologue_fade()
 // The map's tiles
 
 // Func_85a68 / Func_85aa2 / Func_85acb: a column of the frozen sea's
-// tiles (wFrozen... at base: count, then tile and source addresses),
-// each with its attribute 3 pages below from 0xa0 on, stepping down rows
-void Palettes::freeze_column(uint16_t base)
+// tiles, each with its attribute 3 pages below from 0xa0 on, stepping down
+// rows
+void Palettes::freeze_column(IceStream ice)
 {
 	for (;;) {
-		uint16_t dest = mem_.word(static_cast<uint16_t>(base + 1));
-		uint16_t src = mem_.word(static_cast<uint16_t>(base + 3));
+		uint16_t dest = ice.dest();
+		uint16_t src = ice.source();
+		if (dest == rWBK || static_cast<uint16_t>(dest - 0x300) == rWBK) // a fuzzed one, switching banks
+			unrealistic();
 		mem_[dest] = mem_[src];
 		mem_[static_cast<uint16_t>(dest - 0x300)] = mem_[static_cast<uint16_t>(src + 0xa0)];
-		Byte count = mem_[base];
-		--count;
-		if (!count)
+		--ice.rows();
+		if (!ice.rows())
 			return;
-		for (uint16_t field : {static_cast<uint16_t>(base + 1), static_cast<uint16_t>(base + 3)}) { // Func_85a91
-			uint16_t row = static_cast<uint16_t>(mem_.word(field) + TILEMAP_WIDTH);
-			mem_.word(field) = row;
-		}
+		ice.dest() = static_cast<uint16_t>(ice.dest() + TILEMAP_WIDTH); // Func_85a91
+		ice.source() = static_cast<uint16_t>(ice.source() + TILEMAP_WIDTH);
 	}
 }
 
@@ -784,9 +783,9 @@ PORT_EX(ApplyPalConfig1, 0, ALL_REGISTERS) { wl3::home::apply_pal_config(gb, wPa
 PORT_EX(ApplyPalConfig2, 0, ALL_REGISTERS) { wl3::home::apply_pal_config(gb, wPalConfig2); }
 PORT_EX(LoadOWStarIndicatorPals, 0, ALL_REGISTERS) { Palettes(gb).star_indicator_pals(); }
 PORT_EX(Func_854ee, 0, ALL_REGISTERS) { Palettes(gb).update_tiles(REG_HL(gb)); }
-PORT_EX(Func_85a68, 0, ALL_REGISTERS) { Palettes(gb).freeze_column(wOWUIObj1Attributes); }
-PORT_EX(Func_85aa2, 0, ALL_REGISTERS) { Palettes(gb).freeze_column(wOWUIObj2Attributes); }
-PORT_EX(Func_85acb, 0, ALL_REGISTERS) { Palettes(gb).freeze_column(wd153); }
+PORT_EX(Func_85a68, 0, ALL_REGISTERS) { Palettes(gb).freeze_column(wl3::overworld::ice_stream(gb, 0)); }
+PORT_EX(Func_85aa2, 0, ALL_REGISTERS) { Palettes(gb).freeze_column(wl3::overworld::ice_stream(gb, 1)); }
+PORT_EX(Func_85acb, 0, ALL_REGISTERS) { Palettes(gb).freeze_column(wl3::overworld::ice_stream(gb, 2)); }
 
 // Only the routines above run these.
 PORT_COVERED(LoadBaseAndTargetOWPals);

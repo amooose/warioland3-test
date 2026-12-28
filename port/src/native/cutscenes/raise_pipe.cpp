@@ -29,11 +29,11 @@ void RaisePipe::play()
 		wait(30);
 		break;
 	case 1: // .Func_9dfe3
-		place(wSceneObj2, 0x18, 0x54, 0x01); // Func_9ccf9
+		place(object(2), 0x18, 0x54, 0x01); // Func_9ccf9
 		advance();
 		break;
 	case 2: // .Func_9dff1
-		if (++mem_.scene_obj2_y_coord() != 0x50)
+		if (++object(2).y() != 0x50)
 			break;
 		play_sfx(mem_, SFX_CLICK);
 		advance();
@@ -41,7 +41,7 @@ void RaisePipe::play()
 	case 3: // .Func_9e004
 		if (frame() < 0x2d)
 			break;
-		set_state(wSceneObj2, 0x02);
+		set_state(object(2), 0x02);
 		advance();
 		break;
 	case 4: // .Func_9e013
@@ -55,11 +55,11 @@ void RaisePipe::play()
 		return;
 	}
 	// Func_9f607: a sound when state 2's animation ends
-	uint8_t state = mem_.scene_obj2_state();
+	uint8_t state = object(2).state();
 	if (!state)
 		return;
-	uint16_t obj = animate(wSceneObj2State, frameset(ADDR_Func_9f607 + 0x19, state));
-	if (mem_.scene_obj2_state() == 0x02 && wram_.ow_animation_finished() == 0xff) // .Func_9f629
+	const SceneObject obj = animate(object(2), frameset(ADDR_Func_9f607 + 0x19, state));
+	if (object(2).state() == 0x02 && wram_.ow_animation_finished() == 0xff) // .Func_9f629
 		play_sfx(mem_, SFX_085);
 	draw(obj, ADDR_OAM_be8fe);
 }

@@ -22,9 +22,9 @@ void SummonMoon::load()
 	load_cutscenes7_10_gfx(gb_);
 	load_cutscene_bg_maps(gb_, 29);
 	set_bg_priority_on_top_rows_vram0(gb_);
-	place(wSceneObj3, 0x4e, 0x54, 0x01);
-	place(wSceneObj2, 0x10, 0x48, 0x03);
-	animate_all({wSceneObj2State, wSceneObj3State}, ADDR_Func_9f991 + 0x28, ADDR_OAM_bf611, {{0x04, 0x03}});
+	place(object(3), 0x4e, 0x54, 0x01);
+	place(object(2), 0x10, 0x48, 0x03);
+	animate_all({object(2), object(3)}, ADDR_Func_9f991 + 0x28, ADDR_OAM_bf611, {{0x04, 0x03}});
 }
 
 void SummonMoon::play()
@@ -47,7 +47,7 @@ void SummonMoon::play()
 		fade();
 		break;
 	case 3: { // .Func_9e7ef: down
-		uint8_t y = ++mem_.scene_obj2_y_coord();
+		uint8_t y = ++object(2).y();
 		if (y == 0x2c) {
 			play_sfx(mem_, SFX_112); // Func_9ce1f
 			break;
@@ -59,20 +59,20 @@ void SummonMoon::play()
 	case 4: // .Func_9e7ff
 		if (frame() < 0x32)
 			break;
-		set_state(wSceneObj2, 0x04);
+		set_state(object(2), 0x04);
 		advance();
 		break;
 	case 5: // .Func_9e80e
-		if (mem_.scene_obj2_state() != 0x03)
+		if (object(2).state() != 0x03)
 			break;
-		set_state(wSceneObj3, 0x02);
+		set_state(object(3), 0x02);
 		play_sfx(mem_, SFX_105);
 		advance();
 		break;
 	case 6: // .Func_9e827
 		if (frame() < 0x30)
 			break;
-		set_state(wSceneObj3, 0x01);
+		set_state(object(3), 0x01);
 		advance();
 		break;
 	case 7: // .Func_9e836
@@ -97,7 +97,7 @@ void SummonMoon::play()
 		return;
 	}
 	// Func_9f991: state 4 ends in 3
-	animate_all({wSceneObj2State, wSceneObj3State}, ADDR_Func_9f991 + 0x28, ADDR_OAM_bf611, {{0x04, 0x03}});
+	animate_all({object(2), object(3)}, ADDR_Func_9f991 + 0x28, ADDR_OAM_bf611, {{0x04, 0x03}});
 }
 
 } // namespace

@@ -8,10 +8,10 @@ void SuperJumpSlamOverallsDemo::run()
 	run_state();
 	if (wram_.action_help_blacked_out())
 		return;
-	MenuObject block = object(wMenuObj5);
+	MenuObject block = object(5);
 	if (!wram_.action_help_frozen()) {
-		animate_object(block, wMenuObj5FramesetBank, wMenuObj5AnimationEnded);
-		animate_object(enemy(), wMenuObj4FramesetBank, wMenuObj4AnimationEnded);
+		animate_object(block);
+		animate_object(enemy());
 		animate_wario(0x05);
 	}
 	load_object_sprite(block);
@@ -36,7 +36,7 @@ void SuperJumpSlamOverallsDemo::run_state()
 	case 8: slam_again(); break;
 	case 9: land(0); break;
 	case 10:
-		if (!wram_.menu_obj4_animation_ended())
+		if (!object(4).animation_ended())
 			break;
 		show_vertical_block_pair();
 		show_wario_walk();
@@ -68,20 +68,20 @@ void SuperJumpSlamOverallsDemo::run_state()
 	}
 }
 
-// Wario walks in; a Para-Goom and a Futamogu (wMenuObj5) come in.
+// Wario walks in; a Para-Goom and a Futamogu (object 5) come in.
 void SuperJumpSlamOverallsDemo::start()
 {
 	show_initial_wario_walk();
 	show_dright();
 	show_paragoom_walk();
-	init_object(object(wMenuObj5), 0x40, 0xe8, ADDR_Frameset_1e6f4d, ADDR_OAM_1e6bab, BANK_OAM_1e6bab);
+	init_object(object(5), 0x40, 0xe8, ADDR_Frameset_1e6f4d, ADDR_OAM_1e6bab, BANK_OAM_1e6bab);
 	load_pals_without_water();
 	next_state();
 }
 
 void SuperJumpSlamOverallsDemo::approach()
 {
-	if (--object(wMenuObj5).x() >= 0x90)
+	if (--object(5).x() >= 0x90)
 		return;
 	uint8_t &x = enemy().x();
 	dec_twice_odd(x);
@@ -137,7 +137,7 @@ void SuperJumpSlamOverallsDemo::paragoom_bounces()
 
 void SuperJumpSlamOverallsDemo::slam_paragoom()
 {
-	MenuObject futamogu = object(wMenuObj5);
+	MenuObject futamogu = object(5);
 	if (futamogu.x() != 0x40) {
 		--enemy().x();
 		if (--futamogu.x() == 0x40) {
@@ -203,7 +203,7 @@ void SuperJumpSlamOverallsDemo::break_lower_block()
 		return;
 	wario().y() = 0x30;
 	show_block_debris_with_y_offset(0x00);
-	hide_block_debris(object(wMenuObj4));
+	hide_block_debris(object(4));
 	show_wario_ground_shake();
 	timer() = 0x20;
 	next_state();
@@ -211,7 +211,7 @@ void SuperJumpSlamOverallsDemo::break_lower_block()
 
 void SuperJumpSlamOverallsDemo::shake_then_jump()
 {
-	if (wram_.menu_obj5_animation_ended())
+	if (object(5).animation_ended())
 		hide_obj5_debris();
 	if (!ground_shake(ADDR_ActionHelp_ShowWarioJump))
 		return;

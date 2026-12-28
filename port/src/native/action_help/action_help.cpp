@@ -93,9 +93,9 @@ void ActionHelp::init()
 	// the cursor under the power-up shown, and the input prompts
 	uint8_t power_up = wram_.action_help_power_up();
 	uint8_t cursor_x = static_cast<uint8_t>((power_up << 4 | power_up >> 4) + 8);
-	object(wMenuObj1).init(SCREEN_HEIGHT_PX, cursor_x, ADDR_Frameset_1e6b8e);
-	object(wMenuObj2).init(0x77, 0x3f, ADDR_Frameset_1e6b76);
-	MenuObject buttons = object(wMenuObj3);
+	object(1).init(SCREEN_HEIGHT_PX, cursor_x, ADDR_Frameset_1e6b8e);
+	object(2).init(0x77, 0x3f, ADDR_Frameset_1e6b76);
+	MenuObject buttons = object(3);
 	buttons.init(0x7d, 0x67, ADDR_Frameset_1e6b6d);
 	buttons.animate(OBJECTS_BANK);
 	load_sprite(buttons);
@@ -158,10 +158,10 @@ void ActionHelp::update()
 		if (!(wram_.power_up_level() & (ACTION_HELP_TITLE_SCREEN | ACTION_HELP_LEVEL_CLEAR)))
 			select_power_up();
 		run_main_power_up();
-		update_menu_object(object(wMenuObj1)); // the cursor
+		update_menu_object(object(1)); // the cursor
 	}
-	update_menu_object(object(wMenuObj2)); // the d-pad
-	update_menu_object(object(wMenuObj3)); // the buttons
+	update_menu_object(object(2)); // the d-pad
+	update_menu_object(object(3)); // the buttons
 	routines_.clear_unused_virtual_oam();
 }
 
@@ -243,13 +243,13 @@ void ActionHelp::select_power_up()
 			return;
 		++power_up;
 		wram_.action_help_state() = 0;
-		object(wMenuObj1).x() += 0x10;
+		object(1).x() += 0x10;
 	} else if (pressed & PAD_LEFT) {
 		if (!power_up)
 			return;
 		--power_up;
 		wram_.action_help_state() = 0;
-		object(wMenuObj1).x() -= 0x10;
+		object(1).x() -= 0x10;
 	} else {
 		return;
 	}

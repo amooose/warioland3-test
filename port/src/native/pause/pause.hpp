@@ -26,8 +26,8 @@ public:
 	void draw(MenuObject obj); // LoadPauseMenuSprite
 
 private:
-	MenuObject object(uint16_t base) const { return MenuObject(gb_, base); }
-	MenuObject cursor() const { return object(wMenuObj2); }
+	MenuObject object(int n) const { return menu_object(gb_, n); }
+	MenuObject cursor() const { return object(2); }
 	void unrealistic();
 
 	// pause_menu_1.asm

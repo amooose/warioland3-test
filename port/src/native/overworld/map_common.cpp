@@ -133,12 +133,12 @@ void init_cutscene(GB *gb)
 
 // SetObjPositionToLevelCoords (treasure_collection/common.asm): a scene
 // object's y and x at a level of the current map side (inc e between them)
-void set_obj_position_to_level_coords(GB *gb, uint16_t obj, uint8_t level)
+void set_obj_position_to_level_coords(GB *gb, SceneObject obj, uint8_t level)
 {
 	Memory mem(gb);
 	uint16_t coords = map_level_coords(gb, level);
-	mem[obj] = mem[coords];
-	mem[static_cast<uint16_t>((obj & 0xff00) | static_cast<uint8_t>(obj + 1))] = mem[static_cast<uint16_t>(coords + 1)];
+	obj.y() = mem[coords];
+	obj.x() = mem[static_cast<uint16_t>(coords + 1)];
 }
 
 // MapLevelCoords: a pointer per map side to its levels' coordinates, two

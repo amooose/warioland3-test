@@ -10,8 +10,8 @@ void RailDemo::run()
 	if (wram_.action_help_blacked_out())
 		return;
 	if (!wram_.action_help_frozen()) {
-		animate_object(enemy(), wMenuObj4FramesetBank, 0);
-		animate_object(wario(), wActionHelpWarioOAMBank, wActionHelpWarioAnimationEnded);
+		animate_object(enemy(), enemy().frameset_bank(), false);
+		animate_object(wario(), wram_.action_help_wario_oam_bank(), true);
 	}
 	load_wario_sprite_from_bank();
 	load_object_sprite(enemy());
@@ -65,7 +65,7 @@ void RailDemo::run_state()
 	}
 }
 
-// Wario hangs from the rail (wMenuObj4).
+// Wario hangs from the rail (object 4).
 void RailDemo::start()
 {
 	queue_wario_gfx(BANK_WarioHangGfx, ADDR_WarioHangGfx);

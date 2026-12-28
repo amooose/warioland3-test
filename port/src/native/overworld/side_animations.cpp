@@ -11,21 +11,21 @@ void SideAnimations::update()
 {
 	switch (wram_.cur_map_side()) {
 	case NORTH:
-		for (uint16_t state : {wSceneObj2State, wSceneObj3State, wSceneObj6State,
-			wSceneObj7State, wSceneObj14State, wSceneObj15State})
-			north(mem_[state]);
+		for (const SceneObject obj : {object(2), object(3), object(6),
+			object(7), object(14), object(15)})
+			north(obj.state());
 		return;
 	case WEST:
-		for (uint16_t state : {wSceneObj1State, wSceneObj7State, wSceneObj8State, wSceneObj5State})
-			west(mem_[state]);
+		for (const SceneObject obj : {object(1), object(7), object(8), object(5)})
+			west(obj.state());
 		return;
 	case SOUTH:
-		for (uint16_t state : {wSceneObj7State, wSceneObj14State, wSceneObj15State})
-			south(mem_[state]);
+		for (const SceneObject obj : {object(7), object(14), object(15)})
+			south(obj.state());
 		return;
 	case EAST:
-		for (uint16_t state : {wSceneObj5State, wSceneObj7State})
-			east(mem_[state]);
+		for (const SceneObject obj : {object(5), object(7)})
+			east(obj.state());
 		return;
 	default:
 		unrealistic();
@@ -37,26 +37,26 @@ void SideAnimations::update()
 // levels (.Func_b7a5a and the like) every 0x78 frames, while the map's idle
 void SideAnimations::peek(const Peek &peek)
 {
+	const StepTimer timer = mem_[peek.timer]; // out (step 1) or not
 	auto idle = [&] {
-		if (wram_.cur_event() || mem_[peek.flag])
+		if (wram_.cur_event() || timer.step)
 			return false;
 		uint8_t level = wram_.map_side_level_id();
 		return level == peek.level_a || level == peek.level_b;
 	};
-	Byte timer = mem_[peek.timer];
 	if (!idle()) {
-		++timer;
-		if (timer < 0x78)
+		++timer.frames;
+		if (timer.frames < 0x78)
 			return;
 	}
-	timer = 0;
-	mem_[peek.flag] = 0;
+	timer.frames = 0;
+	timer.step = 0;
 	uint8_t state = peek.hide;
 	if (idle()) {
-		mem_[peek.flag] = 0x01;
+		timer.step = 0x01;
 		state = peek.show;
 	}
-	set_state(peek.state, state);
+	set_state(object(peek.obj), state);
 }
 
 // ---------------------------------------------------------------------------
@@ -69,30 +69,30 @@ void SideAnimations::north(uint8_t state)
 	case 0x05: // .Func_b79de: the block breaks, from level 6
 		if (wram_.cur_event() || mem_.level2() != 0x06)
 			return;
-		set_state(wSceneObj3State, 0x06);
+		set_state(object(3), 0x06);
 		play_sfx(mem_, SFX_BLOCK_BREAK);
 		return;
 	case 0x0e: // .Func_b7a32: the snake
-		peek({w2d124, w2d125, 0x02, 0x07, wSceneObj2State, 0x1d, 0x0d});
+		peek({{&GameState::unk_2d124, &GameState::unk_2d125}, 0x02, 0x07, 2, 0x1d, 0x0d});
 		return;
 	case 0x10: case 0x11: case 0x12: case 0x13:
 		fall_leaves();
 		return;
 	case 0x18: // .Func_b79fa: day and night
 		if (by_day())
-			set_state(wSceneObj15State, 0x17);
+			set_state(object(15), 0x17);
 		return;
 	case 0x19: // .Func_b7a08
 		if (!by_day())
-			set_state(wSceneObj15State, 0x16);
+			set_state(object(15), 0x16);
 		return;
 	case 0x1a: // .Func_b7a16
 		if (by_day())
-			set_state(wSceneObj14State, 0x1b);
+			set_state(object(14), 0x1b);
 		return;
 	case 0x1b: // .Func_b7a24
 		if (!by_day())
-			set_state(wSceneObj14State, 0x1a);
+			set_state(object(14), 0x1a);
 		return;
 	default:
 		if (state >= 44)
@@ -106,59 +106,54 @@ void SideAnimations::north(uint8_t state)
 // they're off it
 void SideAnimations::fall_leaves()
 {
-	leaf(w2d12c, wSceneObj6); // .Func_b5435
-	leaf(w2d12e, wSceneObj7); // .Func_b54ba
+	leaf({mem_.unk_2d12c(), mem_.unk_2d12d()}, object(6)); // .Func_b5435
+	leaf({mem_.unk_2d12e(), mem_.unk_2d12f()}, object(7)); // .Func_b54ba
 }
 
-void SideAnimations::leaf(uint16_t phase_addr, uint16_t obj)
+void SideAnimations::leaf(StepTimer timer, SceneObject obj)
 {
-	uint16_t state = static_cast<uint16_t>(obj + 6);
-	Byte phase = mem_[phase_addr];
+	uint8_t &phase = timer.step;
 	if (!phase)
 		return;
-	Byte frames = mem_[phase_addr + 1];
+	uint8_t &frames = timer.frames;
 	++frames;
-	auto next = [&] { // .asm_b5458
-		++phase;
-		frames = 0;
-	};
 	switch (phase) {
 	case 1: // .Func_b544a
 		if (frames < 0x78)
 			return;
-		set_state(state, 0x12);
-		next();
+		set_state(obj, 0x12);
+		timer.next();
 		return;
 	case 2: // .Func_b5461
 		if (frames < 0x5a)
 			return;
-		set_state(state, 0x13);
-		next();
+		set_state(obj, 0x13);
+		timer.next();
 		return;
 	case 3: // .Func_b5471
 		if (frames < 0x28)
 			return;
-		set_state(state, 0x10);
-		mem_[obj] = 0x38;
-		next();
+		set_state(obj, 0x10);
+		obj.y() = 0x38;
+		timer.next();
 		return;
 	case 4: // .Func_b5486
 		if (frames >= 0x5a)
-			next();
+			timer.next();
 		return;
 	case 5: { // .Func_b548e: down a pixel every 16 frames, to 0x48
 		if (frames & 0x0f)
 			return;
-		uint8_t &y = mem_.scene_object(obj).y();
+		uint8_t &y = obj.y();
 		++y;
 		if (y == 0x48)
-			next();
+			timer.next();
 		return;
 	}
 	case 6: // .Func_b549e
-		if (mem_.scene_object(obj).frame() != 0x46 || !mem_.scene_object(obj).y())
+		if (obj.frame() != 0x46 || !obj.y())
 			return;
-		set_state(state, 0x11);
+		set_state(obj, 0x11);
 		phase = 0x01;
 		frames = 0;
 		return;
@@ -183,28 +178,28 @@ void SideAnimations::west(uint8_t state)
 	case 0x06: { // Func_b7ac0: the elevator, by night
 		if (wram_.cur_event())
 			return;
-		uint8_t &waiting = mem_.scene_obj8_unk7();
+		uint8_t &waiting = object(8).unk7();
 		if (!waiting) {
-			if (mem_.scene_obj7_state() || mem_.ow_pal_transition_state())
+			if (object(7).state() || mem_.ow_pal_transition_state())
 				return;
 			++waiting;
 		}
 		uint8_t value = 0x07;
 		if (!by_day()) { // .asm_b7af0
-			mem_.scene_obj8_state() = 0x08;
-			mem_.scene_obj8_duration() = 0;
+			object(8).state() = 0x08;
+			object(8).duration() = 0;
 			value = 0;
 		} else if (mem_.ow_pal_transition_state() != 0x02) {
 			return;
 		}
-		set_state(wSceneObj7State, value); // .asm_b7ae5
+		set_state(object(7), value); // .asm_b7ae5
 		waiting = 0;
 		return;
 	}
 	case 0x08: { // Func_b7afb: and by day
 		if (wram_.cur_event())
 			return;
-		uint8_t &waiting = mem_.scene_obj8_unk7();
+		uint8_t &waiting = object(8).unk7();
 		if (!waiting) {
 			if (mem_.ow_pal_transition_state())
 				return;
@@ -212,13 +207,13 @@ void SideAnimations::west(uint8_t state)
 		}
 		if (!by_day() && mem_.ow_pal_transition_state() != 0x02)
 			return;
-		mem_.scene_obj8_state() = 0x06;
-		mem_.scene_obj8_duration() = 0;
+		object(8).state() = 0x06;
+		object(8).duration() = 0;
 		waiting = 0;
 		return;
 	}
 	case 0x11: // Func_b7b26
-		peek({w2d12a, w2d12b, 0x01, 0x02, wSceneObj5State, 0x13, 0x10});
+		peek({{&GameState::unk_2d12a, &GameState::unk_2d12b}, 0x01, 0x02, 5, 0x13, 0x10});
 		return;
 	default:
 		if (state >= 36)
@@ -235,15 +230,15 @@ void SideAnimations::south(uint8_t state)
 {
 	switch (state) {
 	case 0x15: // Func_b7c5c
-		peek({w2d12e, w2d12f, 0x00, 0x01, wSceneObj7State, 0x1d, 0x14});
+		peek({{&GameState::unk_2d12e, &GameState::unk_2d12f}, 0x00, 0x01, 7, 0x1d, 0x14});
 		return;
 	case 0x1e: // Func_b7c97
 		if (by_day())
-			set_state(wSceneObj15State, 0x1f);
+			set_state(object(15), 0x1f);
 		return;
 	case 0x1f: // Func_b7ca5
 		if (!by_day())
-			set_state(wSceneObj15State, 0x1e);
+			set_state(object(15), 0x1e);
 		return;
 	case 0x20: // Func_b7cb3
 		moon();
@@ -261,20 +256,20 @@ void SideAnimations::moon()
 {
 	if (wram_.cur_event())
 		return;
-	uint8_t x = mem_.scene_obj14_x_coord();
+	uint8_t x = object(14).x();
 	uint8_t &started = mem_.unk_2d07d();
 	if (mem_.unk_2d07c()) { // .asm_b7cc0
 		if (x == 0x80)
 			return;
 		if (!started) { // .Func_b7cda
 			++started;
-			mem_.scene_obj14_y_coord() = 0x25;
-			mem_.scene_obj14_x_coord() = 0x70;
+			object(14).y() = 0x25;
+			object(14).x() = 0x70;
 		}
 		if (wram_.global_counter() & 0x03)
 			return;
-		--mem_.scene_obj14_y_coord();
-		++mem_.scene_obj14_x_coord();
+		--object(14).y();
+		++object(14).x();
 		return;
 	}
 	if (x == 0x70) // .asm_b7ce7
@@ -283,13 +278,13 @@ void SideAnimations::moon()
 		++started;
 	if (wram_.global_counter() & 0x03)
 		return;
-	--mem_.scene_obj14_y_coord();
-	uint8_t &moved = mem_.scene_obj14_x_coord();
+	--object(14).y();
+	uint8_t &moved = object(14).x();
 	++moved;
 	if (moved != 0x88)
 		return;
-	mem_.scene_obj14_y_coord() = 0x25;
-	mem_.scene_obj14_x_coord() = 0x70;
+	object(14).y() = 0x25;
+	object(14).x() = 0x70;
 }
 
 // ---------------------------------------------------------------------------
@@ -301,7 +296,7 @@ bool SideAnimations::east_busy()
 {
 	uint8_t action = wram_.ow_scene_action();
 	if (action == UNLOCK_LEVEL || action == HIGHLIGHT_LEVEL) {
-		set_state(wSceneObj7State, 0x00);
+		set_state(object(7), 0x00);
 		return true;
 	}
 	return wram_.cur_event();
@@ -319,7 +314,7 @@ void SideAnimations::east(uint8_t state)
 		bool other = state == 0x12 ? !by_day() : by_day();
 		if (mem_.ow_pal_transition_state() != (other ? 0x02 : 0x00))
 			return;
-		set_state(wSceneObj7State, state == 0x12 ? 0x13 : 0x12);
+		set_state(object(7), state == 0x12 ? 0x13 : 0x12);
 		return;
 	}
 	case 0x19: // Func_b7c05: every 256 frames
@@ -327,7 +322,7 @@ void SideAnimations::east(uint8_t state)
 			return;
 		if (++mem_.unk_2d12b())
 			return;
-		set_state(wSceneObj5State, 0x1a);
+		set_state(object(5), 0x1a);
 		return;
 	default:
 		if (state >= 35)

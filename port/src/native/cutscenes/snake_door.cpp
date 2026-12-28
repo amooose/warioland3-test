@@ -37,12 +37,12 @@ void SnakeDoor::load()
 	load_cutscene_bg_maps(gb_, 14);
 	load_cutscene_bg_maps(gb_, 13);
 	// Func_9da0e
-	set_state(wSceneObj4, 0x05);
-	mem_.scene_obj4() = 96;
-	mem_.scene_obj4_x_coord() = 80;
-	set_state(wSceneObj5, 0x06);
-	mem_.scene_obj5() = 96;
-	mem_.scene_obj5_x_coord() = 80;
+	set_state(object(4), 0x05);
+	object(4).y() = 96;
+	object(4).x() = 80;
+	set_state(object(5), 0x06);
+	object(5).y() = 96;
+	object(5).x() = 80;
 	draw_scene();
 }
 
@@ -56,15 +56,15 @@ void SnakeDoor::play()
 		wait(20);
 		break;
 	case 2: // .Func_9da52
-		set_state(wSceneObj2, 0x01);
-		mem_.scene_obj2_y_coord() = 0;
-		mem_.scene_obj2_x_coord() = 80;
+		set_state(object(2), 0x01);
+		object(2).y() = 0;
+		object(2).x() = 80;
 		advance();
 		break;
 	case 3: // .Func_9da65: down on even frames
 		if (frame() & 1)
 			break;
-		if (++mem_.scene_obj2_y_coord() != 0x45)
+		if (++object(2).y() != 0x45)
 			break;
 		play_sfx(mem_, SFX_CLICK);
 		advance();
@@ -72,26 +72,26 @@ void SnakeDoor::play()
 	case 4: // .Func_9da7c
 		if (frame() < 0x14)
 			break;
-		set_state(wSceneObj2, 0x04);
+		set_state(object(2), 0x04);
 		advance();
 		break;
 	case 5: // .Func_9da8b: the bite (its sound at frame 3), until state 1
-		if (mem_.scene_obj2_state() != 0x01) {
-			if (mem_.scene_obj2_frame() == 0x03 && !mem_.scene_obj2_duration())
+		if (object(2).state() != 0x01) {
+			if (object(2).frame() == 0x03 && !object(2).duration())
 				play_sfx(mem_, SFX_12C);
 			break;
 		}
-		set_state(wSceneObj2, 0x02);
-		set_state(wSceneObj3, 0x03);
-		mem_.scene_obj3_y_coord() = mem_.scene_obj2_y_coord();
-		mem_.scene_obj3_x_coord() = mem_.scene_obj2_x_coord();
+		set_state(object(2), 0x02);
+		set_state(object(3), 0x03);
+		object(3).y() = object(2).y();
+		object(3).x() = object(2).x();
 		advance();
 		break;
 	case 6: // .Func_9dac4
 		wait(40);
 		break;
 	case 7: { // .Func_9dac9: apart a pixel every 8 frames, rumbling
-		uint8_t &rumble = mem_.scene_obj4_unk7(); // .Func_9daf0
+		uint8_t &rumble = object(4).unk7(); // .Func_9daf0
 		++rumble;
 		if (rumble >= 0x11) {
 			rumble = 0;
@@ -100,11 +100,11 @@ void SnakeDoor::play()
 		if (frame() & 0x07)
 			break;
 		++wram_.cutscene_wx();
-		++mem_.scene_obj5_x_coord();
-		++mem_.scene_obj3_x_coord();
+		++object(5).x();
+		++object(3).x();
 		++wram_.scx();
-		--mem_.scene_obj4_x_coord();
-		if (--mem_.scene_obj2_x_coord() == 0x40)
+		--object(4).x();
+		if (--object(2).x() == 0x40)
 			advance();
 		break;
 	}
@@ -118,16 +118,16 @@ void SnakeDoor::play()
 	draw_scene();
 }
 
-// Func_9f38d: wSceneObj2 to 5; state 4 goes back to 1
+// Func_9f38d: object 2 to 5; state 4 goes back to 1
 void SnakeDoor::draw_scene()
 {
-	for (uint16_t state : {wSceneObj2State, wSceneObj3State, wSceneObj4State, wSceneObj5State}) {
+	for (const SceneObject obj : {object(2), object(3), object(4), object(5)}) {
 		for (;;) {
-			uint8_t s = mem_[state];
+			uint8_t s = obj.state();
 			if (!s)
 				break;
-			uint16_t obj = animate(state, frameset(ADDR_Func_9f38d + 0x34, s));
-			if (mem_[state] == 0x04 && next_state_when_done(obj, 0x01))
+			animate(obj, frameset(ADDR_Func_9f38d + 0x34, s));
+			if (obj.state() == 0x04 && next_state_when_done(obj, 0x01))
 				continue;
 			draw(obj, ADDR_OAM_bdce6);
 			break;

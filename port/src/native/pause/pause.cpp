@@ -122,17 +122,17 @@ void PauseMenu::init_menu()
 	wram_.scx() = 0;
 
 	show(cursor(), 0x38, 0x20, 0, ADDR_Frameset_1f1cb8);
-	show(object(wMenuObj3), 0x8c, 0x20, 0, ADDR_Frameset_1f1cd4);
+	show(object(3), 0x8c, 0x20, 0, ADDR_Frameset_1f1cd4);
 	// the level's keys, and its treasures (found or not)
-	static constexpr struct { int key, treasure; uint16_t key_obj, treasure_obj; uint8_t x, attributes;
+	static constexpr struct { int key, treasure; int key_obj, treasure_obj; uint8_t x, attributes;
 		uint16_t key_frameset, got, not_got; } COLOURS[4] = {
-		{GREY_KEY_F, GREY_TREASURE_F, wMenuObj4, wMenuObj8, 0x38, 0x03,
+		{GREY_KEY_F, GREY_TREASURE_F, 4, 8, 0x38, 0x03,
 			ADDR_Frameset_1f1c4a, ADDR_Frameset_1f1cf0, ADDR_Frameset_1f1ced},
-		{RED_KEY_F, RED_TREASURE_F, wMenuObj5, wMenuObj9, 0x48, 0x03,
+		{RED_KEY_F, RED_TREASURE_F, 5, 9, 0x48, 0x03,
 			ADDR_Frameset_1f1c4d, ADDR_Frameset_1f1cf6, ADDR_Frameset_1f1cf3},
-		{GREEN_KEY_F, GREEN_TREASURE_F, wMenuObj6, wMenuObj10, 0x58, 0x04,
+		{GREEN_KEY_F, GREEN_TREASURE_F, 6, 10, 0x58, 0x04,
 			ADDR_Frameset_1f1c4a, ADDR_Frameset_1f1cf0, ADDR_Frameset_1f1ced},
-		{BLUE_KEY_F, BLUE_TREASURE_F, wMenuObj7, wMenuObj11, 0x68, 0x04,
+		{BLUE_KEY_F, BLUE_TREASURE_F, 7, 11, 0x68, 0x04,
 			ADDR_Frameset_1f1c4d, ADDR_Frameset_1f1cf6, ADDR_Frameset_1f1cf3},
 	};
 	for (const auto &c : COLOURS)
@@ -157,19 +157,19 @@ void PauseMenu::show(MenuObject obj, uint8_t y, uint8_t x, uint8_t attributes, u
 void PauseMenu::update()
 {
 	handle_input();
-	MenuObject box = object(wMenuObj3);
+	MenuObject box = object(3);
 	box.animate_in(BANK_UpdatePauseMenu);
 	draw(box);
-	static constexpr struct { int flag; uint16_t obj; } KEYS[4] = {
-		{GREY_KEY_F, wMenuObj4}, {RED_KEY_F, wMenuObj5}, {GREEN_KEY_F, wMenuObj6}, {BLUE_KEY_F, wMenuObj7},
+	static constexpr struct { int flag; int obj; } KEYS[4] = {
+		{GREY_KEY_F, 4}, {RED_KEY_F, 5}, {GREEN_KEY_F, 6}, {BLUE_KEY_F, 7},
 	};
 	for (const auto &k : KEYS)
 		if (has_bit(wram_.key_and_treasure_flags(), k.flag))
 			draw(object(k.obj));
-	draw(object(wMenuObj8));
-	draw(object(wMenuObj9));
-	draw(object(wMenuObj10));
-	draw(object(wMenuObj11));
+	draw(object(8));
+	draw(object(9));
+	draw(object(10));
+	draw(object(11));
 	cursor().animate_in(BANK_UpdatePauseMenu);
 	draw(cursor());
 	routines_.clear_unused_virtual_oam();

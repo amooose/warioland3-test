@@ -30,12 +30,12 @@ void BlowMist::play()
 		wait(30);
 		break;
 	case 1: // .Func_9d840
-		place(wSceneObj2, 164, 120, 0x01);
-		mem_.scene_obj1_y_coord() = 3;
+		place(object(2), 164, 120, 0x01);
+		object(1).y() = 3;
 		advance();
 		break;
 	case 2: // .Func_9d858: up and left
-		rise(wSceneObj2, 0x8a, 0x64, 0xff);
+		rise(object(2), 0x8a, 0x64, 0xff);
 		break;
 	case 3:
 		end(60);
@@ -45,8 +45,8 @@ void BlowMist::play()
 		return;
 	}
 	// Func_9f323
-	draw_shadow(wSceneObj2, wCurSceneObj, 0x03, 0x05); // Func_9fb97
-	animate_all({wSceneObj2State}, ADDR_Func_9f323 + 0x1b, ADDR_OAM_bdabc);
+	draw_shadow(object(2), SHADOW_1, 0x03, 0x05); // Func_9fb97
+	animate_all({object(2)}, ADDR_Func_9f323 + 0x1b, ADDR_OAM_bdabc);
 }
 
 } // namespace

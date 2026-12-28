@@ -9,10 +9,10 @@ void NoPowerUpDemo::run()
 	if (wram_.action_help_blacked_out())
 		return;
 	if (!wram_.action_help_frozen()) {
-		MenuObject debris = object(wMenuObj5);
-		animate_object(debris, wMenuObj5FramesetBank, wMenuObj5AnimationEnded);
+		MenuObject debris = object(5);
+		animate_object(debris);
 		load_object_sprite(debris);
-		animate_object(enemy(), wMenuObj4FramesetBank, wMenuObj4AnimationEnded);
+		animate_object(enemy());
 		animate_wario(0x05);
 	}
 	load_object_sprite(enemy());
@@ -195,7 +195,7 @@ void NoPowerUpDemo::break_block()
 {
 	if (!attack_paragoom(0x60))
 		return;
-	show_block_debris(object(wMenuObj5), 0x00, 0x10);
+	show_block_debris(object(5), 0x00, 0x10);
 	show_single_solid_block();
 	clear_dpad();
 	clear_buttons();

@@ -18,8 +18,8 @@ constexpr uint8_t OW_OBJ_BANK = 0x2a;
 enum class Special : uint8_t {
 	None,
 	Palette, // Func_b4e8b: the palette (attributes) by day or night
-	NextObj8, // Func_b4ea9: when wSceneObj7 is gone, wSceneObj8 in state 8
-	BgPal5, // Func_b4f58: BG palette 5, lit or not by wSceneObj11
+	NextObj8, // Func_b4ea9: when object 7 is gone, object 8 in state 8
+	BgPal5, // Func_b4f58: BG palette 5, lit or not by object 11
 	SoundAtEnd, // Func_b4dc0: a sound when the animation ends
 };
 
@@ -195,16 +195,16 @@ constexpr ObjAnim EAST_SCRIPT[] = {
 };
 
 // the objects each side runs, before and after Wario
-constexpr uint16_t BEFORE[] = {wSceneObj1State, wSceneObj2State, wSceneObj3State, wSceneObj4State};
-constexpr uint16_t NORTH_AFTER[] = {wSceneObj5State, wSceneObj6State, wSceneObj7State, wSceneObj8State,
-	wSceneObj9State, wSceneObj10State, wSceneObj13State, wSceneObj14State, wSceneObj15State};
-constexpr uint16_t WEST_AFTER[] = {wSceneObj5State, wSceneObj6State, wSceneObj7State, wSceneObj8State,
-	wSceneObj10State, wSceneObj11State, wSceneObj12State, wSceneObj13State, wSceneObj14State, wSceneObj15State};
-constexpr uint16_t SOUTH_AFTER[] = {wSceneObj5State, wSceneObj6State, wSceneObj7State, wSceneObj8State,
-	wSceneObj9State, wSceneObj10State, wSceneObj14State, wSceneObj15State};
-constexpr uint16_t EAST_AFTER[] = {wSceneObj5State, wSceneObj6State, wSceneObj7State, wSceneObj8State,
-	wSceneObj9State, wSceneObj10State, wSceneObj11State, wSceneObj12State, wSceneObj13State, wSceneObj14State,
-	wSceneObj15State};
+constexpr int BEFORE[] = {1, 2, 3, 4};
+constexpr int NORTH_AFTER[] = {5, 6, 7, 8,
+	9, 10, 13, 14, 15};
+constexpr int WEST_AFTER[] = {5, 6, 7, 8,
+	10, 11, 12, 13, 14, 15};
+constexpr int SOUTH_AFTER[] = {5, 6, 7, 8,
+	9, 10, 14, 15};
+constexpr int EAST_AFTER[] = {5, 6, 7, 8,
+	9, 10, 11, 12, 13, 14,
+	15};
 
 struct Script {
 	const ObjAnim *anims;
@@ -229,17 +229,17 @@ void SceneObjects::update_before()
 		unrealistic();
 		return;
 	}
-	for (uint16_t state : BEFORE)
-		run(side, state);
+	for (int n : BEFORE)
+		run(side, object(n));
 }
 
 // Func_b4aa9
 void SceneObjects::update_after()
 {
 	uint8_t side = wram_.cur_map_side();
-	auto all = [&](const uint16_t *states, size_t n) {
+	auto all = [&](const int *objects, size_t n) {
 		for (size_t i = 0; i < n; i++)
-			run(side, states[i]);
+			run(side, object(objects[i]));
 	};
 	switch (side) {
 	case NORTH: all(NORTH_AFTER, std::size(NORTH_AFTER)); return;
@@ -250,22 +250,19 @@ void SceneObjects::update_after()
 	}
 }
 
-// Func_b4fa2 and the like: the object whose state is at state, by its
-// side's script
-void SceneObjects::run(uint8_t side, uint16_t state)
+// Func_b4fa2 and the like: an object, by its side's script
+void SceneObjects::run(uint8_t side, SceneObject obj)
 {
-	// wCurSceneObjPtr: the object (ld a, c / and $f8)
-	wram_.cur_scene_obj_ptr() = static_cast<uint16_t>(state & 0xfff8);
-	run_state(side, state, mem_[state]);
+	wram_.cur_scene_obj_ptr() = obj.addr();
+	run_state(side, obj, obj.state());
 }
 
 // Func_b4fab and the like: the script's entry for state s. An entry that
 // goes on to a next state runs that one at once (the asm's jumptable again);
 // a special's own code comes after all that.
-void SceneObjects::run_state(uint8_t side, uint16_t state, uint8_t s)
+void SceneObjects::run_state(uint8_t side, SceneObject obj, uint8_t s)
 {
 	const Script &script = SCRIPTS[side];
-	uint16_t obj = static_cast<uint16_t>(state & 0xfff8);
 	for (;;) {
 		if (s >= script.size) {
 			unrealistic();
@@ -275,31 +272,28 @@ void SceneObjects::run_state(uint8_t side, uint16_t state, uint8_t s)
 		if (!anim.frameset) // Func_b4000
 			return;
 		// UpdateCurOWObjAnimation
-		home::update_ow_animation(gb_, OW_OBJ_BANK, static_cast<uint16_t>(obj | 1 << 2), anim.frameset);
+		home::update_ow_animation(gb_, OW_OBJ_BANK, static_cast<uint16_t>(obj.addr() + 4), anim.frameset);
 		bool finished = wram_.ow_animation_finished() == 0xff;
-		if (anim.special == Special::Palette) {
-			// pop hl / set 0, l / res 2, l: from the state to the attributes
-			uint16_t attr = static_cast<uint16_t>((state | 1) & ~(1 << 2));
-			mem_[attr] = wram_.is_night() ? 0x06 : 0x00;
-		}
+		if (anim.special == Special::Palette)
+			obj.attributes() = wram_.is_night() ? 0x06 : 0x00;
 		if (anim.special == Special::SoundAtEnd && finished)
 			play_sfx(mem_, SFX_12F); // Func_b4dd4
 		if (anim.next != NO_NEXT && finished) {
 			// Func_b4a0d: the next state, from its first frame
-			mem_.scene_object(obj).start(anim.next);
+			obj.start(anim.next);
 			if (anim.special == Special::None) {
 				s = anim.next;
 				continue;
 			}
-			run_state(side, state, anim.next); // inside the special's call
+			run_state(side, obj, anim.next); // inside the special's call
 			after(static_cast<uint8_t>(anim.special));
 			return;
 		}
 		// LoadCurSceneObjSprite(WithScroll)
 		if (anim.scroll)
-			home::load_ow_sprite_with_scroll(gb_, OW_OBJ_BANK, anim.oam, wram_.cur_scene_obj_ptr());
+			home::load_ow_sprite_with_scroll(gb_, OW_OBJ_BANK, anim.oam, obj.addr());
 		else
-			home::load_ow_sprite(gb_, OW_OBJ_BANK, anim.oam, wram_.cur_scene_obj_ptr());
+			home::load_ow_sprite(gb_, OW_OBJ_BANK, anim.oam, obj.addr());
 		after(static_cast<uint8_t>(anim.special));
 		return;
 	}
@@ -310,14 +304,14 @@ void SceneObjects::after(uint8_t special)
 {
 	switch (static_cast<Special>(special)) {
 	case Special::NextObj8: // Func_b4ea9
-		if (mem_.scene_obj7_state())
+		if (object(7).state())
 			return;
-		mem_.scene_obj8_duration() = 0;
-		mem_.scene_obj8_state() = 0x08;
+		object(8).duration() = 0;
+		object(8).state() = 0x08;
 		return;
-	case Special::BgPal5: { // Func_b4f58: BG palette 5 lit while wSceneObj11 shows
+	case Special::BgPal5: { // Func_b4f58: BG palette 5 lit while object 11 shows
 		uint16_t pal = wTempPals1 + 5 * PAL_SIZE;
-		if (mem_.scene_obj11_frame() != 0x57 && mem_.scene_obj11_state())
+		if (object(11).frame() != 0x57 && object(11).state())
 			pal = BG_PAL5_LIT;
 		routines_.copy(pal, wTempBGPals + 5 * PAL_SIZE, PAL_SIZE);
 		wram_.pal_config1() = static_cast<uint8_t>(rBGPI);

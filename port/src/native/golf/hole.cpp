@@ -256,8 +256,8 @@ void GolfHole::state_wait_input()
 	uint8_t pressed = wram_.joypad_pressed();
 	if (pressed & PAD_SELECT) {
 		play_sfx(mem_, SFX_0E4);
-		object(wGolfObj3).duration() = 0;
-		object(wGolfObj3).frameset_offset() = 0;
+		object(3).duration() = 0;
+		object(3).frameset_offset() = 0;
 		wram_.golf_hole_state() = GOLFHOLESTATE_PAUSE;
 		return;
 	}
@@ -302,7 +302,7 @@ void GolfHole::state_scroll()
 	x = static_cast<uint16_t>(wram_.golf_hole_direction() ? x - distance : x + distance);
 	if (!in_view(x))
 		return;
-	GolfObject ghost = object(wGolfParaGoomGhost);
+	GolfObject ghost = paragoom_ghost();
 	ghost.x() = static_cast<uint8_t>(static_cast<uint8_t>(x) + OAM_X_OFS - wram_.scx());
 	ghost.y() = 0x72;
 	routines_.update_golf_object_animation(ADDR_Frameset_1cb0a4, ghost.animation());
@@ -371,7 +371,7 @@ void GolfHole::state_select_shot_power()
 
 	wario().duration() = 0;
 	wario().frameset_offset() = 0;
-	object(wGolfObj5).state() = 1;
+	object(5).state() = 1;
 	wram_.golf_hole_state() = GOLFHOLESTATE_SELECT_SHOT_SPIN;
 	uint8_t power = cursor;
 	wram_.selected_shot_power_gauge() = power;
@@ -536,10 +536,10 @@ void GolfHole::state_bounce()
 // bunker, water, out of bounds.
 void GolfHole::state_special_terrain()
 {
-	GolfObject text = object(wGolfOverlayText);
+	GolfObject text = overlay_text();
 	text.y() = 0x50;
 	text.x() = 0x58;
-	object(wGolfObj4).state() = 0x58; // (sic: the x coordinate)
+	object(4).state() = 0x58; // (sic: the x coordinate)
 	wram_.unk_1dc01() = GOLFHOLESTATE_BETWEEN_SHOTS;
 
 	bool rise = false; // .asm_1c9743: back up from under the ground
@@ -661,8 +661,8 @@ void GolfHole::walk_to_paragoom()
 	wario().duration() = 0;
 	wram_.golf_para_goom_frameset_offset() = 0;
 	wario().frameset_offset() = 0;
-	object(wGolfOverlayText).frameset_offset() = 0;
-	object(wGolfOverlayText).state() = 0;
+	overlay_text().frameset_offset() = 0;
+	overlay_text().state() = 0;
 	update_hole_direction();
 	wram_.golf_hole_state() = GOLFHOLESTATE_WALK;
 }
@@ -758,9 +758,9 @@ void GolfHole::state_between_shots()
 		wram_.golf_counter() = 0;
 		wario().duration() = 0;
 		wario().frameset_offset() = 0;
-		object(wGolfOverlayText).duration() = 0;
-		object(wGolfOverlayText).frameset_offset() = 0;
-		object(wGolfObj4).state() = 0x01;
+		overlay_text().duration() = 0;
+		overlay_text().frameset_offset() = 0;
+		object(4).state() = 0x01;
 		wram_.golf_wario_state() = GOLF_WARIO_LOST;
 		wram_.golf_vblank_mode() = 0x02;
 		wram_.golf_hole_state() = GOLFHOLESTATE_GAME_OVER;
@@ -772,8 +772,8 @@ void GolfHole::state_between_shots()
 	wram_.golf_counter() = 0;
 	wram_.unk_1dc51() = 0;
 	wram_.is_power_gauge_falling() = 0;
-	object(wGolfObj4).state() = 0;
-	object(wGolfObj5).state() = 0;
+	object(4).state() = 0;
+	object(5).state() = 0;
 	wram_.golf_hole_state() = GOLFHOLESTATE_WAIT_INPUT;
 }
 
@@ -781,7 +781,7 @@ void GolfHole::state_between_shots()
 // hole (or the result).
 void GolfHole::state_cleared()
 {
-	GolfObject text = object(wGolfOverlayText);
+	GolfObject text = overlay_text();
 	if (wram_.unk_1d800() != 0x01) {
 		update_object(text, 0x50, 0x58, ADDR_Frameset_1caf8d);
 		uint8_t counter = wram_.golf_counter();
@@ -828,8 +828,8 @@ void GolfHole::state_cleared()
 	wario().frameset_offset() = 0;
 	text.duration() = 0;
 	text.frameset_offset() = 0;
-	object(wGolfParaGoomGhost).duration() = 0;
-	object(wGolfParaGoomGhost).frameset_offset() = 0;
+	paragoom_ghost().duration() = 0;
+	paragoom_ghost().frameset_offset() = 0;
 	uint8_t score = wram_.golf_course_score();
 	wram_.golf_result() = score < GOLF_BASE_SCORE + 1 ? GOLFRESULT_COURSE_UNDER_PAR : GOLFRESULT_COURSE_OVER_PAR;
 	if (score < ram(static_cast<uint16_t>(wGolfBestScores + wram_.golf_course()))) {
@@ -843,7 +843,7 @@ void GolfHole::state_cleared()
 
 void GolfHole::state_game_over()
 {
-	update_object(object(wGolfOverlayText), 0x50, 0x58, ADDR_Frameset_1cafa0);
+	update_object(overlay_text(), 0x50, 0x58, ADDR_Frameset_1cafa0);
 	uint8_t counter = wram_.golf_counter();
 	if (counter < 0x50) {
 		wram_.golf_counter() = static_cast<uint8_t>(counter + 1);
@@ -859,7 +859,7 @@ void GolfHole::state_game_over()
 // A quits, B goes back.
 void GolfHole::state_pause()
 {
-	GolfObject menu = object(wGolfObj3);
+	GolfObject menu = object(3);
 	update_object(menu, 0x9c, 0x58, ADDR_Frameset_1cb0da);
 	uint8_t pressed = wram_.joypad_pressed();
 	if (pressed & PAD_A) {
@@ -898,7 +898,7 @@ void GolfHole::state_result()
 		wram_.virtual_oam_sprite01_frame() = static_cast<uint8_t>(tens * 2 + 0x80);
 	wram_.virtual_oam_sprite02_frame() = static_cast<uint8_t>(ones * 2 + 0x80);
 
-	update_object(object(wGolfParaGoomGhost), 0x3c, 0x50, ADDR_Frameset_1cb0d7); // "TOTAL"
+	update_object(paragoom_ghost(), 0x3c, 0x50, ADDR_Frameset_1cb0d7); // "TOTAL"
 
 	uint8_t counter = wram_.golf_counter();
 	if (counter < 0x20) {
@@ -1151,18 +1151,18 @@ bool GolfHole::in_view(uint16_t x)
 // The power gauge, the shot's markers and the menu bar
 void GolfHole::update_ui()
 {
-	update_object(object(wGolfObj1), 0x30, 0x0c, ADDR_Frameset_1caf6f);
-	update_object(object(wGolfObj2), 0x30, 0x08, ADDR_Frameset_1caf81);
+	update_object(object(1), 0x30, 0x0c, ADDR_Frameset_1caf6f);
+	update_object(object(2), 0x30, 0x08, ADDR_Frameset_1caf81);
 	if (wram_.golf_hole_state() == GOLFHOLESTATE_PAUSE)
 		return;
-	update_object(object(wGolfObj3), SCREEN_HEIGHT_PX, 0x58, ADDR_Frameset_1caf8a);
-	if (object(wGolfObj4).state())
+	update_object(object(3), SCREEN_HEIGHT_PX, 0x58, ADDR_Frameset_1caf8a);
+	if (object(4).state())
 		return;
-	update_object(object(wGolfObj4), SCREEN_HEIGHT_PX, static_cast<uint8_t>(wram_.shot_power_gauge_cursor() + 0x32),
+	update_object(object(4), SCREEN_HEIGHT_PX, static_cast<uint8_t>(wram_.shot_power_gauge_cursor() + 0x32),
 		ADDR_Frameset_1caf84);
-	if (!object(wGolfObj5).state())
+	if (!object(5).state())
 		return;
-	update_object(object(wGolfObj5), SCREEN_HEIGHT_PX, static_cast<uint8_t>(wram_.selected_shot_power_gauge() + 0x32),
+	update_object(object(5), SCREEN_HEIGHT_PX, static_cast<uint8_t>(wram_.selected_shot_power_gauge() + 0x32),
 		ADDR_Frameset_1caf87);
 }
 
@@ -1175,7 +1175,7 @@ void GolfHole::update_paragoom()
 	uint16_t x = static_cast<uint16_t>(wram_.golf_para_goom_x_pos() >> 2);
 	if (!in_view(x))
 		return;
-	GolfObject paragoom = object(wGolfParaGoom);
+	GolfObject paragoom = paragoom_sprite();
 	paragoom.x() = static_cast<uint8_t>(static_cast<uint8_t>(x) + OAM_X_OFS - wram_.scx());
 	uint8_t state = wram_.golf_para_goom_state();
 	if (state >= GOLF_PARAGOOM_8)
@@ -1218,7 +1218,7 @@ void GolfHole::update_wario()
 
 void GolfHole::show_result_overlay_text()
 {
-	GolfObject text = object(wGolfOverlayText);
+	GolfObject text = overlay_text();
 	text.y() = 0x50;
 	text.x() = 0x58;
 	uint16_t frameset = GOLF(static_cast<uint16_t>(RESULT_FRAMESETS + static_cast<uint8_t>(wram_.golf_result() * 2))).word();
@@ -1247,13 +1247,13 @@ void GolfHole::show_score()
 
 bool GolfHole::animate_overlay_text(uint16_t frameset)
 {
-	return routines_.update_golf_object_animation(frameset, object(wGolfOverlayText).animation());
+	return routines_.update_golf_object_animation(frameset, overlay_text().animation());
 }
 
 // The Frameset_1cb016 text, with its sound; true when it has finished.
 bool GolfHole::animate_overlay_text_1cb016()
 {
-	GolfObject text = object(wGolfOverlayText);
+	GolfObject text = overlay_text();
 	if (animate_overlay_text(ADDR_Frameset_1cb016))
 		return true;
 	if (text.frameset_offset() == 0x2 && text.duration() == 1)

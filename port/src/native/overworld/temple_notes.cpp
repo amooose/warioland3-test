@@ -8,19 +8,14 @@ namespace wl3::overworld {
 
 namespace {
 
-static_assert(wSceneObj1State == wSceneObj1 + 6 && wSceneObj9XCoord == wSceneObj9 + 1);
-
-constexpr uint16_t OBJ_STATE_OFFSET = 6;
-
-// The notes' [action, counter] pairs. The asm's labels for the third and
-// fifth are one byte off the wTempleMusicBox structs (wPlanePart2Counter,
+// The notes' steps and frames. The asm's labels for the third and fifth
+// are one byte off the wTempleMusicBox structs (wPlanePart2Counter,
 // wTempleMusicBox5Counter): those are the bytes it uses.
-constexpr uint16_t NOTE0 = w2d8a0;
-constexpr uint16_t NOTE1 = wTempleMusicBox1;
-constexpr uint16_t NOTE2 = wPlanePart2Counter;
-constexpr uint16_t NOTE3 = wTempleMusicBox4;
-constexpr uint16_t NOTE4 = wTempleMusicBox5Counter;
-static_assert(wTempleMusicBox3 == NOTE2 + 1 && wPalFade2Colour3GreenUnk1 == NOTE4 + 1);
+constexpr StepTimerFields STAFF = {&GameState::unk_2d8a0, &GameState::unk_2d8a1};
+constexpr StepTimerFields NOTE1 = {&GameState::temple_music_box1, &GameState::temple_music_box1_counter};
+constexpr StepTimerFields NOTE2 = {&GameState::plane_part2_counter, &GameState::temple_music_box3};
+constexpr StepTimerFields NOTE3 = {&GameState::temple_music_box4, &GameState::temple_music_box4_counter};
+constexpr StepTimerFields NOTE4 = {&GameState::temple_music_box5_counter, &GameState::pal_fade2_colour3_green_unk1};
 
 // Func_15848a.data_1 and .data_2: a note's rise by frame, to $80
 constexpr uint16_t RISE_SLOW = ADDR_Func_15848a + 0x1cf;
@@ -52,18 +47,19 @@ constexpr Step PATH_925 = {Kind::Move, 0, 0, ADDR_Data_158925};
 constexpr Step AGAIN = {Kind::Restart, 0, 0, 0};
 
 struct PrologueObject {
-	uint16_t step, obj;
+	Field step;
+	int obj;
 	bool mirrored;
 	Step steps[8];
 };
 // in the order Func_15868e runs them
 constexpr PrologueObject PROLOGUE_OBJECTS[6] = {
-	{w2d150, wSceneObj2, false, {IDLE, AT_87B, PATH_897, AT_869, PATH_8DE, AT_889, PATH_925, AGAIN}},
-	{w2d151, wSceneObj3, true, {IDLE, AT_882, PATH_897, AT_869, PATH_8DE, AT_890, PATH_925, AGAIN}},
-	{wd152, wSceneObj5, false, {IDLE, AT_869, PATH_8DE, AT_889, PATH_925, AT_87B, PATH_897, AGAIN}},
-	{wd153, wSceneObj8, true, {IDLE, AT_869, PATH_8DE, AT_890, PATH_925, AT_882, PATH_897, AGAIN}},
-	{wd154, wSceneObj9, false, {IDLE, AT_889, PATH_925, AT_87B, PATH_897, AT_869, PATH_8DE, AGAIN}},
-	{wd155, wSceneObj10, true, {IDLE, AT_890, PATH_925, AT_882, PATH_897, AT_869, PATH_8DE, AGAIN}},
+	{&GameState::unk_2d150, 2, false, {IDLE, AT_87B, PATH_897, AT_869, PATH_8DE, AT_889, PATH_925, AGAIN}},
+	{&GameState::unk_2d151, 3, true, {IDLE, AT_882, PATH_897, AT_869, PATH_8DE, AT_890, PATH_925, AGAIN}},
+	{&GameState::unk_d152, 5, false, {IDLE, AT_869, PATH_8DE, AT_889, PATH_925, AT_87B, PATH_897, AGAIN}},
+	{&GameState::unk_d153, 8, true, {IDLE, AT_869, PATH_8DE, AT_890, PATH_925, AT_882, PATH_897, AGAIN}},
+	{&GameState::unk_d154, 9, false, {IDLE, AT_889, PATH_925, AT_87B, PATH_897, AT_869, PATH_8DE, AGAIN}},
+	{&GameState::unk_d155, 10, true, {IDLE, AT_890, PATH_925, AT_882, PATH_897, AT_869, PATH_8DE, AGAIN}},
 };
 constexpr uint8_t PROLOGUE_OBJ_STATE = 0x29;
 
@@ -75,38 +71,39 @@ constexpr uint8_t PROLOGUE_OBJ_STATE = 0x29;
 void TempleNotes::update_notes()
 {
 	staff(); // .Func_15849a
-	note(NOTE1, wSceneObj5, false, 0xf8, 0xfd, RISE_SLOW, 0); // .Func_1584da
-	note(NOTE2, wSceneObj6, true, 0xf8, 0x03, RISE_SLOW, 0); // .Func_158529
-	note(NOTE3, wSceneObj7, false, 0xfa, 0xfc, RISE_FAST, 0xff); // .Func_15858c
-	note(NOTE4, wSceneObj8, true, 0xf0, 0x06, RISE_FAST, 1); // .Func_1585e1
+	note(mem_[NOTE1], object(5), 0, 0xf8, 0xfd, RISE_SLOW, 0); // .Func_1584da
+	note(mem_[NOTE2], object(6), 10, 0xf8, 0x03, RISE_SLOW, 0); // .Func_158529
+	note(mem_[NOTE3], object(7), 0, 0xfa, 0xfc, RISE_FAST, 0xff); // .Func_15858c
+	note(mem_[NOTE4], object(8), 8, 0xf0, 0x06, RISE_FAST, 1); // .Func_1585e1
 }
 
-// .Func_15849a: wSceneObj1 rises from y $18 above wSceneObj9, a pixel every
+// .Func_15849a: object 1 rises from y $18 above object 9, a pixel every
 // 4 frames, to $58
 void TempleNotes::staff()
 {
-	Byte counter = mem_[NOTE0 + 1];
+	const StepTimer timer = mem_[STAFF];
+	uint8_t &counter = timer.frames;
 	++counter;
-	Byte action = mem_[NOTE0];
+	uint8_t &action = timer.step;
 	switch (action) {
 	case 0:
 		counter = 0;
 		return;
 	case 1:
-		mem_.scene_obj1() = 0x18;
-		mem_.scene_obj1_x_coord() = mem_.scene_obj9_x_coord();
-		set_state(wSceneObj1State, STAFF_STATE);
+		object(1).y() = 0x18;
+		object(1).x() = object(9).x();
+		set_state(object(1), STAFF_STATE);
 		counter = 0;
 		++action;
 		return;
 	case 2: {
 		if (counter & 0x03)
 			return;
-		uint8_t &y = mem_.scene_obj1();
+		uint8_t &y = object(1).y();
 		++y;
 		if (y != 0x58)
 			return;
-		mem_.scene_obj1_state() = 0;
+		object(1).state() = 0;
 		action = 0;
 		return;
 	}
@@ -116,65 +113,61 @@ void TempleNotes::staff()
 	}
 }
 
-// A note from wSceneObj1 (dy, dx from it), rising along a table, its
+// A note from object 1 (dy, dx from it), rising along a table, its
 // x stepping by x_step on odd frames. The second and fourth wait first (10
-// and 8 frames) and come round again while wSceneObj1 is shown.
-void TempleNotes::note(uint16_t note, uint16_t obj, bool waits, uint8_t dy, uint8_t dx, uint16_t rise, uint8_t x_step)
+// and 8 frames) and come round again while object 1 is shown.
+void TempleNotes::note(StepTimer timer, SceneObject obj, uint8_t waits, uint8_t dy, uint8_t dx, uint16_t rise, uint8_t x_step)
 {
-	Byte counter = mem_[static_cast<uint16_t>(note + 1)];
+	uint8_t &counter = timer.frames;
 	++counter;
-	Byte action = mem_[note];
-	auto next = [&] {
-		counter = 0;
-		++action;
-	};
+	uint8_t &action = timer.step;
+	auto next = [&] { timer.next(); };
 	uint8_t step = action;
 	// the notes that wait have a step for it after the first
 	if (waits && step >= 1) {
 		if (step == 1) {
-			if (counter < (note == NOTE2 ? 10 : 8))
+			if (counter < waits)
 				return;
 			next();
 			return;
 		}
 		if (step == 4) {
-			action = mem_.scene_obj1_state() ? 2 : 0;
+			action = object(1).state() ? 2 : 0;
 			return;
 		}
 		step = static_cast<uint8_t>(step - 1);
 	}
-	uint16_t state = static_cast<uint16_t>(obj + OBJ_STATE_OFFSET);
 	switch (step) {
 	case 0:
-		if (!mem_.scene_obj1_state())
+		if (!object(1).state())
 			return;
 		next();
 		return;
 	case 1:
-		mem_.scene_object(obj).y() = static_cast<uint8_t>(mem_.scene_obj1() + dy);
-		mem_.scene_object(obj).x() = static_cast<uint8_t>(mem_.scene_obj1_x_coord() + dx);
-		set_state(state, NOTE_STATE);
+		obj.y() = static_cast<uint8_t>(object(1).y() + dy);
+		obj.x() = static_cast<uint8_t>(object(1).x() + dx);
+		set_state(obj, NOTE_STATE);
 		next();
 		return;
 	case 2: { // .Func_15864a / .Func_15866e: the rise
 		uint8_t frame = counter;
 		uint8_t by = mem_[static_cast<uint16_t>(rise + frame)];
 		if (by == RISE_END) {
-			mem_[state] = 0;
+			obj.state() = 0;
 			if (waits)
 				next();
 			else
 				action = 0;
 			return;
 		}
-		uint8_t &y = mem_.scene_object(obj).y();
+		uint8_t &y = obj.y();
 		y += by;
 		if (x_step && (counter & 1)) {
-			uint8_t &x = mem_.scene_object(obj).x();
+			uint8_t &x = obj.x();
 			x += x_step;
 		}
 		if (counter == 3)
-			mem_[state] = NOTE_FADE_STATE;
+			obj.state() = NOTE_FADE_STATE;
 		return;
 	}
 	default:
@@ -189,27 +182,25 @@ void TempleNotes::note(uint16_t note, uint16_t obj, bool waits, uint8_t dy, uint
 void TempleNotes::update_prologue_objects()
 {
 	for (const auto &o : PROLOGUE_OBJECTS) {
-		Byte step = mem_[o.step];
+		uint8_t &step = mem_[o.step];
 		if (step >= 8) {
 			unrealistic();
 			continue;
 		}
-		const Step &s = o.steps[static_cast<uint8_t>(step)];
+		const Step &s = o.steps[step];
+		const SceneObject obj = object(o.obj);
 		switch (s.kind) {
 		case Kind::Idle:
 			break;
 		case Kind::Appear: { // .Func_158869 and the like
-			mem_.scene_object(o.obj).y() = s.y;
-			mem_.scene_object(o.obj).x() = s.x;
-			// ld [hli], a / set 2, l: the state, 4 bytes on
-			uint16_t state = static_cast<uint16_t>(o.obj + 2);
-			state = static_cast<uint16_t>(state | 1 << 2);
-			set_state(state, static_cast<uint8_t>((mem_[rDIV] & 1) + PROLOGUE_OBJ_STATE));
+			obj.y() = s.y;
+			obj.x() = s.x;
+			set_state(obj, static_cast<uint8_t>((mem_[rDIV] & 1) + PROLOGUE_OBJ_STATE));
 			++step;
 			break;
 		}
 		case Kind::Move:
-			if (home::apply_ow_movement(gb_, o.obj, s.path, o.mirrored, mem_.code_bank()).finished)
+			if (!move(obj, s.path, o.mirrored))
 				++step;
 			break;
 		case Kind::Restart:

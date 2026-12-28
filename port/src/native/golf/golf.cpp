@@ -140,7 +140,7 @@ void Golf::init_lobby()
 	wram_.golf_menu_option() = 0;
 	mem_.golf_num_coins() = mem_.num_coins();
 	if (!mem_.num_coins().hi() && mem_.num_coins().lo() < wram_.golf_price())
-		object(wGolfObj4).state() = COININFO_NOT_ENOUGH_COINS;
+		object(4).state() = COININFO_NOT_ENOUGH_COINS;
 
 	wram_.golf_vblank_mode() = 0x01;
 	GolfHole(gb_).set_lobby_vblank();
@@ -224,7 +224,7 @@ void Golf::lobby_waiting_input()
 	if (pressed & PAD_DOWN) {
 		if (x != 0x78)
 			return;
-		GolfObject coin_info = object(wGolfObj4);
+		GolfObject coin_info = object(4);
 		if (coin_info.state()) {
 			// not enough coins
 			play_sfx(mem_, SFX_0E5);
@@ -388,12 +388,12 @@ void Golf::lobby_exiting_pipe()
 void Golf::update_lobby_animations()
 {
 	set_oam_pointer(ADDR_OAM_1cb2d3);
-	update_object(object(wGolfObj1), 0x28, 0x24, ADDR_Frameset_1cb3b3);
-	update_object(object(wGolfObj3), 0x2d, 0x8c, ADDR_Frameset_1cb3c4);
-	update_object(object(wGolfObj5), 0x60, 0x28, ADDR_Frameset_1cb3d7);
+	update_object(object(1), 0x28, 0x24, ADDR_Frameset_1cb3b3);
+	update_object(object(3), 0x2d, 0x8c, ADDR_Frameset_1cb3c4);
+	update_object(object(5), 0x60, 0x28, ADDR_Frameset_1cb3d7);
 
 	// the "not enough coins" message
-	GolfObject coin_info = object(wGolfObj4);
+	GolfObject coin_info = object(4);
 	if (coin_info.state() != COININFO_SHOW_MESSAGE)
 		return;
 	coin_info.y() = 0x50;
@@ -437,7 +437,7 @@ void Golf::init_clear_cutscene()
 	ram(rVBK) = 0;
 	routines_.far_decompress(BANK_GolfClearTilemap, ADDR_GolfClearTilemap, v0BGMap0);
 
-	object(wGolfObj1).y() = 0x70;
+	object(1).y() = 0x70;
 	update_clear_cutscene_animation();
 	// VBlank_1c84e0: its V-Blank function
 	routines_.copy(ROM(gb_, VBlank_1c84e0) + 0x0b, wVBlankFunc, 0x0e);
@@ -449,7 +449,7 @@ void Golf::init_clear_cutscene()
 // The trophy rises, then holds.
 void Golf::update_clear_cutscene()
 {
-	GolfObject trophy = object(wGolfObj1);
+	GolfObject trophy = object(1);
 	if (trophy.state()) {
 		if (wram_.golf_counter() >= 0x40) {
 			wram_.sub_state() = SST_GOLF_EXIT;
@@ -473,7 +473,7 @@ void Golf::update_clear_cutscene()
 void Golf::update_clear_cutscene_animation()
 {
 	set_oam_pointer(ADDR_OAM_1cb3e0);
-	GolfObject trophy = object(wGolfObj1);
+	GolfObject trophy = object(1);
 	uint16_t frameset = trophy.state() ? ADDR_Frameset_1cb5cc : ADDR_Frameset_1cb5cf;
 	routines_.update_golf_object_animation(frameset, trophy.animation());
 	trophy.frame() = trophy.current_frame();
@@ -701,12 +701,12 @@ void Golf::pay_for_course()
 void Golf::update_building_animations()
 {
 	set_oam_pointer(ADDR_OAM_1cb3e0);
-	update_object(object(wGolfObj1), 0x42, 0x58, ADDR_Frameset_1cb59b);
-	update_object(object(wGolfObj3), 0x2a, 0x58, ADDR_Frameset_1cb598);
-	update_object(object(wGolfObj4), SCREEN_WIDTH_PX, 0x58, ADDR_Frameset_1cb59e);
+	update_object(object(1), 0x42, 0x58, ADDR_Frameset_1cb59b);
+	update_object(object(3), 0x2a, 0x58, ADDR_Frameset_1cb598);
+	update_object(object(4), SCREEN_WIDTH_PX, 0x58, ADDR_Frameset_1cb59e);
 	if (wram_.unk_1dc00())
 		return;
-	update_object(object(wGolfObj5), 0x76, 0x6c, ADDR_Frameset_1cb5a1);
+	update_object(object(5), 0x76, 0x6c, ADDR_Frameset_1cb5a1);
 
 	// Wario, posing for the course in the menu
 	GolfObject golfer = wario();
@@ -720,7 +720,7 @@ void Golf::update_building_animations()
 	golfer.frame() = golfer.current_frame();
 	routines_.load_golf_sprite(golfer.sprite());
 
-	update_object(object(wGolfParaGoom), 0x50, 0x55, ADDR_Frameset_1cb5c3);
+	update_object(paragoom_sprite(), 0x50, 0x55, ADDR_Frameset_1cb5c3);
 }
 
 } // namespace wl3::golf

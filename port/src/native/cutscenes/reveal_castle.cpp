@@ -42,17 +42,17 @@ void RevealCastle::play()
 		wait(30);
 		break;
 	case 1: // .Func_9d2a9
-		place(wSceneObj2, SCREEN_HEIGHT_PX, 0x50, 0x01);
+		place(object(2), SCREEN_HEIGHT_PX, 0x50, 0x01);
 		advance();
 		break;
 	case 2: // .Func_9d2bc
-		rise(wSceneObj2, 0x86, 0x60);
+		rise(object(2), 0x86, 0x60);
 		break;
 	case 3: // .Func_9d2cc
 		wait(90);
 		break;
 	case 4: // .Func_9d2d1
-		set_state(wSceneObj2, 0x02);
+		set_state(object(2), 0x02);
 		play_sfx(mem_, SFX_073);
 		advance();
 		break;
@@ -60,9 +60,9 @@ void RevealCastle::play()
 		wait(30);
 		break;
 	case 6: // .Func_9d2e9
-		if (mem_.scene_obj2_frame() != 0x04)
+		if (object(2).frame() != 0x04)
 			break;
-		set_state(wSceneObj2, 0x03);
+		set_state(object(2), 0x03);
 		advance();
 		break;
 	case 7: // .Func_9d2fa
@@ -93,7 +93,7 @@ void RevealCastle::play()
 		return;
 	}
 	// Func_9f1d8
-	animate_all({wSceneObj2State}, ADDR_Func_9f1d8 + 0x15, ADDR_OAM_bd615);
+	animate_all({object(2)}, ADDR_Func_9f1d8 + 0x15, ADDR_OAM_bd615);
 }
 
 } // namespace

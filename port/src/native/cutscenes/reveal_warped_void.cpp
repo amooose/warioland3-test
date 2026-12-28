@@ -32,33 +32,33 @@ void RevealWarpedVoid::play()
 	case 1: // .Func_9de68
 		if (frame() < 0x1e)
 			break;
-		place(wSceneObj2, 152, 72, 0x01);
-		mem_.scene_obj1_y_coord() = 1;
+		place(object(2), 152, 72, 0x01);
+		object(1).y() = 1;
 		play_sfx(mem_, SFX_112); // Func_9ce1f
 		advance();
 		break;
 	case 2: // .Func_9de87
-		if (--mem_.scene_obj2_y_coord() == 0x78)
+		if (--object(2).y() == 0x78)
 			advance();
 		break;
 	case 3: // .Func_9de92
-		set_state(wSceneObj2, 0x02);
+		set_state(object(2), 0x02);
 		advance();
 		break;
 	case 4: // .Func_9de9d
-		if (mem_.scene_obj2_frame() != 0x01)
+		if (object(2).frame() != 0x01)
 			break;
 		play_sfx(mem_, SFX_SWITCH);
 		advance();
 		break;
 	case 5: // .Func_9deae
-		if (mem_.scene_obj2_frame() != 0x05)
+		if (object(2).frame() != 0x05)
 			break;
 		play_sfx(mem_, SFX_106);
 		advance();
 		break;
 	case 6: // .Func_9debf
-		if (mem_.scene_obj2_state() == 0x03)
+		if (object(2).state() == 0x03)
 			advance();
 		break;
 	case 7: // .Func_9dec8
@@ -68,7 +68,7 @@ void RevealWarpedVoid::play()
 		whiten();
 		break;
 	case 9: // .Func_9decd
-		mem_.scene_obj2_state() = 0;
+		object(2).state() = 0;
 		advance();
 		break;
 	case 10:
@@ -79,21 +79,21 @@ void RevealWarpedVoid::play()
 		return;
 	}
 	// Func_9f547: state 2 on to 3, which hums
-	draw_shadow(wSceneObj2, wCurSceneObj, 0x01, 0x00); // Func_9fb4c
+	draw_shadow(object(2), SHADOW_1, 0x01, 0x00); // Func_9fb4c
 	for (;;) {
-		uint8_t s = mem_.scene_obj2_state();
+		uint8_t s = object(2).state();
 		if (!s)
 			break;
-		uint16_t obj = animate(wSceneObj2State, frameset(ADDR_Func_9f547 + 0x35, s));
-		uint8_t now = mem_.scene_obj2_state();
+		const SceneObject obj = animate(object(2), frameset(ADDR_Func_9f547 + 0x35, s));
+		uint8_t now = object(2).state();
 		if (now == 0x02 && next_state_when_done(obj, 0x03))
 			continue;
 		if (now == 0x03)
-			loop_sound(wSceneObj2Unk7, 0x10, SFX_040); // .Func_9f587
+			loop_sound(object(2).unk7(), 0x10, SFX_040); // .Func_9f587
 		draw(obj, ADDR_OAM_be3ce);
 		break;
 	}
-	draw_shadow(wSceneObj2, wCurSceneObjDuration, 0x01, 0x01); // Func_9fb6c
+	draw_shadow(object(2), SHADOW_2, 0x01, 0x01); // Func_9fb6c
 }
 
 } // namespace

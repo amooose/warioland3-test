@@ -21,15 +21,15 @@ void SkyDoor::load()
 	load_pals2(BANK_Pals_b9040, ADDR_Pals_b9040);
 	load_cutscenes7_10_gfx(gb_);
 	load_cutscene_bg_maps(gb_, 17);
-	place(wSceneObj2, 0x40, 0xb0, 0x02);
-	place(wSceneObj3, 0x44, 0x50, 0x01);
-	animate_all({wSceneObj2State, wSceneObj3State}, ADDR_Func_9f7bb + 0x1b, ADDR_OAM_bee6e);
+	place(object(2), 0x40, 0xb0, 0x02);
+	place(object(3), 0x44, 0x50, 0x01);
+	animate_all({object(2), object(3)}, ADDR_Func_9f7bb + 0x1b, ADDR_OAM_bee6e);
 }
 
 void SkyDoor::play()
 {
 	auto at_frame = [&](uint8_t f, uint16_t sfx) {
-		if (mem_.scene_obj2_frame() != f)
+		if (object(2).frame() != f)
 			return;
 		if (sfx)
 			play_sfx(mem_, sfx);
@@ -40,13 +40,13 @@ void SkyDoor::play()
 		wait(30);
 		break;
 	case 1: // .Func_9e469
-		if (--mem_.scene_obj2_x_coord() == 0x56)
+		if (--object(2).x() == 0x56)
 			advance();
 		break;
 	case 2: // .Func_9e474
 		if (frame() < 0x3c)
 			break;
-		set_state(wSceneObj2, 0x03);
+		set_state(object(2), 0x03);
 		advance();
 		break;
 	case 3: // .Func_9e483
@@ -66,7 +66,7 @@ void SkyDoor::play()
 		return;
 	}
 	// Func_9f7bb
-	animate_all({wSceneObj2State, wSceneObj3State}, ADDR_Func_9f7bb + 0x1b, ADDR_OAM_bee6e);
+	animate_all({object(2), object(3)}, ADDR_Func_9f7bb + 0x1b, ADDR_OAM_bee6e);
 }
 
 } // namespace

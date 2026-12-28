@@ -93,13 +93,13 @@ void Title::init_intro()
 	if (!wram_.unk_ceef()) {
 		init_plane(64, 208, ADDR_Frameset_712c);
 		plane().animate_in(BANK_TitleStateTable);
-		MenuObject obj1 = object(wMenuObj1);
+		MenuObject obj1 = object(1);
 		obj1.init(128, 80, ADDR_Frameset_6ce6);
 		obj1.animate_in(BANK_TitleStateTable);
-		MenuObject obj4 = object(wMenuObj4);
+		MenuObject obj4 = object(4);
 		obj4.init(16, 0, ADDR_Frameset_71a1);
 		obj4.animate_in(BANK_TitleStateTable);
-		MenuObject obj5 = object(wMenuObj5);
+		MenuObject obj5 = object(5);
 		obj5.init(8, 32, ADDR_Frameset_71a4);
 		obj5.animate_in(BANK_TitleStateTable);
 		load_intro_sprite(obj4);
@@ -111,16 +111,16 @@ void Title::init_intro()
 		set_menu_priority();
 
 		bool time_attack = has_bit(wram_.game_mode_flags(), MODE_TIME_ATTACK_F);
-		MenuObject obj1 = object(wMenuObj1);
+		MenuObject obj1 = object(1);
 		obj1.init(0x82, 0x50, time_attack ? ADDR_Frameset_6d1e : ADDR_Frameset_6ce9);
 		obj1.animate_in(BANK_TitleStateTable);
-		MenuObject obj2 = object(wMenuObj2);
+		MenuObject obj2 = object(2);
 		obj2.init(0x86, time_attack ? 0x40 : 0x44, ADDR_Frameset_6d1b);
 		obj2.animate_in(BANK_TitleStateTable);
 		wram_.start_menu_selection() = STARTMENU_CONTINUE;
 	}
 
-	MenuObject obj3 = object(wMenuObj3);
+	MenuObject obj3 = object(3);
 	obj3.init(36, 104, ADDR_Frameset_6d18);
 	obj3.animate_in(BANK_TitleStateTable);
 
@@ -230,7 +230,7 @@ void Title::intro_phase1()
 
 	scroll_layers();
 	p.animate_in(BANK_TitleStateTable);
-	draw_intro(p, object(wMenuObj4), object(wMenuObj5));
+	draw_intro(p, object(4), object(5));
 }
 
 void Title::intro_phase2()
@@ -279,7 +279,7 @@ void Title::intro_phase2()
 
 	scroll_layers();
 	p.animate_in(BANK_TitleStateTable);
-	draw_intro(object(wMenuObj4), p, object(wMenuObj5));
+	draw_intro(object(4), p, object(5));
 }
 
 void Title::intro_phase3()
@@ -336,7 +336,7 @@ void Title::intro_phase3()
 	else
 		scroll_layers();
 	p.animation_ended() = p.animate_in(BANK_TitleStateTable);
-	draw_intro(object(wMenuObj4), p, object(wMenuObj5));
+	draw_intro(object(4), p, object(5));
 }
 
 bool Title::phase3_fall(uint8_t y)
@@ -481,8 +481,8 @@ void Title::align_layer(uint16_t layer)
 void Title::move_clouds()
 {
 	if (wram_.global_counter() & 0x01)
-		move_cloud(object(wMenuObj5).x());
-	move_cloud(object(wMenuObj4).x());
+		move_cloud(object(5).x());
+	move_cloud(object(4).x());
 }
 
 // Moves a cloud right, until it's off screen once the plane has gone.
@@ -531,11 +531,11 @@ void Title::start_menu()
 {
 	plane().animate_in(BANK_TitleStateTable);
 	load_intro_sprite(plane());
-	load_start_menu_sprite(object(wMenuObj3));
+	load_start_menu_sprite(object(3));
 	handle_selection();
-	load_start_menu_sprite(object(wMenuObj1));
+	load_start_menu_sprite(object(1));
 	if (wram_.unk_ceef()) {
-		MenuObject obj2 = object(wMenuObj2);
+		MenuObject obj2 = object(2);
 		if (!(wram_.global_counter() & 0x07))
 			obj2.attributes() ^= 0x03;
 		load_start_menu_sprite(obj2);
@@ -562,8 +562,8 @@ void Title::start_menu()
 
 void Title::select_menu_option()
 {
-	MenuObject obj1 = object(wMenuObj1);
-	MenuObject obj2 = object(wMenuObj2);
+	MenuObject obj1 = object(1);
+	MenuObject obj2 = object(2);
 	uint16_t frameset;
 	uint8_t selection;
 	switch (wram_.start_menu_selection() & 0x0f) {
@@ -614,7 +614,7 @@ void Title::select_menu_option()
 void Title::set_selection(uint8_t selection, uint16_t frameset)
 {
 	wram_.start_menu_selection() = selection;
-	MenuObject obj1 = object(wMenuObj1);
+	MenuObject obj1 = object(1);
 	obj1.set_frameset(frameset);
 	obj1.animate_in(BANK_TitleStateTable);
 }
@@ -625,7 +625,7 @@ void Title::handle_selection()
 	if (selection & STARTMENUF_SCROLLING)
 		scroll_selection();
 	else if (selection & STARTMENUF_ANIM1) {
-		if (object(wMenuObj1).animate_in(BANK_TitleStateTable))
+		if (object(1).animate_in(BANK_TitleStateTable))
 			set_select_flag();
 	} else if (selection & STARTMENUF_ANIM2)
 		blink_selection();
@@ -648,7 +648,7 @@ void Title::handle_selection_input()
 			break;
 		default:
 			selection |= STARTMENUF_ANIM2;
-			object(wMenuObj1).frameset_offset() = 0;
+			object(1).frameset_offset() = 0;
 			break;
 		}
 	} else if (pressed & PAD_DOWN) {
@@ -677,7 +677,7 @@ void Title::handle_selection_input()
 // Moves the cursor between Continue and Clear Data.
 void Title::scroll_selection()
 {
-	uint8_t &y = object(wMenuObj1).y();
+	uint8_t &y = object(1).y();
 	uint8_t obj2_y;
 	if (wram_.start_menu_selection() != (STARTMENU_CLEAR_DATA | STARTMENUF_SCROLLING)) {
 		if (++y != 130)
@@ -688,7 +688,7 @@ void Title::scroll_selection()
 			return;
 		obj2_y = 118;
 	}
-	object(wMenuObj2).y() = obj2_y;
+	object(2).y() = obj2_y;
 	wram_.start_menu_selection() &= ~STARTMENUF_SCROLLING;
 }
 
@@ -697,7 +697,7 @@ void Title::blink_selection()
 {
 	if (wram_.global_counter() & 0x01)
 		return;
-	MenuObject obj1 = object(wMenuObj1);
+	MenuObject obj1 = object(1);
 	uint8_t step = obj1.frameset_offset();
 	if (step == 0x10) {
 		set_select_flag();
@@ -711,7 +711,7 @@ void Title::blink_selection()
 void Title::set_select_flag()
 {
 	wram_.start_menu_selection() |= STARTMENUF_SELECT;
-	object(wMenuObj1).frameset_offset() = 0;
+	object(1).frameset_offset() = 0;
 }
 
 // ---------------------------------------------------------------------------

@@ -38,14 +38,14 @@ void DemonsBlood::play()
 		wait(30);
 		break;
 	case 1: // .Func_9e18f
-		place(wSceneObj2, 0x20, 0x42, 0x01);
-		place(wSceneObj3, 0x3e, 0x50, 0x00);
+		place(object(2), 0x20, 0x42, 0x01);
+		place(object(3), 0x3e, 0x50, 0x00);
 		advance();
 		break;
 	case 2: { // .Func_9e1a8: down on odd frames
 		if (!(frame() & 1))
 			break;
-		uint8_t y = ++mem_.scene_obj2_y_coord();
+		uint8_t y = ++object(2).y();
 		if (y == 0x27) {
 			play_sfx(mem_, SFX_112); // Func_9ce1f
 			break;
@@ -57,11 +57,11 @@ void DemonsBlood::play()
 	case 3: // .Func_9e1bc
 		if (frame() < 0x3c)
 			break;
-		set_state(wSceneObj2, 0x02);
+		set_state(object(2), 0x02);
 		advance();
 		break;
 	case 4: // .Func_9e1cb
-		if (mem_.scene_obj2_state() == 0x03)
+		if (object(2).state() == 0x03)
 			advance();
 		break;
 	case 5: { // .Func_9e1d4: the drop falls by .data_9e205's speeds, to y $58
@@ -69,29 +69,29 @@ void DemonsBlood::play()
 		if (f >= 0x2c)
 			f = 0x28;
 		uint8_t dy = ROM(gb_, Cutscene3cFunc)[0x94 + f];
-		uint8_t &y = mem_.scene_obj3_y_coord();
+		uint8_t &y = object(3).y();
 		y += dy;
 		if (y < 0x58)
 			break;
 		y = 0x58;
-		set_state(wSceneObj3, 0x05);
+		set_state(object(3), 0x05);
 		play_sfx(mem_, SFX_0A1);
 		advance();
 		break;
 	}
 	case 6: // .Func_9e231
-		if (!mem_.scene_obj3_state())
+		if (!object(3).state())
 			advance();
 		break;
 	case 7: // .Func_9e239
 		if (frame() < 0x3c)
 			break;
-		place(wSceneObj4, 0x58, 0x50, 0x06);
+		place(object(4), 0x58, 0x50, 0x06);
 		play_sfx(mem_, SFX_074);
 		advance();
 		break;
 	case 8: // .Func_9e253
-		if (mem_.scene_obj4_state() == 0x07)
+		if (object(4).state() == 0x07)
 			advance();
 		break;
 	case 9:
@@ -104,22 +104,22 @@ void DemonsBlood::play()
 	draw_scene();
 }
 
-// Func_9f6a2: wSceneObj4, 2 and 3. State 2 ends in 3, and starts the drop
-// (wSceneObj3 in state 4); states 5 and 6 end in 0 and 7.
+// Func_9f6a2: object 4, 2 and 3. State 2 ends in 3, and starts the drop
+// (object 3 in state 4); states 5 and 6 end in 0 and 7.
 void DemonsBlood::draw_scene()
 {
-	for (uint16_t state : {wSceneObj4State, wSceneObj2State, wSceneObj3State}) {
+	for (const SceneObject obj : {object(4), object(2), object(3)}) {
 		for (;;) {
-			uint8_t s = mem_[state];
+			uint8_t s = obj.state();
 			if (!s)
 				break;
-			uint16_t obj = animate(state, frameset(ADDR_Func_9f6a2 + 0x48, s));
-			uint8_t now = mem_[state];
+			animate(obj, frameset(ADDR_Func_9f6a2 + 0x48, s));
+			uint8_t now = obj.state();
 			bool again = false;
 			if (now == 0x02) {
 				again = next_state_when_done(obj, 0x03);
 				if (again)
-					mem_.scene_obj3_state() = 0x04;
+					object(3).state() = 0x04;
 			} else if (now == 0x05 || now == 0x06) {
 				again = next_state_when_done(obj, now == 0x05 ? 0x00 : 0x07);
 			}

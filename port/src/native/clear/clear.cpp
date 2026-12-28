@@ -23,7 +23,7 @@ constexpr uint16_t TREASURE_PARAMS = ADDR_Func_1e028a - 16;
 static_assert(wClearScreenWarioVar == wClearScreenWario + 8);
 static_assert(wActionHelpWarioVar == wClearScreenWarioVar);
 // the music boxes, the fifth first
-constexpr uint16_t BOXES[5] = {wMenuObj3, wMenuObj4, wMenuObj5, wMenuObj6, wMenuObj7};
+constexpr int BOXES[5] = {3, 4, 5, 6, 7};
 
 // add n with the carry in, then daa, as the CPU does: the result, and the
 // carry out
@@ -179,13 +179,13 @@ void ClearScreen::init()
 	routines_.in_bank(BANK_Func_1e015b, ADDR_Func_1e015b, [&] { set_up_sprites(); });
 
 	if (wram_.power_up_level() & ACTION_HELP_LEVEL_CLEAR)
-		update_object(object(wMenuObj8));
+		update_object(object(8));
 	wario().animate_in(BANK__ClearScreenStateTable);
 	draw_wario();
 	if (wram_.level_end_screen() != LVLEND_NO_TREASURE)
-		update_object(object(wMenuObj1));
-	update_object(object(wMenuObj2));
-	// the music boxes: wMenuObj7 for the first, to wMenuObj3 for the fifth
+		update_object(object(1));
+	update_object(object(2));
+	// the music boxes: object 7 for the first, to object 3 for the fifth
 	uint8_t boxes = music_boxes();
 	for (int i = 5 - boxes; boxes && i < 5; i++)
 		update_object(object(BOXES[i]));
@@ -226,13 +226,13 @@ uint8_t ClearScreen::music_boxes() const
 void ClearScreen::update()
 {
 	if (wram_.power_up_level() & ACTION_HELP_LEVEL_CLEAR)
-		update_object(object(wMenuObj8));
+		update_object(object(8));
 	bool to_map = wram_.transition_param() == TRANSITION_RETURN_TO_MAP;
 	animate_wario(wram_.clear_screen_wario_var(), to_map ? ADDR_Frameset_d4d5f : ADDR_Frameset_d4d1b);
 	draw_wario();
-	draw(object(wMenuObj2));
+	draw(object(2));
 	if (wram_.level_end_screen() != LVLEND_NO_TREASURE)
-		update_object(object(wMenuObj1));
+		update_object(object(1));
 	for (int i = music_boxes() - 1; i >= 0; i--)
 		draw(object(BOXES[4 - i]));
 	routines_.clear_unused_virtual_oam();
@@ -303,7 +303,7 @@ void ClearScreen::load_gfx()
 void ClearScreen::set_up_sprites()
 {
 	if (wram_.power_up_level() & ACTION_HELP_LEVEL_CLEAR)
-		object(wMenuObj8).init(0x53, 0x24, ADDR_Frameset_d506b);
+		object(8).init(0x53, 0x24, ADDR_Frameset_d506b);
 	bool to_map = wram_.transition_param() == TRANSITION_RETURN_TO_MAP;
 	wario().init(0x76, 0x34, to_map ? ADDR_Frameset_d4d58 : ADDR_Frameset_d4d18);
 	wram_.clear_screen_wario_var() = 0;
@@ -317,26 +317,26 @@ void ClearScreen::set_up_sprites()
 		if (screen == SCREENS[t]) {
 			uint16_t params = static_cast<uint16_t>(TREASURE_PARAMS + 4 * t);
 			RomPtr p(gb_, BANK_Func_1e015b, params); // in its bank ($78, mapped to run it)
-			object(wMenuObj1).init(p[0], p[1], p.word_be(2));
+			object(1).init(p[0], p[1], p.word_be(2));
 			music = MUSIC_LEVEL_CLEAR_GOT_TREASURE;
 			break;
 		}
 	play_music(mem_, music);
 	stop_sfx();
-	object(wMenuObj2).init(0x28, 0x30, ADDR_Frameset_d5059);
+	object(2).init(0x28, 0x30, ADDR_Frameset_d5059);
 
 	uint8_t boxes = music_boxes();
 	if (!boxes)
 		return;
 	if (boxes >= 5)
-		object(wMenuObj3).init(0x79, 0x84, ADDR_Frameset_d5068);
+		object(3).init(0x79, 0x84, ADDR_Frameset_d5068);
 	if (boxes >= 4)
-		object(wMenuObj4).init(0x8d, 0x7f, ADDR_Frameset_d5065);
+		object(4).init(0x8d, 0x7f, ADDR_Frameset_d5065);
 	if (boxes >= 3)
-		object(wMenuObj5).init(0x8c, 0x69, ADDR_Frameset_d5062);
+		object(5).init(0x8c, 0x69, ADDR_Frameset_d5062);
 	if (boxes >= 2)
-		object(wMenuObj6).init(0x79, 0x62, ADDR_Frameset_d505f);
-	object(wMenuObj7).init(0x67, 0x74, ADDR_Frameset_d505c);
+		object(6).init(0x79, 0x62, ADDR_Frameset_d505f);
+	object(7).init(0x67, 0x74, ADDR_Frameset_d505c);
 }
 
 // ---------------------------------------------------------------------------
@@ -344,12 +344,12 @@ void ClearScreen::set_up_sprites()
 
 namespace {
 
-// the keys (wMenuObj4 to wMenuObj7) by flag
-constexpr struct { int flag; uint16_t obj; uint8_t y, x; uint16_t frameset; } KEYS[4] = {
-	{GREY_KEY_F, wMenuObj4, 0x7c, 0x5c, ADDR_Frameset_d5095},
-	{RED_KEY_F, wMenuObj5, 0x7c, 0x74, ADDR_Frameset_d5098},
-	{GREEN_KEY_F, wMenuObj6, 0x8e, 0x5c, ADDR_Frameset_d509b},
-	{BLUE_KEY_F, wMenuObj7, 0x8e, 0x74, ADDR_Frameset_d509e},
+// the keys (object 4 to object 7) by flag
+constexpr struct { int flag; int obj; uint8_t y, x; uint16_t frameset; } KEYS[4] = {
+	{GREY_KEY_F, 4, 0x7c, 0x5c, ADDR_Frameset_d5095},
+	{RED_KEY_F, 5, 0x7c, 0x74, ADDR_Frameset_d5098},
+	{GREEN_KEY_F, 6, 0x8e, 0x5c, ADDR_Frameset_d509b},
+	{BLUE_KEY_F, 7, 0x8e, 0x74, ADDR_Frameset_d509e},
 };
 
 } // namespace
@@ -375,11 +375,11 @@ void ClearScreen::init_time_attack()
 	routines_.in_bank(BANK_Func_1e028a, ADDR_Func_1e028a, [&] { set_up_time_attack_sprites(); });
 
 	if (wram_.time_attack_result() == TIME_ATTACK_GOT_HIGH_SCORE)
-		update_object(object(wMenuObj8));
+		update_object(object(8));
 	wario().animate_in(BANK__ClearScreenStateTable);
 	draw_wario();
-	update_object(object(wMenuObj2));
-	update_object(object(wMenuObj3));
+	update_object(object(2));
+	update_object(object(3));
 	for (const auto &k : KEYS)
 		if (has_bit(wram_.key_and_treasure_flags(), k.flag))
 			update_object(object(k.obj));
@@ -431,13 +431,13 @@ void ClearScreen::set_up_time_attack_sprites()
 {
 	bool record = wram_.time_attack_result() == TIME_ATTACK_GOT_HIGH_SCORE;
 	if (record)
-		object(wMenuObj8).init(0x60, 0x1c, ADDR_Frameset_d5080);
+		object(8).init(0x60, 0x1c, ADDR_Frameset_d5080);
 	wario().init(SCREEN_HEIGHT_PX, 0x2c, record ? ADDR_Frameset_d4d18 : ADDR_Frameset_d4d58);
 	wram_.clear_screen_wario_var() = 0;
 	play_music(mem_, record ? MUSIC_LEVEL_CLEAR_GOT_TREASURE : MUSIC_LEVEL_CLEAR_NO_TREASURE);
 	stop_sfx();
-	object(wMenuObj2).init(0x28, 0x30, ADDR_Frameset_d5059);
-	object(wMenuObj3).init(0x44, 0x28, ADDR_Frameset_d50a1);
+	object(2).init(0x28, 0x30, ADDR_Frameset_d5059);
+	object(3).init(0x44, 0x28, ADDR_Frameset_d50a1);
 	for (const auto &k : KEYS)
 		if (has_bit(wram_.key_and_treasure_flags(), k.flag))
 			object(k.obj).init(k.y, k.x, k.frameset);
@@ -447,11 +447,11 @@ void ClearScreen::update_time_attack()
 {
 	bool record = wram_.time_attack_result() == TIME_ATTACK_GOT_HIGH_SCORE;
 	if (record)
-		update_object(object(wMenuObj8));
+		update_object(object(8));
 	animate_wario(wram_.clear_screen_wario_var(), record ? ADDR_Frameset_d4d1b : ADDR_Frameset_d4d5f);
 	draw_wario();
-	draw(object(wMenuObj2));
-	draw(object(wMenuObj3));
+	draw(object(2));
+	draw(object(3));
 	for (const auto &k : KEYS)
 		if (has_bit(wram_.key_and_treasure_flags(), k.flag))
 			draw(object(k.obj));
@@ -486,11 +486,11 @@ void ClearScreen::init_musical_coins()
 	wram_.scy() = 0;
 	mem_[rSCY] = 0;
 
-	MenuObject box = object(wMenuObj3);
+	MenuObject box = object(3);
 	box.init(0x38, 0x40, ADDR_Frameset_1f1cd4);
 	box.animate(PAUSE_OBJECTS_BANK);
 	routines_.in_bank(BANK_LoadPauseMenuSprite, ADDR_LoadPauseMenuSprite,
-		[&] { pause::PauseMenu(gb_).draw(object(wMenuObj3)); });
+		[&] { pause::PauseMenu(gb_).draw(object(3)); });
 
 	wram_.animated_tiles_frame_duration() = 8;
 	wram_.animated_tiles_gfx() = ANIMATED_TILES_GFX_15;
@@ -505,9 +505,9 @@ void ClearScreen::init_musical_coins()
 
 void ClearScreen::update_coin_box()
 {
-	object(wMenuObj3).animate(PAUSE_OBJECTS_BANK);
+	object(3).animate(PAUSE_OBJECTS_BANK);
 	routines_.in_bank(BANK_LoadPauseMenuSprite, ADDR_LoadPauseMenuSprite,
-		[&] { pause::PauseMenu(gb_).draw(object(wMenuObj3)); });
+		[&] { pause::PauseMenu(gb_).draw(object(3)); });
 	routines_.clear_unused_virtual_oam();
 }
 
@@ -541,7 +541,7 @@ void ClearScreen::count_coins()
 		return;
 	}
 	play_sfx(mem_, SFX_03A);
-	MenuObject pencil = object(wMenuObj1);
+	MenuObject pencil = object(1);
 	pencil.init(0x42, 0x60, ADDR_Frameset_d65f0);
 	pencil.animate_in(BANK__ClearScreenStateTable);
 	++wram_.sub_state();
@@ -572,7 +572,7 @@ bool ClearScreen::move_pencil()
 	uint8_t column;
 	uint8_t row = level_row(wram_.all_musical_coins_level(), column);
 	static constexpr uint8_t ROW_Y[5] = {0x48, 0x50, 0x58, 0x60, 0x68};
-	MenuObject pencil = object(wMenuObj1);
+	MenuObject pencil = object(1);
 	if (pencil.y() != ROW_Y[row]) {
 		++pencil.y();
 		return false;
@@ -587,7 +587,7 @@ bool ClearScreen::move_pencil()
 
 void ClearScreen::pencil_scribbles()
 {
-	MenuObject pencil = object(wMenuObj1);
+	MenuObject pencil = object(1);
 	uint8_t step = wram_.timer();
 	pencil.y() += ROM(gb_, PencilScribbleXOffsets)[step];
 	pencil.x() += ROM(gb_, PencilScribbleYOffsets)[step];
@@ -615,7 +615,7 @@ void ClearScreen::pencil_scribbles()
 
 void ClearScreen::draw_pencil()
 {
-	object(wMenuObj1).load_sprite(ROM(gb_, OAM_d65e1));
+	object(1).load_sprite(ROM(gb_, OAM_d65e1));
 }
 
 // A or a while: on to Action Help after a new power-up, or the map.

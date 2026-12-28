@@ -25,9 +25,9 @@ void RaiseTower::load()
 	load_pals2(BANK_Pals_b8a00, ADDR_Pals_b8a00);
 	load_cutscenes1_gfx_vram0(gb_);
 	load_cutscene_bg_maps(gb_, 3);
-	mem_.scene_obj1_y_coord() = 3; // the shadows (draw_shadow)
-	place(wSceneObj2, 130, 113, 0x01);
-	place(wSceneObj3, 130, 47, 0x02);
+	object(1).y() = 3; // the shadows (draw_shadow)
+	place(object(2), 130, 113, 0x01);
+	place(object(3), 130, 47, 0x02);
 	draw_scene();
 }
 
@@ -70,20 +70,20 @@ void RaiseTower::play()
 // .Func_9d133: both up a pixel, apart a pixel; their new y
 uint8_t RaiseTower::raise_tower_step()
 {
-	uint8_t y = static_cast<uint8_t>(mem_.scene_obj2_y_coord() - 1);
-	mem_.scene_obj2_y_coord() = y;
-	--mem_.scene_obj2_x_coord();
-	mem_.scene_obj3_y_coord() = y;
-	++mem_.scene_obj3_x_coord();
+	uint8_t y = static_cast<uint8_t>(object(2).y() - 1);
+	object(2).y() = y;
+	--object(2).x();
+	object(3).y() = y;
+	++object(3).x();
 	return y;
 }
 
-// Func_9f146: wSceneObj2 and 3, and their shadows
+// Func_9f146: object 2 and 3, and their shadows
 void RaiseTower::draw_scene()
 {
-	animate_all({wSceneObj2State, wSceneObj3State}, ADDR_Func_9f146 + 0x2a, ADDR_OAM_bd453);
-	draw_shadow(wSceneObj2, wCurSceneObj, 0x03, 0x05); // Func_9fb97
-	draw_shadow(wSceneObj3, wCurSceneObjDuration, 0x03, 0x06); // Func_9fba0
+	animate_all({object(2), object(3)}, ADDR_Func_9f146 + 0x2a, ADDR_OAM_bd453);
+	draw_shadow(object(2), SHADOW_1, 0x03, 0x05); // Func_9fb97
+	draw_shadow(object(3), SHADOW_2, 0x03, 0x06); // Func_9fba0
 }
 
 } // namespace

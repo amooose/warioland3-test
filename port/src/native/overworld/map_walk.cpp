@@ -346,12 +346,12 @@ void MapWalk::temple_step()
 	case 5: // Func_813f6
 		if (Palettes(gb_).farcall_fade_in_level_name()) // still fading in
 			return;
-		set_state(wSceneObj13State, 0x1c);
+		set_state(object(13), 0x1c);
 		break;
 	case 7: // Func_81413
 		if (wram_.joypad_pressed() & (PAD_B | PAD_RIGHT | PAD_LEFT | PAD_DOWN))
-			set_state(wSceneObj13State, 0);
-		else if (wram_.scene_obj13_state())
+			set_state(object(13), 0);
+		else if (object(13).state())
 			return;
 		break;
 	case 10: // Func_8142d: back to the map

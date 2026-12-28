@@ -33,12 +33,12 @@ void PlantSeeds::play()
 		wait(30);
 		break;
 	case 1: // .Func_9d6b6
-		place(wSceneObj2, 176, 74, 0x01);
-		mem_.scene_obj1_y_coord() = 1;
+		place(object(2), 176, 74, 0x01);
+		object(1).y() = 1;
 		advance();
 		break;
 	case 2: // .Func_9d6ce
-		rise(wSceneObj2, 0x88, 0x62);
+		rise(object(2), 0x88, 0x62);
 		break;
 	case 3:
 		end(60);
@@ -53,10 +53,10 @@ void PlantSeeds::play()
 // Func_9fbfa
 void PlantSeeds::draw_scene()
 {
-	draw_shadow(wSceneObj2, wCurSceneObj, 0x01, 0x00); // Func_9fb4c
-	if (mem_.scene_obj2_state()) // .Func_9fc09
-		draw(animate(wSceneObj2State, ADDR_Frameset_bd1b4), ADDR_OAM_bcfb3);
-	draw_shadow(wSceneObj2, wCurSceneObjDuration, 0x01, 0x01); // Func_9fb6c
+	draw_shadow(object(2), SHADOW_1, 0x01, 0x00); // Func_9fb4c
+	if (object(2).state()) // .Func_9fc09
+		draw(animate(object(2), ADDR_Frameset_bd1b4), ADDR_OAM_bcfb3);
+	draw_shadow(object(2), SHADOW_2, 0x01, 0x01); // Func_9fb6c
 }
 
 } // namespace
