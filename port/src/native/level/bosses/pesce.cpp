@@ -210,7 +210,7 @@ void Pesce::sink_wario(uint16_t page)
 {
 	if (!(mem_.global_counter() & 0x5f))
 		play_sfx(SFX_WATER_SURFACE);
-	Byte duration = mem_.object(page).state_duration();
+	uint8_t &duration = mem_.object(page).state_duration();
 	if (duration) {
 		--duration;
 		return;

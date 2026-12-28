@@ -60,7 +60,7 @@ void PrinceFrogsGlovesDemo::stop_at(uint8_t x, bool b_prompt)
 // Thrusts right to x `to`, at half speed from x slow_from.
 bool PrinceFrogsGlovesDemo::thrust_right(uint8_t slow_from, uint8_t to)
 {
-	Byte x = wario().x();
+	uint8_t &x = wario().x();
 	if (x >= slow_from && (wram_.action_help_counter() & 0x01))
 		return false;
 	return ++x >= to;

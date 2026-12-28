@@ -9,24 +9,20 @@
 namespace wl3::golf {
 
 // A golf_obj_struct: a sprite animated from a frameset.
-class GolfObject {
+class GolfObject : public Struct<BANK_wGolfWario, 8> {
 public:
-	GolfObject(GB *gb, uint16_t base) : gb_(gb), base_(base) {}
+	using Struct::Struct;
 
-	Byte state() const { return byte(0); }
-	Byte duration() const { return byte(1); }
-	Byte frameset_offset() const { return byte(2); }
-	Byte current_frame() const { return byte(3); }
+	uint8_t &state() const { return byte(0); }
+	uint8_t &duration() const { return byte(1); }
+	uint8_t &frameset_offset() const { return byte(2); }
+	uint8_t &current_frame() const { return byte(3); }
+	// its duration, frameset offset and current frame
+	uint16_t animation() const { return static_cast<uint16_t>(base_ + 1); }
 	uint16_t sprite() const { return static_cast<uint16_t>(base_ + 4); }
-	Byte y() const { return byte(4); }
-	Byte x() const { return byte(5); }
-	Byte frame() const { return byte(6); }
-
-private:
-	Byte byte(int offset) const { return Byte(gb_, static_cast<uint16_t>(base_ + offset)); }
-
-	GB *gb_;
-	uint16_t base_;
+	uint8_t &y() const { return byte(4); }
+	uint8_t &x() const { return byte(5); }
+	uint8_t &frame() const { return byte(6); }
 };
 
 // What the golf screens share: the machine, and the golf objects.

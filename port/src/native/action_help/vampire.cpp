@@ -99,7 +99,7 @@ void VampireDemo::drift_left()
 
 void VampireDemo::rise(uint8_t fast_from)
 {
-	Byte y = wario().y();
+	uint8_t &y = wario().y();
 	if (y >= fast_from)
 		--y;
 	--y;

@@ -677,7 +677,7 @@ void Title::handle_selection_input()
 // Moves the cursor between Continue and Clear Data.
 void Title::scroll_selection()
 {
-	Byte y = object(wMenuObj1).y();
+	uint8_t &y = object(wMenuObj1).y();
 	uint8_t obj2_y;
 	if (wram_.start_menu_selection() != (STARTMENU_CLEAR_DATA | STARTMENUF_SCROLLING)) {
 		if (++y != 130)

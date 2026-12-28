@@ -149,7 +149,7 @@ void SideAnimations::leaf(uint16_t phase_addr, uint16_t obj)
 	case 5: { // .Func_b548e: down a pixel every 16 frames, to 0x48
 		if (frames & 0x0f)
 			return;
-		Byte y = mem_.scene_object(obj).y();
+		uint8_t &y = mem_.scene_object(obj).y();
 		++y;
 		if (y == 0x48)
 			next();

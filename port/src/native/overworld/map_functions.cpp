@@ -1022,8 +1022,8 @@ void MapFunctions::fly_rock(const Rock &rock)
 		++phase;
 		return;
 	}
-	Byte y = mem_.scene_object(rock.obj).y();
-	Byte x = mem_.scene_object(rock.obj).x();
+	uint8_t &y = mem_.scene_object(rock.obj).y();
+	uint8_t &x = mem_.scene_object(rock.obj).x();
 	x += static_cast<uint8_t>(rock.dx);
 	y += (i & 2) ? 4 : 2;
 	if (y < 0x88)
@@ -1569,7 +1569,7 @@ bool MapFunctions::blow_gusts(uint16_t flag, uint16_t obj)
 		return false;
 	frames = 0;
 	--mem_.scene_object(obj).y();
-	Byte x = mem_.scene_object(obj).x();
+	uint8_t &x = mem_.scene_object(obj).x();
 	++x;
 	if (x == 0x8c)
 		++phase;

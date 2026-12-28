@@ -613,7 +613,7 @@ void TempleScene::music_box_hover(int index)
 		return;
 	case 2: { // .MoveUpLeft, to 0x2c
 		--mem_.scene_object(box.obj).x();
-		Byte y = mem_.scene_object(box.obj).y();
+		uint8_t &y = mem_.scene_object(box.obj).y();
 		y -= 2;
 		if (y != 0x2c)
 			return;

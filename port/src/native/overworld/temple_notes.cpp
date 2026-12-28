@@ -167,10 +167,10 @@ void TempleNotes::note(uint16_t note, uint16_t obj, bool waits, uint8_t dy, uint
 				action = 0;
 			return;
 		}
-		Byte y = mem_.scene_object(obj).y();
+		uint8_t &y = mem_.scene_object(obj).y();
 		y += by;
 		if (x_step && (counter & 1)) {
-			Byte x = mem_.scene_object(obj).x();
+			uint8_t &x = mem_.scene_object(obj).x();
 			x += x_step;
 		}
 		if (counter == 3)

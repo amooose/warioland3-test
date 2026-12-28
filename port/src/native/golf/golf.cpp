@@ -84,7 +84,7 @@ void GolfScreen::update_object(GolfObject obj, uint8_t y, uint8_t x, uint16_t fr
 {
 	obj.y() = y;
 	obj.x() = x;
-	routines_.update_golf_object_animation(frameset, obj.duration().addr());
+	routines_.update_golf_object_animation(frameset, obj.animation());
 	load_object_sprite(obj);
 }
 
@@ -399,7 +399,7 @@ void Golf::update_lobby_animations()
 	coin_info.y() = 0x50;
 	coin_info.x() = 0x38;
 	uint16_t frameset = wram_.language() ? ADDR_Frameset_1cb3d1 : ADDR_Frameset_1cb3d4;
-	if (routines_.update_golf_object_animation(frameset, coin_info.duration().addr())) {
+	if (routines_.update_golf_object_animation(frameset, coin_info.animation())) {
 		coin_info.state() = COININFO_NOT_ENOUGH_COINS;
 		return;
 	}
@@ -475,7 +475,7 @@ void Golf::update_clear_cutscene_animation()
 	set_oam_pointer(ADDR_OAM_1cb3e0);
 	GolfObject trophy = object(wGolfObj1);
 	uint16_t frameset = trophy.state() ? ADDR_Frameset_1cb5cc : ADDR_Frameset_1cb5cf;
-	routines_.update_golf_object_animation(frameset, trophy.duration().addr());
+	routines_.update_golf_object_animation(frameset, trophy.animation());
 	trophy.frame() = trophy.current_frame();
 	trophy.x() = 0x58;
 	routines_.load_golf_sprite(trophy.sprite());
@@ -716,7 +716,7 @@ void Golf::update_building_animations()
 	golfer.x() = 0x6c;
 	uint16_t frameset =
 		GOLF(static_cast<uint16_t>(COURSE_WARIO_FRAMESETS + static_cast<uint8_t>(wram_.golf_menu_option() * 2))).word();
-	routines_.update_golf_object_animation(frameset, golfer.duration().addr());
+	routines_.update_golf_object_animation(frameset, golfer.animation());
 	golfer.frame() = golfer.current_frame();
 	routines_.load_golf_sprite(golfer.sprite());
 

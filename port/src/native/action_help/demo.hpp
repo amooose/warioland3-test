@@ -428,7 +428,7 @@ protected:
 	template <class F>
 	void walk_off(F restart) // Func_1f9b8f, Func_1fb58e
 	{
-		Byte x = object(wMenuObj6).x();
+		uint8_t &x = object(wMenuObj6).x();
 		dec_twice_odd(x);
 		if (x >= 0xe8)
 			finish(restart);

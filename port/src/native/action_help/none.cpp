@@ -245,7 +245,7 @@ void NoPowerUpDemo::approach_slide()
 {
 	if (!walk_wario_to_40())
 		return;
-	Byte x = enemy().x();
+	uint8_t &x = enemy().x();
 	dec_twice_odd(x);
 	if (x >= 0x58)
 		return;
@@ -272,7 +272,7 @@ void NoPowerUpDemo::approach_slide_again()
 {
 	if (!walk_wario_to_40())
 		return;
-	Byte x = enemy().x();
+	uint8_t &x = enemy().x();
 	dec_twice_odd(x);
 	if (x >= 0x60)
 		return;
@@ -312,7 +312,7 @@ void NoPowerUpDemo::roll_to_block()
 
 void NoPowerUpDemo::bump_while_rolling()
 {
-	Byte x = enemy().x();
+	uint8_t &x = enemy().x();
 	dec_twice_odd(x);
 	if (x >= 0x50)
 		return;

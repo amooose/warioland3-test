@@ -305,7 +305,7 @@ void GolfHole::state_scroll()
 	GolfObject ghost = object(wGolfParaGoomGhost);
 	ghost.x() = static_cast<uint8_t>(static_cast<uint8_t>(x) + OAM_X_OFS - wram_.scx());
 	ghost.y() = 0x72;
-	routines_.update_golf_object_animation(ADDR_Frameset_1cb0a4, ghost.duration().addr());
+	routines_.update_golf_object_animation(ADDR_Frameset_1cb0a4, ghost.animation());
 	load_object_sprite(ghost);
 }
 
@@ -1184,7 +1184,7 @@ void GolfHole::update_paragoom()
 	paragoom.y() = static_cast<uint8_t>(static_cast<uint8_t>(wram_.golf_para_goom_y_pos() >> 2) + y_offset);
 
 	uint16_t frameset = GOLF(static_cast<uint16_t>(PARAGOOM_FRAMESETS + static_cast<uint8_t>(state << 1))).word();
-	if (routines_.update_golf_object_animation(frameset, paragoom.duration().addr()) && respawn_paragoom())
+	if (routines_.update_golf_object_animation(frameset, paragoom.animation()) && respawn_paragoom())
 		return;
 	if (wram_.golf_para_goom_state() == 0x02 && !paragoom.duration()) {
 		uint8_t offset = paragoom.frameset_offset();
@@ -1222,7 +1222,7 @@ void GolfHole::show_result_overlay_text()
 	text.y() = 0x50;
 	text.x() = 0x58;
 	uint16_t frameset = GOLF(static_cast<uint16_t>(RESULT_FRAMESETS + static_cast<uint8_t>(wram_.golf_result() * 2))).word();
-	routines_.update_golf_object_animation(frameset, text.duration().addr());
+	routines_.update_golf_object_animation(frameset, text.animation());
 	load_object_sprite(text);
 }
 
@@ -1247,7 +1247,7 @@ void GolfHole::show_score()
 
 bool GolfHole::animate_overlay_text(uint16_t frameset)
 {
-	return routines_.update_golf_object_animation(frameset, object(wGolfOverlayText).duration().addr());
+	return routines_.update_golf_object_animation(frameset, object(wGolfOverlayText).animation());
 }
 
 // The Frameset_1cb016 text, with its sound; true when it has finished.

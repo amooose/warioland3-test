@@ -8,40 +8,51 @@
 
 namespace wl3 {
 
+// A struct of SIZE bytes kept in WRAM bank BANK
+template <int BANK, int SIZE>
 class Struct {
 public:
-	Struct(Memory mem, uint16_t base) : mem_(mem), base_(base) {}
+	Struct(GB *gb, uint16_t base) : gb_(gb), base_(base), bytes_(stored_struct(gb, BANK, base, SIZE)) {}
 	uint16_t addr() const { return base_; }
 
 protected:
-	uint16_t at(int offset) const { return static_cast<uint16_t>(base_ + offset); }
-	Byte byte(int offset) const { return mem_[at(offset)]; }
-	Word word(int offset) const { return mem_.word(at(offset)); } // low byte first
-	WordBE word_be(int offset) const { return WordBE(mem_.gb(), at(offset)); }
+	uint8_t &byte(int offset) const { return bytes_[offset]; }
+	Little16 &word(int offset) const { return reinterpret_cast<Little16 &>(bytes_[offset]); }
+	Big16 &word_be(int offset) const { return reinterpret_cast<Big16 &>(bytes_[offset]); }
 
-	Memory mem_;
+	GB *gb_;
 	uint16_t base_;
+	uint8_t *bytes_;
 };
 
 // sprite_oam_struct: where a sprite is and what it shows
-class SpriteOam : public Struct {
+template <int BANK, int SIZE>
+class Sprite : public Struct<BANK, SIZE> {
+	using Base = Struct<BANK, SIZE>;
+
 public:
-	using Struct::Struct;
-	Byte y() const { return byte(0); }
-	Byte x() const { return byte(1); }
-	Byte frame() const { return byte(2); }
-	Byte attributes() const { return byte(3); }
+	using Base::Base;
+	uint8_t &y() const { return this->byte(0); }
+	uint8_t &x() const { return this->byte(1); }
+	uint8_t &frame() const { return this->byte(2); }
+	uint8_t &attributes() const { return this->byte(3); }
+};
+
+// a sprite alone, or at the start of any kind of object, in the bank mapped
+class SpriteOam : public Sprite<-1, 4> {
+public:
+	using Sprite::Sprite;
 };
 
 // scene_obj_struct: an object of the overworld's and the cutscenes' scenes
 // (wSceneObj1 on, wOWUIObj1 on, wCurSceneObj): a sprite and its animation
-class SceneObject : public SpriteOam {
+class SceneObject : public Sprite<2, 8> {
 public:
-	using SpriteOam::SpriteOam;
-	Byte duration() const { return byte(4); }
-	Byte frameset_offset() const { return byte(5); }
-	Byte state() const { return byte(6); }
-	Byte unk7() const { return byte(7); } // a counter, for most
+	using Sprite::Sprite;
+	uint8_t &duration() const { return byte(4); }
+	uint8_t &frameset_offset() const { return byte(5); }
+	uint8_t &state() const { return byte(6); }
+	uint8_t &unk7() const { return byte(7); } // a counter, for most
 
 	// state, from its first frame
 	void start(uint8_t new_state) const
@@ -53,12 +64,12 @@ public:
 };
 
 // hdma_config_struct: a VRAM DMA for V-Blank to do
-class HdmaConfig : public Struct {
+class HdmaConfig : public Struct<2, 5> {
 public:
 	using Struct::Struct;
-	WordBE source() const { return word_be(0); }
-	WordBE dest() const { return word_be(2); }
-	Byte mode() const { return byte(4); } // the length, as rVDMA_LEN takes it
+	Big16 &source() const { return word_be(0); }
+	Big16 &dest() const { return word_be(2); }
+	uint8_t &mode() const { return byte(4); } // the length, as rVDMA_LEN takes it
 
 	void set(uint16_t src, uint16_t to, uint8_t len) const
 	{
@@ -69,14 +80,14 @@ public:
 };
 
 // pal_config_struct: palettes for V-Blank to load, or to fade
-class PalConfig : public Struct {
+class PalConfig : public Struct<2, 6> {
 public:
 	using Struct::Struct;
-	Byte reg() const { return byte(0); } // rBGPI or rOBPI's low byte, 0 for none
-	Byte index() const { return byte(1); }
-	Byte number() const { return byte(2); }
-	WordBE source() const { return word_be(3); }
-	Byte total_steps() const { return byte(5); }
+	uint8_t &reg() const { return byte(0); } // rBGPI or rOBPI's low byte, 0 for none
+	uint8_t &index() const { return byte(1); }
+	uint8_t &number() const { return byte(2); }
+	Big16 &source() const { return word_be(3); }
+	uint8_t &total_steps() const { return byte(5); }
 
 	void set(uint8_t first, uint8_t count, uint16_t src) const
 	{
@@ -89,7 +100,7 @@ public:
 // obj_struct: a level object, in one of wObj1 to wObj8 or the current one's
 // copy, wCurObj. (Slots start at multiples of their length, $20, so a page
 // also names the one at its start: ObjectSlot(mem, wCurObj & 0xff00).)
-class ObjectSlot : public Struct {
+class ObjectSlot : public Struct<BANK_wObjects, OBJ_STRUCT_LENGTH> {
 public:
 	using Struct::Struct;
 
@@ -97,33 +108,33 @@ public:
 	explicit operator bool() const { return base_ != 0; }
 	bool active() const { return flags() & OBJFLAG_ACTIVE; }
 
-	Byte flags() const { return byte(OBJ_FLAGS); } // OBJFLAG_*
-	Byte unk01() const { return byte(OBJ_UNK_01); }
-	Byte unk02() const { return byte(OBJ_UNK_02); }
-	Word y() const { return word(OBJ_Y_POS); }
-	Word x() const { return word(OBJ_X_POS); }
-	Byte id() const { return byte(OBJ_ID); }
-	Byte interaction_type() const { return byte(OBJ_INTERACTION_TYPE); }
-	Byte coll_box_top() const { return byte(OBJ_COLLBOX_TOP); }
-	Byte coll_box_bottom() const { return byte(OBJ_COLLBOX_BOTTOM); }
-	Byte coll_box_left() const { return byte(OBJ_COLLBOX_LEFT); }
-	Byte coll_box_right() const { return byte(OBJ_COLLBOX_RIGHT); }
-	Byte screen_y() const { return byte(OBJ_SCREEN_Y_POS); }
-	Byte screen_x() const { return byte(OBJ_SCREEN_X_POS); }
-	Byte frame() const { return byte(OBJ_FRAME); }
-	Word oam_ptr() const { return word(OBJ_OAM_PTR); }
-	Word frameset_ptr() const { return word(OBJ_FRAMESET_PTR); }
-	Byte frame_duration() const { return byte(OBJ_FRAME_DURATION); }
-	Byte frameset_offset() const { return byte(OBJ_FRAMESET_OFFSET); }
-	Byte state_duration() const { return byte(OBJ_STATE_DURATION); }
-	Byte var1() const { return byte(OBJ_VAR_1); }
-	Byte var2() const { return byte(OBJ_VAR_2); }
-	Byte var3() const { return byte(OBJ_VAR_3); }
-	Byte sub_state() const { return byte(OBJ_SUBSTATE); } // and OBJSUBFLAG_*
-	Byte state() const { return byte(OBJ_STATE); }
-	Byte action() const { return byte(OBJ_ACTION); }
-	Byte unk1d() const { return byte(OBJ_UNK_1D); }
-	Word update_function() const { return word(OBJ_UPDATE_FUNCTION); }
+	uint8_t &flags() const { return byte(OBJ_FLAGS); } // OBJFLAG_*
+	uint8_t &unk01() const { return byte(OBJ_UNK_01); }
+	uint8_t &unk02() const { return byte(OBJ_UNK_02); }
+	Little16 &y() const { return word(OBJ_Y_POS); }
+	Little16 &x() const { return word(OBJ_X_POS); }
+	uint8_t &id() const { return byte(OBJ_ID); }
+	uint8_t &interaction_type() const { return byte(OBJ_INTERACTION_TYPE); }
+	uint8_t &coll_box_top() const { return byte(OBJ_COLLBOX_TOP); }
+	uint8_t &coll_box_bottom() const { return byte(OBJ_COLLBOX_BOTTOM); }
+	uint8_t &coll_box_left() const { return byte(OBJ_COLLBOX_LEFT); }
+	uint8_t &coll_box_right() const { return byte(OBJ_COLLBOX_RIGHT); }
+	uint8_t &screen_y() const { return byte(OBJ_SCREEN_Y_POS); }
+	uint8_t &screen_x() const { return byte(OBJ_SCREEN_X_POS); }
+	uint8_t &frame() const { return byte(OBJ_FRAME); }
+	Little16 &oam_ptr() const { return word(OBJ_OAM_PTR); }
+	Little16 &frameset_ptr() const { return word(OBJ_FRAMESET_PTR); }
+	uint8_t &frame_duration() const { return byte(OBJ_FRAME_DURATION); }
+	uint8_t &frameset_offset() const { return byte(OBJ_FRAMESET_OFFSET); }
+	uint8_t &state_duration() const { return byte(OBJ_STATE_DURATION); }
+	uint8_t &var1() const { return byte(OBJ_VAR_1); }
+	uint8_t &var2() const { return byte(OBJ_VAR_2); }
+	uint8_t &var3() const { return byte(OBJ_VAR_3); }
+	uint8_t &sub_state() const { return byte(OBJ_SUBSTATE); } // and OBJSUBFLAG_*
+	uint8_t &state() const { return byte(OBJ_STATE); }
+	uint8_t &action() const { return byte(OBJ_ACTION); }
+	uint8_t &unk1d() const { return byte(OBJ_UNK_1D); }
+	Little16 &update_function() const { return word(OBJ_UPDATE_FUNCTION); }
 	// high byte first, as the asm does through h's page (which may point at
 	// the MBC's registers, where the order shows)
 	void set_update_function(uint16_t routine) const
@@ -133,7 +144,7 @@ public:
 	}
 };
 
-inline ObjectSlot Memory::object(uint16_t base) const { return ObjectSlot(*this, base); }
+inline ObjectSlot Memory::object(uint16_t base) const { return ObjectSlot(gb_, base); }
 inline ObjectSlot Memory::object_slot(int n) const { return object(static_cast<uint16_t>(wObj1 + n * OBJ_STRUCT_LENGTH)); }
 template <class F>
 ObjectSlot Memory::find_object(F wanted) const
@@ -148,9 +159,9 @@ inline ObjectSlot Memory::active_object(uint8_t id) const
 	return find_object([id](ObjectSlot o) { return o.id() == id && o.active(); });
 }
 inline ObjectSlot Memory::current_object() const { return object(wCurObj); }
-inline SpriteOam Memory::sprite(uint16_t base) const { return SpriteOam(*this, base); }
-inline SceneObject Memory::scene_object(uint16_t base) const { return SceneObject(*this, base); }
-inline HdmaConfig Memory::hdma_config(uint16_t base) const { return HdmaConfig(*this, base); }
-inline PalConfig Memory::pal_config(uint16_t base) const { return PalConfig(*this, base); }
+inline SpriteOam Memory::sprite(uint16_t base) const { return SpriteOam(gb_, base); }
+inline SceneObject Memory::scene_object(uint16_t base) const { return SceneObject(gb_, base); }
+inline HdmaConfig Memory::hdma_config(uint16_t base) const { return HdmaConfig(gb_, base); }
+inline PalConfig Memory::pal_config(uint16_t base) const { return PalConfig(gb_, base); }
 
 } // namespace wl3

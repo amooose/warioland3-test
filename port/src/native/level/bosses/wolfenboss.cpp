@@ -84,7 +84,7 @@ public:
 	void igaguri_hatch(); // .Hatch
 
 private:
-	void spiral_reflect(uint16_t substate_addr);
+	void spiral_reflect(uint8_t &sub);
 	void spiral_vanish();
 	void kuri_vanish();
 	void igaguri_move_x();
@@ -415,9 +415,9 @@ void WolfenbossHelper::spiral_vanish()
 }
 
 // a bounce off the screen's edges, counted down in the substate
-void WolfenbossHelper::spiral_reflect(uint16_t substate_addr)
+void WolfenbossHelper::spiral_reflect(uint8_t &sub)
 {
-	if (!(dec_at(substate_addr) & 0x0f))
+	if (!(--sub & 0x0f))
 		spiral_vanish();
 }
 
@@ -438,7 +438,7 @@ void WolfenbossHelper::spiral_move()
 	if (!(substate() & OBJSUBFLAG_VDIR)) {
 		if (screen_y() < 24) {
 			substate() |= OBJSUBFLAG_VDIR;
-			spiral_reflect(wCurObjSubState);
+			spiral_reflect(substate());
 		} else {
 			move_up();
 			page = wCurObjFlags & 0xff00;
@@ -446,13 +446,13 @@ void WolfenbossHelper::spiral_move()
 	} else {
 		if (screen_y() >= SCREEN_HEIGHT_PX) {
 			substate() &= ~OBJSUBFLAG_VDIR;
-			spiral_reflect(wCurObjSubState);
+			spiral_reflect(substate());
 		} else {
 			move_down();
 			page = wCurObjFlags & 0xff00;
 		}
 	}
-	Byte sub = mem_.object(page).sub_state();
+	uint8_t &sub = mem_.object(page).sub_state();
 	if (!(sub & OBJSUBFLAG_HDIR)) {
 		if (screen_x() >= 16) {
 			move_left();
@@ -466,7 +466,7 @@ void WolfenbossHelper::spiral_move()
 		}
 		sub &= ~OBJSUBFLAG_HDIR;
 	}
-	spiral_reflect(sub.addr());
+	spiral_reflect(sub);
 }
 
 void WolfenbossHelper::spiral_disappear()

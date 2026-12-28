@@ -16,13 +16,13 @@ static_assert(wSceneObj12State == wSceneObj12 + 6);
 constexpr uint16_t SCENE_OBJ_STATE = 6;
 
 // temple_rock_struct
-class Rock : public Struct {
+class Rock : public Struct<BANK_wTempleRocks, 4> {
 public:
 	using Struct::Struct;
-	Byte action() const { return byte(0); }
-	Byte counter() const { return byte(1); }
-	Byte size() const { return byte(2); }
-	Byte respawn_time() const { return byte(3); }
+	uint8_t &action() const { return byte(0); }
+	uint8_t &counter() const { return byte(1); }
+	uint8_t &size() const { return byte(2); }
+	uint8_t &respawn_time() const { return byte(3); }
 };
 
 // the rocks' actions
@@ -160,9 +160,9 @@ void TempleRocks::next_shake_step()
 // temple_rock_fall
 void TempleRocks::fall(uint16_t rock, uint16_t obj, bool can_be_large, uint8_t x1, uint8_t x2, uint8_t max_y)
 {
-	Byte counter = Rock(mem_, rock).counter();
+	uint8_t &counter = Rock(gb_, rock).counter();
 	++counter;
-	switch (Rock(mem_, rock).action()) {
+	switch (Rock(gb_, rock).action()) {
 	case IDLE:
 		return;
 	case SPAWN: {
@@ -173,27 +173,27 @@ void TempleRocks::fall(uint16_t rock, uint16_t obj, bool can_be_large, uint8_t x
 		return;
 	}
 	case UPDATE: {
-		Byte y = mem_.scene_object(obj).y();
+		uint8_t &y = mem_.scene_object(obj).y();
 		y += y_velocity(counter);
 		if (y < max_y)
 			return;
 		mem_.scene_object(obj).state() = 0;
-		bool large = Rock(mem_, rock).size() == TEMPLE_ROCK_SIZE_LARGE;
+		bool large = Rock(gb_, rock).size() == TEMPLE_ROCK_SIZE_LARGE;
 		uint8_t mask = large ? 0x1f : 0x3f;
-		Rock(mem_, rock).respawn_time() = static_cast<uint8_t>(mem_[rDIV] & mask);
+		Rock(gb_, rock).respawn_time() = static_cast<uint8_t>(mem_[rDIV] & mask);
 		play_sfx(mem_, SFX_TEMPLE_ROCK); // PlayFallingRockSFX
 		next_action(rock);
 		return;
 	}
 	case RESET: // Func_1580c8: after its respawn time, again (if it has a size)
-		if (counter < Rock(mem_, rock).respawn_time())
+		if (counter < Rock(gb_, rock).respawn_time())
 			return;
-		if (Rock(mem_, rock).size()) {
-			Rock(mem_, rock).action() = SPAWN;
+		if (Rock(gb_, rock).size()) {
+			Rock(gb_, rock).action() = SPAWN;
 			return;
 		}
 		counter = 0;
-		Rock(mem_, rock).action() = IDLE;
+		Rock(gb_, rock).action() = IDLE;
 		return;
 	default:
 		unrealistic();
@@ -204,7 +204,7 @@ void TempleRocks::fall(uint16_t rock, uint16_t obj, bool can_be_large, uint8_t x
 // temple_rock_bounce
 void TempleRocks::bounce(uint16_t rock, uint16_t obj, bool fast, bool left, uint8_t x1, uint8_t x2)
 {
-	switch (Rock(mem_, rock).action()) {
+	switch (Rock(gb_, rock).action()) {
 	case IDLE:
 		return;
 	case SPAWN: {
@@ -225,7 +225,7 @@ void TempleRocks::bounce(uint16_t rock, uint16_t obj, bool fast, bool left, uint
 		}
 		return;
 	case RESET:
-		Rock(mem_, rock).action() = Rock(mem_, rock).size() ? SPAWN : IDLE;
+		Rock(gb_, rock).action() = Rock(gb_, rock).size() ? SPAWN : IDLE;
 		mem_.scene_object(obj).state() = 0;
 		return;
 	default:
@@ -245,7 +245,7 @@ void TempleRocks::spawn(uint16_t obj, uint8_t y, uint8_t seed, uint8_t x1, uint8
 // rock's size, plus 0 to 2 (or 0 to 1) from the seed
 void TempleRocks::set_size(uint16_t rock, uint16_t obj, uint8_t seed, bool can_be_large)
 {
-	uint8_t size = Rock(mem_, rock).size();
+	uint8_t size = Rock(gb_, rock).size();
 	uint8_t state = SMALL_ROCK_STATE;
 	if (size >= TEMPLE_ROCK_SIZE_LARGE) {
 		uint8_t extra = can_be_large ? static_cast<uint8_t>(seed & 3) : static_cast<uint8_t>(seed & 1);
@@ -259,8 +259,8 @@ void TempleRocks::set_size(uint16_t rock, uint16_t obj, uint8_t seed, bool can_b
 // .Next: the next action, from frame 0
 void TempleRocks::next_action(uint16_t rock)
 {
-	Rock(mem_, rock).counter() = 0;
-	++Rock(mem_, rock).action();
+	Rock(gb_, rock).counter() = 0;
+	++Rock(gb_, rock).action();
 }
 
 // GetRockYVel

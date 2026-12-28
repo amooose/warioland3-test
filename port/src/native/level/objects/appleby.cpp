@@ -94,7 +94,7 @@ void Appleby::hidden(uint16_t page)
 	if (!(mem_.object(page).flags() & OBJFLAG_ON_SCREEN))
 		return;
 	// the decremented value as computed (page h may be ROM)
-	Byte duration = mem_.object(page).state_duration();
+	uint8_t &duration = mem_.object(page).state_duration();
 	uint8_t left = static_cast<uint8_t>(duration - 1);
 	duration = left;
 	if (left)

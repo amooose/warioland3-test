@@ -32,7 +32,7 @@ void GrabGlovesDemo::run_state()
 			start();
 		break;
 	case 2: {
-		Byte x = enemy().x();
+		uint8_t &x = enemy().x();
 		dec_twice_odd(x);
 		if (x < 0x70)
 			start_jump();
@@ -151,7 +151,7 @@ void GrabGlovesDemo::bounce_off()
 
 void GrabGlovesDemo::grab()
 {
-	Byte x = enemy().x();
+	uint8_t &x = enemy().x();
 	dec_twice_odd(x);
 	if (x >= 0x48)
 		return;
@@ -217,7 +217,7 @@ void GrabGlovesDemo::grab_walk()
 
 bool GrabGlovesDemo::walk_to_pillar(uint8_t x)
 {
-	Byte pillar_x = object(wMenuObj6).x();
+	uint8_t &pillar_x = object(wMenuObj6).x();
 	dec_twice_odd(pillar_x);
 	if (pillar_x >= x)
 		return false;

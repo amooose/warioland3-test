@@ -44,7 +44,7 @@ void SuperJumpSlamOverallsDemo::run_state()
 		next_state();
 		break;
 	case 11: {
-		Byte x = enemy().x();
+		uint8_t &x = enemy().x();
 		dec_twice_odd(x);
 		if (x < 0x60)
 			start_jump();
@@ -83,7 +83,7 @@ void SuperJumpSlamOverallsDemo::approach()
 {
 	if (--object(wMenuObj5).x() >= 0x90)
 		return;
-	Byte x = enemy().x();
+	uint8_t &x = enemy().x();
 	dec_twice_odd(x);
 	if (x >= 0xa0)
 		return;
@@ -157,7 +157,7 @@ void SuperJumpSlamOverallsDemo::slam_paragoom()
 
 void SuperJumpSlamOverallsDemo::slam_again()
 {
-	Byte x = enemy().x();
+	uint8_t &x = enemy().x();
 	if (x != 0x40 && --x == 0x40)
 		wario_var() = 0x18;
 	jump_wario();

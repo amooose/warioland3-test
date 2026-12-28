@@ -206,7 +206,7 @@ void Zombie::on_surface()
 
 void Zombie::knocked(uint16_t page)
 {
-	Byte sub = mem_.object(page).sub_state();
+	uint8_t &sub = mem_.object(page).sub_state();
 	sub = sub & OBJSUBFLAGS_MASK;
 	mem_.object(page).var3() = 0;
 	mem_.object(page).var2() = 2;

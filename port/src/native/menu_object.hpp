@@ -12,20 +12,15 @@ extern "C" void port_farcall(GB *gb, int bank, uint16_t addr);
 
 namespace wl3 {
 
-class MenuObject {
+class MenuObject : public Sprite<BANK_wMenuObj1, 12> {
 public:
-	MenuObject(GB *gb, uint16_t base) : gb_(gb), base_(base) {}
+	using Sprite::Sprite;
 
-	Byte y() const { return byte(0); }
-	Byte x() const { return byte(1); }
-	Byte frame() const { return byte(2); }
-	Byte attributes() const { return byte(3); }
-	Byte frameset_offset() const { return byte(4); }
-	Byte duration() const { return byte(5); }
+	uint8_t &frameset_offset() const { return byte(4); }
+	uint8_t &duration() const { return byte(5); }
 	// menu_obj_ext_struct
-	Byte var() const { return byte(8); }
-	Byte animation_ended() const { return byte(11); }
-	uint16_t addr() const { return base_; }
+	uint8_t &var() const { return byte(8); }
+	uint8_t &animation_ended() const { return byte(11); }
 
 	// at (y, x), with a new frame, attributes and animation
 	void init(uint8_t y_, uint8_t x_, uint16_t frameset)
@@ -42,8 +37,7 @@ public:
 	{
 		frameset_offset() = 0;
 		duration() = 0;
-		byte(6) = static_cast<uint8_t>(frameset >> 8);
-		byte(7) = static_cast<uint8_t>(frameset);
+		word_be(6) = frameset;
 	}
 
 	// UpdateObjAnim, its frameset in the bank mapped or (farcall) in bank;
@@ -55,7 +49,7 @@ public:
 			home::farcall(gb_, bank, ADDR_UpdateObjAnim, [&] { home::update_obj_anim(gb_, frameset, bank); });
 		else
 			home::update_obj_anim(gb_, frameset);
-		return Byte(gb_, wObjAnimWasReset);
+		return GameState(gb_).obj_anim_was_reset();
 	}
 
 	// UpdateObjAnim run from code in code_bank (mapped, its frameset in
@@ -63,7 +57,7 @@ public:
 	bool animate_in(uint8_t code_bank)
 	{
 		home::update_obj_anim(gb_, static_cast<uint16_t>(base_ + 7), code_bank);
-		return Byte(gb_, wObjAnimWasReset);
+		return GameState(gb_).obj_anim_was_reset();
 	}
 
 	// UpdateObjAnim through farcall with bank mapped, whatever it is (bank 0
@@ -72,7 +66,7 @@ public:
 	{
 		uint16_t frameset = static_cast<uint16_t>(base_ + 7);
 		home::farcall(gb_, bank, ADDR_UpdateObjAnim, [&] { home::update_obj_anim(gb_, frameset, bank); });
-		return Byte(gb_, wObjAnimWasReset);
+		return GameState(gb_).obj_anim_was_reset();
 	}
 
 	// LoadSprite with the OAM data at oam, the y relative to the background
@@ -94,12 +88,6 @@ public:
 		mem.cur_sprite_frame() = frame();
 		mem.cur_sprite_attributes() = attributes();
 	}
-
-private:
-	Byte byte(int offset) const { return Byte(gb_, static_cast<uint16_t>(base_ + offset)); }
-
-	GB *gb_;
-	uint16_t base_;
 };
 
 } // namespace wl3

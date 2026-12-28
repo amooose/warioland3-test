@@ -62,7 +62,7 @@ void GarlicDemo::run_state()
 	case 15: {
 		if (!walk_wario_to_40())
 			break;
-		Byte x = enemy().x();
+		uint8_t &x = enemy().x();
 		dec_twice_odd(x);
 		if (x < 0x58)
 			start_attack();
@@ -74,7 +74,7 @@ void GarlicDemo::run_state()
 	case 19: {
 		if (!walk_wario_to_40())
 			break;
-		Byte x = enemy().x();
+		uint8_t &x = enemy().x();
 		dec_twice_odd(x);
 		if (x < 0x60)
 			start_jump();
@@ -99,7 +99,7 @@ void GarlicDemo::run_state()
 	case 30: {
 		if (wram_.menu_obj5_animation_ended())
 			hide_obj5_debris();
-		Byte x = enemy().x();
+		uint8_t &x = enemy().x();
 		dec_twice_odd(x);
 		if (x >= 0x50)
 			break;
@@ -165,7 +165,7 @@ bool GarlicDemo::attack_enemy()
 {
 	if (!attack_countdown())
 		return false;
-	Byte x = enemy().x();
+	uint8_t &x = enemy().x();
 	dec_twice_odd(x);
 	return x < 0x50;
 }
@@ -197,7 +197,7 @@ void GarlicDemo::break_second_block()
 {
 	play_sfx_rept(6, SFX_ATTACK_POWERED_UP);
 	--wario_var();
-	Byte x = enemy().x();
+	uint8_t &x = enemy().x();
 	dec_twice_odd(x);
 	if (x >= 0x50)
 		return;
@@ -306,7 +306,7 @@ void GarlicDemo::count_flies()
 
 void GarlicDemo::bump_count()
 {
-	Byte x = enemy().x();
+	uint8_t &x = enemy().x();
 	dec_twice_odd(x);
 	if (x >= 0x50)
 		return;
@@ -344,7 +344,7 @@ void GarlicDemo::blocks_come()
 
 void GarlicDemo::blocks_break()
 {
-	Byte x = enemy().x();
+	uint8_t &x = enemy().x();
 	dec_twice_odd(x);
 	uint8_t at = x & 0xfe;
 	if (at == 0x58) {

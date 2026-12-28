@@ -14,15 +14,15 @@ constexpr uint8_t FADE_BASE = 0, FADE_TARGET = 1, FADE_SIGN = 2, FADE_DIFF = 3,
 
 // colour_fade_struct: a component (red, green or blue) of a colour, on its
 // way from base to target
-class ColourFade : public Struct {
+class ColourFade : public Struct<BANK_wOWUIObj1, FADE_LENGTH> {
 public:
 	using Struct::Struct;
-	Byte base() const { return byte(FADE_BASE); }
-	Byte target() const { return byte(FADE_TARGET); }
-	Byte sign() const { return byte(FADE_SIGN); } // 1 up, 2 down
-	Byte diff() const { return byte(FADE_DIFF); }
-	Byte accumulator() const { return byte(FADE_ACCUMULATOR); }
-	Byte current() const { return byte(FADE_CURRENT); }
+	uint8_t &base() const { return byte(FADE_BASE); }
+	uint8_t &target() const { return byte(FADE_TARGET); }
+	uint8_t &sign() const { return byte(FADE_SIGN); } // 1 up, 2 down
+	uint8_t &diff() const { return byte(FADE_DIFF); }
+	uint8_t &accumulator() const { return byte(FADE_ACCUMULATOR); }
+	uint8_t &current() const { return byte(FADE_CURRENT); }
 };
 constexpr uint8_t FADE_COLOURS = 8 * 4; // 8 palettes of 4
 constexpr uint8_t TRANSITION_STEPS = 32; // DAYNIGHT_TRANSITION_STEPS
@@ -330,8 +330,8 @@ void Palettes::init_fade_structs()
 	count = FADE_COLOURS * 3;
 	uint16_t s = wFadePals;
 	do {
-		uint8_t base = ColourFade(mem_, s).base();
-		uint8_t target = ColourFade(mem_, s).target();
+		uint8_t base = ColourFade(gb_, s).base();
+		uint8_t target = ColourFade(gb_, s).target();
 		uint8_t sign = 0, diff = 0;
 		if (target > base) {
 			sign = 1; // increase
@@ -340,10 +340,10 @@ void Palettes::init_fade_structs()
 			sign = 2; // decrease
 			diff = static_cast<uint8_t>(base - target);
 		}
-		ColourFade(mem_, s).sign() = sign;
-		ColourFade(mem_, s).diff() = diff;
-		ColourFade(mem_, s).accumulator() = diff;
-		ColourFade(mem_, s).current() = base;
+		ColourFade(gb_, s).sign() = sign;
+		ColourFade(gb_, s).diff() = diff;
+		ColourFade(gb_, s).accumulator() = diff;
+		ColourFade(gb_, s).current() = base;
 		s += FADE_LENGTH;
 		--count;
 	} while (count);
@@ -445,20 +445,20 @@ void Palettes::fade_colours()
 	count = FADE_COLOURS * 3;
 	uint16_t s = wFadePals;
 	do {
-		uint8_t sign = ColourFade(mem_, s).sign();
+		uint8_t sign = ColourFade(gb_, s).sign();
 		if (sign) {
 			uint8_t step = sign == 1 ? 1 : 0xff;
 			mem_.colour_fade_step() = step;
-			uint8_t diff = ColourFade(mem_, s).diff();
+			uint8_t diff = ColourFade(gb_, s).diff();
 			mem_.colour_fade_diff() = diff;
-			uint8_t accumulated = ColourFade(mem_, s).accumulator();
+			uint8_t accumulated = ColourFade(gb_, s).accumulator();
 			mem_.colour_fade_accumulator() = accumulated;
 			uint8_t sum = static_cast<uint8_t>(accumulated + diff);
 			if (sum >= TRANSITION_STEPS) {
-				ColourFade(mem_, s).accumulator() = static_cast<uint8_t>(sum - TRANSITION_STEPS);
-				ColourFade(mem_, s).current() += step;
+				ColourFade(gb_, s).accumulator() = static_cast<uint8_t>(sum - TRANSITION_STEPS);
+				ColourFade(gb_, s).current() += step;
 			} else {
-				ColourFade(mem_, s).accumulator() = sum;
+				ColourFade(gb_, s).accumulator() = sum;
 			}
 		}
 		s += FADE_LENGTH;

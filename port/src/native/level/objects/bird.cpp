@@ -78,9 +78,9 @@ void Bird::update()
 // rows and less than $70 pixels in front (or turns to him, behind it)
 void Bird::perched(uint16_t page)
 {
-	Byte flags_ = mem_.object(page).flags();
-	Byte duration = mem_.object(page).state_duration();
-	Byte sub = mem_.object(page).sub_state();
+	uint8_t &flags_ = mem_.object(page).flags();
+	uint8_t &duration = mem_.object(page).state_duration();
+	uint8_t &sub = mem_.object(page).sub_state();
 	if (!(flags_ & OBJFLAG_ON_SCREEN))
 		return;
 	bool turned = false;
@@ -122,7 +122,7 @@ void Bird::perched(uint16_t page)
 // after a wind-up, flies straight at speed
 void Bird::swoop(uint16_t page)
 {
-	Byte duration = mem_.object(page).state_duration();
+	uint8_t &duration = mem_.object(page).state_duration();
 	if (uint8_t time = duration) {
 		duration = static_cast<uint8_t>(time - 1);
 		if (time == 1)

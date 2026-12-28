@@ -151,7 +151,7 @@ void GrabDemo::throw_arc(uint16_t stun, bool pillar)
 {
 	idle_when_done();
 	uint8_t t = ++timer();
-	Byte y = enemy().y();
+	uint8_t &y = enemy().y();
 	if (t < 0x10) {
 		enemy().x() += 2;
 		if (pillar && enemy().x() >= object(wMenuObj6).x()) {
@@ -199,7 +199,7 @@ void GrabDemo::high_throw_arc(uint16_t stun)
 {
 	idle_when_done();
 	uint8_t t = ++timer();
-	Byte y = enemy().y();
+	uint8_t &y = enemy().y();
 	if (t < 0x30) {
 		enemy().x() += 1;
 		if (t < 0x07)

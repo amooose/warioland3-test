@@ -45,7 +45,7 @@ void Demo::play_sfx_rept(uint8_t frames, uint16_t sfx)
 
 bool Demo::walk_wario_to_40()
 {
-	Byte x = wario().x();
+	uint8_t &x = wario().x();
 	if (x == 0x40)
 		return true;
 	return ++x >= 0x40;
@@ -232,7 +232,7 @@ void Demo::bounce_off()
 
 void Demo::approach_last_slide()
 {
-	Byte x = wario().x();
+	uint8_t &x = wario().x();
 	if (x != 0x40)
 		++x;
 	uint8_t wario_x = x;

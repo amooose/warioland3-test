@@ -155,7 +155,7 @@ void Cutscene::load_pals2(uint8_t bank, uint16_t pals)
 
 void Cutscene::rise(uint16_t obj, uint8_t sound_at, uint8_t stop_at, uint8_t dx)
 {
-	Byte at = mem_.scene_object(obj).y();
+	uint8_t &at = mem_.scene_object(obj).y();
 	--at;
 	if (dx)
 		mem_.scene_object(obj).x() += dx;

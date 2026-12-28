@@ -187,7 +187,7 @@ void HighJumpBootsDemo::jump_on_paragoom()
 
 void HighJumpBootsDemo::bounce_back()
 {
-	Byte block_x = object(wMenuObj5).x();
+	uint8_t &block_x = object(wMenuObj5).x();
 	if (block_x < 0x3c) {
 		++block_x;
 		++enemy().x();

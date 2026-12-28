@@ -76,7 +76,7 @@ void LeadOverallsDemo::start()
 
 void LeadOverallsDemo::approach()
 {
-	Byte x = enemy().x();
+	uint8_t &x = enemy().x();
 	dec_twice_odd(x);
 	if (x >= 0x60)
 		return;
@@ -198,7 +198,7 @@ void LeadOverallsDemo::fall_off()
 bool LeadOverallsDemo::move_futamogu(uint8_t x)
 {
 	dec_twice_odd(enemy().x());
-	Byte debris_x = object(wMenuObj5).x();
+	uint8_t &debris_x = object(wMenuObj5).x();
 	debris_x = static_cast<uint8_t>(enemy().x() - 8);
 	return debris_x < x;
 }
