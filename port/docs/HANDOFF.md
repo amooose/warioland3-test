@@ -117,6 +117,22 @@ scripting and expansion on top. The approach:
   high byte first, unlike `update_function() = v`. AsmModule's `ld_and` /
   `ld_bit` / `st` stay: they name RAM labels and set the registers the
   hooks hand over.
+- **Object-oriented refactor (started): Wario's states.** wario_states_N.cpp
+  becomes a class per family of states in level/wario/ (`InSand`,
+  `OnLadder`...), on `WarioState` (wario/state.hpp):
+  - A state has an `enter_*` (the asm's SetState_X) and an `update_*`
+    (UpdateState_X). Framesets, graphics and OAM are named `Animation` and
+    `Look` constants at the top of the .cpp; going to another part's
+    routine is `go(JUMP)` with a named `Transition`.
+  - groupN.cpp has the dispatch by WST_* and the hooks. Every routine of
+    the asm file stays listed there (PORT_EX / PORT_COVERED), so the
+    progress report stays complete.
+  - Write what the state does, not the asm's jumps. Memory must still match
+    at the end of each routine, down to hCallFuncBank: a farcall that
+    becomes a plain call within the same bank is fine only where the asm
+    doesn't farcall either.
+  - Then the quick tier, and fuzz the group's hooks and
+    `UpdateWarioStates_GroupN`.
 - **Native renderer (done, 160x144).** video/renderer.hpp's FrameRenderer
   draws each frame whole at V-Blank (PPU::draw_frame, set when hooks are
   on) from what the game keeps in video memory: the tile maps, sprites and

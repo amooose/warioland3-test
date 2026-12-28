@@ -1,4 +1,4 @@
-// A base for Wario's states (wario_states_1-4.cpp) as plain C++: the
+// A base for Wario's states (wario/ and wario_states_N.cpp) as plain C++: the
 // state helpers read and write memory and return values, leaving no
 // registers or flags. Their hooks clobber every register (the asm callers
 // read none after them, checked with the liveness script).

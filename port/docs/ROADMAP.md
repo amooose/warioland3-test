@@ -99,6 +99,21 @@ Once no game code runs in the interpreter:
 - Load graphics, levels, text and music from asset files (the disassembly
   already has most of them as PNG and binary files) instead of from the ROM.
 
+## Phase 3b: a modern code base (in progress)
+
+The end goal is a full modern rewrite: object-oriented C++ that reads as a
+game, not as translated assembly. In this order:
+
+1. Wario's states as classes (level/wario/).
+2. Object interactions and the object engine; then the level objects and
+   bosses.
+3. The level engine: rooms, camera, scrolling, collisions, blocks.
+4. The overworld, cutscenes and menus; golf, action help, audio, saves.
+5. Game state in structs of its own instead of RAM addresses, with a mapping
+   to the original's RAM for the tests.
+6. The game build without hooks or registers.
+7. Graphics, levels, text and music from asset files.
+
 ## Open decision: slowdown
 
 Native code is faster than the original, so the port has less slowdown than
