@@ -4,6 +4,7 @@ namespace wl3::level::wario {
 
 namespace {
 
+constexpr Animation STAND_STILL{ADDR_Frameset_14252, ADDR_Frameset_1425f};
 constexpr Animation TURN_FRONT{ADDR_Frameset_1fc46a, ADDR_Frameset_1fc461};
 constexpr Animation TURN_BACK{ADDR_Frameset_1fc446, ADDR_Frameset_1fc439};
 constexpr Animation TURN_AWAY{ADDR_Frameset_1fc45a, ADDR_Frameset_1fc453};
@@ -23,6 +24,21 @@ void TakingTreasure::enter(uint8_t state, const Look &look, Animation animation)
 	mem_.wario_state() = state;
 	reset_state_counters();
 	animate(look, animation);
+}
+
+void TakingTreasure::enter_start(bool facing_right, uint8_t distance)
+{
+	mem_.wario_state() = WST_GET_TREASURE_START;
+	clear({wWalkVelIndex, wJumpVelIndex, wIsSmashAttacking, wIsCrouching, wAttackCounter});
+	reset_state_counters();
+	mem_.is_intangible() = TRUE;
+	mem_.auto_move_state() = 1;
+	if (mem_.jump_vel_table())
+		mem_.jump_vel_index() = FALLING_JUMP_VEL_INDEX;
+	move_x(facing_right ? -distance : distance);
+	mem_.direction() = facing_right ? DIRECTION_RIGHT : DIRECTION_LEFT;
+	set_pal(ADDR_WarioDefaultPal);
+	animate(IDLE_LOOK, STAND_STILL);
 }
 
 void TakingTreasure::update_start()

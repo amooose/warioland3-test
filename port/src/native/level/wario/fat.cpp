@@ -4,6 +4,8 @@ namespace wl3::level::wario {
 
 namespace {
 
+constexpr Look LOOK{BANK_WarioFatGfx, ADDR_WarioFatGfx, BANK_OAM_1742d, ADDR_OAM_1742d, OAM1};
+constexpr Animation EAT{ADDR_Frameset_1789c, ADDR_Frameset_178c3};
 constexpr Animation STAND_STILL{ADDR_Frameset_1781c, ADDR_Frameset_1781f};
 constexpr Animation WALK{ADDR_Frameset_17822, ADDR_Frameset_1782b};
 constexpr Animation TURN{ADDR_Frameset_178f3, ADDR_Frameset_178ea};
@@ -14,6 +16,19 @@ constexpr Animation LAND{ADDR_Frameset_17872, ADDR_Frameset_17887};
 constexpr Animation GET_THIN{ADDR_Frameset_17844, ADDR_Frameset_1785b};
 
 } // namespace
+
+void Fat::enter_eating()
+{
+	play_sfx(SFX_03A);
+	clear({wInvisibleFrame, wSFXLoopCounter});
+	stop_moves();
+	if (mem_.jump_vel_table())
+		mem_.jump_vel_index() = FALLING_JUMP_VEL_INDEX;
+	home::update_level_music(gb_);
+	mem_.wario_state() = WST_FAT_EATING;
+	stand_collision_box();
+	animate(LOOK, EAT);
+}
 
 void Fat::update_eating()
 {

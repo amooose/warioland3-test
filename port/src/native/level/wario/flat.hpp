@@ -11,6 +11,7 @@ public:
 
 	void enter_squashed_down(); // under the object that hit him
 	void enter_standing();
+	void enter_stretching(); // held at both ends
 	void enter_lifted(); // the object that holds him down goes up
 	void fall();
 

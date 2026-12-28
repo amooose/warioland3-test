@@ -4,6 +4,8 @@ namespace wl3::level::wario {
 
 namespace {
 
+constexpr Look LOOK{BANK_WarioHangGfx, ADDR_WarioHangGfx, BANK_OAM_1fddb4, ADDR_OAM_1fddb4, OAM2};
+constexpr Animation GRAB{ADDR_Frameset_1fed53};
 constexpr Animation SLOW{ADDR_Frameset_1fed7c, ADDR_Frameset_1fed91};
 constexpr Animation SLOW_VERTICAL{ADDR_Frameset_1fedd0};
 constexpr Animation FAST{ADDR_Frameset_1feda6, ADDR_Frameset_1fedbb};
@@ -11,6 +13,17 @@ constexpr Animation FAST_VERTICAL{ADDR_Frameset_1fede5};
 constexpr Animation RELEASE{ADDR_Frameset_1fedfe};
 
 } // namespace
+
+void WithOwl::enter_grabbing()
+{
+	mem_.wario_state() = WST_GRABBING_OWL;
+	stop_moves();
+	reset_jump();
+	stand_collision_box();
+	home::update_level_music(gb_);
+	mem_.direction() = mem_.obj_direction();
+	animate(LOOK, GRAB);
+}
 
 void WithOwl::update_grabbing()
 {

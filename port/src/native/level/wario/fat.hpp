@@ -10,6 +10,7 @@ class Fat : Transformed {
 public:
 	explicit Fat(GB *gb) : Transformed(gb, BANK_UpdateWarioStates_Group3) {}
 
+	void enter_eating();
 	void enter_bumped();
 
 	void update_bumped();

@@ -9,6 +9,7 @@ class OnRail : Transformed {
 public:
 	explicit OnRail(GB *gb) : Transformed(gb, BANK_UpdateWarioStates_Group4) {}
 
+	void enter();
 	void update();
 
 private:

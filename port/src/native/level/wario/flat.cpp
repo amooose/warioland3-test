@@ -11,6 +11,7 @@ constexpr Animation STAND_FLAT{ADDR_Frameset_1718b};
 constexpr Animation WALK{ADDR_Frameset_17175};
 constexpr Animation FLOAT{ADDR_Frameset_17190};
 constexpr Animation GLIDE{ADDR_Frameset_171b8, ADDR_Frameset_17186};
+constexpr Animation STRETCH{ADDR_Frameset_17193};
 constexpr Animation SINK{ADDR_Frameset_1719a};
 constexpr Animation STRETCH_UNDERWATER{ADDR_Frameset_171a3};
 constexpr Animation LIFTED{ADDR_Frameset_1716c};
@@ -254,6 +255,16 @@ void Flat::glide()
 		animate(GLIDE);
 	}
 	mem_.walk_vel_index() = 0;
+}
+
+void Flat::enter_stretching()
+{
+	mem_.auto_move_state() = 1;
+	mem_.wario_state() = WST_FLAT_STRETCHING;
+	flat_collision_box();
+	mem_.picked_up_wiggle_counter() = NUM_WIGGLES_TO_ESCAPE;
+	reset_state_counters();
+	animate(STRETCH);
 }
 
 void Flat::update_stretching()

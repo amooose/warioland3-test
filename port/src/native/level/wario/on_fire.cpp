@@ -4,6 +4,7 @@ namespace wl3::level::wario {
 
 namespace {
 
+constexpr Look LOOK{BANK_WarioHotGfx, ADDR_WarioHotGfx, BANK_OAM_1673c, ADDR_OAM_1673c, OAM1};
 constexpr Animation CATCH{ADDR_Frameset_16b38, ADDR_Frameset_16b49};
 constexpr Animation RUN{ADDR_Frameset_16b14, ADDR_Frameset_16b1d}; // after it
 constexpr Animation HOT{ADDR_Frameset_16b26, ADDR_Frameset_16b2f};
@@ -15,6 +16,26 @@ constexpr Animation BURNT{ADDR_Frameset_16e47, ADDR_Frameset_16e72};
 
 // ---------------------------------------------------------------------------
 // On fire
+
+void OnFire::catch_fire()
+{
+	mem_.wario_state_counter() = 0;
+	enter_running();
+}
+
+// (landing from a jump, he's in the running animation already)
+void OnFire::enter_running()
+{
+	mem_.wario_state() = WST_ON_FIRE;
+	clear({wInvisibleFrame, wSFXLoopCounter, wWarioStateCycles, wGrabState, wAttackCounter, wIsCrouching, wIsRolling,
+		wIsSmashAttacking});
+	reset_jump();
+	stand_collision_box();
+	if (mem_.wario_state_counter())
+		return;
+	set_pal(ADDR_WarioOnFirePal);
+	animate(LOOK, CATCH);
+}
 
 void OnFire::update_running()
 {

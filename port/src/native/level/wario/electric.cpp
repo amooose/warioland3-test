@@ -4,10 +4,25 @@ namespace wl3::level::wario {
 
 namespace {
 
+constexpr Look LOOK{BANK_WarioElectricGfx, ADDR_WarioElectricGfx, BANK_OAM_1790e, ADDR_OAM_1790e, OAM1};
+constexpr Animation TOUCH_IT{ADDR_Frameset_17b79, ADDR_Frameset_17b76};
 constexpr Animation SHOCK{ADDR_Frameset_17b8d, ADDR_Frameset_17b7c};
 constexpr Animation DIZZY{ADDR_Frameset_17b9e, ADDR_Frameset_17bad};
 
 } // namespace
+
+void Electric::enter_start()
+{
+	play_sfx(SFX_040);
+	mem_.wario_state() = WST_ELECTRIC_START;
+	mem_.invisible_frame() = FALSE;
+	stop_moves();
+	reset_jump();
+	stand_collision_box();
+	home::update_level_music(gb_);
+	set_pal(ADDR_WarioElectricPal);
+	animate(LOOK, TOUCH_IT);
+}
 
 void Electric::update_start()
 {
@@ -85,22 +100,6 @@ void Electric::enter_dizzy()
 	flip_dir();
 	mem_.wario_state() = WST_ELECTRIC_DIZZY;
 	animate(DIZZY);
-}
-
-void Electric::back_up_pos()
-{
-	mem_.y_pos_hi_backup() = mem_.pos_y().hi();
-	mem_.y_pos_lo_backup() = mem_.pos_y().lo();
-	mem_.x_pos_hi_backup() = mem_.pos_x().hi();
-	mem_.x_pos_lo_backup() = mem_.pos_x().lo();
-}
-
-void Electric::restore_pos()
-{
-	mem_.pos_y().hi() = mem_.y_pos_hi_backup();
-	mem_.pos_y().lo() = mem_.y_pos_lo_backup();
-	mem_.pos_x().hi() = mem_.x_pos_hi_backup();
-	mem_.pos_x().lo() = mem_.x_pos_lo_backup();
 }
 
 } // namespace wl3::level::wario

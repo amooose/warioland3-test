@@ -11,6 +11,7 @@ constexpr Animation SINKING{ADDR_Frameset_155a0, ADDR_Frameset_155a3};
 constexpr Animation TRYING_TO_SUBMERGE{ADDR_Frameset_155b0, ADDR_Frameset_155b7};
 constexpr Animation FLOATING{ADDR_Frameset_15569, ADDR_Frameset_15573};
 constexpr Animation KNOCKED_BACK{ADDR_Frameset_15573, ADDR_Frameset_15569};
+constexpr Animation STUNG{ADDR_Frameset_15f70, ADDR_Frameset_15f7f};
 constexpr Animation PADDLING{ADDR_Frameset_15576, ADDR_Frameset_1558b};
 constexpr Animation THRUSTING{ADDR_Frameset_155be, ADDR_Frameset_155c5};
 constexpr Animation THRUSTING_WITH_GLOVES{ADDR_Frameset_15562, ADDR_Frameset_1556c};
@@ -507,6 +508,18 @@ void Swimming::update_knock_back()
 	}
 	flip_dir();
 	enter_submerged();
+}
+
+void Swimming::enter_stung()
+{
+	play_sfx(SFX_STING);
+	mem_.invincible_counter() = 1;
+	mem_.wario_state() = WST_WATER_STUNG;
+	clear({wSwimVelIndex, wJumpVelTable});
+	reset_state_counters();
+	mem_.is_intangible() = TRUE;
+	crouch_collision_box();
+	animate(AIRBORNE_LOOK, STUNG);
 }
 
 void Swimming::update_stung()

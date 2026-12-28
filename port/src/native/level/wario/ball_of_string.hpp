@@ -10,6 +10,7 @@ class BallOfString : Transformed {
 public:
 	explicit BallOfString(GB *gb) : Transformed(gb, BANK_UpdateWarioStates_Group3) {}
 
+	void enter_wrapping();
 	void bounce_off(); // what he hit
 
 	void update_wrapping();

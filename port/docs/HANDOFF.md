@@ -117,7 +117,19 @@ scripting and expansion on top. The approach:
   high byte first, unlike `update_function() = v`. AsmModule's `ld_and` /
   `ld_bit` / `st` stay: they name RAM labels and set the registers the
   hooks hand over.
-- **Object-oriented refactor (under way). Done: Wario's states**, a class per
+- **Object interactions and the object engine are classes too.**
+  - level/interaction/: `Interactions` finds the objects Wario touches and
+    has a method per OBJ_INTERACTION_* (the HANDLERS table in
+    interactions.cpp), by theme: contact, taking, enemies, water, solid,
+    transforming. What Wario changes to is the wario/ class's `enter_*`.
+  - level/object_engine/: `SharedStates` (on `Object`) has the states every
+    object shares, by name: `fall`, `slide(LEFT)`, `bounce_off(RIGHT,
+    HIGH)`, `held`, `vanish`. hooks.cpp maps the home wrappers' addresses
+    to them (`object_state`). `CurrentObject` updates one object;
+    engine.cpp goes over all of them, draws and spawns.
+  - Table reads in SharedStates go through `table_byte` (the engine's own
+    bank), as an object calls them with its own bank as code bank.
+- **Object-oriented refactor (under way). Done first: Wario's states**, a class per
   family of states in level/wario/ (`InSand`, `Swimming`, `OnFire`...), on
   `WarioState` (wario/state.hpp); `Normal` adds what he does untransformed,
   `Transformed` what the transformations share:

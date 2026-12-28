@@ -10,6 +10,8 @@ class OnFire : Transformed {
 public:
 	explicit OnFire(GB *gb) : Transformed(gb, BANK_UpdateWarioStates_Group3) {}
 
+	void catch_fire();
+	void enter_running();
 	void bounce_off(); // what he ran into
 
 	void update_running();

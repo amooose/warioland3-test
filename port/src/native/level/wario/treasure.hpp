@@ -10,6 +10,7 @@ class TakingTreasure : WarioState {
 public:
 	explicit TakingTreasure(GB *gb) : WarioState(gb, BANK_UpdateWarioStates_Group2) {}
 
+	void enter_start(bool facing_right, uint8_t distance); // back out of the chest
 	void update_start();
 	void update_walk(); // to the chest, and away from it
 	void update_turn_front();

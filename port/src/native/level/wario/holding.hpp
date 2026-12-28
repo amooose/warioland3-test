@@ -11,6 +11,7 @@ class Holding : Normal {
 public:
 	explicit Holding(GB *gb) : Normal(gb) {}
 
+	void enter_picking_up();
 	void enter_standing();
 	void jump();
 	void fall();

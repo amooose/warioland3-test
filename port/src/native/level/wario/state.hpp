@@ -123,6 +123,22 @@ protected:
 	void look_at_head() { collision(BANK_Func_19afb, ADDR_Func_19afb, check_func_19afb); } // 24 up
 	void look_above_head() { collision(BANK_Func_19ae4, ADDR_Func_19ae4, check_func_19ae4); } // 26 up
 
+	// hPos, kept over a collision check
+	void back_up_pos()
+	{
+		mem_.y_pos_hi_backup() = mem_.pos_y().hi();
+		mem_.y_pos_lo_backup() = mem_.pos_y().lo();
+		mem_.x_pos_hi_backup() = mem_.pos_x().hi();
+		mem_.x_pos_lo_backup() = mem_.pos_x().lo();
+	}
+	void restore_pos()
+	{
+		mem_.pos_y().hi() = mem_.y_pos_hi_backup();
+		mem_.pos_y().lo() = mem_.y_pos_lo_backup();
+		mem_.pos_x().hi() = mem_.x_pos_hi_backup();
+		mem_.pos_x().lo() = mem_.x_pos_lo_backup();
+	}
+
 	void reset_state_counters()
 	{
 		mem_.wario_state_counter() = 0;
@@ -142,6 +158,12 @@ protected:
 	}
 
 	void set_collision_top(uint8_t top) { mem_.collision_box_top() = top; }
+	// Drops whatever he was doing
+	void stop_moves()
+	{
+		clear({wGrabState, wAttackCounter, wIsCrouching, wIsRolling, wIsSmashAttacking});
+		reset_state_counters();
+	}
 	void stand_collision_box() { collision_box(-1, -27, -9, 9); }
 	void crouch_collision_box() { collision_box(-1, -15, -9, 9); }
 

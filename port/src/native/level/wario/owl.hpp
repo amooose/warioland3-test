@@ -9,6 +9,8 @@ class WithOwl : Transformed {
 public:
 	explicit WithOwl(GB *gb) : Transformed(gb, BANK_UpdateWarioStates_Group4) {}
 
+	void enter_grabbing();
+
 	void update_grabbing();
 	void update_slow();
 	void update_fast();

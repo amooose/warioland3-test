@@ -13,6 +13,10 @@ public:
 	void bump(); // off a wall: up, or down if he's in the air
 	void bump_up();
 	void bump_up_silently();
+	void enter_bumping_enemy();
+	void enter_stung();
+	void lose_transformation_to_sting();
+	void enter_picked_up();
 
 	void update_bumping();
 	void update_bumping_enemy();

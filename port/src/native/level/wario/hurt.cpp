@@ -10,6 +10,9 @@ namespace {
 
 constexpr Animation BUMPING{ADDR_Frameset_15219, ADDR_Frameset_15216};
 constexpr Animation BUMPING_OUT_OF_ROLL{ADDR_Frameset_15f7f, ADDR_Frameset_15f70};
+constexpr Animation STUNG = BUMPING_OUT_OF_ROLL;
+constexpr Animation BUMPING_ENEMY{ADDR_Frameset_14a71, ADDR_Frameset_14a6c};
+constexpr Animation BUMPING_ENEMY_CROUCHED{ADDR_Frameset_14a3b, ADDR_Frameset_14a38};
 constexpr Animation STUNNED{ADDR_Frameset_15f70, ADDR_Frameset_15f7f};
 constexpr Animation SLIDING_DOWN_LADDER{ADDR_Frameset_15948};
 
@@ -112,6 +115,17 @@ void Hurt::update_bumping()
 		InAir(gb_).land_softly();
 }
 
+void Hurt::enter_bumping_enemy()
+{
+	play_sfx(SFX_BUMP);
+	mem_.wario_state() = WST_ENEMY_BUMPING;
+	mem_.jump_vel_index() = 14;
+	mem_.jump_vel_table() = JUMP_VEL_KNOCK_BACK;
+	clear({wIsSmashAttacking, wGrabState});
+	reset_state_counters();
+	animate(WALKING_LOOK, mem_.is_crouching() ? BUMPING_ENEMY_CROUCHED : BUMPING_ENEMY);
+}
+
 void Hurt::update_bumping_enemy()
 {
 	if (left_the_air() || !still_in(WST_ENEMY_BUMPING))
@@ -135,6 +149,38 @@ void Hurt::update_bumping_enemy()
 }
 
 // -- Stung ------------------------------------------------------------------
+
+void Hurt::lose_transformation_to_sting()
+{
+	if (mem_.transformation() == TRANSFORMATION_OWL_WARIO)
+		home::release_owl(gb_);
+	home::clear_transformation_values(gb_);
+	home::update_level_music(gb_);
+	enter_stung();
+}
+
+// Knocked up into the air, but under a low ceiling along the ground
+void Hurt::enter_stung()
+{
+	play_sfx(SFX_STING);
+	mem_.invincible_counter() = 1;
+	mem_.wario_state() = WST_STUNG;
+	clear({wGrabState, wAttackCounter, wIsRolling, wIsSmashAttacking});
+	reset_state_counters();
+	mem_.jump_vel_index() = 6;
+	stand_collision_box();
+	bool low = false;
+	if (mem_.is_crouching()) {
+		back_up_pos();
+		low = up_collision();
+		restore_pos();
+		if (!low)
+			mem_.is_crouching() = FALSE;
+	}
+	set_collision_top(low ? CROUCHING_TOP : STANDING_TOP);
+	mem_.jump_vel_table() = low ? JUMP_VEL_NONE : JUMP_VEL_KNOCK_BACK;
+	animate(AIRBORNE_LOOK, STUNG);
+}
 
 void Hurt::update_stung()
 {
@@ -236,6 +282,18 @@ void Hurt::update_invincibility()
 }
 
 // -- Picked up --------------------------------------------------------------
+
+void Hurt::enter_picked_up()
+{
+	mem_.auto_move_state() = 1;
+	mem_.wario_state() = WST_PICKED_UP;
+	stand_collision_box();
+	clear({wIsSmashAttacking, wAttackCounter, wIsCrouching, wGrabState});
+	reset_state_counters();
+	mem_.jump_vel_table() = JUMP_VEL_KNOCK_BACK;
+	mem_.picked_up_wiggle_counter() = NUM_WIGGLES_TO_ESCAPE;
+	animate(AIRBORNE_LOOK, STUNNED);
+}
 
 // He gets away by wiggling, a press at a time, without waiting too long
 void Hurt::update_picked_up()

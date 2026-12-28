@@ -7,6 +7,8 @@
 namespace wl3::level {
 
 void update_wario_states(GB *gb); // UpdateWarioStates
+void init_objects_for_level(GB *gb); // InitObjectVars_FromLevelStart
+void init_objects_for_room(GB *gb); // InitObjectVars_FromTransition
 void update_objects(GB *gb); // UpdateObjects
 void draw_objects_no_priority(GB *gb); // DrawObjects_NoPriority
 void draw_objects_with_priority(GB *gb); // DrawObjects_WithPriority

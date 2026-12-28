@@ -4,6 +4,8 @@ namespace wl3::level::wario {
 
 namespace {
 
+constexpr Look LOOK{BANK_WarioStringGfx, ADDR_WarioStringGfx, BANK_OAM_171c0, ADDR_OAM_171c0, OAM1};
+constexpr Animation WRAP{ADDR_Frameset_17414};
 constexpr Animation ROLL{ADDR_Frameset_1741f, ADDR_Frameset_173fe};
 constexpr Animation KNOCKED_BACK{ADDR_Frameset_1742a};
 constexpr Animation UNWRAP{ADDR_Frameset_17409};
@@ -11,6 +13,18 @@ constexpr Animation DIZZY{ADDR_Frameset_17ce2};
 constexpr uint8_t BOUNCES = 5; // before the string comes off
 
 } // namespace
+
+void BallOfString::enter_wrapping()
+{
+	play_sfx(SFX_039);
+	home::update_level_music(gb_);
+	mem_.wario_state() = WST_GETTING_WRAPPED_IN_STRING;
+	stop_moves();
+	reset_jump();
+	stand_collision_box();
+	set_pal(ADDR_WarioStringPal);
+	animate(LOOK, WRAP);
+}
 
 void BallOfString::update_wrapping()
 {

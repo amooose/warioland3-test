@@ -11,6 +11,8 @@ namespace {
 
 constexpr Look THROWING_LOOK{BANK_WarioThrowGfx, ADDR_WarioThrowGfx, BANK_OAM_1606a, ADDR_OAM_1606a, OAM1};
 
+constexpr Animation PICKING_UP{ADDR_Frameset_163ec, ADDR_Frameset_1640c};
+constexpr Animation PICKING_UP_HEAVY{ADDR_Frameset_163f5, ADDR_Frameset_16415};
 constexpr Animation STANDING{ADDR_Frameset_14a20, ADDR_Frameset_14a23};
 constexpr Animation WALKING{ADDR_Frameset_149fe, ADDR_Frameset_14a0f};
 constexpr Animation JUMPING{ADDR_Frameset_15fa8, ADDR_Frameset_15fab};
@@ -41,6 +43,23 @@ void Holding::let_go_and_jump()
 {
 	mem_.grab_state() = 0;
 	InAir(gb_).jump();
+}
+
+void Holding::enter_picking_up()
+{
+	play_sfx(SFX_GRAB);
+	mem_.wario_state() = WST_PICKING_UP;
+	reset_state_counters();
+	reset_anim();
+	stand_collision_box();
+	load_gfx(THROWING_LOOK.gfx_bank, THROWING_LOOK.gfx);
+	set_oam(THROWING_LOOK.oam_bank, THROWING_LOOK.oam);
+	if (mem_.wario_slope_interaction() & (facing_right() ? RIGHT_SLOPE : LEFT_SLOPE)) { // uphill
+		enter_standing();
+		return;
+	}
+	change_animation(is_heavy() ? PICKING_UP_HEAVY : PICKING_UP);
+	anim(OAM1);
 }
 
 void Holding::update_picking_up()

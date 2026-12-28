@@ -31,7 +31,7 @@
 namespace wl3::level {
 
 // A homejp state wrapper (Func_3173 to Func_3407, ObjState_*) run plain:
-// false if `wrapper` isn't one (update_objects.cpp)
+// false if `wrapper` isn't one (object_engine/hooks.cpp)
 bool object_state(GB *gb, uint16_t wrapper);
 // CreateParticle: particle `id` at hYPos / hXPos, in the next of the 4
 // slots; returns the address past what it wrote (particles.cpp)
@@ -53,7 +53,7 @@ void spawn_object(GB *gb, uint8_t index, uint16_t at);
 void despawn_object(GB *gb, uint16_t at); // DespawnObject
 void set_object_block(GB *gb, uint16_t at, uint8_t nybble); // Func_ba42
 void clear_object_block(GB *gb, uint16_t at); // Func_bb2d
-// The object engine's movement tables and counts (update_objects.cpp):
+// The object engine's movement tables and counts (object_engine/):
 // _ApplyObjX/YMovement(_Loop) (by OBJ_VAR_2 / OBJ_VAR_3), _ApplyObjSet-
 // Movement, Func_63209 (a platform's y movement, carrying Wario),
 // _CountActiveTransientObjects and Func_632ac (the transient objects

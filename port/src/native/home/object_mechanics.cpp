@@ -259,7 +259,7 @@ public:
 } // namespace wl3::home
 
 namespace wl3::level {
-// The homejp state wrappers below run their states plain (update_objects.cpp)
+// The homejp state wrappers below run their states plain (level/object_engine/hooks.cpp)
 bool object_state(GB *gb, uint16_t wrapper);
 } // namespace wl3::level
 
@@ -371,7 +371,7 @@ PORT_EX(CreateObjectAtRelativePos, 0, ALL_REGISTERS) { HomeObjectMechanics(gb).p
 PORT_EX(CreateObjectFromCurObjPos, 0, ALL_REGISTERS) { HomeObjectMechanics(gb).port_CreateObjectFromCurObjPos(); }
 PORT_EX(Func_3444, 0, ALL_REGISTERS & ~R_E) { HomeObjectMechanics(gb).port_Func_3444(); }
 PORT_EX(CountActiveTransientObjects, 0, 0) { HomeObjectMechanics(gb).port_CountActiveTransientObjects(); }
-// The movement wrappers homecall update_objects.cpp's plain movement code,
+// The movement wrappers homecall the object engine's movement code (level/object_engine/movement.cpp),
 // which leaves b and c (and for the set movement and Func_34fc all of them)
 // as it pleases: the objects read only the d, e and h these pass on
 // (live.py), and e from Func_3444.
