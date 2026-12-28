@@ -73,7 +73,7 @@ bool Palettes::fade_bg()
 {
 	mem_.pal_config1_register() = static_cast<uint8_t>(rBGPI);
 	mem_.pal_config_to_fade() = 0;
-	mem_.pal_fade_repeat() = wram_.cur_event() ? 1 : 4;
+	mem_.pal_fade_repeat() = mem_.cur_event() ? 1 : 4;
 	return fade_pal_config(mem_.pal_config1_total_steps());
 }
 
@@ -101,7 +101,7 @@ bool Palettes::fade_ob_slow()
 bool Palettes::fade_in_level_name()
 {
 	bool going = true;
-	if (!wram_.pal_config1_total_steps()) { // start it
+	if (!mem_.pal_config1_total_steps()) { // start it
 		mem_.level_name_state() = 0x02;
 		routines_.copy(mem_.bg_pals(7), mem_.shown_bg_pals(7), PAL_SIZE);
 		if (mem_.temple_visit_step())
@@ -110,9 +110,9 @@ bool Palettes::fade_in_level_name()
 			routines_.copy(OW_ROM((mem_.is_night() ? ADDR_Pals_840c0 : ADDR_Pals_84000) + 7 * PAL_SIZE),
 				mem_.bg_pals(7), PAL_SIZE);
 		mem_.bg_pal_config().set(OBPI_AUTOINC | (7 * PAL_SIZE), 1, mem_.shown_bg_pals(7));
-		++wram_.pal_config1_total_steps();
+		++mem_.pal_config1_total_steps();
 	} else if (!fade_bg()) { // done
-		wram_.pal_config1_total_steps() = 0;
+		mem_.pal_config1_total_steps() = 0;
 		mem_.level_name_state() = 0x01;
 		going = false;
 	}
@@ -123,19 +123,19 @@ bool Palettes::fade_in_level_name()
 // bar's busy
 void Palettes::fade_out_level_name()
 {
-	if (mem_.level_name_state() != 0x03 || wram_.bottom_bar_action())
+	if (mem_.level_name_state() != 0x03 || mem_.bottom_bar_action())
 		return;
-	if (!wram_.pal_config1_total_steps()) {
+	if (!mem_.pal_config1_total_steps()) {
 		routines_.copy(mem_.bg_pals(7) + COLOR_SIZE, mem_.shown_bg_pals(7) + COLOR_SIZE, 6);
 		for (int i = 0; i < 6; i++)
 			mem_.bg_pals(7)[COLOR_SIZE + i] = 0;
-		++wram_.pal_config1_total_steps();
+		++mem_.pal_config1_total_steps();
 		mem_.bg_pal_config().set(OBPI_AUTOINC | (7 * PAL_SIZE), 1, mem_.shown_bg_pals(7));
 		return;
 	}
 	if (fade_bg())
 		return;
-	wram_.pal_config1_total_steps() = 0;
+	mem_.pal_config1_total_steps() = 0;
 	mem_.level_name_state() = 0;
 }
 
@@ -144,8 +144,8 @@ void Palettes::fade_out_level_name()
 // Whether they're done.
 bool Palettes::fade_all(bool ob)
 {
-	if (!wram_.pal_config1_total_steps()) {
-		++wram_.pal_config1_total_steps();
+	if (!mem_.pal_config1_total_steps()) {
+		++mem_.pal_config1_total_steps();
 		mem_.bg_pal_config().set(BGPI_AUTOINC | 0, 8, mem_.shown_bg_pals());
 		if (ob)
 			mem_.ob_pal_config().set(OBPI_AUTOINC | 0, 8, mem_.shown_ob_pals());
@@ -160,7 +160,7 @@ bool Palettes::fade_all(bool ob)
 void Palettes::fade()
 {
 	if (fade_all(true)) {
-		wram_.pal_config1_total_steps() = 0;
+		mem_.pal_config1_total_steps() = 0;
 		mem_.pal_config2_total_steps() = 0;
 	}
 }
@@ -169,7 +169,7 @@ void Palettes::fade()
 // steps
 void Palettes::next_step()
 {
-	wram_.pal_config1_total_steps() = 0;
+	mem_.pal_config1_total_steps() = 0;
 	mem_.scene_frames() = 0;
 	++mem_.scene_step();
 }
@@ -183,7 +183,7 @@ void Palettes::fade_to_next_step()
 // Func_85046: palettes 1 to 7 and the objects' to white (0xff)
 void Palettes::whiten_to_next_step()
 {
-	if (wram_.pal_config1_total_steps()) {
+	if (mem_.pal_config1_total_steps()) {
 		fade_ob_slow();
 		if (!fade_bg_slow())
 			next_step();
@@ -195,7 +195,7 @@ void Palettes::whiten_to_next_step()
 	routines_.copy(mem_.ob_pals(), mem_.shown_ob_pals(), 8 * PAL_SIZE);
 	for (int i = 0; i < 8 * PAL_SIZE; i++)
 		mem_.ob_pals()[i] = 0xff;
-	++wram_.pal_config1_total_steps();
+	++mem_.pal_config1_total_steps();
 	mem_.bg_pal_config().set(BGPI_AUTOINC | (1 * PAL_SIZE), 7, mem_.shown_bg_pals(1));
 	mem_.ob_pal_config().set(OBPI_AUTOINC | 0, 8, mem_.shown_ob_pals());
 }
@@ -221,7 +221,7 @@ void Palettes::whiten_objects_to_next_step()
 // Func_850ff: BG palettes 1 to 7 to white
 void Palettes::whiten_bg_to_next_step()
 {
-	if (wram_.pal_config1_total_steps()) {
+	if (mem_.pal_config1_total_steps()) {
 		if (!fade_bg_slow())
 			next_step();
 		return;
@@ -229,7 +229,7 @@ void Palettes::whiten_bg_to_next_step()
 	routines_.copy(mem_.bg_pals(1), mem_.shown_bg_pals(1), 7 * PAL_SIZE);
 	for (int i = 0; i < 7 * PAL_SIZE; i++)
 		mem_.bg_pals(1)[i] = 0xff;
-	++wram_.pal_config1_total_steps();
+	++mem_.pal_config1_total_steps();
 	mem_.bg_pal_config().set(BGPI_AUTOINC | (1 * PAL_SIZE), 7, mem_.shown_bg_pals(1));
 }
 
@@ -237,25 +237,25 @@ void Palettes::whiten_bg_to_next_step()
 void Palettes::fade_to_next_map_step()
 {
 	if (fade_all(true)) {
-		wram_.pal_config1_total_steps() = 0;
-		wram_.ow_func_counter() = 0;
-		++wram_.map_function_step();
+		mem_.pal_config1_total_steps() = 0;
+		mem_.ow_func_counter() = 0;
+		++mem_.map_function_step();
 	}
 }
 
 // Func_8518c: the BG palettes only (with OBPI's index, as the asm)
 void Palettes::fade_bg_to_next_map_step()
 {
-	if (!wram_.pal_config1_total_steps()) {
+	if (!mem_.pal_config1_total_steps()) {
 		mem_.bg_pal_config().set(OBPI_AUTOINC | 0, 8, mem_.shown_bg_pals());
-		++wram_.pal_config1_total_steps();
+		++mem_.pal_config1_total_steps();
 		return;
 	}
 	if (fade_bg_slow())
 		return;
-	wram_.pal_config1_total_steps() = 0;
-	wram_.ow_func_counter() = 0;
-	++wram_.map_function_step();
+	mem_.pal_config1_total_steps() = 0;
+	mem_.ow_func_counter() = 0;
+	++mem_.map_function_step();
 }
 
 // LoadOWStarIndicatorPals
@@ -347,8 +347,8 @@ void Palettes::next_transition()
 uint16_t Palettes::ow_pals(uint8_t which)
 {
 	uint8_t c = static_cast<uint8_t>(which * 2);
-	uint8_t side = wram_.cur_map_side();
-	if ((wram_.crayon_flags() & ALL_CRAYONS) == ALL_CRAYONS) { // .CheckCrayons
+	uint8_t side = mem_.cur_map_side();
+	if ((mem_.crayon_flags() & ALL_CRAYONS) == ALL_CRAYONS) { // .CheckCrayons
 		if (side == NORTH)
 			side = 4;
 		else if (side == WEST)
@@ -534,7 +534,7 @@ void Palettes::to_daytime()
 			mem_.pal_transition_delay() = 0x03;
 		return;
 	case 6: // .Func_84bf6
-		if (!wram_.ow_bars_state())
+		if (!mem_.ow_bars_state())
 			mem_.day_night() = 0;
 		mem_.is_night() = 0;
 		mem_.path_preview_step() = 0;
@@ -604,7 +604,7 @@ void Palettes::grey_transition()
 // before the Blue Book and the Magic Wand), without the level name's
 void Palettes::load_grey()
 {
-	uint8_t side = wram_.cur_map_side();
+	uint8_t side = mem_.cur_map_side();
 	uint16_t entry = static_cast<uint16_t>(ADDR_Data_84e39 + static_cast<uint8_t>(side * 2));
 	if (side == EAST) { // .GetEastMapNoIcePalette
 		auto collected = [this](uint8_t treasure) { return home::is_treasure_collected(gb_, treasure); };
@@ -620,11 +620,11 @@ void Palettes::load_grey()
 // wTempBGPals/wTempOBPals to the scene's palettes; then scene_step's next step
 void Palettes::prologue_fade()
 {
-	if (wram_.pal_config1_total_steps()) { // .do_fade
+	if (mem_.pal_config1_total_steps()) { // .do_fade
 		fade_ob_slow();
 		if (fade_bg_slow())
 			return;
-		wram_.pal_config1_total_steps() = 0;
+		mem_.pal_config1_total_steps() = 0;
 		mem_.pal_config2_total_steps() = 0;
 		mem_.scene_frames() = 0;
 		++mem_.scene_step();
@@ -677,7 +677,7 @@ void Palettes::prologue_fade()
 	}
 	mem_.bg_pal_config().set(BGPI_AUTOINC | 0, 8, mem_.shown_bg_pals()); // .set_pal_configs
 	mem_.ob_pal_config().set(OBPI_AUTOINC | 0, 8, mem_.shown_ob_pals());
-	++wram_.pal_config1_total_steps();
+	++mem_.pal_config1_total_steps();
 }
 
 // ---------------------------------------------------------------------------

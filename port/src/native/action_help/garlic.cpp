@@ -6,7 +6,7 @@ namespace wl3::action_help {
 void GarlicDemo::run()
 {
 	run_state();
-	if (wram_.action_help_blacked_out())
+	if (mem_.action_help_blacked_out())
 		return;
 	MenuObject debris = object(5);
 	animate_object(debris);
@@ -15,11 +15,11 @@ void GarlicDemo::run()
 	animate_object(debris2);
 	load_object_sprite(debris2);
 	MenuObject block2 = object(6);
-	if (!wram_.action_help_frozen()) {
+	if (!mem_.action_help_frozen()) {
 		animate_object(enemy());
 		animate_object(block2, block2.frameset_bank(), false);
 		animate_wario(0x05);
-		wario().animation_ended() = wram_.obj_anim_was_reset();
+		wario().animation_ended() = mem_.obj_anim_was_reset();
 	}
 	load_object_sprite(enemy());
 	load_object_sprite(block2);
@@ -28,7 +28,7 @@ void GarlicDemo::run()
 
 void GarlicDemo::run_state()
 {
-	switch (wram_.action_help_state()) {
+	switch (mem_.action_help_state()) {
 	case 0: init_demo(); break;
 	case 1:
 		if (timer_done())
@@ -157,7 +157,7 @@ bool GarlicDemo::attack_blocks()
 {
 	if (!attack_countdown())
 		return false;
-	push_blocks((wram_.action_help_counter() & 0x01) ? 2 : 1);
+	push_blocks((mem_.action_help_counter() & 0x01) ? 2 : 1);
 	return enemy().x() < 0x50;
 }
 
@@ -332,7 +332,7 @@ void GarlicDemo::count_falls()
 
 void GarlicDemo::blocks_come()
 {
-	push_blocks((wram_.action_help_counter() & 0x01) ? 2 : 1);
+	push_blocks((mem_.action_help_counter() & 0x01) ? 2 : 1);
 	if ((enemy().x() & 0xfe) != 0x48)
 		return;
 	enemy().x() = 0x48;

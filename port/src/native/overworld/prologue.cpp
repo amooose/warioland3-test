@@ -17,7 +17,7 @@ void Prologue::far_copy(uint8_t bank, uint16_t src, uint8_t *dest, uint8_t count
 void Prologue::set_fade(uint8_t fade)
 {
 	mem_.prologue_fade() = fade;
-	wram_.pal_config1_total_steps() = 0;
+	mem_.pal_config1_total_steps() = 0;
 	mem_.pal_config2_total_steps() = 0;
 	next_step();
 }
@@ -107,7 +107,7 @@ void Prologue::step()
 	case 3: case 8: case 10: case 17: SceneCommon(gb_).prologue_fade(); return;
 	case 4: fall_from_plane(); return; // Prologue_WarioFallFromPlane
 	case 5: { // .ScrollRight40Pixels
-		uint8_t &scx = wram_.scx();
+		uint8_t &scx = mem_.scx();
 		++scx;
 		if (scx == 40)
 			next_step();
@@ -116,8 +116,8 @@ void Prologue::step()
 	case 6: walk_to_cave(); return; // Prologue_WarioWalkToCaveEntrance
 	case 7: case 16: set_fade(0x00); return; // .SetFadeToBlack
 	case 9: // .PrepareCaveScene1: the cave, Wario coming in from the right
-		wram_.scy() = 112;
-		wram_.scx() = 0;
+		mem_.scy() = 112;
+		mem_.scx() = 0;
 		mem_.scene_wario_y_coord() = 208;
 		mem_.scene_wario_x_coord() = 240;
 		set_wario_state(SCENEWARIO_NONE);
@@ -133,8 +133,8 @@ void Prologue::step()
 		return;
 	case 11: enter_cave(); return; // Prologue_WarioEnterCave
 	case 12: // .ShowMusicBoxCloseUp: on BG map 1
-		wram_.scy() = 0;
-		wram_.scx() = 0;
+		mem_.scy() = 0;
+		mem_.scx() = 0;
 		mem_.lcdc_flags_to_flip() = LCDC_BG_MAP;
 		object(8).y() = 80;
 		object(8).x() = 80;
@@ -145,8 +145,8 @@ void Prologue::step()
 		return;
 	case 13: music_box_close_up(); return; // Func_ae1de
 	case 14: // .PrepareCaveScene2: back in the cave, Wario holding it
-		wram_.scy() = 112;
-		wram_.scx() = 0;
+		mem_.scy() = 112;
+		mem_.scx() = 0;
 		mem_.lcdc_flags_to_flip() = LCDC_BG_MAP;
 		set_wario_state(SCENEWARIO_HOLD_MUSIC_BOX);
 		place_music_box();
@@ -161,8 +161,8 @@ void Prologue::step()
 	case 19: hdma(1, ADDR_TempleAttrmap, (v0BGMap0 >> 8) - 0x80, 18 * 2 - 1); return;
 	case 20: hdma(0, ADDR_TempleGfx, (v0Tiles2 >> 8) - 0x80, 0x80 - 1); return;
 	case 21: // .PrepareTempleScene: Wario asleep
-		wram_.scy() = 0;
-		wram_.scx() = 0;
+		mem_.scy() = 0;
+		mem_.scx() = 0;
 		mem_.lcdc_flags_to_flip() = LCDC_BG_MAP;
 		mem_.scene_wario_y_coord() = 96;
 		mem_.scene_wario_x_coord() = 64;
@@ -177,7 +177,7 @@ void Prologue::step()
 	case 23: wake_up(); return; // Func_ae55c
 	case 24: set_fade(0x02); return; // .Func_ae164
 	case 25: { // .Func_ae169: every 8 frames, then every other
-		uint8_t mask = wram_.pal_config1_total_steps() >= 0x08 ? 0x01 : 0x07;
+		uint8_t mask = mem_.pal_config1_total_steps() >= 0x08 ? 0x01 : 0x07;
 		if (!(scene_frames() & mask))
 			SceneCommon(gb_).prologue_fade();
 		return;
@@ -205,14 +205,14 @@ void Prologue::step()
 		next_step();
 		return;
 	case 36: // .Func_ae1af
-		if (!(wram_.joypad_pressed() & (1 << B_PAD_A)))
+		if (!(mem_.joypad_pressed() & (1 << B_PAD_A)))
 			return;
 		set_state(object(1), 0x00);
 		SceneCommon(gb_).clear_textbox();
 		next_step();
 		return;
 	case 37: walk_off(); return; // Func_ae668
-	case 38: ++wram_.sub_state(); return; // Prologue_Finish
+	case 38: ++mem_.sub_state(); return; // Prologue_Finish
 	default:
 		unrealistic();
 		return;

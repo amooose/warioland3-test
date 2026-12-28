@@ -33,7 +33,7 @@ void VolcanoEruption::load()
 {
 	load_pals1(BANK_Pals_b8200, ADDR_Pals_b8200);
 	load_pals2(BANK_Pals_b8a40, ADDR_Pals_b8a40);
-	wram_.lcdc_flags_to_flip() = LCDC_BG_MAP;
+	mem_.lcdc_flags_to_flip() = LCDC_BG_MAP;
 	load_cutscenes2_gfx(gb_);
 	load_cutscene_bg_maps(gb_, 1);
 	load_cutscene_bg_maps(gb_, 5);
@@ -48,14 +48,14 @@ void VolcanoEruption::play()
 	};
 	// .Func_9edce: a rumble every 10 frames, deeper from its frame 9
 	auto rumble = [&] {
-		uint8_t &c = wram_.colour_fade_diff();
+		uint8_t &c = mem_.colour_fade_diff();
 		++c;
 		if (c < 0x0a)
 			return;
 		c = 0;
 		play_sfx(mem_, object(5).frame() < 0x09 ? SFX_110 : SFX_111);
 	};
-	switch (wram_.scene_step()) {
+	switch (mem_.scene_step()) {
 	case 0:
 		wait(30);
 		break;
@@ -71,7 +71,7 @@ void VolcanoEruption::play()
 		break;
 	case 2: { // .Func_9ecef: all up, on even frames
 		bob_rocks();
-		if (wram_.global_counter() & 1)
+		if (mem_.global_counter() & 1)
 			break;
 		--object(2).y();
 		--object(3).y();
@@ -91,7 +91,7 @@ void VolcanoEruption::play()
 		break;
 	case 4: // .Func_9ed1c: all down, every 4 frames
 		bob_rocks();
-		if (wram_.global_counter() & 0x03)
+		if (mem_.global_counter() & 0x03)
 			break;
 		++object(2).y();
 		++object(3).y();
@@ -101,7 +101,7 @@ void VolcanoEruption::play()
 		break;
 	case 5: // .Func_9ed3c: the shadow on down
 		bob_rocks();
-		if (wram_.global_counter() & 0x03)
+		if (mem_.global_counter() & 0x03)
 			break;
 		if (++mem_.cur_scene_obj() != 0x92)
 			break;
@@ -126,11 +126,11 @@ void VolcanoEruption::play()
 		object(2).state() = 0;
 		object(3).state() = 0;
 		object(4).state() = 0;
-		wram_.colour_fade_diff() = 0;
+		mem_.colour_fade_diff() = 0;
 		advance();
 		break;
 	case 10: { // .Func_9ed9c: rumbling (.Func_9eda4)
-		uint8_t &c = wram_.colour_fade_diff();
+		uint8_t &c = mem_.colour_fade_diff();
 		++c;
 		if (c >= 0x0a) {
 			c = 0;
@@ -154,7 +154,7 @@ void VolcanoEruption::play()
 		break;
 	case 14: { // .Func_9edf9: the eruption down, faster and faster
 		rumble();
-		uint8_t f = wram_.scene_frames();
+		uint8_t f = mem_.scene_frames();
 		uint8_t dy = f < 0x08 ? 1 : f < 0x10 ? 2 : 3;
 		uint8_t &y = object(5).y();
 		y += dy;
@@ -164,11 +164,11 @@ void VolcanoEruption::play()
 	}
 	case 15: // .Func_9ee17
 		rumble();
-		if (wram_.colour_fade_diff() == 0x09)
+		if (mem_.colour_fade_diff() == 0x09)
 			advance();
 		break;
 	case 16: { // .Func_9ee23: the last rumbles, and the fade
-		uint8_t &c = wram_.colour_fade_diff(); // .Func_9ee2a
+		uint8_t &c = mem_.colour_fade_diff(); // .Func_9ee2a
 		++c;
 		if (c == 0x0a)
 			play_sfx(mem_, SFX_114);

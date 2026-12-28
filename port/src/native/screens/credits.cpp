@@ -15,7 +15,7 @@ constexpr uint8_t NEWLINE = 0x7f; // in the credits charmap
 
 void Credits::run_state()
 {
-	switch (wram_.sub_state()) {
+	switch (mem_.sub_state()) {
 	case 0: home::fade_bg_to_white(gb_, FADE_SPEED_SLOW); break;
 	case 1: init(); break;
 	case 2: home::darken_bg_to_pal(gb_, FADE_SPEED_SLOW); break;
@@ -47,12 +47,12 @@ void Credits::init()
 	VBLANK_CREDITS.install(gb_);
 
 	mem_[rSCX] = 0x04;
-	wram_.scx() = 0x04;
+	mem_.scx() = 0x04;
 	mem_[rSCY] = 0;
-	wram_.scy() = 0;
-	wram_.credits_page() = 0;
+	mem_.scy() = 0;
+	mem_.credits_page() = 0;
 	mem_[rWY] = 0;
-	wram_.clear_tiles_queued() = 0;
+	mem_.clear_tiles_queued() = 0;
 	mem_[rWX] = 0 + WX_OFS;
 
 	mem_.credits_next_row() = v0BGMap0 + 0x2e7;
@@ -60,7 +60,7 @@ void Credits::init()
 	mem_.credits_next_pals() = ADDR_CreditsPalsMap;
 
 	set_music_box(0x5b, 0x18, ADDR_Frameset_161cc4, ADDR_OAM_1617e8, BANK_OAM_1617e8);
-	wram_.credits_music_box_var() = 0;
+	mem_.credits_music_box_var() = 0;
 	MenuObject box = music_box();
 	box.animate(BANK__CreditsStateTable);
 	box.load_sprite(ROM(gb_, OAM_1617e8), false);
@@ -71,9 +71,9 @@ void Credits::init()
 	routines_.clear_unused_virtual_oam();
 
 	stop_music(mem_);
-	wram_.timer() = 120; // before the music starts
+	mem_.timer() = 120; // before the music starts
 	mem_[rLCDC] = LCDC_DEFAULT;
-	++wram_.sub_state();
+	++mem_.sub_state();
 }
 
 void Credits::load_gfx()
@@ -91,13 +91,13 @@ void Credits::set_music_box(uint8_t y, uint8_t x, uint16_t frameset, uint16_t oa
 {
 	music_box().init(y, x, frameset);
 	mem_.credits_music_box_oam_ptr() = oam;
-	wram_.credits_music_box_oam_bank() = bank;
+	mem_.credits_music_box_oam_bank() = bank;
 }
 
 void Credits::animate_music_box()
 {
-	uint8_t bank = wram_.credits_music_box_oam_bank();
-	wram_.temp_bank() = bank;
+	uint8_t bank = mem_.credits_music_box_oam_bank();
+	mem_.temp_bank() = bank;
 	music_box().animate(bank);
 }
 
@@ -110,7 +110,7 @@ void Credits::draw_music_box()
 // and last pages), a new line written every 8 pixels.
 void Credits::show()
 {
-	uint8_t &timer = wram_.timer();
+	uint8_t &timer = mem_.timer();
 	if (timer) {
 		if (!--timer)
 			play_music(mem_, MUSIC_CREDITS);
@@ -128,20 +128,20 @@ void Credits::show()
 	key.load_sprite(ROM(gb_, OAM_1617e8), false);
 	routines_.clear_unused_virtual_oam();
 
-	uint8_t page = wram_.credits_page();
+	uint8_t page = mem_.credits_page();
 	if (page == NUM_CREDITS_PAGES) {
-		wram_.credits_music_box_var() = 0;
-		++wram_.sub_state();
+		mem_.credits_music_box_var() = 0;
+		++mem_.sub_state();
 		return;
 	}
-	if (page && page != NUM_CREDITS_PAGES - 1 && (wram_.global_counter() & 0x01))
+	if (page && page != NUM_CREDITS_PAGES - 1 && (mem_.global_counter() & 0x01))
 		return;
 
 	// wSCY and wCreditsPage are one 16-bit scroll
-	Little16 &scroll = wram_.scroll_word();
+	Little16 &scroll = mem_.scroll_word();
 	scroll = static_cast<uint16_t>(scroll + 1);
-	page = wram_.credits_page();
-	if (page < 1 || page >= NUM_CREDITS_PAGES || (wram_.scy() & 0x07))
+	page = mem_.credits_page();
+	if (page < 1 || page >= NUM_CREDITS_PAGES || (mem_.scy() & 0x07))
 		return;
 	write_next_line();
 }
@@ -166,15 +166,15 @@ void Credits::write_next_line()
 	// the next row, wrapping within the BG map
 	uint16_t row = static_cast<uint16_t>(mem_.credits_next_row() + TILEMAP_WIDTH);
 	mem_.credits_next_row() = static_cast<uint16_t>(row & 0xfbff);
-	wram_.clear_tiles_queued() = 1 << 7; // the V-Blank function writes it
+	mem_.clear_tiles_queued() = 1 << 7; // the V-Blank function writes it
 }
 
 // The music box comes in and plays, its key turning.
 void Credits::music_box_plays()
 {
 	MenuObject box = music_box();
-	uint8_t &var = wram_.credits_music_box_var();
-	bool odd_frame = wram_.global_counter() & 0x01;
+	uint8_t &var = mem_.credits_music_box_var();
+	bool odd_frame = mem_.global_counter() & 0x01;
 	if (!var) {
 		uint8_t x = box.x();
 		if (x < 0x38 || (x < 0x50 && !odd_frame)) {
@@ -188,16 +188,16 @@ void Credits::music_box_plays()
 	}
 	if (odd_frame)
 		goto add_sprites;
-	if (wram_.credits_music_box_animation_ended()) {
-		wram_.credits_music_box_animation_ended() = 0;
+	if (mem_.credits_music_box_animation_ended()) {
+		mem_.credits_music_box_animation_ended() = 0;
 		uint8_t v = ++var;
 		if (v == 4) {
 			// the close-up starts
 			set_music_box(0x5b, 0x50, ADDR_Frameset_161ce8, ADDR_OAM_1617e8, BANK_OAM_1617e8);
-			wram_.credits_music_box_var() = 0;
+			mem_.credits_music_box_var() = 0;
 			winding_key().init(0xe0, 0x4e, ADDR_Frameset_161ce5);
-			wram_.timer() = 16;
-			++wram_.sub_state();
+			mem_.timer() = 16;
+			++mem_.sub_state();
 		} else if (v >= 3) {
 			box.set_frameset(ADDR_Frameset_161cee);
 		}
@@ -205,8 +205,8 @@ void Credits::music_box_plays()
 
 update_anims:
 	animate_music_box();
-	wram_.credits_music_box_animation_ended() = wram_.obj_anim_was_reset();
-	if (!(wram_.credits_music_box_var() == 0x03 && (wram_.global_counter() & 0x03)))
+	mem_.credits_music_box_animation_ended() = mem_.obj_anim_was_reset();
+	if (!(mem_.credits_music_box_var() == 0x03 && (mem_.global_counter() & 0x03)))
 		winding_key().animate(BANK__CreditsStateTable);
 
 add_sprites:
@@ -217,13 +217,13 @@ add_sprites:
 
 void Credits::close_up()
 {
-	uint8_t &timer = wram_.timer();
+	uint8_t &timer = mem_.timer();
 	if (!--timer) {
 		set_music_box(0x50, 0x50, ADDR_Frameset_15e7ed, ADDR_OAM_15e44a, BANK_OAM_15e44a);
 		routines_.load_bg_pals(ROM(gb_, Pals_16054c));
 		routines_.load_ob_pals(ROM(gb_, Pals_16058c));
-		wram_.clear_tiles_queued() = 0x2 | (1 << 7);
-		++wram_.sub_state();
+		mem_.clear_tiles_queued() = 0x2 | (1 << 7);
+		++mem_.sub_state();
 		animate_music_box();
 	} else if (timer == 6) {
 		set_music_box(0x5b, 0x50, ADDR_Frameset_161ceb, ADDR_OAM_1617e8, BANK_OAM_1617e8);
@@ -240,7 +240,7 @@ void Credits::music_box_stops()
 	routines_.clear_unused_virtual_oam();
 	routines_.load_bg_pals(ROM(gb_, Pals_1605cc));
 	routines_.load_ob_pals(ROM(gb_, Pals_16060c));
-	++wram_.sub_state();
+	++mem_.sub_state();
 }
 
 // The key rises to y $80 (slowly: every other frame).
@@ -249,7 +249,7 @@ void Credits::wind_key(bool slowly)
 	animate_music_box();
 	draw_music_box();
 	MenuObject key = winding_key();
-	if (key.y() != 0x80 && !(slowly && (wram_.global_counter() & 0x01)))
+	if (key.y() != 0x80 && !(slowly && (mem_.global_counter() & 0x01)))
 		--key.y();
 	key.animate(BANK__CreditsStateTable);
 	key.load_sprite(ROM(gb_, OAM_1617e8), false);
@@ -258,10 +258,10 @@ void Credits::wind_key(bool slowly)
 	if (!slowly)
 		return;
 	// Func_160318: the screen fades in
-	if (wram_.global_counter() & 0x0f)
+	if (mem_.global_counter() & 0x0f)
 		return;
 	home::slow_fade_in_screen(gb_);
-	wram_.timer() = 180;
+	mem_.timer() = 180;
 }
 
 // After a perfect game, any button or the timer goes on to the "Perfect"
@@ -269,9 +269,9 @@ void Credits::wind_key(bool slowly)
 void Credits::last_state()
 {
 	wind_key(false);
-	if (wram_.transition_param() != TRANSITION_EPILOGUE_PERFECT)
+	if (mem_.transition_param() != TRANSITION_EPILOGUE_PERFECT)
 		return;
-	if (wram_.joypad_pressed() || !--wram_.timer())
+	if (mem_.joypad_pressed() || !--mem_.timer())
 		home::set_perfect_state(gb_);
 }
 

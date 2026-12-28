@@ -44,14 +44,14 @@ void SceneInit::gfx(uint8_t bank, uint16_t src, uint8_t tile)
 // Whether the connection unlocking is this scene's
 bool SceneInit::unlockable() const
 {
-	return wram_.temp_unlockable_connection_id() == wram_.ow_scene_action_param();
+	return mem_.temp_unlockable_connection_id() == mem_.ow_scene_action_param();
 }
 
 void SceneInit::run()
 {
-	uint8_t c = wram_.event_status();
-	uint8_t param = wram_.ow_scene_action_param();
-	switch (wram_.ow_scene_map_side()) {
+	uint8_t c = mem_.event_status();
+	uint8_t param = mem_.ow_scene_action_param();
+	switch (mem_.ow_scene_map_side()) {
 	case NORTH: north(param, c); return;
 	case WEST: west(param, c); return;
 	case SOUTH: south(param, c); return;
@@ -72,10 +72,10 @@ void SceneInit::north(uint8_t param, uint8_t c)
 	case NOWFUNC_CUT_TREE: // Func_b403e
 		if (c != DONE)
 			place(object(8), {0x44, 0x30, 0x01});
-		if (!wram_.cur_event()) { // .Func_b4055
+		if (!mem_.cur_event()) { // .Func_b4055
 			place(object(15), {0x56, 0x1c, 0x19});
 			place(object(14), {0x36, 0x50, 0x1b});
-			if (wram_.is_night()) {
+			if (mem_.is_night()) {
 				object(15).state() = 0x18;
 				object(14).state() = 0x1a;
 			}
@@ -89,8 +89,8 @@ void SceneInit::north(uint8_t param, uint8_t c)
 	case NOWFUNC_GARLIC: // Func_b409c
 		if (home::is_treasure_collected(gb_, GREEN_MUSIC_BOX))
 			return;
-		if (!wram_.cur_event() && !wram_.next_map_side()
-			&& wram_.map_side_level_id() == OWNORTH_SEA_TURTLE_ROCKS)
+		if (!mem_.cur_event() && !mem_.next_map_side()
+			&& mem_.map_side_level_id() == OWNORTH_SEA_TURTLE_ROCKS)
 			return;
 		place(object(3), {0x66, 0x74, 0x05});
 		return;
@@ -144,7 +144,7 @@ void SceneInit::north(uint8_t param, uint8_t c)
 			top_bar();
 		return;
 	case NOWFUNC_PROLOGUE: { // Func_b42e7: only in the epilogues
-		uint8_t transition = wram_.transition_param();
+		uint8_t transition = mem_.transition_param();
 		if (transition != TRANSITION_EPILOGUE_NOT_PERFECT && transition != TRANSITION_EPILOGUE_PERFECT)
 			return;
 		for (int n = 1; n <= 15; n++)
@@ -177,7 +177,7 @@ void SceneInit::bottom_bar()
 	mem_[rWX] = 0;
 	mem_.wy() = SCREEN_HEIGHT_PX;
 	mem_[rWY] = SCREEN_HEIGHT_PX;
-	wram_.bottom_bar_action() = BOTBAR_CLOSED;
+	mem_.bottom_bar_action() = BOTBAR_CLOSED;
 	// the empty treasure's tiles
 	home::copy_far_bytes(gb_, BANK_TreasureGfx, ADDR_TreasureGfx, v0Tiles1 + 0x10 * TILE_SIZE, 4 * TILE_SIZE);
 }
@@ -229,10 +229,10 @@ void SceneInit::west(uint8_t param, uint8_t c)
 		return;
 	case WOWFUNC_ELEVATOR_WORKING: // Func_b435f
 		place(object(8), {0x3b, 0x80, 0x09});
-		if (!static_cast<uint8_t>(c * 2) || wram_.cur_event())
+		if (!static_cast<uint8_t>(c * 2) || mem_.cur_event())
 			return;
 		place(object(7), {0x3b, 0x80, 0x00});
-		object(8).state() = wram_.is_night() ? 0x08 : 0x06;
+		object(8).state() = mem_.is_night() ? 0x08 : 0x06;
 		return;
 	case WOWFUNC_MAGIC_SEED: // Func_b438f
 		if (!c)
@@ -347,10 +347,10 @@ void SceneInit::south(uint8_t param, uint8_t c)
 	case SOWFUNC_RAISE_TOWER: // Func_b4567
 		if (c == DONE) {
 			tiles(ADDR_Data_85579);
-			if (wram_.cur_event())
+			if (mem_.cur_event())
 				return;
 			place(object(15), {0x29, 0x78, 0x1f});
-			if (wram_.is_night())
+			if (mem_.is_night())
 				object(15).state() = 0x1e;
 			return;
 		}
@@ -404,7 +404,7 @@ void SceneInit::south(uint8_t param, uint8_t c)
 		if (!c)
 			return;
 		place(object(14), {0x25, 0x70, 0x20});
-		if (c == PLAY || !wram_.is_night())
+		if (c == PLAY || !mem_.is_night())
 			return;
 		object(14).x() = 0x80;
 		object(14).y() = 0x15;
@@ -455,9 +455,9 @@ void SceneInit::east(uint8_t param, uint8_t c)
 	case EOWFUNC_FORM_CASTLE: // Func_b4712
 		if (!c)
 			return;
-		if (wram_.temp_ow_scene_action() != UNLOCK_LEVEL) { // .Func_b4757: the castle
+		if (mem_.temp_ow_scene_action() != UNLOCK_LEVEL) { // .Func_b4757: the castle
 			place(object(7), {0x28, 0x28, 0x12});
-			if (!wram_.is_night())
+			if (!mem_.is_night())
 				object(7).state() = 0x13;
 		}
 		if (c == PLAY) {

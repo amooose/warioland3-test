@@ -43,12 +43,12 @@ void RaiseIceBlocks::play()
 	// .Func_9dfb6, .Func_9dfa6, .Func_9dfae: the bubbles up on even frames,
 	// gone at y $20
 	for (const SceneObject obj : {object(4), object(5), object(6)}) {
-		if (!obj.state() || (wram_.scene_frames() & 1))
+		if (!obj.state() || (mem_.scene_frames() & 1))
 			continue;
 		if (--obj.y() == 0x20)
 			obj.state() = 0;
 	}
-	switch (wram_.scene_step()) {
+	switch (mem_.scene_step()) {
 	case 0:
 		wait(30);
 		break;
@@ -80,7 +80,7 @@ void RaiseIceBlocks::play()
 		wait(30);
 		break;
 	case 11: { // .Func_9df70: up a pixel every 8 frames, letting the bubbles go
-		if (wram_.scene_frames() & 0x07)
+		if (mem_.scene_frames() & 0x07)
 			break;
 		uint8_t y = --object(3).y();
 		const int bubble = y == 0x48 ? 4 : y == 0x44 ? 5 : y == 0x3c ? 6 : 0;

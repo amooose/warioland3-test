@@ -21,7 +21,7 @@ void ExpelTornado::load()
 
 void ExpelTornado::play()
 {
-	switch (wram_.scene_step()) {
+	switch (mem_.scene_step()) {
 	case 0:
 		wait(30);
 		break;
@@ -52,7 +52,7 @@ void ExpelTornado::play()
 	case 5: // .Func_9db71
 		set_state(object(2), 0x01);
 		object(3).state() = 0;
-		wram_.collection_row() = 0x08;
+		mem_.collection_row() = 0x08;
 		advance();
 		break;
 	case 6:

@@ -34,7 +34,7 @@ void ExtinguishFire::load()
 
 void ExtinguishFire::play()
 {
-	switch (wram_.scene_step()) {
+	switch (mem_.scene_step()) {
 	case 0:
 		wait(30);
 		break;

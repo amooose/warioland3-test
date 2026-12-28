@@ -25,7 +25,7 @@ void Screen::unrealistic()
 
 void GBIncompatible::run_state()
 {
-	switch (wram_.sub_state()) {
+	switch (mem_.sub_state()) {
 	case 0: home::fade_bg_to_white(gb_, FADE_SPEED_SLOW); break;
 	case 1: init(); break;
 	case 2: home::darken_bg_to_pal(gb_, FADE_SPEED_SLOW); break;
@@ -44,12 +44,12 @@ void GBIncompatible::init()
 	engine::load_gb_incompatible_screen_map(gb_);
 	home::VBLANK_SCREEN.install(gb_);
 
-	wram_.scx() = 0;
+	mem_.scx() = 0;
 	mem_[rSCX] = 0;
-	wram_.scy() = 0;
+	mem_.scy() = 0;
 	mem_[rSCY] = 0;
 	mem_[rLCDC] = LCDC_DEFAULT;
-	++wram_.sub_state();
+	++mem_.sub_state();
 }
 
 // ---------------------------------------------------------------------------
@@ -57,7 +57,7 @@ void GBIncompatible::init()
 
 void LanguageSelection::run_state()
 {
-	switch (wram_.sub_state()) {
+	switch (mem_.sub_state()) {
 	case 0: home::fade_bg_to_white(gb_, FADE_SPEED_SLOW); break;
 	case 1: init(); break;
 	case 2: home::darken_bg_to_pal(gb_, FADE_SPEED_SLOW); break;
@@ -77,11 +77,11 @@ void LanguageSelection::init()
 	engine::load_language_selection_text(gb_);
 	VBLANK_LANGUAGE_SELECTION.install(gb_);
 
-	wram_.scy() = 0;
+	mem_.scy() = 0;
 	mem_[rSCY] = 0;
-	wram_.scx() = 0;
+	mem_.scx() = 0;
 	mem_[rSCX] = 0;
-	wram_.language() = ENGLISH;
+	mem_.language() = ENGLISH;
 
 	MenuObject cursor = object(1);
 	cursor.init(70, 24, ADDR_Frameset_76b5);
@@ -89,23 +89,23 @@ void LanguageSelection::init()
 	cursor.load_sprite(ROM(gb_, OAM_75c3));
 	routines_.clear_unused_virtual_oam();
 	mem_[rLCDC] = LCDC_DEFAULT;
-	++wram_.sub_state();
+	++mem_.sub_state();
 }
 
 // A starts a new game; up and down move between the languages.
 void LanguageSelection::update()
 {
-	uint8_t &pressed = wram_.joypad_pressed();
+	uint8_t &pressed = mem_.joypad_pressed();
 	if (has_bit(pressed, B_PAD_A)) {
 		title::Title(gb_).start_overworld_new_game();
 		return;
 	}
 	if (has_bit(pressed, B_PAD_DOWN)) {
-		if (!wram_.language())
+		if (!mem_.language())
 			return; // can't go down
 		choose(0, 86);
 	} else if (has_bit(pressed, B_PAD_UP)) {
-		if (wram_.language() == 1)
+		if (mem_.language() == 1)
 			return; // can't go up
 		choose(1, 70);
 	}
@@ -115,8 +115,8 @@ void LanguageSelection::update()
 void LanguageSelection::choose(uint8_t language, uint8_t cursor_y)
 {
 	object(1).y() = cursor_y;
-	wram_.language() = language;
-	wram_.clear_tiles_queued() = static_cast<uint8_t>(language + 0x80); // the V-Blank function recolours
+	mem_.language() = language;
+	mem_.clear_tiles_queued() = static_cast<uint8_t>(language + 0x80); // the V-Blank function recolours
 	play_sfx(mem_, SFX_0E2);
 }
 
@@ -133,7 +133,7 @@ void LanguageSelection::draw_cursor()
 
 void Perfect::run_state()
 {
-	switch (wram_.sub_state()) {
+	switch (mem_.sub_state()) {
 	case 0: home::fade_bg_to_white(gb_, FADE_SPEED_FAST); break;
 	case 1: init(); break;
 	case 2: home::darken_bg_to_pal(gb_, FADE_SPEED_FAST); break;
@@ -161,9 +161,9 @@ void Perfect::init()
 	home::VBLANK_SCREEN.install(gb_);
 
 	mem_[rSCX] = 0;
-	wram_.scx() = 0;
+	mem_.scx() = 0;
 	mem_[rSCY] = 0;
-	wram_.scy() = 0;
+	mem_.scy() = 0;
 
 	MenuObject text = object(1);
 	text.init(0x23, 0x2b, ADDR_Frameset_dd848);
@@ -172,9 +172,9 @@ void Perfect::init()
 	play_music(mem_, MUSIC_PERFECT);
 
 	mem_[rLCDC] = LCDC_DEFAULT;
-	wram_.timer() = 0;
-	wram_.game_over_wario_var() = 0;
-	++wram_.sub_state();
+	mem_.timer() = 0;
+	mem_.game_over_wario_var() = 0;
+	++mem_.sub_state();
 }
 
 void Perfect::update()
@@ -183,32 +183,32 @@ void Perfect::update()
 	draw_sprite();
 	routines_.clear_unused_virtual_oam();
 
-	uint8_t &timer = wram_.timer();
-	if ((!timer || !--timer) && !(wram_.global_counter() & 0x07)) {
+	uint8_t &timer = mem_.timer();
+	if ((!timer || !--timer) && !(mem_.global_counter() & 0x07)) {
 		home::slow_fade_in_screen(gb_);
-		if (wram_.sub_state() != 3) {
-			wram_.sub_state() = 3;
+		if (mem_.sub_state() != 3) {
+			mem_.sub_state() = 3;
 			next_colours();
 		}
 	}
 
 	// any button: on to the pause menu, in time attack mode
-	if (has_bit(wram_.game_mode_flags(), MODE_TIME_ATTACK_F) || !wram_.joypad_pressed())
+	if (has_bit(mem_.game_mode_flags(), MODE_TIME_ATTACK_F) || !mem_.joypad_pressed())
 		return;
-	wram_.fade_speed() = 0;
-	wram_.pal_fade_counter() = 0;
-	wram_.unused_c186() = 0;
-	set_bit(wram_.game_mode_flags(), MODE_TIME_ATTACK_F);
-	wram_.state() = ST_PAUSE_MENU;
-	wram_.sub_state() = SST_PAUSE_28;
+	mem_.fade_speed() = 0;
+	mem_.pal_fade_counter() = 0;
+	mem_.unused_c186() = 0;
+	set_bit(mem_.game_mode_flags(), MODE_TIME_ATTACK_F);
+	mem_.state() = ST_PAUSE_MENU;
+	mem_.sub_state() = SST_PAUSE_28;
 }
 
 void Perfect::next_colours()
 {
-	uint8_t &step = wram_.game_over_wario_var();
+	uint8_t &step = mem_.game_over_wario_var();
 	switch (++step) {
 	case 1:
-		wram_.timer() = 240;
+		mem_.timer() = 240;
 		set_colours(ADDR_Pals_dc1b3);
 		break;
 	case 2: set_colours(ADDR_Pals_dc1cb); break;

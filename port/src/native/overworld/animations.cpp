@@ -44,7 +44,7 @@ bool CommonAnimations::tick(const TileAnimation &animation)
 void CommonAnimations::copy_tiles(uint16_t src, uint8_t *dest, uint8_t dest_offset, int bit)
 {
 	copy_gfx(mem_, src, dest + dest_offset, 2 * TILE_SIZE);
-	set_bit(wram_.animated_tiles_to_copy(), bit);
+	set_bit(mem_.animated_tiles_to_copy(), bit);
 }
 
 // The big clouds, by cloud type: 4 frames, $80 bytes each.
@@ -58,7 +58,7 @@ void CommonAnimations::update_big_clouds(int n)
 	frame = (frame + 1) & 0x03;
 	// d = cloud type * 2 + frame / 2, e = (frame % 2) * $80, in 8 bits;
 	// sla d leaves the type's top bit in the carry that rra brings in
-	uint8_t type = wram_.cloud_type();
+	uint8_t type = mem_.cloud_type();
 	uint8_t high = static_cast<uint8_t>(((type & 0x80) | (frame >> 1)) + (type << 1));
 	uint16_t gfx = static_cast<uint16_t>(ADDR_OverworldClouds1Gfx + (high << 8 | (frame & 0x01) << 7));
 	copy_tiles(static_cast<uint16_t>(gfx + offset), mem_.map_tile_gfx(CLOUD_TILES), offset, 0);
@@ -77,7 +77,7 @@ void CommonAnimations::update_sea()
 		step = rotate_left(step);
 	else if (step != 5)
 		step = rotate_left(rotate_left(step));
-	uint16_t gfx = static_cast<uint16_t>(ADDR_OverworldSeaGfx + (wram_.sea_shaking() << 8) + ((step & 0x0c) << 4));
+	uint16_t gfx = static_cast<uint16_t>(ADDR_OverworldSeaGfx + (mem_.sea_shaking() << 8) + ((step & 0x0c) << 4));
 	copy_tiles(gfx, mem_.map_tile_gfx(SEA_TILES), 0x00, 1);
 }
 
@@ -89,13 +89,13 @@ void CommonAnimations::update_small_clouds()
 		return;
 	uint8_t &frame = animation.frame();
 	frame = (frame + 1) & 0x03;
-	uint16_t gfx = static_cast<uint16_t>(ADDR_OverworldSeaGfx + (wram_.sea_shaking() << 8) + frame * 0x40 + 0x20);
+	uint16_t gfx = static_cast<uint16_t>(ADDR_OverworldSeaGfx + (mem_.sea_shaking() << 8) + frame * 0x40 + 0x20);
 	copy_tiles(gfx, mem_.map_tile_gfx(SEA_TILES), 0x20, 1);
 }
 
 void CommonAnimations::update()
 {
-	wram_.animated_tiles_to_copy() = 0;
+	mem_.animated_tiles_to_copy() = 0;
 	for (int n = 0; n < 4; n++)
 		update_big_clouds(n);
 	update_sea();
@@ -115,7 +115,7 @@ void CommonAnimations::update()
 void CommonAnimations::load_gfx()
 {
 	mem_[rVBK] = 1;
-	uint16_t clouds = static_cast<uint16_t>(ADDR_OverworldClouds1Gfx + wram_.cloud_type() * 0x200);
+	uint16_t clouds = static_cast<uint16_t>(ADDR_OverworldClouds1Gfx + mem_.cloud_type() * 0x200);
 	copy_gfx(mem_, clouds, v1Tiles2 + 0x70 * TILE_SIZE, 8 * TILE_SIZE);
 	copy_gfx(mem_, ADDR_OverworldSeaGfx, v1Tiles2 + 0x78 * TILE_SIZE, 4 * TILE_SIZE);
 	copy_gfx(mem_, clouds, mem_.map_tile_gfx(CLOUD_TILES), 8 * TILE_SIZE);

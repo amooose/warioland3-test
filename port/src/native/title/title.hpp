@@ -16,9 +16,9 @@ bool adjust_japanese_time_attack_description_window(GB *gb, uint8_t *last = null
 // What the screens share: the machine, and their objects.
 class Screen {
 public:
-	explicit Screen(GB *gb) : gb_(gb), mem_(gb), wram_(gb), hram_(gb), routines_(gb) {}
+	explicit Screen(GB *gb) : gb_(gb), mem_(gb), routines_(gb) {}
 	// a screen whose code is all in code_bank: its ROM data from there
-	Screen(GB *gb, uint8_t code_bank) : gb_(gb), mem_(gb, code_bank), wram_(gb), hram_(gb), routines_(gb, code_bank) {}
+	Screen(GB *gb, uint8_t code_bank) : gb_(gb), mem_(gb, code_bank), routines_(gb, code_bank) {}
 
 protected:
 	Byte ram(uint16_t addr) const { return mem_[addr]; }
@@ -29,8 +29,6 @@ protected:
 
 	GB *gb_;
 	Memory mem_;
-	Wram wram_;
-	Hram hram_;
 	Routines routines_;
 };
 

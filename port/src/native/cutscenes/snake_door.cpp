@@ -28,11 +28,11 @@ void SnakeDoor::load()
 	static_assert(BANK_Pals_b81c0 == BANK_Pals_b8180 && BANK_Pals_b8e80 == BANK_Pals_b8e40);
 	load_pals1(BANK_Pals_b81c0, pals1_);
 	load_pals2(BANK_Pals_b8e80, pals2_);
-	wram_.lcdc_flags_to_flip() = LCDC_WINDOW; // .asm_9c367
+	mem_.lcdc_flags_to_flip() = LCDC_WINDOW; // .asm_9c367
 	mem_[rWY] = 0x28;
-	wram_.cutscene_wy() = 0x28;
+	mem_.cutscene_wy() = 0x28;
 	mem_[rWX] = 80 + WX_OFS;
-	wram_.cutscene_wx() = 80 + WX_OFS;
+	mem_.cutscene_wx() = 80 + WX_OFS;
 	load_cutscenes2_gfx(gb_);
 	load_cutscene_bg_maps(gb_, 14);
 	load_cutscene_bg_maps(gb_, 13);
@@ -48,7 +48,7 @@ void SnakeDoor::load()
 
 void SnakeDoor::play()
 {
-	switch (wram_.scene_step()) {
+	switch (mem_.scene_step()) {
 	case 0:
 		wait(30);
 		break;
@@ -99,10 +99,10 @@ void SnakeDoor::play()
 		}
 		if (frame() & 0x07)
 			break;
-		++wram_.cutscene_wx();
+		++mem_.cutscene_wx();
 		++object(5).x();
 		++object(3).x();
-		++wram_.scx();
+		++mem_.scx();
 		--object(4).x();
 		if (--object(2).x() == 0x40)
 			advance();

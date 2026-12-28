@@ -36,7 +36,7 @@ void OpenTreeMouth::load()
 
 void OpenTreeMouth::play()
 {
-	switch (wram_.scene_step()) {
+	switch (mem_.scene_step()) {
 	case 0:
 		wait(30);
 		break;
@@ -69,7 +69,7 @@ void OpenTreeMouth::play()
 		wait(40);
 		break;
 	case 5: { // .Func_9dbfd: down by .data_9dc1f's speeds (by frame, capped at $40)
-		uint8_t &f = wram_.scene_frames(); // .Func_9dc0e
+		uint8_t &f = mem_.scene_frames(); // .Func_9dc0e
 		if (f >= 0x44)
 			f = 0x40;
 		uint8_t dy = ROM(gb_, Cutscene24Func)[0x87 + f];
@@ -101,7 +101,7 @@ void OpenTreeMouth::draw_scene()
 		if (!s)
 			continue;
 		animate(obj, frameset(ADDR_Func_9f3ee__framesets, s));
-		if (obj.state() == 0x03 && wram_.ow_animation_finished() == 0xff) // .Func_9f414
+		if (obj.state() == 0x03 && mem_.ow_animation_finished() == 0xff) // .Func_9f414
 			play_sfx(mem_, SFX_131);
 		draw(obj, ADDR_OAM_bde69);
 	}

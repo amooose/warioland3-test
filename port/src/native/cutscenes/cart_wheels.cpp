@@ -37,7 +37,7 @@ void CartWheels::load()
 
 void CartWheels::play()
 {
-	switch (wram_.scene_step()) {
+	switch (mem_.scene_step()) {
 	case 0:
 		wait(30);
 		break;
@@ -75,7 +75,7 @@ void CartWheels::draw_scene()
 	if (!state)
 		return;
 	const SceneObject obj = animate(object(2), frameset(ADDR_Func_9f2f3__framesets, state), 0x1a);
-	if (object(2).state() == 0x03 && wram_.ow_animation_finished() == 0xff) // .Func_9f30e
+	if (object(2).state() == 0x03 && mem_.ow_animation_finished() == 0xff) // .Func_9f30e
 		play_sfx(mem_, SFX_06D);
 	draw(obj, ADDR_OAM_188279, 0x62);
 }

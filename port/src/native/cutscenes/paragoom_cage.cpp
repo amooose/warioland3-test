@@ -33,7 +33,7 @@ void ParagoomCage::load()
 
 void ParagoomCage::play()
 {
-	switch (wram_.scene_step()) {
+	switch (mem_.scene_step()) {
 	case 0:
 		wait(30);
 		break;
@@ -69,7 +69,7 @@ void ParagoomCage::play()
 	case 9: // .Func_9e3c2
 		if (frame() < 0x3c)
 			break;
-		wram_.collection_row() = 0x08;
+		mem_.collection_row() = 0x08;
 		place(object(4), 0x50, 0x50, 0x05);
 		place(object(3), 0x40, 0x50, 0x01);
 		advance();

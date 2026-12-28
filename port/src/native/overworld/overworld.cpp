@@ -60,13 +60,13 @@ void Overworld::handle()
 	}
 
 	// a level was chosen
-	if (wram_.state() != ST_LEVEL)
+	if (mem_.state() != ST_LEVEL)
 		return;
 	play_sfx(mem_, SFX_SELECTION);
 	select_level();
-	uint8_t level = wram_.level();
+	uint8_t level = mem_.level();
 	if (level == GOLF_BUILDING) {
-		wram_.state() = ST_GOLF_BUILDING;
+		mem_.state() = ST_GOLF_BUILDING;
 	} else if (level == THE_TEMPLE) {
 		mem_.sfx().hi() = 0xff; // stop_sfx
 		mem_.sfx().lo() = 0x00;
@@ -75,7 +75,7 @@ void Overworld::handle()
 
 void Overworld::run_state()
 {
-	uint8_t state = wram_.sub_state();
+	uint8_t state = mem_.sub_state();
 	switch (state) {
 	// the fades in and out of each part of the map
 	case 0: case 4: case 35:
@@ -124,7 +124,7 @@ void Overworld::run_state()
 void Overworld::update_cutscene()
 {
 	if (mem_.ow_bars_state() && mem_.scene_step() >= 0x01 && (mem_.joypad_pressed() & (1 << B_PAD_B))) {
-		++wram_.sub_state();
+		++mem_.sub_state();
 		stop_sfx(mem_);
 		return;
 	}
@@ -136,9 +136,9 @@ void Overworld::update_cutscene()
 void Overworld::leave_temple_scene()
 {
 	if (mem_.joypad_down() & (1 << B_PAD_B))
-		wram_.sub_state() = SST_OVERWORLD_08;
+		mem_.sub_state() = SST_OVERWORLD_08;
 	else
-		++wram_.sub_state();
+		++mem_.sub_state();
 }
 
 // SetCompassSprite: the compass, top left, pointing at the side
@@ -146,7 +146,7 @@ void Overworld::set_compass()
 {
 	mem_.compass_obj() = 0x14; // .coords
 	mem_.compass_obj_x_coord() = 0x14;
-	mem_.compass_obj_frame() = wram_.cur_map_side();
+	mem_.compass_obj_frame() = mem_.cur_map_side();
 }
 
 // LoadCompassSprite
@@ -160,13 +160,13 @@ void Overworld::load_compass()
 void Overworld::select_level()
 {
 	WramBank mapped(gb_, WRAM2);
-	uint8_t ow_level = wram_.ow_level();
+	uint8_t ow_level = mem_.ow_level();
 	if (!ow_level || ow_level == LEVEL_GOLF_BUILDING) {
-		wram_.level() = ow_level ? GOLF_BUILDING : THE_TEMPLE;
+		mem_.level() = ow_level ? GOLF_BUILDING : THE_TEMPLE;
 		return;
 	}
 	uint8_t level = static_cast<uint8_t>((ow_level - 1) * 8);
-	wram_.level() = level;
+	mem_.level() = level;
 	uint16_t requirements = static_cast<uint16_t>(ADDR_LevelTreasureRequirements + level);
 	uint8_t variant = 0;
 	for (int pair = 0; pair < 3; pair++) {
@@ -178,7 +178,7 @@ void Overworld::select_level()
 		}
 	}
 	// four variants each by day, then by night
-	wram_.level() = static_cast<uint8_t>((level + variant) | ((wram_.day_night() & 0x01) * 4));
+	mem_.level() = static_cast<uint8_t>((level + variant) | ((mem_.day_night() & 0x01) * 4));
 }
 
 // ---------------------------------------------------------------------------
@@ -188,26 +188,26 @@ void Overworld::init()
 {
 	map_wram(gb_, WRAM2);
 	stop_music();
-	uint8_t transition = wram_.transition_param();
-	wram_.last_transition_param() = transition;
-	wram_.room_animated_tiles_enabled() = 0;
+	uint8_t transition = mem_.transition_param();
+	mem_.last_transition_param() = transition;
+	mem_.room_animated_tiles_enabled() = 0;
 	// a new game has the 0th treasure
 	if (transition == TRANSITION_NEW_GAME)
-		set_bit(wram_.treasures_collected(), 0);
+		set_bit(mem_.treasures_collected(), 0);
 	get_crayon_flags(gb_);
 
-	if (wram_.ow_bars_state() != OWBARS_INPUT_TOP) {
-		uint8_t ow_level = wram_.ow_level();
+	if (mem_.ow_bars_state() != OWBARS_INPUT_TOP) {
+		uint8_t ow_level = mem_.ow_level();
 		if (ow_level >= LEVEL_GOLF_BUILDING) {
-			wram_.next_map_side() = 0;
-			wram_.map_side_level_id() = 0;
-			wram_.sub_state() = SST_OVERWORLD_GOLF_BUILDING;
+			mem_.next_map_side() = 0;
+			mem_.map_side_level_id() = 0;
+			mem_.sub_state() = SST_OVERWORLD_GOLF_BUILDING;
 			save_after_level(gb_);
 			return;
 		}
 		Events::SideLevel at = Events(gb_).map_level_id(ow_level);
-		wram_.next_map_side() = at.side;
-		wram_.map_side_level_id() = at.level;
+		mem_.next_map_side() = at.side;
+		mem_.map_side_level_id() = at.level;
 	}
 	clear_ow_wram();
 
@@ -219,15 +219,15 @@ void Overworld::init()
 		return;
 	case TRANSITION_EPILOGUE_NOT_PERFECT:
 	case TRANSITION_EPILOGUE_PERFECT:
-		wram_.stored_transition_param() = TRANSITION_RETURN_TO_MAP;
-		wram_.cur_event() = EVENT_EPILOGUE;
+		mem_.stored_transition_param() = TRANSITION_RETURN_TO_MAP;
+		mem_.cur_event() = EVENT_EPILOGUE;
 		after_cutscene();
 		return;
 	case TRANSITION_GAME_OVER:
 		save_after_level(gb_);
 		return;
 	case TRANSITION_NEW_GAME:
-		wram_.cur_event() = EVENT_PROLOGUE;
+		mem_.cur_event() = EVENT_PROLOGUE;
 		break;
 	default: // a treasure: does it unlock an event?
 		if (!Events(gb_).treasure_unlocks_event()) {
@@ -238,7 +238,7 @@ void Overworld::init()
 	}
 	set_stored_transition_param_as_return_to_map();
 	check_if_event_has_cutscene(gb_);
-	if (wram_.event_with_cutscene()) {
+	if (mem_.event_with_cutscene()) {
 		play_scene(SST_OVERWORLD_CUTSCENE);
 		return;
 	}
@@ -248,7 +248,7 @@ void Overworld::init()
 // whether the event has a scene on the map to play
 void Overworld::after_cutscene()
 {
-	if (!Scenes(gb_).get_params(wram_.cur_event())) {
+	if (!Scenes(gb_).get_params(mem_.cur_event())) {
 		load_map_without_scene();
 		return;
 	}
@@ -258,20 +258,20 @@ void Overworld::after_cutscene()
 void Overworld::play_scene(uint8_t state)
 {
 	update_stored_transition_param();
-	wram_.sub_state() = state;
+	mem_.sub_state() = state;
 }
 
 void Overworld::load_map_without_scene()
 {
-	wram_.cur_event() = EVENT_00;
-	wram_.sub_state() = SST_OVERWORLD_09;
+	mem_.cur_event() = EVENT_00;
+	mem_.sub_state() = SST_OVERWORLD_09;
 	save_after_level(gb_);
 }
 
 void Overworld::wait_for_a()
 {
-	if (has_bit(wram_.joypad_pressed(), B_PAD_A))
-		++wram_.sub_state();
+	if (has_bit(mem_.joypad_pressed(), B_PAD_A))
+		++mem_.sub_state();
 }
 
 void Overworld::update_scene()
@@ -305,25 +305,25 @@ void Overworld::init_map_side()
 	Events(gb_).next_treasure_to_collect();
 
 	// day or night (bit 0 of wDayNight)
-	uint8_t day_night = wram_.day_night();
-	uint8_t &time = wram_.is_night();
+	uint8_t day_night = mem_.day_night();
+	uint8_t &time = mem_.is_night();
 	if (!(day_night & 0x80)) {
 		time = (day_night >> 4) & 0x0f;
-		wram_.day_night() = static_cast<uint8_t>((wram_.day_night() & 0xfe) | (time & 0x01));
+		mem_.day_night() = static_cast<uint8_t>((mem_.day_night() & 0xfe) | (time & 0x01));
 	} else {
 		switch_day_night(gb_);
 		time = day_night & ~((1 << 7) | (1 << 4));
-		if (!wram_.transition_param()) {
+		if (!mem_.transition_param()) {
 			time ^= 0x01;
-			wram_.day_night() = static_cast<uint8_t>((wram_.day_night() & 0xfe) | (time & 0x01));
-			clear_bit(wram_.day_night(), 7);
+			mem_.day_night() = static_cast<uint8_t>((mem_.day_night() & 0xfe) | (time & 0x01));
+			clear_bit(mem_.day_night(), 7);
 		}
 	}
-	wram_.moon_rising() = time;
-	wram_.moon_moving() = 0;
+	mem_.moon_rising() = time;
+	mem_.moon_moving() = 0;
 
-	uint8_t side = wram_.next_map_side();
-	wram_.cur_map_side() = side;
+	uint8_t side = mem_.next_map_side();
+	mem_.cur_map_side() = side;
 	switch (side) {
 	case NORTH:
 		init_map_side_gfx(0);
@@ -360,12 +360,12 @@ void Overworld::init_map_side_gfx(uint16_t side)
 void Overworld::init_east_map_side()
 {
 	uint8_t medallion = Events(gb_).unlocked_before(EVENT_SUMMON_SUN);
-	wram_.got_sun_medallion() = medallion;
+	mem_.got_sun_medallion() = medallion;
 	if (!medallion) {
-		wram_.is_night() = 0x01;
-		wram_.day_night() = static_cast<uint8_t>((wram_.day_night() | 0x01) & ~0x80);
+		mem_.is_night() = 0x01;
+		mem_.day_night() = static_cast<uint8_t>((mem_.day_night() | 0x01) & ~0x80);
 	}
-	if (wram_.transition_param() == KEY_CARD_BLUE && !home::is_treasure_collected(gb_, KEY_CARD_RED))
+	if (mem_.transition_param() == KEY_CARD_BLUE && !home::is_treasure_collected(gb_, KEY_CARD_RED))
 		set_stored_transition_param_as_return_to_map();
 	init_map_side_gfx(3);
 	load_east_maps();
@@ -375,33 +375,33 @@ void Overworld::init_east_map_side()
 // The map side's bars, Wario, the clouds and the level name.
 void Overworld::finish_map_side()
 {
-	uint8_t &flags = wram_.game_mode_flags();
-	wram_.missing_treasure_indicators_enabled() =
+	uint8_t &flags = mem_.game_mode_flags();
+	mem_.missing_treasure_indicators_enabled() =
 		has_bit(flags, MODE_TIME_ATTACK_F) ? 0 : static_cast<uint8_t>(flags & MODE_GAME_CLEARED);
 	reset_clouds();
 	decompress(BANK_OverworldTopBarTilemap, ADDR_OverworldTopBarTilemap, v0BGMap0 + 29 * TILEMAP_WIDTH);
 	decompress(BANK_OverworldTopBarAttrmap, ADDR_OverworldTopBarAttrmap, v1BGMap0 + 29 * TILEMAP_WIDTH, true);
-	uint8_t scy = wram_.ow_bars_state() ? 0xec : 0x04;
+	uint8_t scy = mem_.ow_bars_state() ? 0xec : 0x04;
 	mem_[rSCY] = scy;
-	wram_.scy() = scy;
+	mem_.scy() = scy;
 	mem_[rSCX] = 0;
-	wram_.scx() = 0;
-	wram_.virtual_oam_byte_size() = 0;
+	mem_.scx() = 0;
+	mem_.virtual_oam_byte_size() = 0;
 	Scenes(gb_).init();
 	Events(gb_).show_missing_treasure_indicators();
 	clear_bottom_left_bg_priority(gb_);
 	write_bg_map_from_wram();
 	MapWalk(gb_).place_on_level();
-	uint8_t level = wram_.map_side_level_id();
-	wram_.level2() = level;
-	wram_.wario_map_level() = level;
-	wram_.level_arrow_directions1() = 0;
+	uint8_t level = mem_.map_side_level_id();
+	mem_.level2() = level;
+	mem_.wario_map_level() = level;
+	mem_.level_arrow_directions1() = 0;
 	MapWalk(gb_).set_wario_oam(OWWARIO_DOWN);
 	SceneObjects(gb_).update_before();
 	MapWalk(gb_).update_wario();
 	SceneObjects(gb_).update_after();
 	CommonAnimations(gb_).load_gfx();
-	if (!has_bit(wram_.game_mode_flags(), MODE_TIME_ATTACK_F)) {
+	if (!has_bit(mem_.game_mode_flags(), MODE_TIME_ATTACK_F)) {
 		decompress(BANK_OverworldBottomBarTreasuresTilemap, ADDR_OverworldBottomBarTreasuresTilemap, v0BGMap1);
 		decompress(BANK_OverworldBottomBarTreasuresAttrmap, ADDR_OverworldBottomBarTreasuresAttrmap,
 			v1BGMap1, true);
@@ -411,30 +411,30 @@ void Overworld::finish_map_side()
 			v1BGMap1, true);
 	}
 
-	wram_.wx() = 0;
+	mem_.wx() = 0;
 	mem_[rWX] = 0;
-	wram_.wy() = SCREEN_HEIGHT_PX;
+	mem_.wy() = SCREEN_HEIGHT_PX;
 	mem_[rWY] = SCREEN_HEIGHT_PX;
-	wram_.bottom_bar_action() = BOTBAR_CLOSED;
-	wram_.has_magnifying_glass() = treasure_collected(MAGNIFYING_GLASS);
-	wram_.top_bar_selectable_buttons() = 1 << TOPBAR_COLLECTION_F; // always selectable
+	mem_.bottom_bar_action() = BOTBAR_CLOSED;
+	mem_.has_magnifying_glass() = treasure_collected(MAGNIFYING_GLASS);
+	mem_.top_bar_selectable_buttons() = 1 << TOPBAR_COLLECTION_F; // always selectable
 	Events(gb_).set_top_bar_buttons();
 	show_top_bar();
 
 	Events(gb_).load_level_name_if_valid();
-	bool at_exit = wram_.map_side_level_id() >= OW_EXITS;
+	bool at_exit = mem_.map_side_level_id() >= OW_EXITS;
 	if (at_exit)
 		clear_pal7_colours();
-	wram_.level_name_state() = at_exit ? 0 : 1;
+	mem_.level_name_state() = at_exit ? 0 : 1;
 	draw_coin_count(gb_);
 	set_compass();
-	if (!wram_.ow_bars_state())
+	if (!mem_.ow_bars_state())
 		BottomBar(gb_).draw();
-	wram_.level_arrow_directions1() = 0;
-	wram_.ow_pal_transition_state() = 0;
-	wram_.scene_step() = 0;
+	mem_.level_arrow_directions1() = 0;
+	mem_.ow_pal_transition_state() = 0;
+	mem_.scene_step() = 0;
 	mem_[rLCDC] = OW_LCDC_WIN;
-	++wram_.sub_state();
+	++mem_.sub_state();
 }
 
 // The window's rows (the top bar) kept in wAttrmap; with the top bar open,
@@ -447,14 +447,14 @@ void Overworld::show_top_bar()
 	set_vram1(true);
 	routines_.copy(WINDOW_ROWS, attrs, 2 * TILEMAP_WIDTH);
 	set_vram1(false);
-	if (wram_.ow_bars_state() != OWBARS_INPUT_TOP)
+	if (mem_.ow_bars_state() != OWBARS_INPUT_TOP)
 		return;
 	TopBar(gb_).init_buttons();
 	routines_.copy(tiles, WINDOW_ROWS, 2 * TILEMAP_WIDTH);
 	set_vram1(true);
 	routines_.copy(attrs, WINDOW_ROWS, 2 * TILEMAP_WIDTH);
 	set_vram1(false);
-	wram_.transition_param() = wram_.bar_transition_param();
+	mem_.transition_param() = mem_.bar_transition_param();
 	home::play_overworld_music(gb_);
 }
 
@@ -468,14 +468,14 @@ void Overworld::init_scene()
 	clear_ow_wram();
 	set_vblank_ow_scene(gb_);
 	routines_.clear_virtual_oam();
-	wram_.is_night() = 0;
-	wram_.temp_unused_scene_byte() = wram_.unused_scene_byte();
-	wram_.temp_unlockable_connection_id() = wram_.ow_scene_action_param();
-	wram_.temp_ow_scene_action() = wram_.ow_scene_action();
+	mem_.is_night() = 0;
+	mem_.temp_unused_scene_byte() = mem_.unused_scene_byte();
+	mem_.temp_unlockable_connection_id() = mem_.ow_scene_action_param();
+	mem_.temp_ow_scene_action() = mem_.ow_scene_action();
 	mem_.temp_ow_scene_params_ptr() = mem_.ow_scene_params_ptr();
 
-	uint8_t side = wram_.ow_scene_map_side();
-	wram_.cur_map_side() = side;
+	uint8_t side = mem_.ow_scene_map_side();
+	mem_.cur_map_side() = side;
 	switch (side) {
 	case NORTH:
 		init_north_scene();
@@ -484,15 +484,15 @@ void Overworld::init_scene()
 		init_scene_map_side(1, ADDR_Func_80ae7);
 		break;
 	case SOUTH:
-		if (wram_.cur_event() == EVENT_SUMMON_MOON)
-			wram_.is_night() = 0x01;
+		if (mem_.cur_event() == EVENT_SUMMON_MOON)
+			mem_.is_night() = 0x01;
 		init_scene_map_side(2, ADDR_Func_80af5);
 		break;
 	case EAST: {
 		uint8_t medallion = Events(gb_).unlocked_before(EVENT_SUMMON_SUN);
-		wram_.got_sun_medallion() = medallion;
+		mem_.got_sun_medallion() = medallion;
 		if (!medallion)
-			wram_.is_night() = 0x01;
+			mem_.is_night() = 0x01;
 		init_scene_map_side(3, ADDR_Func_80b1b);
 		break;
 	}
@@ -521,7 +521,7 @@ void Overworld::init_north_scene()
 	load_pals_for_scene();
 	load_common_gfx();
 	decompress(SIDE_GFX[0].gfx_bank, SIDE_GFX[0].gfx, v0Tiles0);
-	if (wram_.cur_event() != EVENT_DAY_OR_NIGHT_SPELL)
+	if (mem_.cur_event() != EVENT_DAY_OR_NIGHT_SPELL)
 		load_glow_gfx();
 	load_bg_maps(BANK_OverworldNorthTilemap, ADDR_OverworldNorthTilemap,
 		BANK_OverworldNorthAttrmap, ADDR_OverworldNorthAttrmap);
@@ -534,13 +534,13 @@ void Overworld::finish_scene_map_side()
 	Scenes(gb_).init();
 	write_bg_map_from_wram();
 	mem_[rSCY] = 0x04;
-	wram_.scy() = 0x04;
+	mem_.scy() = 0x04;
 	mem_[rSCX] = 0;
-	wram_.scx() = 0;
-	wram_.unused_scene_byte() = wram_.temp_unused_scene_byte();
-	wram_.ow_scene_action_param() = wram_.temp_unlockable_connection_id();
-	wram_.ow_scene_action() = wram_.temp_ow_scene_action();
-	wram_.ow_scene_map_side() = wram_.cur_map_side();
+	mem_.scx() = 0;
+	mem_.unused_scene_byte() = mem_.temp_unused_scene_byte();
+	mem_.ow_scene_action_param() = mem_.temp_unlockable_connection_id();
+	mem_.ow_scene_action() = mem_.temp_ow_scene_action();
+	mem_.ow_scene_map_side() = mem_.cur_map_side();
 	mem_.ow_scene_params_ptr() = mem_.temp_ow_scene_params_ptr();
 	SceneObjects(gb_).update();
 	CommonAnimations(gb_).load_gfx();
@@ -549,19 +549,19 @@ void Overworld::finish_scene_map_side()
 	copy_level_name_gfx(v1Tiles2 + TILE_SIZE * 0x50);
 	copy_level_name_gfx(v1Tiles2 + TILE_SIZE * 0x60);
 	set_vram1(false);
-	wram_.level_name_state() = 0;
+	mem_.level_name_state() = 0;
 	set_compass();
-	wram_.level_arrow_directions1() = 0;
-	wram_.ow_pal_transition_state() = 0;
-	wram_.scene_step() = 0;
-	bool window = !wram_.cur_map_side() && wram_.cur_event() == EVENT_MAGNIFYING_GLASS;
+	mem_.level_arrow_directions1() = 0;
+	mem_.ow_pal_transition_state() = 0;
+	mem_.scene_step() = 0;
+	bool window = !mem_.cur_map_side() && mem_.cur_event() == EVENT_MAGNIFYING_GLASS;
 	mem_[rLCDC] = window ? OW_LCDC_WIN : LCDC_DEFAULT;
-	++wram_.sub_state();
+	++mem_.sub_state();
 }
 
 void Overworld::copy_level_name_gfx(uint16_t dest)
 {
-	home::copy_far_bytes(gb_, static_cast<uint8_t>(wram_.language() + 0x24), ADDR_LevelNamesNorthJPGfx + (7 * 0x20 * TILE_SIZE), dest, 0x00);
+	home::copy_far_bytes(gb_, static_cast<uint8_t>(mem_.language() + 0x24), ADDR_LevelNamesNorthJPGfx + (7 * 0x20 * TILE_SIZE), dest, 0x00);
 }
 
 // ---------------------------------------------------------------------------
@@ -569,7 +569,7 @@ void Overworld::copy_level_name_gfx(uint16_t dest)
 
 void Overworld::load_bg_maps(uint8_t tilemap_bank, uint16_t tilemap, uint8_t attrmap_bank, uint16_t attrmap)
 {
-	wram_.map_tilemap_bank() = tilemap_bank;
+	mem_.map_tilemap_bank() = tilemap_bank;
 	decompress(attrmap_bank, attrmap, mem_.map_attributes(), true);
 	decompress(tilemap_bank, tilemap, mem_.map_tiles());
 }
@@ -592,30 +592,30 @@ void Overworld::clear_ow_wram()
 
 void Overworld::set_stored_transition_param_as_return_to_map()
 {
-	if (wram_.ow_bars_state())
+	if (mem_.ow_bars_state())
 		return; // a manual cutscene
-	wram_.stored_transition_param() = TRANSITION_RETURN_TO_MAP;
+	mem_.stored_transition_param() = TRANSITION_RETURN_TO_MAP;
 }
 
 void Overworld::update_stored_transition_param()
 {
-	if (wram_.ow_bars_state() || wram_.ow_scene_action() == SPECIAL_ACTION)
+	if (mem_.ow_bars_state() || mem_.ow_scene_action() == SPECIAL_ACTION)
 		return;
-	uint8_t last = wram_.last_transition_param();
+	uint8_t last = mem_.last_transition_param();
 	if (last == TRANSITION_EPILOGUE_NOT_PERFECT || last == TRANSITION_EPILOGUE_PERFECT)
 		return;
-	wram_.stored_transition_param() = last;
+	mem_.stored_transition_param() = last;
 }
 
 // an unlocked level's exit (to the next side of the map) lights up
 void Overworld::load_pals_for_scene()
 {
-	wram_.ow_exit_unlocked() = 0;
-	if (wram_.ow_scene_action() == UNLOCK_LEVEL) {
-		uint16_t side = ROM(gb_, UnlockableConnections).word(wram_.ow_scene_map_side() * 2);
+	mem_.ow_exit_unlocked() = 0;
+	if (mem_.ow_scene_action() == UNLOCK_LEVEL) {
+		uint16_t side = ROM(gb_, UnlockableConnections).word(mem_.ow_scene_map_side() * 2);
 		uint8_t action = mem_.ow_scene_action_param(); // wOWSceneActionParam
 		if (RomPtr(gb_, BANK_UnlockableConnections, static_cast<uint16_t>(side + action * 2))[0] >= OW_EXITS)
-			wram_.ow_exit_unlocked() = TRUE;
+			mem_.ow_exit_unlocked() = TRUE;
 	}
 	load_map_side_pals(true);
 }
@@ -625,21 +625,21 @@ void Overworld::load_pals_for_scene()
 // the last crayon is over); in a scene, an unlocked exit greyed.
 void Overworld::load_map_side_pals(bool scene)
 {
-	uint8_t side = wram_.cur_map_side();
+	uint8_t side = mem_.cur_map_side();
 	uint16_t bg = static_cast<uint16_t>(ADDR_Pals_84000 + side * 40 * PAL_SIZE); // GetMapSidePalGroup1
-	if ((wram_.crayon_flags() & ALL_CRAYONS) == ALL_CRAYONS) {
-		uint8_t last = wram_.last_transition_param();
+	if ((mem_.crayon_flags() & ALL_CRAYONS) == ALL_CRAYONS) {
+		uint8_t last = mem_.last_transition_param();
 		bool crayon_scene = scene && last >= CRAYON_RED_T && last <= CRAYON_PINK_T;
 		if (side == NORTH && !crayon_scene)
 			bg = ADDR_Pals_84500;
 		else if (side == WEST)
 			bg = ADDR_Pals_84640;
 	}
-	if (wram_.is_night())
+	if (mem_.is_night())
 		bg = static_cast<uint16_t>(bg + 24 * PAL_SIZE); // night
 	routines_.load_bg_pals(RomPtr(gb_, BANK_Pals_84000, bg)); // bank21's palettes
 	routines_.load_ob_pals(ROM(gb_, Pals_84900) + side * 8 * PAL_SIZE);
-	if (scene && wram_.ow_exit_unlocked())
+	if (scene && mem_.ow_exit_unlocked())
 		Palettes(gb_).load_grey();
 }
 
@@ -681,15 +681,15 @@ void Overworld::reset_clouds()
 		big_cloud(gb_, n).start(PERIODS[n]);
 	sea(gb_).start(0x0e);
 	small_clouds(gb_).start(0x14);
-	wram_.animated_tiles_to_copy() = 0;
-	wram_.cloud_type() = 0;
-	wram_.sea_shaking() = 0;
+	mem_.animated_tiles_to_copy() = 0;
+	mem_.cloud_type() = 0;
+	mem_.sea_shaking() = 0;
 	cliffs(gb_).start(0x10);
-	wram_.cliffs_gfx().hi() = 0;
-	switch (wram_.cur_map_side()) {
+	mem_.cliffs_gfx().hi() = 0;
+	switch (mem_.cur_map_side()) {
 	case WEST:
 	case EAST:
-		wram_.cloud_type() = 0x01;
+		mem_.cloud_type() = 0x01;
 		break;
 	case SOUTH:
 		big_cloud(gb_, 3).period() = 0x04;

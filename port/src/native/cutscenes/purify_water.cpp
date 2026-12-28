@@ -28,7 +28,7 @@ void PurifyWater::load()
 
 void PurifyWater::play()
 {
-	switch (wram_.scene_step()) {
+	switch (mem_.scene_step()) {
 	case 0:
 		wait(30);
 		break;
@@ -44,7 +44,7 @@ void PurifyWater::play()
 		wait(20);
 		break;
 	case 4: // .Func_9d8ad
-		wram_.collection_row() = 0x08;
+		mem_.collection_row() = 0x08;
 		advance();
 		break;
 	case 5:

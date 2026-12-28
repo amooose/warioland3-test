@@ -44,7 +44,7 @@ void PillarPlatform::init(uint8_t height)
 	substate() &= ~OBJSUBFLAG_UNINITIALISED;
 	set_sides(-7, 0);
 	set_bottom(-12);
-	set_frameset((wram_.day_night() & 1) ? ADDR_Frameset_6975e : ADDR_Frameset_6975b);
+	set_frameset((mem_.day_night() & 1) ? ADDR_Frameset_6975e : ADDR_Frameset_6975b);
 }
 
 // 9 frames of moving fast, then idle

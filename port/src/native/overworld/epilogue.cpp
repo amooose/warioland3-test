@@ -34,9 +34,9 @@ void Epilogue::init()
 	stop_music2(mem_);
 	map_wram(gb_, 0x02);
 	mem_[rSCX] = 0;
-	wram_.scx() = 0;
+	mem_.scx() = 0;
 	mem_[rSCY] = 0;
-	wram_.scy() = 0;
+	mem_.scy() = 0;
 	SceneCommon(gb_).set_vblank();
 	SceneCommon(gb_).clear_scene_ram();
 	SceneCommon(gb_).clear_scene_objs();
@@ -58,15 +58,15 @@ void Epilogue::init()
 	decompress(BANK_PrologueTilemap, ADDR_PrologueTilemap, v0BGMap1, false);
 	SceneCommon(gb_).fill_cleared_text_buffer();
 	decompress(BANK_TextJP_OldManThankYou,
-		wram_.language() ? ADDR_TextEN_OldManThankYou : ADDR_TextJP_OldManThankYou, mem_.scene_text(), false);
+		mem_.language() ? ADDR_TextEN_OldManThankYou : ADDR_TextJP_OldManThankYou, mem_.scene_text(), false);
 	scene_step() = 0;
 	scene_frames() = 0;
-	wram_.pal_config1_total_steps() = 0;
+	mem_.pal_config1_total_steps() = 0;
 	mem_.pal_config2_total_steps() = 0;
 	uint8_t lcdc = LCDC_BG_ON | LCDC_OBJ_ON | LCDC_OBJ_16 | LCDC_WIN_9C00 | LCDC_ON;
 	mem_[rLCDC] = static_cast<uint8_t>(lcdc ^ mem_.collection_row());
 	mem_.collection_row() = 0;
-	++wram_.sub_state();
+	++mem_.sub_state();
 }
 
 // Func_af13c: a frame of the epilogue
@@ -83,7 +83,7 @@ void Epilogue::update()
 void Epilogue::wait_fade()
 {
 	Palettes(gb_).fade();
-	if (!wram_.pal_config1_total_steps())
+	if (!mem_.pal_config1_total_steps())
 		next_sub();
 }
 
@@ -124,7 +124,7 @@ void Epilogue::step()
 		set_state(object(9), 0x18);
 		load_pals();
 		load_gift_pals();
-		wram_.pal_config1_total_steps() = 0;
+		mem_.pal_config1_total_steps() = 0;
 		mem_.pal_config2_total_steps() = 0;
 		next_step();
 		return;
@@ -132,7 +132,7 @@ void Epilogue::step()
 	case 4: music_boxes(); return; // .Func_af7af
 	case 5: case 23: case 29: // .Func_af2d0: to black
 		mem_.prologue_fade() = 0;
-		wram_.pal_config1_total_steps() = 0;
+		mem_.pal_config1_total_steps() = 0;
 		mem_.pal_config2_total_steps() = 0;
 		next_step();
 		return;
@@ -174,7 +174,7 @@ void Epilogue::step()
 		SceneCommon(gb_).copy_temp_pals();
 		far_pals(BANK_Pals_869cd, ADDR_Pals_869cd, mem_.bg_pals());
 		far_pals(BANK_Pals_86b1d, ADDR_Pals_86b1d, mem_.ob_pals());
-		wram_.pal_config1_total_steps() = 0;
+		mem_.pal_config1_total_steps() = 0;
 		mem_.pal_config2_total_steps() = 0;
 		next_step();
 		return;
@@ -185,7 +185,7 @@ void Epilogue::step()
 		return;
 	case 31: // .Func_af353
 		if (scene_frames() >= 0x3c)
-			++wram_.sub_state();
+			++mem_.sub_state();
 		return;
 	default:
 		unrealistic();
@@ -208,7 +208,7 @@ void Epilogue::crowd()
 		{13, 0x1c, 0x07}, // .Func_af902
 	};
 	for (const auto &w : WALKERS) {
-		if (object(w.obj).state() != w.state || (wram_.global_counter() & w.mask))
+		if (object(w.obj).state() != w.state || (mem_.global_counter() & w.mask))
 			continue;
 		++object(w.obj).x();
 	}
@@ -218,9 +218,9 @@ void Epilogue::crowd()
 void Epilogue::crowd_start()
 {
 	mem_[rSCX] = SCREEN_WIDTH_PX;
-	wram_.scx() = SCREEN_WIDTH_PX;
+	mem_.scx() = SCREEN_WIDTH_PX;
 	mem_[rSCY] = 0;
-	wram_.scy() = 0;
+	mem_.scy() = 0;
 	mem_.owui_obj1_y_coord() = 0x60;
 	mem_.owui_obj1_x_coord() = 0x5c;
 	mem_.owui_obj2_y_coord() = 0xff;
@@ -239,7 +239,7 @@ void Epilogue::crowd_start()
 	}
 	far_pals(BANK_Pals_86add, ADDR_Pals_86add, mem_.bg_pals());
 	far_pals(BANK_Pals_86add, ADDR_Pals_86b1d, mem_.ob_pals());
-	wram_.pal_config1_total_steps() = 0;
+	mem_.pal_config1_total_steps() = 0;
 	mem_.pal_config2_total_steps() = 0;
 	sub_step() = 0;
 	sub_frames() = 0;
@@ -264,7 +264,7 @@ void Epilogue::old_man_talks()
 		else if (at_line != 1) // (on line 1's, only then)
 			talk();
 	};
-	if (!wram_.language()) { // japanese
+	if (!mem_.language()) { // japanese
 		switch (page) {
 		case 0x01: gesture(0x10, 1); return;
 		case 0x04: gesture(0x0c, 1); return;
@@ -380,7 +380,7 @@ void Epilogue::transformation()
 		return;
 	case 2: { // .Func_af775
 		walk();
-		uint8_t &scx = wram_.scx();
+		uint8_t &scx = mem_.scx();
 		++scx;
 		if (scx)
 			return;
@@ -422,7 +422,7 @@ void Epilogue::leave_on_gift()
 		next_sub();
 		return;
 	case 1: // .Func_af69a
-		if (!(wram_.joypad_pressed() & (1 << B_PAD_A)))
+		if (!(mem_.joypad_pressed() & (1 << B_PAD_A)))
 			return;
 		set_state(object(1), 0x00);
 		stop_music2(mem_);

@@ -36,11 +36,11 @@ void BestTimes::init()
 	routines_.clear_virtual_oam();
 	play_music2(mem_, MUSIC_TREASURE_COLLECTION);
 	mem_[rSCX] = 0;
-	wram_.scx() = 0;
+	mem_.scx() = 0;
 	// from the bottom, coming back from a level's (rra: the carry is clear)
-	uint8_t scy = (wram_.obj1_sub_state() >> 1) ? BOTTOM_SCY : 0;
+	uint8_t scy = (mem_.obj1_sub_state() >> 1) ? BOTTOM_SCY : 0;
 	mem_[rSCY] = scy;
-	wram_.scy() = scy;
+	mem_.scy() = scy;
 	map_wram(gb_, 2);
 	VBLANK_BEST_TIMES.install(gb_);
 	home::fill(gb_, &mem_.collection_row(), 0, SCREEN_WRAM_SIZE);
@@ -54,13 +54,13 @@ void BestTimes::init()
 
 	print_times();
 	mem_[rLCDC] = LCDC_BG_ON | LCDC_OBJ_ON | LCDC_ON;
-	++wram_.sub_state();
+	++mem_.sub_state();
 }
 
 // PrintBestTimes: each level's, as mm:ss
 void BestTimes::print_times()
 {
-	uint8_t &level = wram_.printed_level();
+	uint8_t &level = mem_.printed_level();
 	level = 0; // LEVEL_OUT_OF_THE_WOODS
 	do {
 		print_time(level);
@@ -94,46 +94,46 @@ void BestTimes::print_time(uint8_t level)
 // (down, a pause, up, a pause) until a button
 void BestTimes::update()
 {
-	if (wram_.collection_row()) {
+	if (mem_.collection_row()) {
 		auto_scroll();
 		return;
 	}
-	uint8_t &scy = wram_.scy();
-	uint8_t &joypad = wram_.joypad_down();
+	uint8_t &scy = mem_.scy();
+	uint8_t &joypad = mem_.joypad_down();
 	if (has_bit(joypad, B_PAD_UP)) {
 		if (!scy)
 			return;
 		--scy;
-		wram_.collection_col() = 0;
+		mem_.collection_col() = 0;
 		return;
 	}
 	if (has_bit(joypad, B_PAD_DOWN)) {
 		if (scy == BOTTOM_SCY)
 			return;
 		++scy;
-		wram_.collection_col() = 0;
+		mem_.collection_col() = 0;
 		return;
 	}
 	// 256 frames without input start the auto scroll
-	uint8_t &idle = wram_.collection_col();
+	uint8_t &idle = mem_.collection_col();
 	++idle;
 	if (!idle) {
-		++wram_.collection_row();
-		wram_.colour_fade_diff() = 0;
+		++mem_.collection_row();
+		mem_.colour_fade_diff() = 0;
 	}
-	if (wram_.joypad_pressed() & (PAD_B | PAD_START))
-		wram_.sub_state() = 0x08;
+	if (mem_.joypad_pressed() & (PAD_B | PAD_START))
+		mem_.sub_state() = 0x08;
 }
 
 void BestTimes::auto_scroll()
 {
-	if (wram_.joypad_pressed() & (PAD_A | PAD_B | PAD_START | PAD_UP | PAD_DOWN)) {
-		wram_.collection_row() = 0; // .Func_158ac2
+	if (mem_.joypad_pressed() & (PAD_A | PAD_B | PAD_START | PAD_UP | PAD_DOWN)) {
+		mem_.collection_row() = 0; // .Func_158ac2
 		return;
 	}
-	uint8_t &scy = wram_.scy();
-	uint8_t &counter = wram_.collection_link_state_counter();
-	switch (wram_.colour_fade_diff()) {
+	uint8_t &scy = mem_.scy();
+	uint8_t &counter = mem_.collection_link_state_counter();
+	switch (mem_.colour_fade_diff()) {
 	case 0: // down
 		if (scy < BOTTOM_SCY) {
 			++scy;
@@ -145,9 +145,9 @@ void BestTimes::auto_scroll()
 		++counter;
 		if (counter < PAUSE_FRAMES)
 			return;
-		if (wram_.colour_fade_diff() == 3) {
+		if (mem_.colour_fade_diff() == 3) {
 			counter = 0;
-			wram_.colour_fade_diff() = 0;
+			mem_.colour_fade_diff() = 0;
 			return;
 		}
 		break;
@@ -163,7 +163,7 @@ void BestTimes::auto_scroll()
 	}
 	// .asm_158a96: the next phase
 	counter = 0;
-	++wram_.colour_fade_diff();
+	++mem_.colour_fade_diff();
 }
 
 } // namespace wl3::overworld

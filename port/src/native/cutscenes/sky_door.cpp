@@ -35,7 +35,7 @@ void SkyDoor::play()
 			play_sfx(mem_, sfx);
 		advance();
 	};
-	switch (wram_.scene_step()) {
+	switch (mem_.scene_step()) {
 	case 0:
 		wait(30);
 		break;

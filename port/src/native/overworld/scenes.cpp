@@ -66,8 +66,8 @@ uint16_t Scenes::map_level_coords(uint8_t level)
 
 // GetOWCoordInTilemap: the tiles at the path's two points (also left in
 // wOWTilemapPtr)
-uint8_t *Scenes::first_tile() { return home::ow_map_tile(gb_, wram_.owy_coord1(), wram_.owx_coord1()); }
-uint8_t *Scenes::second_tile() { return home::ow_map_tile(gb_, wram_.owy_coord2(), wram_.owx_coord2()); }
+uint8_t *Scenes::first_tile() { return home::ow_map_tile(gb_, mem_.owy_coord1(), mem_.owx_coord1()); }
+uint8_t *Scenes::second_tile() { return home::ow_map_tile(gb_, mem_.owy_coord2(), mem_.owx_coord2()); }
 
 void Scenes::copy_far_bytes(uint8_t bank, uint16_t src, Place dest, uint8_t count)
 {
@@ -89,19 +89,19 @@ bool Scenes::read_params(uint16_t ptr)
 {
 	RomPtr params(gb_, BANK_OWSceneParams, ptr); // the scenes' actions, all in its bank
 	uint8_t action = params[0];
-	wram_.ow_scene_action() = action;
+	mem_.ow_scene_action() = action;
 	if (action == SCENE_END)
 		return false;
-	wram_.ow_scene_map_side() = params[1];
-	wram_.ow_scene_action_param() = params[2];
-	wram_.ow_scene_params_ptr() = static_cast<uint16_t>(ptr + 3);
+	mem_.ow_scene_map_side() = params[1];
+	mem_.ow_scene_action_param() = params[2];
+	mem_.ow_scene_params_ptr() = static_cast<uint16_t>(ptr + 3);
 	return true;
 }
 
 // the next action (GetByteFromPointerInHL, GetOWSceneParams_GotPtr)
 bool Scenes::next_params()
 {
-	return read_params(wram_.ow_scene_params_ptr());
+	return read_params(mem_.ow_scene_params_ptr());
 }
 
 // ---------------------------------------------------------------------------
@@ -109,45 +109,45 @@ bool Scenes::next_params()
 
 void Scenes::init()
 {
-	wram_.temp_event() = EVENT_PROLOGUE;
-	uint8_t last = wram_.last_transition_param();
+	mem_.temp_event() = EVENT_PROLOGUE;
+	uint8_t last = mem_.last_transition_param();
 	if (!last)
-		wram_.last_transition_param() = 0xff;
+		mem_.last_transition_param() = 0xff;
 	else if (last == TRANSITION_NEW_GAME)
-		wram_.last_transition_param() = 0;
+		mem_.last_transition_param() = 0;
 
 	for (;;) {
-		wram_.unused_2d078() = 0;
-		Events::Unlocked unlocked = Events(gb_).event_unlocked(wram_.temp_event());
-		wram_.event_status() = unlocked.all;
+		mem_.unused_2d078() = 0;
+		Events::Unlocked unlocked = Events(gb_).event_unlocked(mem_.temp_event());
+		mem_.event_status() = unlocked.all;
 		// the asm's c, TRUE unless the last treasure is one of them: seen
 		// before
 		if (unlocked.all && !unlocked.not_last)
-			wram_.event_status() = SEEN;
+			mem_.event_status() = SEEN;
 		prepare_scene();
-		uint8_t next = static_cast<uint8_t>(wram_.temp_event() + 1);
+		uint8_t next = static_cast<uint8_t>(mem_.temp_event() + 1);
 		if (next == NUM_EVENTS)
 			break;
-		wram_.temp_event() = next;
+		mem_.temp_event() = next;
 	}
-	if (static_cast<uint8_t>(wram_.last_transition_param() + 1) == 0)
-		wram_.last_transition_param() = 0; // TRANSITION_NEW_GAME
+	if (static_cast<uint8_t>(mem_.last_transition_param() + 1) == 0)
+		mem_.last_transition_param() = 0; // TRANSITION_NEW_GAME
 }
 
 // Func_81dce.PrepareScene: the scene's actions on this side, set up
 void Scenes::prepare_scene()
 {
-	if (!get_params(wram_.temp_event()))
+	if (!get_params(mem_.temp_event()))
 		return;
 	do {
-		if (wram_.ow_scene_map_side() == wram_.cur_map_side())
+		if (mem_.ow_scene_map_side() == mem_.cur_map_side())
 			init_action(); // .DoInitFunc
 	} while (next_params());
 }
 
 void Scenes::init_action()
 {
-	switch (wram_.ow_scene_action()) {
+	switch (mem_.ow_scene_action()) {
 	case UNLOCK_LEVEL:
 		draw_unlocked_levels();
 		return;
@@ -156,7 +156,7 @@ void Scenes::init_action()
 		SceneInit(gb_).run();
 		return;
 	case HIGHLIGHT_LEVEL: // InitHighlightLevelScene: its star's palettes
-		if (wram_.event_status() == SEEN)
+		if (mem_.event_status() == SEEN)
 			copy_far_bytes(BANK_Pals_848e0, ADDR_Pals_848e0, mem_.ob_pals(4), 2 * PAL_SIZE);
 		return;
 	default: // Func_81e44: debug_nop, or past the table
@@ -168,20 +168,20 @@ void Scenes::init_action()
 // DrawUnlockedLevels: an unlocked level's path's arrows, already there
 void Scenes::draw_unlocked_levels()
 {
-	if (!static_cast<uint8_t>(wram_.event_status() << 1))
+	if (!static_cast<uint8_t>(mem_.event_status() << 1))
 		return; // not unlocked
-	wram_.path_leg() = 0;
+	mem_.path_leg() = 0;
 	get_unlocked_level_data();
 	get_unlocked_level_arrows();
 	do {
 		draw_connection(); // .Func_81e88
-		++wram_.path_leg();
-	} while (wram_.level_arrow_tiles1() != wram_.path_leg());
-	wram_.path_leg() = 0;
-	wram_.ow_tilemap_ptr() = 0;
-	wram_.attr_to_place_in_ow() = 0;
-	wram_.tile_to_place_in_ow() = 0;
-	wram_.ow_path_shape() = 0;
+		++mem_.path_leg();
+	} while (mem_.level_arrow_tiles1() != mem_.path_leg());
+	mem_.path_leg() = 0;
+	mem_.ow_tilemap_ptr() = 0;
+	mem_.attr_to_place_in_ow() = 0;
+	mem_.tile_to_place_in_ow() = 0;
+	mem_.ow_path_shape() = 0;
 }
 
 // DrawUnlockedLevels.Func_81e88: the arrows by the two levels a path
@@ -191,12 +191,12 @@ void Scenes::draw_connection()
 {
 	if (!left_exit_or_junction()) {
 		draw_arrow();
-		if (wram_.level2() == OW_EXIT_RIGHT)
+		if (mem_.level2() == OW_EXIT_RIGHT)
 			return;
 	}
-	wram_.owx_coord1() = wram_.owx_coord2();
-	wram_.owy_coord1() = wram_.owy_coord2();
-	wram_.level_arrow_directions1() = wram_.level_arrow_directions2();
+	mem_.owx_coord1() = mem_.owx_coord2();
+	mem_.owy_coord1() = mem_.owy_coord2();
+	mem_.level_arrow_directions1() = mem_.level_arrow_directions2();
 	draw_arrow();
 
 	show_level_point();
@@ -205,7 +205,7 @@ void Scenes::draw_connection()
 
 void Scenes::draw_arrow()
 {
-	uint8_t arrows = wram_.level_arrow_directions1();
+	uint8_t arrows = mem_.level_arrow_directions1();
 	show_level_arrow(arrows);
 	move_to_arrow(arrows);
 	place_tile(connected_level_tile());
@@ -215,20 +215,20 @@ void Scenes::draw_arrow()
 // attribute)
 void Scenes::place_tile(uint8_t *tile)
 {
-	wram_.queued_map_tiles() = TRUE;
+	mem_.queued_map_tiles() = TRUE;
 	apply_tile_pal();
-	*tile = wram_.tile_to_place_in_ow();
-	mem_.attribute_of(tile) = wram_.attr_to_place_in_ow();
-	wram_.queued_map_tiles() = FALSE;
+	*tile = mem_.tile_to_place_in_ow();
+	mem_.attribute_of(tile) = mem_.attr_to_place_in_ow();
+	mem_.queued_map_tiles() = FALSE;
 }
 
 // IsLeftExitOrJunction
 bool Scenes::left_exit_or_junction()
 {
-	uint8_t level = wram_.level1();
+	uint8_t level = mem_.level1();
 	if (level == OW_EXIT_LEFT)
 		return true;
-	if (wram_.ow_scene_map_side() != NORTH)
+	if (mem_.ow_scene_map_side() != NORTH)
 		return false;
 	return level == OWNORTH_JUNCTION;
 }
@@ -237,70 +237,70 @@ bool Scenes::left_exit_or_junction()
 // their coords and the path's arrows
 void Scenes::get_unlocked_level_data()
 {
-	uint8_t side = wram_.ow_scene_map_side();
-	uint8_t param = wram_.ow_scene_action_param();
+	uint8_t side = mem_.ow_scene_map_side();
+	uint8_t param = mem_.ow_scene_action_param();
 	uint16_t connection = cth_word(ADDR_UnlockableConnections, side, param);
-	wram_.level1() = mem_[connection];
-	wram_.level2() = mem_[static_cast<uint16_t>(connection + 1)];
+	mem_.level1() = mem_[connection];
+	mem_.level2() = mem_[static_cast<uint16_t>(connection + 1)];
 	uint16_t arrows = cth_word(ADDR_UnlockableLevelArrows, side, param);
-	wram_.unlocked_level_arrows_ptr() = mem_.word(arrows);
+	mem_.unlocked_level_arrows_ptr() = mem_.word(arrows);
 
-	uint16_t coords = map_level_coords(wram_.level1());
-	wram_.wario_level_y() = mem_[coords];
-	wram_.owy_coord1() = mem_[coords];
-	wram_.wario_level_x() = mem_[static_cast<uint16_t>(coords + 1)];
-	wram_.owx_coord1() = mem_[static_cast<uint16_t>(coords + 1)];
-	coords = map_level_coords(wram_.level2());
-	wram_.owy_coord2() = mem_[coords];
-	wram_.owx_coord2() = mem_[static_cast<uint16_t>(coords + 1)];
+	uint16_t coords = map_level_coords(mem_.level1());
+	mem_.wario_level_y() = mem_[coords];
+	mem_.owy_coord1() = mem_[coords];
+	mem_.wario_level_x() = mem_[static_cast<uint16_t>(coords + 1)];
+	mem_.owx_coord1() = mem_[static_cast<uint16_t>(coords + 1)];
+	coords = map_level_coords(mem_.level2());
+	mem_.owy_coord2() = mem_[coords];
+	mem_.owx_coord2() = mem_[static_cast<uint16_t>(coords + 1)];
 }
 
 // GetUnlockedLevelArrows: the path's arrows, by wOWPathShape
 void Scenes::get_unlocked_level_arrows()
 {
-	uint16_t arrows = add_offset(wram_.unlocked_level_arrows_ptr(), wram_.ow_path_shape());
-	wram_.level_arrow_directions1() = mem_[arrows];
-	wram_.level_arrow_tiles1() = mem_[static_cast<uint16_t>(arrows + 1)];
+	uint16_t arrows = add_offset(mem_.unlocked_level_arrows_ptr(), mem_.ow_path_shape());
+	mem_.level_arrow_directions1() = mem_[arrows];
+	mem_.level_arrow_tiles1() = mem_[static_cast<uint16_t>(arrows + 1)];
 	uint8_t second = mem_[static_cast<uint16_t>(arrows + 2)];
-	wram_.level_arrow_directions2() = second;
-	wram_.level_arrow_tiles2() = second == 0xff ? 0 : mem_[static_cast<uint16_t>(arrows + 3)];
+	mem_.level_arrow_directions2() = second;
+	mem_.level_arrow_tiles2() = second == 0xff ? 0 : mem_[static_cast<uint16_t>(arrows + 3)];
 }
 
 // GetConnectedLevel1ArrowCoord: wOWCoords1 a tile towards the arrow
 void Scenes::move_to_arrow(uint8_t arrows)
 {
 	if (arrows & PAD_RIGHT)
-		wram_.owx_coord1() += 8;
+		mem_.owx_coord1() += 8;
 	else if (arrows & PAD_LEFT)
-		wram_.owx_coord1() -= 8;
+		mem_.owx_coord1() -= 8;
 	else if (arrows & PAD_UP)
-		wram_.owy_coord1() -= 8;
+		mem_.owy_coord1() -= 8;
 	else if (arrows & PAD_DOWN)
-		wram_.owy_coord1() += 8;
+		mem_.owy_coord1() += 8;
 }
 
 // GetConnectedLevel1CoordsInTilemap
 uint8_t *Scenes::connected_level_tile()
 {
-	wram_.temp_ow_tilemap_ptr() = wram_.ow_tilemap_ptr();
+	mem_.temp_ow_tilemap_ptr() = mem_.ow_tilemap_ptr();
 	return first_tile();
 }
 
 // ShowLevelArrowInOW: the arrow's tile and flips
 void Scenes::show_level_arrow(uint8_t arrows)
 {
-	uint8_t &attr = wram_.attr_to_place_in_ow();
+	uint8_t &attr = mem_.attr_to_place_in_ow();
 	attr = 0;
 	if (arrows & PAD_RIGHT) {
-		wram_.tile_to_place_in_ow() = HORIZONTAL_ARROW;
+		mem_.tile_to_place_in_ow() = HORIZONTAL_ARROW;
 	} else if (arrows & PAD_LEFT) {
 		set_bit(attr, 5);
-		wram_.tile_to_place_in_ow() = HORIZONTAL_ARROW;
+		mem_.tile_to_place_in_ow() = HORIZONTAL_ARROW;
 	} else if (arrows & PAD_UP) {
-		wram_.tile_to_place_in_ow() = VERTICAL_ARROW;
+		mem_.tile_to_place_in_ow() = VERTICAL_ARROW;
 	} else if (arrows & PAD_DOWN) {
 		set_bit(attr, 6);
-		wram_.tile_to_place_in_ow() = VERTICAL_ARROW;
+		mem_.tile_to_place_in_ow() = VERTICAL_ARROW;
 	}
 	static_assert(X_FLIP == 1 << 5 && Y_FLIP == 1 << 6);
 }
@@ -308,18 +308,18 @@ void Scenes::show_level_arrow(uint8_t arrows)
 // ShowLevelPointInOW
 void Scenes::show_level_point()
 {
-	wram_.attr_to_place_in_ow() = 0;
-	wram_.tile_to_place_in_ow() = 0;
+	mem_.attr_to_place_in_ow() = 0;
+	mem_.tile_to_place_in_ow() = 0;
 }
 
 // Func_81feb: palette 7 and VRAM bank 1 for the tile to place
 void Scenes::apply_tile_pal()
 {
-	if (!wram_.queued_map_tiles())
+	if (!mem_.queued_map_tiles())
 		return;
-	uint8_t &attr = wram_.attr_to_place_in_ow();
+	uint8_t &attr = mem_.attr_to_place_in_ow();
 	attr = static_cast<uint8_t>((attr & ~BG_PALMASK) | 7 | BG_BANK1);
-	if (wram_.queued_map_tiles() != 1)
+	if (mem_.queued_map_tiles() != 1)
 		unrealistic(); // debug_nop
 }
 
@@ -327,18 +327,18 @@ void Scenes::apply_tile_pal()
 // address), queued_map_tiles of them, to wTilemap and wAttrmap
 void Scenes::place_queued_tiles()
 {
-	if (!wram_.queued_map_tiles())
+	if (!mem_.queued_map_tiles())
 		return;
-	if (wram_.queued_map_tiles() > 32) // the asm stays in their page
+	if (mem_.queued_map_tiles() > 32) // the asm stays in their page
 		unrealistic();
-	const uint8_t *entry = &wram_.tile_to_place_in_ow();
+	const uint8_t *entry = &mem_.tile_to_place_in_ow();
 	do {
 		const auto addr = static_cast<uint16_t>(entry[2] | entry[3] << 8);
 		mem_.pointed(addr, 2) = entry[0];
 		mem_.pointed(static_cast<uint16_t>(addr - 0x300), 2) = entry[1]; // its attribute
 		entry += 4;
-	} while (--wram_.queued_map_tiles());
-	wram_.ow_pending_tile_update() = TRUE;
+	} while (--mem_.queued_map_tiles());
+	mem_.ow_pending_tile_update() = TRUE;
 }
 
 // ---------------------------------------------------------------------------
@@ -348,59 +348,59 @@ void Scenes::update()
 {
 	CommonAnimations(gb_).update();
 	SideAnimations(gb_).update();
-	if (wram_.ow_bars_state() && has_bit(wram_.joypad_pressed(), B_PAD_B)) {
+	if (mem_.ow_bars_state() && has_bit(mem_.joypad_pressed(), B_PAD_B)) {
 		end(); // skipped
 		return;
 	}
-	++wram_.scene_frames();
-	switch (wram_.scene_step()) {
+	++mem_.scene_frames();
+	switch (mem_.scene_step()) {
 	case 0: // Func_818e7
-		if (wram_.scene_frames() < 4)
+		if (mem_.scene_frames() < 4)
 			return;
 		break;
 	case 1: // Func_818f6: the action, until it clears its param
 		play_action();
-		if (wram_.ow_scene_action_param())
+		if (mem_.ow_scene_action_param())
 			return;
 		break;
 	case 2: // Func_81900: the next action, here or on another side
-		if (wram_.scene_frames() < 4)
+		if (mem_.scene_frames() < 4)
 			return;
 		if (!next_params()) {
 			end();
 			return;
 		}
-		if (wram_.ow_scene_map_side() == wram_.cur_map_side()) {
-			wram_.scene_frames() = 0;
-			wram_.scene_step() = 0;
+		if (mem_.ow_scene_map_side() == mem_.cur_map_side()) {
+			mem_.scene_frames() = 0;
+			mem_.scene_step() = 0;
 			return;
 		}
 		stop_sfx();
-		wram_.sub_state() = 0x04;
+		mem_.sub_state() = 0x04;
 		return;
 	default:
 		unrealistic();
 		return;
 	}
 	// Func_818ed
-	wram_.scene_frames() = 0;
-	++wram_.scene_step();
+	mem_.scene_frames() = 0;
+	++mem_.scene_step();
 }
 
 // Func_81931: the scene is over
 void Scenes::end()
 {
 	stop_sfx();
-	uint8_t event = wram_.cur_event();
-	wram_.last_transition_param() = 0;
-	wram_.cur_event() = 0;
-	wram_.ow_scene_action() = 0;
-	wram_.temp_ow_scene_action() = 0;
+	uint8_t event = mem_.cur_event();
+	mem_.last_transition_param() = 0;
+	mem_.cur_event() = 0;
+	mem_.ow_scene_action() = 0;
+	mem_.temp_ow_scene_action() = 0;
 	if (event == EVENT_EPILOGUE) {
-		wram_.sub_state() = SST_OVERWORLD_EPILOGUE;
+		mem_.sub_state() = SST_OVERWORLD_EPILOGUE;
 		return;
 	}
-	++wram_.sub_state();
+	++mem_.sub_state();
 	save_after_level(gb_);
 }
 
@@ -413,7 +413,7 @@ void Scenes::stop_sfx()
 // Func_8195d
 void Scenes::play_action()
 {
-	switch (wram_.ow_scene_action()) {
+	switch (mem_.ow_scene_action()) {
 	case UNLOCK_LEVEL:
 		unlock_level();
 		return;
@@ -433,22 +433,22 @@ void Scenes::play_action()
 // Func_82a8d, Func_82c22: the next step, from its first frame
 void Scenes::next_step()
 {
-	wram_.ow_func_counter() = 0;
-	++wram_.map_function_step();
+	mem_.ow_func_counter() = 0;
+	++mem_.map_function_step();
 }
 
 // Func_82c29: the action is over
 void Scenes::finish_action()
 {
-	wram_.ow_scene_action_param() = 0;
-	wram_.ow_func_counter() = 0;
-	wram_.map_function_step() = 0;
+	mem_.ow_scene_action_param() = 0;
+	mem_.ow_func_counter() = 0;
+	mem_.map_function_step() = 0;
 }
 
 // Func_82c1d: wait until the counter passes frames
 void Scenes::wait(uint8_t frames)
 {
-	if (frames >= wram_.ow_func_counter())
+	if (frames >= mem_.ow_func_counter())
 		return;
 	next_step();
 }
@@ -460,7 +460,7 @@ bool Scenes::common_step(uint8_t step)
 	switch (step) {
 	case GREY: // fade to grey
 		Palettes(gb_).grey_transition();
-		if (wram_.ow_pal_transition_state())
+		if (mem_.ow_pal_transition_state())
 			return true;
 		without_interrupts([&] { set_vblank_ow_scene(gb_); });
 		next_step();
@@ -469,14 +469,14 @@ bool Scenes::common_step(uint8_t step)
 		wait(GREY_WAIT);
 		return true;
 	case NAME: { // the level's name, if it isn't an exit
-		uint8_t level = wram_.level2();
+		uint8_t level = mem_.level2();
 		if (level >= OW_EXITS) {
-			wram_.map_function_step() += 2; // no name to fade in
-			wram_.ow_func_counter() = 0;
+			mem_.map_function_step() += 2; // no name to fade in
+			mem_.ow_func_counter() = 0;
 			return true;
 		}
-		home::load_level_name(gb_, wram_.ow_scene_map_side(), level);
-		wram_.pal_config1_total_steps() = 0;
+		home::load_level_name(gb_, mem_.ow_scene_map_side(), level);
+		mem_.pal_config1_total_steps() = 0;
 		next_step();
 		return true;
 	}
@@ -486,7 +486,7 @@ bool Scenes::common_step(uint8_t step)
 		next_step();
 		return true;
 	case STAR_PALS:
-		if (wram_.ow_func_counter() < STAR_PALS_WAIT)
+		if (mem_.ow_func_counter() < STAR_PALS_WAIT)
 			return true;
 		Palettes(gb_).star_indicator_pals();
 		next_step();
@@ -499,10 +499,10 @@ bool Scenes::common_step(uint8_t step)
 // UnlockLevel: the path to a new level appears, arrow by arrow
 void Scenes::unlock_level()
 {
-	++wram_.ow_func_counter();
+	++mem_.ow_func_counter();
 	static constexpr Shared SHARED[16] = {
 		NOT_SHARED, GREY, GREY_DONE, NAME, NAME_FADE, STAR_PALS};
-	uint8_t step = wram_.map_function_step();
+	uint8_t step = mem_.map_function_step();
 	if (step < 16 && SHARED[step]) {
 		common_step(SHARED[step]);
 		return;
@@ -510,8 +510,8 @@ void Scenes::unlock_level()
 	switch (step) {
 	case 0: // Func_82a79
 		get_unlocked_level_data();
-		wram_.ow_path_shape() = 0;
-		wram_.path_leg() = 0;
+		mem_.ow_path_shape() = 0;
+		mem_.path_leg() = 0;
 		cur_object().clear();
 		next_step();
 		return;
@@ -529,40 +529,40 @@ void Scenes::unlock_level()
 			next_step();
 			return;
 		}
-		place_arrow(wram_.level_arrow_directions1());
+		place_arrow(mem_.level_arrow_directions1());
 		return;
 	case 10: // Func_82aea: the second level's
-		if (wram_.level2() == OW_EXIT_RIGHT) {
+		if (mem_.level2() == OW_EXIT_RIGHT) {
 			next_step();
 			return;
 		}
-		wram_.owx_coord1() = wram_.owx_coord2();
-		wram_.owy_coord1() = wram_.owy_coord2();
-		wram_.level_arrow_directions1() = wram_.level_arrow_directions2();
-		place_arrow(wram_.level_arrow_directions1());
+		mem_.owx_coord1() = mem_.owx_coord2();
+		mem_.owy_coord1() = mem_.owy_coord2();
+		mem_.level_arrow_directions1() = mem_.level_arrow_directions2();
+		place_arrow(mem_.level_arrow_directions1());
 		return;
 	case 12: // Func_82b22: the second level's point
-		if (wram_.level2() == OW_EXIT_RIGHT) {
+		if (mem_.level2() == OW_EXIT_RIGHT) {
 			next_step();
 			return;
 		}
 		second_tile();
 		show_level_point();
-		wram_.queued_map_tiles() = 1;
+		mem_.queued_map_tiles() = 1;
 		place_tiles_and_next();
 		return;
 	case 13: // Func_82b67
 		wait_after_tiles(NEW_LEVEL_WAIT);
 		return;
 	case 14: { // Func_82b7b: the new level's marker
-		uint8_t frames = wram_.ow_func_counter();
+		uint8_t frames = mem_.ow_func_counter();
 		if (frames == 1) {
-			if (wram_.level2() >= OW_EXITS) {
+			if (mem_.level2() >= OW_EXITS) {
 				next_step();
 				return;
 			}
-			cur_object().y() = wram_.owy_coord2();
-			cur_object().x() = wram_.owx_coord2();
+			cur_object().y() = mem_.owy_coord2();
+			cur_object().x() = mem_.owx_coord2();
 			cur_object().state() = 1;
 			play_sfx(mem_, SFX_104);
 			return;
@@ -573,10 +573,10 @@ void Scenes::unlock_level()
 		return;
 	}
 	case 15: // Func_82baa
-		if (wram_.ow_func_counter() < NEW_LEVEL_WAIT)
+		if (mem_.ow_func_counter() < NEW_LEVEL_WAIT)
 			return;
-		wram_.ow_scene_action_param() = 0;
-		wram_.map_function_step() = 0;
+		mem_.ow_scene_action_param() = 0;
+		mem_.map_function_step() = 0;
 		return;
 	default:
 		unrealistic();
@@ -587,11 +587,11 @@ void Scenes::unlock_level()
 // Func_82a9b, Func_82b67: once the tiles are placed, frames more
 void Scenes::wait_after_tiles(uint8_t frames)
 {
-	if (wram_.queued_map_tiles()) {
-		wram_.ow_func_counter() = 0;
+	if (mem_.queued_map_tiles()) {
+		mem_.ow_func_counter() = 0;
 		return;
 	}
-	if (wram_.ow_func_counter() < frames)
+	if (mem_.ow_func_counter() < frames)
 		return;
 	next_step();
 }
@@ -601,8 +601,8 @@ void Scenes::place_arrow(uint8_t arrows)
 {
 	move_to_arrow(arrows);
 	connected_level_tile();
-	show_level_arrow(wram_.level_arrow_directions1());
-	wram_.queued_map_tiles() = TRUE;
+	show_level_arrow(mem_.level_arrow_directions1());
+	mem_.queued_map_tiles() = TRUE;
 	play_sfx(mem_, SFX_103);
 	place_tiles_and_next();
 }
@@ -618,10 +618,10 @@ void Scenes::place_tiles_and_next()
 // Func_82c33: a level highlighted, with its star
 void Scenes::highlight_level()
 {
-	++wram_.ow_func_counter();
+	++mem_.ow_func_counter();
 	static constexpr Shared SHARED[11] = {
 		NOT_SHARED, NOT_SHARED, GREY, GREY_DONE, NAME, NAME_FADE, STAR_PALS};
-	uint8_t step = wram_.map_function_step();
+	uint8_t step = mem_.map_function_step();
 	if (step < 11 && SHARED[step]) {
 		common_step(SHARED[step]);
 		return;
@@ -629,12 +629,12 @@ void Scenes::highlight_level()
 	switch (step) {
 	case 0: { // .Func_82c55: the level (params count the north's from 0, the
 		// others' from 1)
-		uint8_t side = wram_.cur_map_side();
-		uint8_t param = wram_.ow_scene_action_param();
-		wram_.level2() = static_cast<uint8_t>(param - (side != NORTH ? 1 : 0));
-		uint8_t event = wram_.cur_event();
+		uint8_t side = mem_.cur_map_side();
+		uint8_t param = mem_.ow_scene_action_param();
+		mem_.level2() = static_cast<uint8_t>(param - (side != NORTH ? 1 : 0));
+		uint8_t event = mem_.cur_event();
 		if (event == EVENT_GOLD_MUSIC_BOX) {
-			wram_.ow_scene_action_param() = 0x07;
+			mem_.ow_scene_action_param() = 0x07;
 		} else if (event == EVENT_SUPER_GRAB_GLOVES && side == EAST && param == 0x07) {
 			if (!home::is_treasure_collected(gb_, MYSTERY_HANDLE)) { // nothing to show
 				finish_action();
@@ -648,7 +648,7 @@ void Scenes::highlight_level()
 		wait(12);
 		return;
 	case 7: // .Func_82c93: the star on the level
-		set_obj_position_to_level_coords(gb_, cur_object(), wram_.level2());
+		set_obj_position_to_level_coords(gb_, cur_object(), mem_.level2());
 		set_state(cur_object(), 0x02);
 		play_sfx(mem_, SFX_104);
 		next_step();
@@ -673,7 +673,7 @@ void Scenes::highlight_level()
 // Func_82bb8: the unlocked level's marker
 void Scenes::draw_unlock_marker()
 {
-	if (wram_.ow_scene_action() != UNLOCK_LEVEL || !cur_object().state())
+	if (mem_.ow_scene_action() != UNLOCK_LEVEL || !cur_object().state())
 		return;
 	update_marker_animation(BANK_Frameset_aa544, ADDR_Frameset_aa544);
 	draw_marker();
@@ -682,10 +682,10 @@ void Scenes::draw_unlock_marker()
 // Func_82bda: the highlighted level's star, until its animation ends
 void Scenes::draw_highlight_marker()
 {
-	if (wram_.ow_scene_action() != HIGHLIGHT_LEVEL || !cur_object().state())
+	if (mem_.ow_scene_action() != HIGHLIGHT_LEVEL || !cur_object().state())
 		return;
 	update_marker_animation(BANK_Frameset_aa555, ADDR_Frameset_aa555);
-	if (wram_.ow_animation_finished() == 0xff) {
+	if (mem_.ow_animation_finished() == 0xff) {
 		cur_object().state() = 0;
 		return;
 	}

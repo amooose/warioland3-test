@@ -36,35 +36,35 @@ constexpr uint16_t ARROW_FRAMESETS = ADDR_Func_81714__framesets;
 // Func_81477
 void PathPreview::update()
 {
-	if (!has_bit(wram_.joypad_down(), B_PAD_B)) {
+	if (!has_bit(mem_.joypad_down(), B_PAD_B)) {
 		// let go: Wario again, where he was
-		if (!wram_.path_preview_step())
+		if (!mem_.path_preview_step())
 			return;
-		if (wram_.map_wario_pose() != OWWARIO_DOWN)
+		if (mem_.map_wario_pose() != OWWARIO_DOWN)
 			set_wario_oam(OWWARIO_DOWN);
 		uint8_t y = mem_.preview_wario_y();
-		wram_.owy_coord1() = y;
-		wram_.map_wario_y() = y;
+		mem_.owy_coord1() = y;
+		mem_.map_wario_y() = y;
 		uint8_t x = mem_.preview_wario_x();
-		wram_.owx_coord1() = x;
-		wram_.map_wario_x() = x;
-		wram_.path_preview_step() = 0;
+		mem_.owx_coord1() = x;
+		mem_.map_wario_x() = x;
+		mem_.path_preview_step() = 0;
 		return;
 	}
-	++wram_.path_preview_frames();
-	switch (wram_.path_preview_step()) {
+	++mem_.path_preview_frames();
+	switch (mem_.path_preview_step()) {
 	case 0: // Func_814b2
-		mem_.preview_wario_y() = wram_.map_wario_y();
-		mem_.preview_wario_x() = wram_.map_wario_x();
+		mem_.preview_wario_y() = mem_.map_wario_y();
+		mem_.preview_wario_x() = mem_.map_wario_x();
 		break;
 	case 1: // Func_814c4: after 10 frames, the arrows on the level
-		if (wram_.path_preview_frames() < 10)
+		if (mem_.path_preview_frames() < 10)
 			return;
 		play_sfx(mem_, SFX_113);
-		wram_.owy_coord1() = wram_.wario_level_y();
-		wram_.map_wario_y() = wram_.wario_level_y();
-		wram_.owx_coord1() = wram_.wario_level_x();
-		wram_.map_wario_x() = wram_.wario_level_x();
+		mem_.owy_coord1() = mem_.wario_level_y();
+		mem_.map_wario_y() = mem_.wario_level_y();
+		mem_.owx_coord1() = mem_.wario_level_x();
+		mem_.map_wario_x() = mem_.wario_level_x();
 		set_wario_oam(OWWARIO_ARROWS);
 		break;
 	case 2:
@@ -83,8 +83,8 @@ void PathPreview::update()
 // Func_814bd
 void PathPreview::next_step()
 {
-	wram_.path_preview_frames() = 0;
-	++wram_.path_preview_step();
+	mem_.path_preview_frames() = 0;
+	++mem_.path_preview_step();
 }
 
 // Func_814ec: the arrows' slots and objects cleared, and the level's paths
@@ -108,14 +108,14 @@ void PathPreview::move_arrows()
 	}
 	// the trails: copies of the arrows' first 8 bytes, at 20 and 40
 	// frames, each shown from 4 frames later
-	uint8_t frames = wram_.path_preview_frames();
+	uint8_t frames = mem_.path_preview_frames();
 	if (frames == 0x14)
 		copy_trail(1); // .Func_815c1
-	if (wram_.path_preview_frames() == 0x28)
+	if (mem_.path_preview_frames() == 0x28)
 		copy_trail(5); // .Func_815e5
-	if (wram_.path_preview_frames() == 0x2c)
+	if (mem_.path_preview_frames() == 0x2c)
 		hide_trail(1); // .Func_81609
-	if (wram_.path_preview_frames() == 0x40)
+	if (mem_.path_preview_frames() == 0x40)
 		hide_trail(5);
 	draw_arrows(); // Func_81714
 
@@ -123,7 +123,7 @@ void PathPreview::move_arrows()
 		if (arrow(n).script_var() != DONE)
 			return;
 	}
-	--wram_.path_preview_step(); // all done: again from the level
+	--mem_.path_preview_step(); // all done: again from the level
 }
 
 // .Func_81576 (in) and .Func_81595 (out): an arrow's slot to the path
@@ -155,8 +155,8 @@ void PathPreview::step_arrow()
 	switch (step) {
 	case START: { // .Func_81625: a tile off the level, if there's a path
 		uint8_t index = mem_.preview_arrow_index();
-		uint8_t y = wram_.map_wario_y();
-		uint8_t x = wram_.map_wario_x();
+		uint8_t y = mem_.map_wario_y();
+		uint8_t x = mem_.map_wario_x();
 		uint8_t n = static_cast<uint8_t>(index + 1);
 		uint8_t delta = (n & 0x02) ? 0xf8 : 0x08;
 		if (n < 3)
@@ -164,17 +164,17 @@ void PathPreview::step_arrow()
 		else
 			y = static_cast<uint8_t>(y + delta);
 		arrow().y() = y;
-		wram_.owy_coord1() = y;
-		wram_.owy_coord2() = y;
-		wram_.path_target_y() = y;
+		mem_.owy_coord1() = y;
+		mem_.owy_coord2() = y;
+		mem_.path_target_y() = y;
 		arrow().x() = x;
-		wram_.owx_coord1() = x;
-		wram_.owx_coord2() = x;
-		wram_.path_target_x() = x;
+		mem_.owx_coord1() = x;
+		mem_.owx_coord2() = x;
+		mem_.path_target_x() = x;
 		arrow().duration() = 0;
 		arrow().frameset_offset() = 0;
 		// rrca n times from the swapped d-pad bits: the direction's bit
-		uint8_t allowed = wram_.ow_allowed_d_pad_input();
+		uint8_t allowed = mem_.ow_allowed_d_pad_input();
 		allowed = static_cast<uint8_t>(allowed << 4 | allowed >> 4);
 		bool carry = false;
 		for (uint8_t b = n; b; --b) {
@@ -192,14 +192,14 @@ void PathPreview::step_arrow()
 		}
 		uint16_t entry = static_cast<uint16_t>(level_paths() + mem_.preview_arrow_index());
 		uint8_t level = mem_[entry];
-		wram_.ow_path_shape() = mem_[static_cast<uint16_t>(entry + 4)];
+		mem_.ow_path_shape() = mem_[static_cast<uint16_t>(entry + 4)];
 		if (level == 0x80) {
 			step = DONE;
 			return;
 		}
 		uint16_t coords = map_level_coords(gb_, level);
-		wram_.path_target_y() = mem_[coords];
-		wram_.path_target_x() = mem_[static_cast<uint16_t>(coords + 1)];
+		mem_.path_target_y() = mem_[coords];
+		mem_.path_target_x() = mem_[static_cast<uint16_t>(coords + 1)];
 		++step;
 		return;
 	}
@@ -210,9 +210,9 @@ void PathPreview::step_arrow()
 		return;
 	case MOVE: // .Func_816be: along the path, as Wario walks
 		MapWalk(gb_).path_step();
-		arrow().y() = wram_.owy_coord1();
-		arrow().x() = wram_.owx_coord1();
-		if (wram_.path_line_steps_left())
+		arrow().y() = mem_.owy_coord1();
+		arrow().x() = mem_.owx_coord1();
+		if (mem_.path_line_steps_left())
 			return;
 		if (next_path_leg() == 0xff) {
 			mem_.preview_arrow_wait() = 0;
@@ -248,7 +248,7 @@ uint8_t PathPreview::next_path_leg()
 // 4 down), its animation from the start
 void PathPreview::face_path()
 {
-	uint8_t &flags = wram_.path_line_flags();
+	uint8_t &flags = mem_.path_line_flags();
 	uint8_t state;
 	if (has_bit(flags, 0))
 		state = has_bit(flags, 2) ? 2 : 1;

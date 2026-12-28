@@ -13,7 +13,6 @@
 #pragma once
 
 #include "../native.hpp"
-#include "../ram.hpp"
 
 namespace wl3::audio {
 
@@ -57,7 +56,7 @@ struct Tempo {
 
 class Engine {
 public:
-	explicit Engine(GB *gb) : gb_(gb), mem_(gb), wram_(gb), hram_(gb) {}
+	explicit Engine(GB *gb) : gb_(gb), mem_(gb) {}
 
 	// The entry points. Each runs with the Audio RAM bank and the audio
 	// engine's ROM bank mapped, like the original's.
@@ -85,13 +84,13 @@ private:
 	Track track(int n) const { return Track(gb_, static_cast<uint16_t>(wTracks + n * TRACK_STRUCT_LENGTH)); } // one per sound generator
 	Tempo tempo(bool sfx) const
 	{
-		return sfx ? Tempo{wram_.sfx_base_tempo(), wram_.sfx_tempo_mult(), wram_.sfx_tempo(), wram_.sfx_beat()} :
-			Tempo{wram_.music_base_tempo(), wram_.music_tempo_mult(), wram_.music_tempo(), wram_.music_beat()};
+		return sfx ? Tempo{mem_.sfx_base_tempo(), mem_.sfx_tempo_mult(), mem_.sfx_tempo(), mem_.sfx_beat()} :
+			Tempo{mem_.music_base_tempo(), mem_.music_tempo_mult(), mem_.music_tempo(), mem_.music_beat()};
 	}
 
 	// The channel and track being worked on (wCurChannelPtr, wCurTrackPtr).
-	Channel cur_channel() const { return Channel(gb_, wram_.cur_channel_ptr()); }
-	Track cur_track() const { return Track(gb_, wram_.cur_track_ptr()); }
+	Channel cur_channel() const { return Channel(gb_, mem_.cur_channel_ptr()); }
+	Track cur_track() const { return Track(gb_, mem_.cur_track_ptr()); }
 
 	// Stepping through channels and tracks, keeping the original's cursors.
 	void set_channels(Channel first, uint8_t count);
@@ -171,8 +170,6 @@ private:
 
 	GB *gb_;
 	Memory mem_;
-	Wram wram_;
-	Hram hram_;
 };
 
 } // namespace wl3::audio

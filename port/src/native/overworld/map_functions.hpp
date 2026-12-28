@@ -62,7 +62,7 @@ public:
 	void update_tornado(); // UpdateOWTornado
 
 private:
-	uint8_t step() { return wram_.map_function_step(); }
+	uint8_t step() { return mem_.map_function_step(); }
 	void next_step(); // AdvanceOWFunc
 	void wait(uint8_t frames); // WaitOWFunc
 	void wait_state(SceneObject obj, uint8_t state); // WaitOWObjState

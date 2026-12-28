@@ -13,7 +13,7 @@ namespace wl3::screens {
 class Screen {
 public:
 	// a screen whose code is all in code_bank: its ROM data from there
-	Screen(GB *gb, uint8_t code_bank) : gb_(gb), mem_(gb, code_bank), wram_(gb), hram_(gb), routines_(gb, code_bank) {}
+	Screen(GB *gb, uint8_t code_bank) : gb_(gb), mem_(gb, code_bank), routines_(gb, code_bank) {}
 
 protected:
 	MenuObject object(int n) const { return menu_object(gb_, n); }
@@ -21,8 +21,6 @@ protected:
 
 	GB *gb_;
 	Memory mem_;
-	Wram wram_;
-	Hram hram_;
 	Routines routines_;
 };
 

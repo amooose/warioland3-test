@@ -34,7 +34,7 @@ void RevealDarkRoom::load()
 
 void RevealDarkRoom::play()
 {
-	switch (wram_.scene_step()) {
+	switch (mem_.scene_step()) {
 	case 0:
 		wait(30);
 		break;
@@ -65,7 +65,7 @@ void RevealDarkRoom::play()
 		if (frame() < 0x14)
 			break;
 		object(2).state() = 0;
-		wram_.collection_row() = 0x08;
+		mem_.collection_row() = 0x08;
 		copy_far(BANK_Pals_b8800, ADDR_Pals_b8800, mem_.bg_pals(), 8 * PAL_SIZE);
 		set_bg_pals_to_load();
 		advance();

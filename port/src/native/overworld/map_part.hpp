@@ -13,7 +13,7 @@ namespace wl3::overworld {
 class MapPart {
 protected:
 	// bank: where the part's code is, and its ROM data
-	MapPart(GB *gb, uint8_t bank) : gb_(gb), mem_(gb, bank), wram_(gb), routines_(gb, bank) {}
+	MapPart(GB *gb, uint8_t bank) : gb_(gb), mem_(gb, bank), routines_(gb, bank) {}
 
 	// A state or an index the game never has: only the fuzz gets there
 	void unrealistic()
@@ -48,7 +48,7 @@ protected:
 	{
 		if (vram1)
 			set_vram1(true);
-		wram_.temp_bank() = bank;
+		mem_.temp_bank() = bank;
 		home::decompress(gb_, RomPtr(gb_, bank, src), dest);
 		if (vram1)
 			set_vram1(false);
@@ -56,7 +56,6 @@ protected:
 
 	GB *gb_;
 	Memory mem_;
-	Wram wram_;
 	Routines routines_;
 };
 

@@ -10,13 +10,13 @@ namespace wl3::action_help {
 
 void Demo::init_demo()
 {
-	wram_.animated_tiles_frame_duration() = 0;
-	wram_.animated_tiles_gfx() = 0;
-	wram_.animated_tiles_frame_count() = 0;
-	wram_.animated_tiles_frame() = 0;
-	wram_.action_help_frozen() = 0;
-	wram_.room_animated_tiles_enabled() = 0;
-	wram_.scy() = 0x04;
+	mem_.animated_tiles_frame_duration() = 0;
+	mem_.animated_tiles_gfx() = 0;
+	mem_.animated_tiles_frame_count() = 0;
+	mem_.animated_tiles_frame() = 0;
+	mem_.action_help_frozen() = 0;
+	mem_.room_animated_tiles_enabled() = 0;
+	mem_.scy() = 0x04;
 	load_blacked_out_bg_pals(gb_);
 	load_ob_pals_4_to_7(gb_);
 	clear_dpad();
@@ -27,8 +27,8 @@ void Demo::init_demo()
 
 void Demo::flash(MenuObject obj, uint16_t off, uint16_t on)
 {
-	wram_.action_help_frozen() = TRUE;
-	if (wram_.action_help_counter() & 0x03)
+	mem_.action_help_frozen() = TRUE;
+	if (mem_.action_help_counter() & 0x03)
 		return;
 	uint8_t t = ++timer();
 	if (!(t & 0x01)) {
@@ -40,7 +40,7 @@ void Demo::flash(MenuObject obj, uint16_t off, uint16_t on)
 	if (t < 0x07)
 		return;
 	timer() = 0;
-	wram_.action_help_frozen() = 0;
+	mem_.action_help_frozen() = 0;
 	next_state();
 }
 
@@ -55,7 +55,7 @@ void Demo::set_wario_oam(uint16_t oam)
 void Demo::set_wario_oam(uint16_t oam, uint8_t bank)
 {
 	set_wario_oam(oam);
-	wram_.action_help_wario_oam_bank() = bank;
+	mem_.action_help_wario_oam_bank() = bank;
 }
 
 void Demo::show_wario(uint16_t sfx, uint8_t gfx_bank, uint16_t gfx, uint16_t frameset, uint16_t oam)
@@ -72,7 +72,7 @@ void Demo::show_initial_wario_walk()
 	queue_wario_gfx(BANK_WarioWalkGfx, ADDR_WarioWalkGfx);
 	wario().init(0x40, 0x40, ADDR_Frameset_149c5);
 	wario_var() = 0;
-	wram_.sfx_timer() = 0;
+	mem_.sfx_timer() = 0;
 	set_wario_oam(ADDR_OAM_1426c);
 }
 
@@ -101,15 +101,15 @@ void Demo::show_wario_jump_left()
 void Demo::show_wario_attack()
 {
 	queue_wario_gfx(BANK_WarioAttackGfx, ADDR_WarioAttackGfx);
-	wram_.sfx_timer() = 0;
-	bool garlic = wram_.action_help_power_up() >= GARLIC;
+	mem_.sfx_timer() = 0;
+	bool garlic = mem_.action_help_power_up() >= GARLIC;
 	wario_frameset(garlic ? ADDR_Frameset_1522d : ADDR_Frameset_151fd);
 	set_wario_oam(ADDR_OAM_14d1b);
 }
 
 void Demo::show_wario_smash_attack()
 {
-	bool super = wram_.action_help_power_up() >= SUPER_JUMP_SLAM_OVERALLS;
+	bool super = mem_.action_help_power_up() >= SUPER_JUMP_SLAM_OVERALLS;
 	wario_frameset(super ? ADDR_Frameset_16055 : ADDR_Frameset_15f91);
 	wario_var() = 0x18;
 }
@@ -140,13 +140,13 @@ void Demo::show_wario_swim()
 void Demo::show_wario_submerge()
 {
 	wario_frameset(ADDR_Frameset_1558b);
-	wram_.sfx_timer() = 0;
+	mem_.sfx_timer() = 0;
 }
 
 void Demo::show_wario_underwater_thrust()
 {
 	wario_frameset(ADDR_Frameset_155c5);
-	wram_.sfx_timer() = 0;
+	mem_.sfx_timer() = 0;
 }
 
 void Demo::show_wario_grab()
@@ -182,7 +182,7 @@ void Demo::show_wario_slide()
 void Demo::show_wario_charge_throw()
 {
 	wario_frameset(ADDR_Frameset_16435);
-	wram_.sfx_timer() = 0;
+	mem_.sfx_timer() = 0;
 }
 
 // ---------------------------------------------------------------------------
@@ -243,7 +243,7 @@ void Demo::load_object_sprite(MenuObject obj)
 	obj.set_cur_sprite();
 	uint16_t oam = obj.oam_data();
 	uint8_t bank = obj.frameset_bank();
-	wram_.temp_bank() = bank;
+	mem_.temp_bank() = bank;
 	home::load_sprite(gb_, RomPtr(gb_, bank, oam));
 }
 
@@ -258,8 +258,8 @@ void SpecialDemo::load_wario_sprite_from_bank()
 {
 	wario().set_cur_sprite();
 	auto oam = static_cast<uint16_t>(mem_.action_help_wario_oam_ptr());
-	uint8_t bank = wram_.action_help_wario_oam_bank();
-	wram_.temp_bank() = bank;
+	uint8_t bank = mem_.action_help_wario_oam_bank();
+	mem_.temp_bank() = bank;
 	home::load_sprite(gb_, RomPtr(gb_, bank, oam));
 }
 
@@ -315,7 +315,7 @@ void SpecialDemo::show_wario_bat_transform()
 
 void SpecialDemo::show_wario_bat(uint16_t frameset)
 {
-	wram_.sfx_timer() = 0;
+	mem_.sfx_timer() = 0;
 	wario_frameset(frameset);
 }
 

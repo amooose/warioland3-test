@@ -45,7 +45,7 @@ void Owl::init()
 	substate() &= ~OBJSUBFLAG_UNINITIALISED;
 	set_sides(-7, 6);
 	set_bottom(-2);
-	if (!(wram_.day_night() & 1)) {
+	if (!(mem_.day_night() & 1)) {
 		set_update(SLEEP);
 		set_frameset(ADDR_Frameset_692e7);
 		return;

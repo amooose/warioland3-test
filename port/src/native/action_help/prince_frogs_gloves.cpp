@@ -11,7 +11,7 @@ void PrinceFrogsGlovesDemo::run()
 
 void PrinceFrogsGlovesDemo::run_state()
 {
-	switch (wram_.action_help_state()) {
+	switch (mem_.action_help_state()) {
 	case 0: init_demo(); break;
 	case 1:
 		if (timer_done())
@@ -61,7 +61,7 @@ void PrinceFrogsGlovesDemo::stop_at(uint8_t x, bool b_prompt)
 bool PrinceFrogsGlovesDemo::thrust_right(uint8_t slow_from, uint8_t to)
 {
 	uint8_t &x = wario().x();
-	if (x >= slow_from && (wram_.action_help_counter() & 0x01))
+	if (x >= slow_from && (mem_.action_help_counter() & 0x01))
 		return false;
 	return ++x >= to;
 }

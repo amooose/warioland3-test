@@ -35,19 +35,19 @@ void TreasureCollection::init()
 	routines_.clear_virtual_oam();
 	play_music2(mem_, MUSIC_TREASURE_COLLECTION);
 	mem_[rSCX] = 0;
-	wram_.scx() = 0;
+	mem_.scx() = 0;
 	mem_[rSCY] = 0;
-	wram_.scy() = 0;
+	mem_.scy() = 0;
 	map_wram(gb_, 2);
 	VBLANK_COLLECTION.install(gb_);
 	home::fill(gb_, &mem_.collection_row(), 0, 0x800);
 	home::fill(gb_, &object(0).y(), 0, 0x200);
-	wram_.hdma() = 0;
+	mem_.hdma() = 0;
 
 	// the first time, the page and cell of the treasure just found
-	if (!wram_.is_collection_open()) {
+	if (!mem_.is_collection_open()) {
 		uint8_t page = 0, cell = 0;
-		uint8_t treasure = wram_.transition_param();
+		uint8_t treasure = mem_.transition_param();
 		if (treasure && treasure < NUM_TREASURES) {
 			while (treasure >= NUM_COLLECTION_CELLS + 1) {
 				++page;
@@ -55,11 +55,11 @@ void TreasureCollection::init()
 			}
 			cell = static_cast<uint8_t>(treasure - 1);
 		}
-		wram_.collection_page() = page;
-		wram_.collection_cell() = cell;
-		wram_.is_collection_open() = TRUE;
+		mem_.collection_page() = page;
+		mem_.collection_cell() = cell;
+		mem_.is_collection_open() = TRUE;
 	}
-	set_row_and_column(wram_.collection_row(), wram_.collection_col(), wram_.collection_cell());
+	set_row_and_column(mem_.collection_row(), mem_.collection_col(), mem_.collection_cell());
 	move_cursor();
 
 	routines_.load_bg_pals(ROM(gb_, Pals_9ad45));
@@ -78,7 +78,7 @@ void TreasureCollection::init()
 		*mem_.map_attributes(1, 2 + i) = 0x1 | BG_BANK1;
 		*mem_.map_attributes(2, 2 + i) = 0x1 | BG_BANK1;
 	}
-	*mem_.map_tiles(1, 16) = static_cast<uint8_t>(wram_.collection_page() + 1 + 0x20);
+	*mem_.map_tiles(1, 16) = static_cast<uint8_t>(mem_.collection_page() + 1 + 0x20);
 	routines_.copy_bc(mem_.map_tiles(), v0BGMap1, 18 * TILEMAP_WIDTH);
 	mem_[rVBK] = 1;
 	routines_.copy_bc(mem_.map_attributes(), v0BGMap1, 18 * TILEMAP_WIDTH);
@@ -92,14 +92,14 @@ void TreasureCollection::init()
 	object(10).x() = 0x98;
 	object(10).y() = 0x10;
 	mem_[rLCDC] = LCDC_ON | LCDC_BG_9C00 | LCDC_OBJ_16 | LCDC_OBJ_ON | LCDC_BG_ON;
-	++wram_.sub_state();
+	++mem_.sub_state();
 }
 
 // the page's treasures, and the 101st's
 void TreasureCollection::load_page_gfx()
 {
 	constexpr uint16_t PAGE_SIZE = NUM_TREASURE_TILES * NUM_COLLECTION_CELLS * TILE_SIZE;
-	uint16_t gfx = static_cast<uint16_t>(ADDR_TreasureGfx + 4 * TILE_SIZE + wram_.collection_page() * PAGE_SIZE);
+	uint16_t gfx = static_cast<uint16_t>(ADDR_TreasureGfx + 4 * TILE_SIZE + mem_.collection_page() * PAGE_SIZE);
 	routines_.copy_bc(gfx, v0Tiles1 + 0x20 * TILE_SIZE, PAGE_SIZE);
 	routines_.copy(ROM(gb_, Treasure101Gfx), v0Tiles1 + 0x7c * TILE_SIZE, NUM_TREASURE_TILES * TILE_SIZE);
 }
@@ -111,7 +111,7 @@ void TreasureCollection::apply_page_pals()
 	uint8_t &cell = mem_.pal_cell();
 	uint8_t &treasure = mem_.pal_treasure();
 	cell = 0;
-	treasure = static_cast<uint8_t>(wram_.collection_page() * NUM_COLLECTION_CELLS + 1);
+	treasure = static_cast<uint8_t>(mem_.collection_page() * NUM_COLLECTION_CELLS + 1);
 	do {
 		// the cell's top-left tile
 		uint8_t *top = mem_.map_tiles() + (cell >= NUM_COLLECTION_COLS ? 0x100 : 0) + mem_[static_cast<uint16_t>(CELL_MAP_LOW + cell)];
@@ -153,8 +153,8 @@ void TreasureCollection::set_row_and_column(uint8_t &to_row, uint8_t &to_column,
 // GetCollectionCellCoords: the cursor (scene object 1) on the cell
 void TreasureCollection::move_cursor()
 {
-	object(1).y() = mem_[static_cast<uint16_t>(CELL_Y + wram_.collection_row())];
-	object(1).x() = mem_[static_cast<uint16_t>(CELL_X + wram_.collection_col())];
+	object(1).y() = mem_[static_cast<uint16_t>(CELL_Y + mem_.collection_row())];
+	object(1).x() = mem_[static_cast<uint16_t>(CELL_X + mem_.collection_col())];
 }
 
 void TreasureCollection::update()
@@ -169,18 +169,18 @@ void TreasureCollection::update()
 // the cursor, across pages at the sides.
 void TreasureCollection::handle_input()
 {
-	if (has_bit(wram_.joypad_pressed(), B_PAD_B)) {
+	if (has_bit(mem_.joypad_pressed(), B_PAD_B)) {
 		stop_music2(mem_);
 		mem_.sfx().hi() = 0xff; // stop_sfx
 		mem_.sfx().lo() = 0x00;
-		wram_.sub_state() = 0x08;
+		mem_.sub_state() = 0x08;
 		return;
 	}
-	uint8_t &page = wram_.collection_page();
-	uint8_t &held = wram_.joypad_down();
+	uint8_t &page = mem_.collection_page();
+	uint8_t &held = mem_.joypad_down();
 	if (has_bit(held, B_PAD_A)) {
-		if (!wram_.collection_scroll_mode()) {
-			wram_.collection_scroll_mode() = TRUE;
+		if (!mem_.collection_scroll_mode()) {
+			mem_.collection_scroll_mode() = TRUE;
 			set_state(object(9), 0x03);
 			set_state(object(10), 0x04);
 		}
@@ -192,39 +192,39 @@ void TreasureCollection::handle_input()
 			return;
 		play_sfx(mem_, SFX_0EB);
 		stop_music2(mem_);
-		wram_.sub_state() = 0x0c;
+		mem_.sub_state() = 0x0c;
 		return;
 	}
 
-	wram_.collection_scroll_mode() = 0;
+	mem_.collection_scroll_mode() = 0;
 	object(9).state() = 0;
 	object(10).state() = 0;
-	uint8_t &pressed = wram_.joypad_pressed();
-	uint8_t &col = wram_.collection_col();
-	uint8_t &row = wram_.collection_row();
+	uint8_t &pressed = mem_.joypad_pressed();
+	uint8_t &col = mem_.collection_col();
+	uint8_t &row = mem_.collection_row();
 	uint8_t cell;
 	if (has_bit(pressed, B_PAD_RIGHT)) {
 		if (col == NUM_COLLECTION_COLS - 1) { // the next page
 			col = 0;
-			wram_.collection_cell() = static_cast<uint8_t>(wram_.collection_cell() - NUM_COLLECTION_ROWS);
+			mem_.collection_cell() = static_cast<uint8_t>(mem_.collection_cell() - NUM_COLLECTION_ROWS);
 			if (++page == NUM_COLLECTION_PAGES)
 				page = 0;
 			change_page();
 			return;
 		}
 		++col;
-		cell = static_cast<uint8_t>(wram_.collection_cell() + 1);
+		cell = static_cast<uint8_t>(mem_.collection_cell() + 1);
 	} else if (has_bit(pressed, B_PAD_LEFT)) {
 		if (!col) { // the page before
 			col = NUM_COLLECTION_ROWS;
-			wram_.collection_cell() = static_cast<uint8_t>(wram_.collection_cell() + NUM_COLLECTION_ROWS);
+			mem_.collection_cell() = static_cast<uint8_t>(mem_.collection_cell() + NUM_COLLECTION_ROWS);
 			if (--page == 0xff)
 				page = NUM_COLLECTION_PAGES - 1;
 			change_page();
 			return;
 		}
 		--col;
-		cell = static_cast<uint8_t>(wram_.collection_cell() - 1);
+		cell = static_cast<uint8_t>(mem_.collection_cell() - 1);
 	} else {
 		bool up = has_bit(pressed, B_PAD_UP);
 		if (!up && !has_bit(pressed, B_PAD_DOWN)) {
@@ -237,17 +237,17 @@ void TreasureCollection::handle_input()
 		}
 		if (up) {
 			--row;
-			cell = static_cast<uint8_t>(wram_.collection_cell() - NUM_COLLECTION_COLS);
+			cell = static_cast<uint8_t>(mem_.collection_cell() - NUM_COLLECTION_COLS);
 		} else {
 			++row;
-			cell = static_cast<uint8_t>(wram_.collection_cell() + NUM_COLLECTION_COLS);
+			cell = static_cast<uint8_t>(mem_.collection_cell() + NUM_COLLECTION_COLS);
 		}
 	}
-	wram_.collection_cell() = cell;
+	mem_.collection_cell() = cell;
 	play_sfx(mem_, SFX_0E2);
 	for (int n = 2; n <= 8; n++)
 		object(n).state() = 0;
-	wram_.collection_link_state() = 0;
+	mem_.collection_link_state() = 0;
 	mem_.collection_link_state_counter() = 0;
 	move_cursor();
 }
@@ -255,24 +255,24 @@ void TreasureCollection::handle_input()
 void TreasureCollection::change_page()
 {
 	play_sfx(mem_, SFX_0EB);
-	wram_.sub_state() = 0x0c;
+	mem_.sub_state() = 0x0c;
 }
 
 // The treasures linked to the current one get a marker, after a delay.
 void TreasureCollection::process_link_state()
 {
-	++wram_.collection_link_state_counter();
-	switch (wram_.collection_link_state()) {
+	++mem_.collection_link_state_counter();
+	switch (mem_.collection_link_state()) {
 	case 0:
 		advance_link_state();
 		break;
 	case 1: // wait
-		if (wram_.collection_link_state_counter() >= 0x14)
+		if (mem_.collection_link_state_counter() >= 0x14)
 			advance_link_state();
 		break;
 	case 2: { // the linked cells
-		uint16_t page = ROM(gb_, CollectionLinkTable).word(wram_.collection_page() * 2);
-		uint16_t links = mem_.word(static_cast<uint16_t>(page + wram_.collection_cell() * 2));
+		uint16_t page = ROM(gb_, CollectionLinkTable).word(mem_.collection_page() * 2);
+		uint16_t links = mem_.word(static_cast<uint16_t>(page + mem_.collection_cell() * 2));
 		if (mem_[links] == NO_LINK) {
 			advance_link_state();
 			break;
@@ -296,8 +296,8 @@ void TreasureCollection::process_link_state()
 
 void TreasureCollection::advance_link_state()
 {
-	wram_.collection_link_state_counter() = 0;
-	++wram_.collection_link_state();
+	mem_.collection_link_state_counter() = 0;
+	++mem_.collection_link_state();
 }
 
 // scene objects 2 to 8 on the linked cells, other than the cursor's
@@ -308,7 +308,7 @@ void TreasureCollection::place_link_markers()
 		if (linked == NO_LINK)
 			break;
 		uint8_t cell = static_cast<uint8_t>(linked - 1);
-		if (cell == wram_.collection_cell())
+		if (cell == mem_.collection_cell())
 			continue;
 		const SceneObject marker = object(2 + i);
 		set_row_and_column(marker.y(), marker.x(), cell);

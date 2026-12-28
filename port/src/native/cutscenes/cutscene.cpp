@@ -19,8 +19,8 @@ void Cutscene::unrealistic()
 // AdvanceCutsceneFunc: the next step, from its frame 0
 void Cutscene::advance()
 {
-	wram_.scene_frames() = 0;
-	++wram_.scene_step();
+	mem_.scene_frames() = 0;
+	++mem_.scene_step();
 }
 
 // WaitCutsceneFunc
@@ -41,7 +41,7 @@ void Cutscene::end(uint8_t frames)
 
 void Cutscene::finish()
 {
-	++wram_.sub_state();
+	++mem_.sub_state();
 	stop_sfx();
 }
 
@@ -84,18 +84,18 @@ void Cutscene::shake_screen()
 {
 	static_assert(wCollectionLinkStateCounter + 1 == wCollectionScrollMode);
 	static constexpr uint8_t DY[7] = {0xfc, 0x04, 0xfd, 0x03, 0xfe, 0x02, 0xff};
-	uint8_t &frames = wram_.collection_scroll_mode();
+	uint8_t &frames = mem_.collection_scroll_mode();
 	++frames;
-	uint8_t &step = wram_.collection_link_state_counter();
+	uint8_t &step = mem_.collection_link_state_counter();
 	if (frames < 6)
 		return;
 	if (step < 7) {
-		wram_.scy() += DY[static_cast<uint8_t>(step)];
+		mem_.scy() += DY[static_cast<uint8_t>(step)];
 		frames = 0;
 		++step;
 		return;
 	}
-	wram_.scy() += 1;
+	mem_.scy() += 1;
 	frames = 0;
 	step = 0;
 	advance();
@@ -125,7 +125,7 @@ void Cutscene::decompress(uint8_t bank, uint16_t src, Place dest, bool vram1)
 {
 	if (vram1)
 		mem_[rVBK] = 1;
-	wram_.temp_bank() = bank;
+	mem_.temp_bank() = bank;
 	home::decompress(gb_, RomPtr(gb_, bank, src), dest);
 	if (vram1)
 		mem_[rVBK] = 0;
@@ -169,7 +169,7 @@ SceneObject Cutscene::animate(SceneObject obj, uint16_t frameset, uint8_t bank)
 // first frame; whether it was over
 bool Cutscene::next_state_when_done(SceneObject obj, uint8_t next)
 {
-	if (wram_.ow_animation_finished() != 0xff)
+	if (mem_.ow_animation_finished() != 0xff)
 		return false;
 	obj.start(next);
 	return true;

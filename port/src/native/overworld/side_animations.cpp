@@ -9,7 +9,7 @@ namespace wl3::overworld {
 // UpdateMapSideOWAnimations: each of the side's objects, by its state
 void SideAnimations::update()
 {
-	switch (wram_.cur_map_side()) {
+	switch (mem_.cur_map_side()) {
 	case NORTH:
 		for (const SceneObject obj : {object(2), object(3), object(6),
 			object(7), object(14), object(15)})
@@ -39,9 +39,9 @@ void SideAnimations::peek(const Peek &peek)
 {
 	const StepTimer timer = mem_.object_timer(peek.obj); // out (step 1) or not
 	auto idle = [&] {
-		if (wram_.cur_event() || timer.step)
+		if (mem_.cur_event() || timer.step)
 			return false;
-		uint8_t level = wram_.map_side_level_id();
+		uint8_t level = mem_.map_side_level_id();
 		return level == peek.level_a || level == peek.level_b;
 	};
 	if (!idle()) {
@@ -67,7 +67,7 @@ void SideAnimations::north(uint8_t state)
 {
 	switch (state) {
 	case 0x05: // .Func_b79de: the block breaks, from level 6
-		if (wram_.cur_event() || mem_.level2() != 0x06)
+		if (mem_.cur_event() || mem_.level2() != 0x06)
 			return;
 		set_state(object(3), 0x06);
 		play_sfx(mem_, SFX_BLOCK_BREAK);
@@ -171,12 +171,12 @@ void SideAnimations::west(uint8_t state)
 {
 	switch (state) {
 	case 0x02: // Func_b7ab7: the tornado, but in event 4
-		if (wram_.cur_event() == 0x04)
+		if (mem_.cur_event() == 0x04)
 			return;
 		MapFunctions(gb_).update_tornado();
 		return;
 	case 0x06: { // Func_b7ac0: the elevator, by night
-		if (wram_.cur_event())
+		if (mem_.cur_event())
 			return;
 		uint8_t &waiting = object(8).script_var();
 		if (!waiting) {
@@ -197,7 +197,7 @@ void SideAnimations::west(uint8_t state)
 		return;
 	}
 	case 0x08: { // Func_b7afb: and by day
-		if (wram_.cur_event())
+		if (mem_.cur_event())
 			return;
 		uint8_t &waiting = object(8).script_var();
 		if (!waiting) {
@@ -254,7 +254,7 @@ void SideAnimations::south(uint8_t state)
 // 4 frames: once to 0x80 (moon_rising), or again and again to 0x88
 void SideAnimations::moon()
 {
-	if (wram_.cur_event())
+	if (mem_.cur_event())
 		return;
 	uint8_t x = object(14).x();
 	uint8_t &started = mem_.moon_moving();
@@ -266,7 +266,7 @@ void SideAnimations::moon()
 			object(14).y() = 0x25;
 			object(14).x() = 0x70;
 		}
-		if (wram_.global_counter() & 0x03)
+		if (mem_.global_counter() & 0x03)
 			return;
 		--object(14).y();
 		++object(14).x();
@@ -276,7 +276,7 @@ void SideAnimations::moon()
 		return;
 	if (!started) // .Func_b7d0d
 		++started;
-	if (wram_.global_counter() & 0x03)
+	if (mem_.global_counter() & 0x03)
 		return;
 	--object(14).y();
 	uint8_t &moved = object(14).x();
@@ -294,12 +294,12 @@ void SideAnimations::moon()
 // or in an event
 bool SideAnimations::east_busy()
 {
-	uint8_t action = wram_.ow_scene_action();
+	uint8_t action = mem_.ow_scene_action();
 	if (action == UNLOCK_LEVEL || action == HIGHLIGHT_LEVEL) {
 		set_state(object(7), 0x00);
 		return true;
 	}
-	return wram_.cur_event();
+	return mem_.cur_event();
 }
 
 // Func_b7b61
@@ -318,7 +318,7 @@ void SideAnimations::east(uint8_t state)
 		return;
 	}
 	case 0x19: // Func_b7c05: every 256 frames
-		if (wram_.cur_event())
+		if (mem_.cur_event())
 			return;
 		if (++mem_.object_timer(5).frames)
 			return;

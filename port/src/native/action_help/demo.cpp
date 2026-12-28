@@ -15,7 +15,7 @@ void Demo::unrealistic()
 void Demo::dec_twice_odd(Byte value)
 {
 	--value;
-	if (wram_.action_help_counter() & 0x01)
+	if (mem_.action_help_counter() & 0x01)
 		--value;
 }
 
@@ -34,7 +34,7 @@ uint8_t Demo::jump_wario()
 
 void Demo::play_sfx_rept(uint8_t frames, uint16_t sfx)
 {
-	uint8_t &timer = wram_.sfx_timer();
+	uint8_t &timer = mem_.sfx_timer();
 	bool due = timer == 0;
 	--timer;
 	if (!due)
@@ -81,17 +81,17 @@ bool Demo::wait_then_every(uint8_t mask)
 		--timer();
 		return false;
 	}
-	return !(wram_.action_help_counter() & mask);
+	return !(mem_.action_help_counter() & mask);
 }
 
 void Demo::queue_wario_gfx(uint8_t bank, uint16_t gfx)
 {
-	wram_.pending_dma_source_bank() = bank;
+	mem_.pending_dma_source_bank() = bank;
 	mem_.pending_dma_source_ptr() = gfx;
 	mem_.pending_dma_destination_ptr() = v0Tiles0;
-	wram_.pending_dma_destination_bank() = BANK_v0Tiles0;
-	wram_.pending_dma_length() = 0x80 - 1;
-	wram_.is_dma_transfer_pending() = TRUE;
+	mem_.pending_dma_destination_bank() = BANK_v0Tiles0;
+	mem_.pending_dma_length() = 0x80 - 1;
+	mem_.is_dma_transfer_pending() = TRUE;
 }
 
 void Demo::init_object(MenuObject obj, uint8_t y, uint8_t x, uint16_t frameset, uint16_t oam, uint8_t bank,
@@ -160,7 +160,7 @@ bool Demo::ground_shake(Show at_5)
 		(this->*at_5)();
 		clear_dpad();
 	}
-	uint8_t &scy = wram_.scy();
+	uint8_t &scy = mem_.scy();
 	switch (timer() & 0x03) {
 	case 0x03: scy += 2; break;
 	case 0x01: scy -= 2; break;
@@ -245,10 +245,10 @@ void Demo::approach_last_slide()
 
 void Demo::animate_object(MenuObject obj, uint8_t bank, bool note_end)
 {
-	wram_.temp_bank() = bank;
+	mem_.temp_bank() = bank;
 	obj.animate(bank);
 	if (note_end)
-		obj.animation_ended() = wram_.obj_anim_was_reset();
+		obj.animation_ended() = mem_.obj_anim_was_reset();
 }
 
 void Demo::animate_wario(uint8_t bank)

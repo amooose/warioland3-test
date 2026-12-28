@@ -1,5 +1,5 @@
 // Generated from warioland3.sym by port/tools/gen.c. Do not edit.
-// The RAM labels' C++ names, for src/native/ram.hpp.
+// The RAM labels' C++ names, for src/native/native.hpp.
 WRAM(temp_pals1, wTempPals1, 0)
 WRAM(temp_pals2, wTempPals2, 0)
 WRAM(backup_vblank_func, wBackupVBlankFunc, 0)

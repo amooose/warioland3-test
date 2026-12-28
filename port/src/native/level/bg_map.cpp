@@ -1,6 +1,6 @@
 // The BG map address of a place in the level (get_bg_ptr.asm)
 #include "bg_map.hpp"
-#include "../ram.hpp"
+#include "../native.hpp"
 
 namespace wl3::level {
 

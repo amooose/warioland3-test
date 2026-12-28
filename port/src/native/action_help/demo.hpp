@@ -14,17 +14,17 @@ class Demo {
 public:
 	// (the main power-ups' demonstrations are in bank $7e)
 	explicit Demo(GB *gb, uint8_t code_bank = BANK_ActionHelp_Init)
-		: gb_(gb), mem_(gb, code_bank), wram_(gb), hram_(gb), routines_(gb, code_bank) {}
+		: gb_(gb), mem_(gb, code_bank), routines_(gb, code_bank) {}
 
 protected:
 	MenuObject object(int n) const { return menu_object(gb_, n); }
 	MenuObject wario() const { return screen_object(gb_); }
 	MenuObject enemy() const { return object(4); }
-	uint8_t &wario_var() const { return wram_.action_help_wario_var(); }
-	uint8_t &timer() const { return wram_.timer(); }
+	uint8_t &wario_var() const { return mem_.action_help_wario_var(); }
+	uint8_t &timer() const { return mem_.timer(); }
 	void unrealistic();
 
-	void next_state() { ++wram_.action_help_state(); }
+	void next_state() { ++mem_.action_help_state(); }
 	// by 1, or by 2 on odd frames
 	void dec_twice_odd(Byte value);
 	// one step of a jump: the next JumpVelTable_Normal entry
@@ -80,7 +80,7 @@ protected:
 	template <class F>
 	void finish(F restart)
 	{
-		uint8_t &level = wram_.power_up_level();
+		uint8_t &level = mem_.power_up_level();
 		if (has_bit(level, ACTION_HELP_LEVEL_CLEAR_F)) {
 			level = level & POWER_UP_MASK;
 			title::Title(gb_).return_from_action_help();
@@ -93,7 +93,7 @@ protected:
 		}
 		clear_dpad();
 		clear_buttons();
-		wram_.action_help_state() = 1;
+		mem_.action_help_state() = 1;
 		restart();
 	}
 
@@ -189,8 +189,6 @@ protected:
 
 	GB *gb_;
 	Memory mem_;
-	Wram wram_;
-	Hram hram_;
 	Routines routines_;
 };
 
@@ -526,13 +524,13 @@ protected:
 	template <class F>
 	void finish_special(F restart)
 	{
-		if (has_bit(wram_.power_up_level(), ACTION_HELP_TITLE_SCREEN_F)) {
+		if (has_bit(mem_.power_up_level(), ACTION_HELP_TITLE_SCREEN_F)) {
 			home::reset_after_demo(gb_);
 			return;
 		}
 		clear_dpad();
 		clear_buttons();
-		wram_.action_help_state() = 1;
+		mem_.action_help_state() = 1;
 		restart();
 	}
 };

@@ -7,11 +7,11 @@ namespace wl3::action_help {
 void RailDemo::run()
 {
 	run_state();
-	if (wram_.action_help_blacked_out())
+	if (mem_.action_help_blacked_out())
 		return;
-	if (!wram_.action_help_frozen()) {
+	if (!mem_.action_help_frozen()) {
 		animate_object(enemy(), enemy().frameset_bank(), false);
-		animate_object(wario(), wram_.action_help_wario_oam_bank(), true);
+		animate_object(wario(), mem_.action_help_wario_oam_bank(), true);
 	}
 	load_wario_sprite_from_bank();
 	load_object_sprite(enemy());
@@ -19,7 +19,7 @@ void RailDemo::run()
 
 void RailDemo::run_state()
 {
-	switch (wram_.action_help_state()) {
+	switch (mem_.action_help_state()) {
 	case 0: init_demo(); break;
 	case 1:
 		if (timer_done())
@@ -72,9 +72,9 @@ void RailDemo::start()
 	MenuObject w = wario();
 	w.init(0x38, 0x50, ADDR_Frameset_1feeb4);
 	w.var() = 0;
-	wram_.sfx_timer() = 0;
+	mem_.sfx_timer() = 0;
 	mem_.action_help_wario_oam_ptr() = ADDR_OAM_1fee05;
-	wram_.action_help_wario_oam_bank() = BANK_OAM_1fee05;
+	mem_.action_help_wario_oam_bank() = BANK_OAM_1fee05;
 	init_object(enemy(), 0x20, 0x4c, ADDR_Frameset_1e6fc2, ADDR_OAM_1e6f86, BANK_OAM_1e6f86);
 	action_help::load_pals_without_water(gb_);
 	next_state();
@@ -136,7 +136,7 @@ void RailDemo::grab_rail(bool reset_sfx_timer)
 	wario().y() = 0x38;
 	wario_var() = 0;
 	if (reset_sfx_timer)
-		wram_.sfx_timer() = 0;
+		mem_.sfx_timer() = 0;
 	clear_buttons();
 	show_wario_hang_stopped();
 	next_state();

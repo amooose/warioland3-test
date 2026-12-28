@@ -99,10 +99,10 @@ void TempleRocks::update()
 // other frame; temple_shake_step is the step (0 for none), temple_shake_frames its frames
 void TempleRocks::shake()
 {
-	uint8_t step = wram_.temple_shake_step();
+	uint8_t step = mem_.temple_shake_step();
 	if (!step)
 		return;
-	uint8_t &frames = wram_.temple_shake_frames();
+	uint8_t &frames = mem_.temple_shake_frames();
 	++frames;
 	step = static_cast<uint8_t>(step - 1);
 	if (step >= 20) {
@@ -111,9 +111,9 @@ void TempleRocks::shake()
 	}
 	if (step == SHAKE_INIT) {
 		frames = 0;
-		wram_.temple_shake_step() = 0;
-		wram_.scx() = 0;
-		wram_.scy() = 0;
+		mem_.temple_shake_step() = 0;
+		mem_.scx() = 0;
+		mem_.scy() = 0;
 		return;
 	}
 	const ShakeStep &s = SHAKE_STEPS[step];
@@ -125,10 +125,10 @@ void TempleRocks::shake()
 		play_sfx(mem_, SFX_01F);
 	if (frames < 2)
 		return;
-	wram_.scx() += static_cast<uint8_t>(s.dx);
+	mem_.scx() += static_cast<uint8_t>(s.dx);
 	if (s.repeat) {
 		frames = 0;
-		wram_.temple_shake_step() -= 7;
+		mem_.temple_shake_step() -= 7;
 		return;
 	}
 	next_shake_step();
@@ -137,8 +137,8 @@ void TempleRocks::shake()
 // HandleTempleScreenShake.Next
 void TempleRocks::next_shake_step()
 {
-	wram_.temple_shake_frames() = 0;
-	++wram_.temple_shake_step();
+	mem_.temple_shake_frames() = 0;
+	++mem_.temple_shake_step();
 }
 
 // temple_rock_fall

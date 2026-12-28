@@ -87,7 +87,7 @@ uint16_t SaveData::wram_data_checksum()
 // the whole of an SRAM bank, then half of SRAM bank 2
 uint16_t SaveData::backup_sram_checksum(uint8_t bank, Source start, Source sram2)
 {
-	uint8_t sram_bank = wram_.sram_bank();
+	uint8_t sram_bank = mem_.sram_bank();
 	switch_sram(bank);
 	uint16_t total = sum(0, start, SRAM_SIZE);
 	switch_sram(sram_bank);
@@ -180,7 +180,7 @@ void SaveData::match_checksums(uint16_t sum, uint16_t echo1, uint16_t echo2)
 		best = next = last = sum;
 		break;
 	}
-	wram_.checksum_mismatches() = mismatches;
+	mem_.checksum_mismatches() = mismatches;
 	mem_.checksum() = best;
 	mem_.second_checksum() = next;
 	mem_.third_checksum() = last;
@@ -192,7 +192,7 @@ bool SaveData::checksum_ok(uint16_t sum) const
 {
 	if (mem_.checksum() == sum)
 		return true;
-	uint8_t mismatches = wram_.checksum_mismatches();
+	uint8_t mismatches = mem_.checksum_mismatches();
 	if (!mismatches)
 		return false;
 	if (mem_.second_checksum() == sum)
@@ -205,7 +205,7 @@ bool SaveData::checksum_ok(uint16_t sum) const
 // values of the bad ones are cleared.
 void SaveData::check()
 {
-	uint8_t &good = wram_.good_save_copies();
+	uint8_t &good = mem_.good_save_copies();
 	good = 0;
 
 	// game data
@@ -300,10 +300,10 @@ void SaveData::check()
 // counter is highest), or with none, resets the best scores.
 void SaveData::restore()
 {
-	wram_.restored_save_copies() = 0;
-	uint8_t good = wram_.good_save_copies() & 0x3f;
+	mem_.restored_save_copies() = 0;
+	uint8_t good = mem_.good_save_copies() & 0x3f;
 	if (good) {
-		wram_.restored_save_copies() = good;
+		mem_.restored_save_copies() = good;
 		if (std::popcount(good) != 1) {
 			// each one's save counter, compared a bit at a time from the
 			// top: the counters with a 1 where another has a 0 stay
@@ -314,7 +314,7 @@ void SaveData::restore()
 			for (int bit = 0; bit < 32; bit++) {
 				mem_[s0aff8] = 0;
 				for (int k = 0; k < 6; k++) {
-					if (!(wram_.restored_save_copies() & 1 << k))
+					if (!(mem_.restored_save_copies() & 1 << k))
 						continue;
 					uint16_t counter = static_cast<uint16_t>(s0afe0 + 4 * k);
 					bool carry = false;
@@ -329,12 +329,12 @@ void SaveData::restore()
 				uint8_t ones = mem_[s0aff8];
 				if (!ones)
 					continue;
-				wram_.restored_save_copies() = ones;
+				mem_.restored_save_copies() = ones;
 				if (std::popcount(static_cast<uint8_t>(ones & 0x3f)) == 1)
 					break;
 			}
 		}
-		uint8_t newest = wram_.restored_save_copies();
+		uint8_t newest = mem_.restored_save_copies();
 		int k = 0;
 		while (k < 6 && !(newest & 1 << k))
 			k++;
@@ -392,7 +392,7 @@ void SaveData::restore_wram(Source src)
 void SaveData::back_up_sram()
 {
 	mark(0x70);
-	uint8_t sram_bank = wram_.sram_bank();
+	uint8_t sram_bank = mem_.sram_bank();
 	switch_sram(0x02);
 	copy(s2a000, s2b000, SRAM_SIZE / 2);
 	switch_sram(sram_bank);
@@ -405,7 +405,7 @@ void SaveData::back_up_sram()
 void SaveData::restore_backup_sram()
 {
 	mark(0x40);
-	uint8_t sram_bank = wram_.sram_bank();
+	uint8_t sram_bank = mem_.sram_bank();
 	switch_sram(0x02);
 	copy(s2b000, s2a000, SRAM_SIZE / 2);
 	switch_sram(sram_bank);
@@ -417,7 +417,7 @@ void SaveData::restore_backup_sram()
 // a byte at a time, switching banks for each
 void SaveData::copy_sram(uint8_t from, uint8_t to)
 {
-	uint8_t sram_bank = wram_.sram_bank();
+	uint8_t sram_bank = mem_.sram_bank();
 	for (uint16_t addr = s0a000; addr < s0a000 + SRAM_SIZE; addr++) {
 		switch_sram(from);
 		uint8_t v = mem_[addr];
@@ -434,7 +434,7 @@ void SaveData::copy(Source src, Place dest, uint16_t count)
 
 void SaveData::validate()
 {
-	uint8_t sram_bank = wram_.sram_bank();
+	uint8_t sram_bank = mem_.sram_bank();
 	switch_sram(0x00); // BANK("SRAM0")
 
 	// the save's step markers (left by a save cut short), if two agree
@@ -449,7 +449,7 @@ void SaveData::validate()
 		else if (m1 == m2)
 			step = m1;
 	}
-	wram_.save_check_step() = step;
+	mem_.save_check_step() = step;
 
 	check();
 	restore();
@@ -505,7 +505,7 @@ void validate_save_data(GB *gb) { SaveData(gb).validate(); }
 
 void SaveData::switch_sram(uint8_t bank)
 {
-	wram_.sram_bank() = bank;
+	mem_.sram_bank() = bank;
 	mem_[rRAMB + 0x100] = bank;
 }
 

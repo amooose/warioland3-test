@@ -12,7 +12,6 @@
 #pragma once
 
 #include "../native.hpp"
-#include "../ram.hpp"
 #include "../routines.hpp"
 #include "../home/object_mechanics.hpp"
 #include "../home/pals.hpp"
@@ -80,10 +79,10 @@ class Object {
 public:
 	enum Side { LEFT, RIGHT };
 
-	explicit Object(GB *gb) : gb_(gb), mem_(gb), wram_(gb), routines_(gb) {}
+	explicit Object(GB *gb) : gb_(gb), mem_(gb), routines_(gb) {}
 	// an object whose code is in code_bank: its ROM data read from there
 	// (the bank the asm has mapped as it runs), whatever is mapped
-	Object(GB *gb, uint8_t code_bank) : gb_(gb), mem_(gb, code_bank), wram_(gb), routines_(gb, code_bank) {}
+	Object(GB *gb, uint8_t code_bank) : gb_(gb), mem_(gb, code_bank), routines_(gb, code_bank) {}
 
 protected:
 	// an input the game never gives (a state out of a jumptable's range)
@@ -350,7 +349,6 @@ protected:
 	GB *gb_;
 	uint8_t last_block_ = 0; // the last hpos_block's
 	Memory mem_;
-	Wram wram_;
 	Routines routines_;
 };
 

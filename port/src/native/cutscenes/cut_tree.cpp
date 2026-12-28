@@ -26,7 +26,7 @@ void CutTree::load()
 
 void CutTree::play()
 {
-	switch (wram_.scene_step()) {
+	switch (mem_.scene_step()) {
 	case 0: // StartCutsceneDelay
 		wait(30);
 		break;
@@ -42,14 +42,14 @@ void CutTree::play()
 		wait(30);
 		break;
 	case 4: // .ShowSpeedLines
-		wram_.lcdc_flags_to_flip() = LCDC_BG_MAP;
+		mem_.lcdc_flags_to_flip() = LCDC_BG_MAP;
 		advance();
 		break;
 	case 5: // .Wait60
 		wait(60);
 		break;
 	case 6: // .HideAxe
-		wram_.lcdc_flags_to_flip() = LCDC_BG_MAP;
+		mem_.lcdc_flags_to_flip() = LCDC_BG_MAP;
 		set_state(object(2), 0);
 		object(1).y() = 0;
 		advance();

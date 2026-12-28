@@ -6,9 +6,9 @@ namespace wl3::action_help {
 void NoPowerUpDemo::run()
 {
 	run_state();
-	if (wram_.action_help_blacked_out())
+	if (mem_.action_help_blacked_out())
 		return;
-	if (!wram_.action_help_frozen()) {
+	if (!mem_.action_help_frozen()) {
 		MenuObject debris = object(5);
 		animate_object(debris);
 		load_object_sprite(debris);
@@ -21,7 +21,7 @@ void NoPowerUpDemo::run()
 
 void NoPowerUpDemo::run_state()
 {
-	switch (wram_.action_help_state()) {
+	switch (mem_.action_help_state()) {
 	case 0: init_demo(); break;
 	case 1:
 		if (!--timer())
@@ -113,7 +113,7 @@ void NoPowerUpDemo::land_on_paragoom()
 	paragoom.y() += jump_wario();
 	if (paragoom.y() < 0x40) {
 		++paragoom.x();
-		if (wram_.action_help_counter() & 0x01)
+		if (mem_.action_help_counter() & 0x01)
 			++paragoom.x();
 		return;
 	}

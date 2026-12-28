@@ -7,18 +7,18 @@ namespace wl3::action_help {
 void VampireDemo::run()
 {
 	run_state();
-	if (wram_.action_help_blacked_out())
+	if (mem_.action_help_blacked_out())
 		return;
-	if (!wram_.action_help_frozen()) {
+	if (!mem_.action_help_frozen()) {
 		animate_wario(0x7f);
-		wario().animation_ended() = wram_.obj_anim_was_reset();
+		wario().animation_ended() = mem_.obj_anim_was_reset();
 	}
 	load_wario_sprite_from_bank();
 }
 
 void VampireDemo::run_state()
 {
-	switch (wram_.action_help_state()) {
+	switch (mem_.action_help_state()) {
 	case 0: init_demo(); break;
 	case 1:
 		if (timer_done())
@@ -86,14 +86,14 @@ void VampireDemo::start()
 	w.init(0x40, 0x30, ADDR_Frameset_1fd82e);
 	w.var() = 0;
 	mem_.action_help_wario_oam_ptr() = ADDR_OAM_1fd498;
-	wram_.action_help_wario_oam_bank() = BANK_OAM_1fd498;
+	mem_.action_help_wario_oam_bank() = BANK_OAM_1fd498;
 	action_help::load_pals_without_water(gb_);
 	next_state();
 }
 
 void VampireDemo::drift_left()
 {
-	if (wram_.action_help_counter() & 0x01)
+	if (mem_.action_help_counter() & 0x01)
 		--wario().x();
 }
 
@@ -126,7 +126,7 @@ void VampireDemo::glide()
 	if (++wario_var() < 0x27)
 		return;
 	wario_var() = 0;
-	wram_.sfx_timer() = 0;
+	mem_.sfx_timer() = 0;
 	show_a();
 	next_state();
 }
@@ -135,7 +135,7 @@ void VampireDemo::fly_home()
 {
 	play_sfx_rept(16, SFX_FLAP);
 	rise(0x20);
-	if (!(wram_.action_help_counter() & 0x01))
+	if (!(mem_.action_help_counter() & 0x01))
 		return;
 	if (--wario().x() != 0x30)
 		return;

@@ -51,7 +51,7 @@ void MapWalk::update()
 	SideAnimations(gb_).update();
 	CommonAnimations(gb_).update();
 	TopBar(gb_).update();
-	if (wram_.ow_bars_state()) {
+	if (mem_.ow_bars_state()) {
 		update_objects();
 		return;
 	}
@@ -59,8 +59,8 @@ void MapWalk::update()
 	bottom_bar.handle();
 	bottom_bar.draw();
 	Palettes(gb_).fade_out_level_name();
-	++wram_.scene_frames();
-	switch (wram_.scene_step()) {
+	++mem_.scene_frames();
+	switch (mem_.scene_step()) {
 	case ARRIVE: arrive(); return;
 	case START_MUSIC: start_music(); return;
 	case START_ON_LEVEL: start_on_level(); return;
@@ -78,7 +78,7 @@ void MapWalk::update()
 
 void MapWalk::next_state()
 {
-	++wram_.scene_step();
+	++mem_.scene_step();
 }
 
 // ---------------------------------------------------------------------------
@@ -88,21 +88,21 @@ void MapWalk::arrive()
 {
 	place_on_level();
 	get_allowed_dpad_input();
-	uint8_t level = wram_.map_side_level_id();
-	wram_.level2() = level;
-	wram_.wario_map_level() = level;
-	wram_.pal_config1_total_steps() = 0;
-	wram_.level_name_state() = 0;
-	wram_.ow_pal_transition_state() = 0;
+	uint8_t level = mem_.map_side_level_id();
+	mem_.level2() = level;
+	mem_.wario_map_level() = level;
+	mem_.pal_config1_total_steps() = 0;
+	mem_.level_name_state() = 0;
+	mem_.ow_pal_transition_state() = 0;
 	update_objects();
-	wram_.scene_frames() = 0;
+	mem_.scene_frames() = 0;
 	next_state();
 }
 
 // The side's music, or by night first the day/night palettes.
 void MapWalk::start_music()
 {
-	if (!has_bit(wram_.day_night(), 7)) {
+	if (!has_bit(mem_.day_night(), 7)) {
 		home::play_overworld_music(gb_);
 		update_objects();
 		next_state();
@@ -110,7 +110,7 @@ void MapWalk::start_music()
 	}
 	Palettes(gb_).day_night();
 	update_objects();
-	if (wram_.ow_pal_transition_state())
+	if (mem_.ow_pal_transition_state())
 		return;
 	without_interrupts([&] { set_vblank_overworld(gb_); });
 }
@@ -119,30 +119,30 @@ void MapWalk::start_music()
 // direction still held walks on along it.
 void MapWalk::start_on_level()
 {
-	wram_.magnifying_glass_counter() = 0;
+	mem_.magnifying_glass_counter() = 0;
 	place_on_level();
 	get_allowed_dpad_input();
-	uint8_t level = wram_.map_side_level_id();
+	uint8_t level = mem_.map_side_level_id();
 	if (level == OW_EXIT_RIGHT || level == OW_EXIT_LEFT) {
-		wram_.level_arrow_directions1() = level == OW_EXIT_RIGHT ? PAD_LEFT : PAD_RIGHT;
+		mem_.level_arrow_directions1() = level == OW_EXIT_RIGHT ? PAD_LEFT : PAD_RIGHT;
 		set_next_level();
 		update_objects();
-		wram_.scene_frames() = 0;
-		wram_.scene_step() = START_WALK;
+		mem_.scene_frames() = 0;
+		mem_.scene_step() = START_WALK;
 		return;
 	}
 	load_map_level_from_level_index();
 	LevelTreasures(gb_).load_for_bottom_bar();
-	wram_.scene_frames() = 0;
-	uint8_t direction = dpad(wram_.joypad_down()) & wram_.ow_allowed_d_pad_input();
+	mem_.scene_frames() = 0;
+	uint8_t direction = dpad(mem_.joypad_down()) & mem_.ow_allowed_d_pad_input();
 	if (direction) {
-		wram_.scene_step() = ON_LEVEL;
+		mem_.scene_step() = ON_LEVEL;
 		walk_towards(direction);
 		return;
 	}
 	update_objects();
-	wram_.level_arrow_directions1() = 0;
-	wram_.map_run() = 0;
+	mem_.level_arrow_directions1() = 0;
+	mem_.map_run() = 0;
 	next_state();
 }
 
@@ -150,7 +150,7 @@ void MapWalk::start_on_level()
 void MapWalk::show_level_name()
 {
 	update_objects();
-	if (wram_.level_name_state())
+	if (mem_.level_name_state())
 		return;
 	Events(gb_).load_level_name_if_valid();
 	next_state();
@@ -159,7 +159,7 @@ void MapWalk::show_level_name()
 void MapWalk::fade_in_level_name()
 {
 	update_objects();
-	if (wram_.map_side_level_id() < OW_EXITS) {
+	if (mem_.map_side_level_id() < OW_EXITS) {
 		if (Palettes(gb_).fade_in_level_name()) // still fading in
 			return;
 	}
@@ -170,24 +170,24 @@ void MapWalk::fade_in_level_name()
 // bar), B (the temple's arrows) or a direction to walk to
 void MapWalk::on_level()
 {
-	if (enter_level() || wram_.ow_pal_transition_state()) {
+	if (enter_level() || mem_.ow_pal_transition_state()) {
 		update_objects();
 		return;
 	}
-	if (!has_bit(wram_.joypad_down(), B_PAD_B) && has_bit(wram_.joypad_pressed(), B_PAD_SELECT)) {
-		++wram_.ow_bars_state();
+	if (!has_bit(mem_.joypad_down(), B_PAD_B) && has_bit(mem_.joypad_pressed(), B_PAD_SELECT)) {
+		++mem_.ow_bars_state();
 		update_objects();
 		return;
 	}
 	PathPreview(gb_).update();
-	if (wram_.path_preview_step() || go_to_temple()) {
+	if (mem_.path_preview_step() || go_to_temple()) {
 		update_objects();
 		return;
 	}
 	// bug: the asm's jr c after Func_80de0 never jumps (its xor a clears
 	// carry), so the walk goes on the frame the best times open
 	check_best_times(gb_);
-	uint8_t direction = dpad(wram_.joypad_pressed()) & wram_.ow_allowed_d_pad_input();
+	uint8_t direction = dpad(mem_.joypad_pressed()) & mem_.ow_allowed_d_pad_input();
 	if (!direction) {
 		update_objects();
 		return;
@@ -198,30 +198,30 @@ void MapWalk::on_level()
 // Func_81034: off along the path in direction
 void MapWalk::walk_towards(uint8_t direction)
 {
-	wram_.level_arrow_directions1() = direction;
+	mem_.level_arrow_directions1() = direction;
 	set_next_level();
-	wram_.level2() = wram_.wario_map_level();
-	wram_.level_name_state() = 3;
-	wram_.pal_config1_total_steps() = 0;
+	mem_.level2() = mem_.wario_map_level();
+	mem_.level_name_state() = 3;
+	mem_.pal_config1_total_steps() = 0;
 	update_objects();
-	wram_.scene_frames() = 0;
+	mem_.scene_frames() = 0;
 	next_state();
 }
 
 // Func_810bb: the path's start, from where Wario is to the next level
 void MapWalk::start_walk()
 {
-	wram_.owy_coord2() = wram_.owy_coord1();
-	wram_.owx_coord2() = wram_.owx_coord1();
-	uint16_t coords = map_level_coords(wram_.wario_map_level());
+	mem_.owy_coord2() = mem_.owy_coord1();
+	mem_.owx_coord2() = mem_.owx_coord1();
+	uint16_t coords = map_level_coords(mem_.wario_map_level());
 	uint8_t y = mem_[coords];
 	uint8_t x = mem_[static_cast<uint16_t>(coords + 1)];
-	wram_.path_target_y() = static_cast<uint8_t>(mem_[static_cast<uint16_t>(coords + 2)] + y);
-	wram_.path_target_x() = static_cast<uint8_t>(mem_[static_cast<uint16_t>(coords + 3)] + x);
+	mem_.path_target_y() = static_cast<uint8_t>(mem_[static_cast<uint16_t>(coords + 2)] + y);
+	mem_.path_target_x() = static_cast<uint8_t>(mem_[static_cast<uint16_t>(coords + 3)] + x);
 	next_path_leg();
 	path_distances();
 	update_objects();
-	wram_.scene_frames() = 0;
+	mem_.scene_frames() = 0;
 	next_state();
 }
 
@@ -230,8 +230,8 @@ void MapWalk::start_walk()
 void MapWalk::walk()
 {
 	path_step();
-	uint8_t &run = wram_.map_run();
-	if (!has_bit(run, 7) && (wram_.joypad_down() & PAD_CTRL_PAD)) {
+	uint8_t &run = mem_.map_run();
+	if (!has_bit(run, 7) && (mem_.joypad_down() & PAD_CTRL_PAD)) {
 		++run;
 		if (run >= 6)
 			set_bit(run, 7);
@@ -239,9 +239,9 @@ void MapWalk::walk()
 	if (has_bit(run, 7))
 		path_step();
 
-	wram_.map_wario_y() = wram_.owy_coord1();
-	wram_.map_wario_x() = wram_.owx_coord1();
-	if (wram_.path_line_steps_left()) { // still on this leg
+	mem_.map_wario_y() = mem_.owy_coord1();
+	mem_.map_wario_x() = mem_.owx_coord1();
+	if (mem_.path_line_steps_left()) { // still on this leg
 		update_objects();
 		return;
 	}
@@ -253,14 +253,14 @@ void MapWalk::walk()
 	}
 
 	// arrived
-	uint8_t level = wram_.wario_map_level();
-	wram_.map_side_level_id() = level;
+	uint8_t level = mem_.wario_map_level();
+	mem_.map_side_level_id() = level;
 	if (level < OW_EXITS) {
-		wram_.scene_step() = START_ON_LEVEL;
+		mem_.scene_step() = START_ON_LEVEL;
 	} else {
 		stop_music2(mem_);
 		play_sfx(mem_, SFX_0EB);
-		wram_.scene_frames() = 0;
+		mem_.scene_frames() = 0;
 		next_state();
 	}
 	update_objects();
@@ -269,14 +269,14 @@ void MapWalk::walk()
 // Func_811cf: off the side's edge, a pixel every other frame
 void MapWalk::walk_out()
 {
-	if (wram_.scene_frames() >= 2) {
+	if (mem_.scene_frames() >= 2) {
 		// xor a / ld [hl], a with hl still the jumptable's target, this
 		// routine: a write to the MBC's RAM bank register
 		mem_[ADDR_Func_811cf] = 0;
 		uint8_t step, end;
 		if (!exit_step(step, end, 0xa8, 0xf0))
 			return;
-		uint8_t &x = wram_.map_wario_x();
+		uint8_t &x = mem_.map_wario_x();
 		x += step;
 		if (x == end)
 			next_state();
@@ -291,17 +291,17 @@ void MapWalk::next_side()
 	uint8_t step, end;
 	if (!exit_step(step, end, 0, 0))
 		return;
-	uint8_t &side = wram_.next_map_side();
+	uint8_t &side = mem_.next_map_side();
 	side = (side + step) & 0x03;
-	uint8_t &level = wram_.map_side_level_id();
+	uint8_t &level = mem_.map_side_level_id();
 	level += step;
-	wram_.wario_map_level() = level;
+	mem_.wario_map_level() = level;
 	uint8_t next = side;
 	// between the north and west sides, SST_OVERWORLD_1E
 	if (!(next & 0x02) && (static_cast<uint8_t>(next + step) & 0x02))
-		wram_.sub_state() = SST_OVERWORLD_1E;
+		mem_.sub_state() = SST_OVERWORLD_1E;
 	else
-		wram_.sub_state() = SST_OVERWORLD_08;
+		mem_.sub_state() = SST_OVERWORLD_08;
 }
 
 // Func_81346
@@ -319,19 +319,19 @@ void MapWalk::temple()
 // counts its frames.
 void MapWalk::temple_step()
 {
-	++wram_.temple_visit_frames();
-	switch (wram_.temple_visit_step()) {
+	++mem_.temple_visit_frames();
+	switch (mem_.temple_visit_step()) {
 	case 0: // Func_81398
 		break;
 	case 1: // Func_8139f
 	case 8:
-		if (wram_.temple_visit_frames() < 8)
+		if (mem_.temple_visit_frames() < 8)
 			return;
-		wram_.level_name_state() = 3;
+		mem_.level_name_state() = 3;
 		break;
 	case 2: // Func_813ad
 	case 9:
-		if (wram_.level_name_state())
+		if (mem_.level_name_state())
 			return;
 		break;
 	case 3: { // Func_813b4: the next treasure's level name
@@ -341,7 +341,7 @@ void MapWalk::temple_step()
 	}
 	case 4: // Func_813ef
 	case 6:
-		wram_.pal_config1_total_steps() = 0;
+		mem_.pal_config1_total_steps() = 0;
 		break;
 	case 5: // Func_813f6
 		if (Palettes(gb_).fade_in_level_name()) // still fading in
@@ -349,24 +349,24 @@ void MapWalk::temple_step()
 		set_state(object(13), 0x1c);
 		break;
 	case 7: // Func_81413
-		if (wram_.joypad_pressed() & (PAD_B | PAD_RIGHT | PAD_LEFT | PAD_DOWN))
+		if (mem_.joypad_pressed() & (PAD_B | PAD_RIGHT | PAD_LEFT | PAD_DOWN))
 			set_state(object(13), 0);
 		else if (object(13).state())
 			return;
 		break;
 	case 10: // Func_8142d: back to the map
 		set_wario_oam(OWWARIO_DOWN);
-		wram_.scene_step() = ARRIVE;
-		wram_.scene_frames() = 0;
-		wram_.temple_visit_step() = 0;
+		mem_.scene_step() = ARRIVE;
+		mem_.scene_frames() = 0;
+		mem_.temple_visit_step() = 0;
 		return;
 	default:
 		unrealistic();
 		return;
 	}
 	// Func_81398: the next step
-	wram_.temple_visit_frames() = 0;
-	++wram_.temple_visit_step();
+	mem_.temple_visit_frames() = 0;
+	++mem_.temple_visit_step();
 }
 
 // ---------------------------------------------------------------------------
@@ -376,7 +376,7 @@ void MapWalk::temple_step()
 // asm's debug_nop: it hangs) when Wario isn't on an exit.
 bool MapWalk::exit_step(uint8_t &step, uint8_t &end, uint8_t right_end, uint8_t left_end)
 {
-	uint8_t level = wram_.map_side_level_id();
+	uint8_t level = mem_.map_side_level_id();
 	if (level == OW_EXIT_RIGHT) {
 		step = 1;
 		end = right_end;
@@ -404,17 +404,17 @@ uint8_t MapWalk::dpad(uint8_t pad)
 // Func_81240: A on a level enters it (the temple, its own sub-state)
 bool MapWalk::enter_level()
 {
-	if (wram_.ow_pal_transition_state() || wram_.ow_level() == 0x80
-		|| !has_bit(wram_.joypad_pressed(), B_PAD_A))
+	if (mem_.ow_pal_transition_state() || mem_.ow_level() == 0x80
+		|| !has_bit(mem_.joypad_pressed(), B_PAD_A))
 		return false;
 	load_map_level_from_level_index();
-	if (!wram_.ow_level()) {
+	if (!mem_.ow_level()) {
 		play_sfx(mem_, SFX_SELECTION);
-		wram_.sub_state() = SST_OVERWORLD_1A;
+		mem_.sub_state() = SST_OVERWORLD_1A;
 		return true;
 	}
-	wram_.sub_state() = 0;
-	++wram_.state(); // ST_LEVEL
+	mem_.sub_state() = 0;
+	++mem_.state(); // ST_LEVEL
 	return true;
 }
 
@@ -422,30 +422,30 @@ bool MapWalk::enter_level()
 // end) goes in
 bool MapWalk::go_to_temple()
 {
-	if (wram_.next_map_side() | wram_.map_side_level_id())
+	if (mem_.next_map_side() | mem_.map_side_level_id())
 		return false;
-	if (!has_bit(wram_.joypad_pressed(), B_PAD_UP))
+	if (!has_bit(mem_.joypad_pressed(), B_PAD_UP))
 		return false;
-	if (wram_.next_treasure() == TREASURES_END && has_bit(wram_.game_mode_flags(), MODE_GAME_CLEARED_F))
+	if (mem_.next_treasure() == TREASURES_END && has_bit(mem_.game_mode_flags(), MODE_GAME_CLEARED_F))
 		return false;
 	home::fill(gb_, &mem_.unused_2d0c0(), 0, 0x10); // Func_3c76
 	set_wario_oam(OWWARIO_UP);
 	play_sfx(mem_, SFX_113);
-	wram_.scene_step() = TEMPLE;
+	mem_.scene_step() = TEMPLE;
 	return true;
 }
 
 // LoadMapLevelFromLevelIndex: wOWLevel, from the side and its level
 void MapWalk::load_map_level_from_level_index()
 {
-	uint8_t side = wram_.next_map_side();
-	uint8_t level = wram_.map_side_level_id();
+	uint8_t side = mem_.next_map_side();
+	uint8_t level = mem_.map_side_level_id();
 	if (!side && level >= OWNORTH_JUNCTION) {
-		wram_.ow_level() = 0x80;
+		mem_.ow_level() = 0x80;
 		return;
 	}
 	uint8_t first = ROM(gb_, MapSideInitialLevels)[side];
-	wram_.ow_level() = static_cast<uint8_t>(level + first);
+	mem_.ow_level() = static_cast<uint8_t>(level + first);
 }
 
 // GetMapLevelCoords: the level's entry in MapLevelCoords
@@ -457,30 +457,30 @@ uint16_t MapWalk::map_level_coords(uint8_t level)
 // Func_8212c: Wario at the level, wario_level_y / wario_level_x its coords
 void MapWalk::place_on_level()
 {
-	uint8_t level = wram_.map_side_level_id();
-	wram_.level1() = level;
+	uint8_t level = mem_.map_side_level_id();
+	mem_.level1() = level;
 	uint16_t coords = map_level_coords(level);
 	uint8_t y = mem_[coords];
 	uint8_t x = mem_[static_cast<uint16_t>(coords + 1)];
-	wram_.wario_level_y() = y;
-	wram_.wario_level_x() = x;
+	mem_.wario_level_y() = y;
+	mem_.wario_level_x() = x;
 	uint8_t wario_y = static_cast<uint8_t>(mem_[static_cast<uint16_t>(coords + 2)] + y);
 	uint8_t wario_x = static_cast<uint8_t>(mem_[static_cast<uint16_t>(coords + 3)] + x);
-	wram_.owy_coord1() = wario_y;
-	wram_.map_wario_y() = wario_y;
-	wram_.owx_coord1() = wario_x;
-	wram_.map_wario_x() = wario_x;
+	mem_.owy_coord1() = wario_y;
+	mem_.map_wario_y() = wario_y;
+	mem_.owx_coord1() = wario_x;
+	mem_.map_wario_x() = wario_x;
 }
 
 // GetOWAllowedDPadInput: the directions with a path from the level (the
 // tile next to it is a path, 1 or 2, drawn in VRAM bank 1: an arrow)
 void MapWalk::get_allowed_dpad_input()
 {
-	if (wram_.map_side_level_id() == OWNORTH_JUNCTION) {
-		wram_.ow_allowed_d_pad_input() = PAD_RIGHT | PAD_UP | PAD_DOWN;
+	if (mem_.map_side_level_id() == OWNORTH_JUNCTION) {
+		mem_.ow_allowed_d_pad_input() = PAD_RIGHT | PAD_UP | PAD_DOWN;
 		return;
 	}
-	uint8_t *tile = home::ow_map_tile(gb_, wram_.wario_level_y(), wram_.wario_level_x());
+	uint8_t *tile = home::ow_map_tile(gb_, mem_.wario_level_y(), mem_.wario_level_x());
 	uint8_t allowed = 0;
 	struct {
 		int offset;
@@ -494,7 +494,7 @@ void MapWalk::get_allowed_dpad_input()
 		if (has_bit(mem_.attribute_of(at), B_BG_BANK1))
 			allowed |= n.direction;
 	}
-	wram_.ow_allowed_d_pad_input() = allowed;
+	mem_.ow_allowed_d_pad_input() = allowed;
 }
 
 // Func_820e6: the level (wario_map_level) and path shape in wLevelArrowDirections1's
@@ -502,7 +502,7 @@ void MapWalk::get_allowed_dpad_input()
 void MapWalk::set_next_level()
 {
 	uint16_t paths = level_paths();
-	uint8_t arrows = wram_.level_arrow_directions1();
+	uint8_t arrows = mem_.level_arrow_directions1();
 	int i = 3; // down (or none: debug_nop is never reached)
 	if (arrows & PAD_RIGHT)
 		i = 0;
@@ -511,9 +511,9 @@ void MapWalk::set_next_level()
 	else if (arrows & PAD_UP)
 		i = 2;
 	uint16_t entry = static_cast<uint16_t>(paths + i);
-	wram_.wario_map_level() = mem_[entry];
-	wram_.ow_path_shape() = mem_[static_cast<uint16_t>(entry + 4)];
-	wram_.path_leg() = 0;
+	mem_.wario_map_level() = mem_[entry];
+	mem_.ow_path_shape() = mem_[static_cast<uint16_t>(entry + 4)];
+	mem_.path_leg() = 0;
 }
 
 // Func_810fc: the path's next leg; its new shape (0, 1 or 2), or $ff at its
@@ -526,22 +526,22 @@ uint8_t MapWalk::next_path_leg()
 		mem_.path_leg() = 0xff;
 		return 0xff;
 	case PATH_BEELINE: // to (path_target_y, path_target_x)
-		wram_.owy_coord2() = wram_.path_target_y();
-		wram_.owx_coord2() = wram_.path_target_x();
+		mem_.owy_coord2() = mem_.path_target_y();
+		mem_.owx_coord2() = mem_.path_target_x();
 		shape = 0;
 		return 0;
 	case PATH_Y_THEN_X:
-		wram_.owy_coord2() = wram_.path_target_y();
+		mem_.owy_coord2() = mem_.path_target_y();
 		shape = 1;
 		return 1;
 	case PATH_X_THEN_Y:
-		wram_.owx_coord2() = wram_.path_target_x();
+		mem_.owx_coord2() = mem_.path_target_x();
 		shape = 1;
 		return 1;
 	case PATH_S_SHAPE: { // halfway across first
-		uint8_t x = wram_.owx_coord1();
-		int8_t half = static_cast<int8_t>(static_cast<uint8_t>(wram_.path_target_x() - x)) >> 1;
-		wram_.owx_coord2() = static_cast<uint8_t>(x + half);
+		uint8_t x = mem_.owx_coord1();
+		int8_t half = static_cast<int8_t>(static_cast<uint8_t>(mem_.path_target_x() - x)) >> 1;
+		mem_.owx_coord2() = static_cast<uint8_t>(x + half);
 		shape = 2;
 		return 2;
 	}
@@ -565,10 +565,10 @@ void MapWalk::path_distances()
 		flags = flags | backwards;
 		return static_cast<uint8_t>(from - to);
 	};
-	uint8_t dy = distance(wram_.owy_coord1(), wram_.owy_coord2(), 1 << 1);
-	wram_.owy_distance() = dy;
-	uint8_t dx = distance(wram_.owx_coord1(), wram_.owx_coord2(), 1 << 2);
-	wram_.owx_distance() = dx;
+	uint8_t dy = distance(mem_.owy_coord1(), mem_.owy_coord2(), 1 << 1);
+	mem_.owy_distance() = dy;
+	uint8_t dx = distance(mem_.owx_coord1(), mem_.owx_coord2(), 1 << 2);
+	mem_.owx_distance() = dx;
 	uint8_t longer = dy, shorter = dx;
 	uint8_t bits = flags;
 	if (dy < dx) {
@@ -595,9 +595,9 @@ void MapWalk::path_step()
 	--left;
 	auto step = [this](bool x) { // .asm_82234
 		if (x)
-			wram_.owx_coord1() += mem_.path_line_step_x();
+			mem_.owx_coord1() += mem_.path_line_step_x();
 		else
-			wram_.owy_coord1() += mem_.path_line_step_y();
+			mem_.owy_coord1() += mem_.path_line_step_y();
 	};
 	uint8_t longer = mem_.path_line_longer();
 	uint8_t &accumulated = mem_.path_line_accumulated();
@@ -614,7 +614,7 @@ void MapWalk::path_step()
 // exits), by side
 uint16_t MapWalk::level_paths()
 {
-	uint8_t level = wram_.map_side_level_id();
+	uint8_t level = mem_.map_side_level_id();
 	uint16_t table = ADDR_OWLevelPaths;
 	if (level >= OW_EXITS) {
 		level = static_cast<uint8_t>(level - OW_EXIT_RIGHT);
@@ -622,20 +622,20 @@ uint16_t MapWalk::level_paths()
 	}
 	uint8_t index = static_cast<uint8_t>(level * 4);
 	// GetCthWordFromAthTable
-	uint16_t side = mem_.word(static_cast<uint16_t>(table + wram_.next_map_side() * 2));
+	uint16_t side = mem_.word(static_cast<uint16_t>(table + mem_.next_map_side() * 2));
 	return static_cast<uint16_t>(side + index * 2);
 }
 
 // Func_81142: Wario facing along the path's leg
 void MapWalk::face_path()
 {
-	uint8_t &flags = wram_.path_line_flags();
+	uint8_t &flags = mem_.path_line_flags();
 	uint8_t direction;
 	if (has_bit(flags, 0)) // along x: right, or left
 		direction = has_bit(flags, 2) ? PAD_LEFT : PAD_RIGHT;
 	else // along y: down, or up
 		direction = has_bit(flags, 1) ? PAD_UP : PAD_DOWN;
-	wram_.level_arrow_directions1() = direction;
+	mem_.level_arrow_directions1() = direction;
 }
 
 // Func_81055: the scene objects around Wario (behind and in front of him)
@@ -650,21 +650,21 @@ void MapWalk::update_objects()
 // the way he goes
 void MapWalk::update_wario()
 {
-	uint8_t &steps = wram_.map_step_sfx_frames();
-	bool reset = wram_.wario_map_level() == wram_.map_side_level_id();
+	uint8_t &steps = mem_.map_step_sfx_frames();
+	bool reset = mem_.wario_map_level() == mem_.map_side_level_id();
 	if (!reset) {
 		if (!steps)
 			play_sfx(mem_, SFX_12A);
 		++steps;
-		uint8_t period = has_bit(wram_.map_run(), 7) ? STEP_SFX_FRAMES / 4 : STEP_SFX_FRAMES;
+		uint8_t period = has_bit(mem_.map_run(), 7) ? STEP_SFX_FRAMES / 4 : STEP_SFX_FRAMES;
 		reset = steps >= period;
 	}
 	if (reset)
 		steps = 0;
 
-	uint8_t arrows = wram_.level_arrow_directions1();
-	if (arrows != wram_.shown_level_arrows()) {
-		wram_.shown_level_arrows() = arrows;
+	uint8_t arrows = mem_.level_arrow_directions1();
+	if (arrows != mem_.shown_level_arrows()) {
+		mem_.shown_level_arrows() = arrows;
 		uint8_t oam = OWWARIO_DOWN;
 		if (arrows & PAD_UP)
 			oam = OWWARIO_UP;
@@ -696,7 +696,7 @@ void MapWalk::set_wario_oam(uint8_t oam)
 // Func_8208d: Wario's animation and sprite
 void MapWalk::draw_wario()
 {
-	if (!wram_.map_wario_pose())
+	if (!mem_.map_wario_pose())
 		return;
 	home::update_ow_animation(gb_, OW_ANIMATION_BANK, mem_.map_wario(), mem_.map_wario_frameset());
 	home::load_ow_sprite_with_scroll(gb_, OW_ANIMATION_BANK, mem_.map_wario_sprites(), mem_.map_wario().oam());

@@ -16,7 +16,7 @@ static_assert(wGameOverWarioAnimationEnded == wGameOverWario + 11);
 
 void GameOver::run_state()
 {
-	switch (wram_.sub_state()) {
+	switch (mem_.sub_state()) {
 	case 0: home::fade_bg_to_white(gb_, FADE_SPEED_SLOW); break;
 	case 1: init(); break;
 	case 2: home::darken_bg_to_pal(gb_, FADE_SPEED_SLOW); break;
@@ -42,14 +42,14 @@ void GameOver::init()
 	home::VBLANK_SCREEN.install(gb_);
 
 	ram(rSCX) = 0;
-	wram_.scx() = 0;
+	mem_.scx() = 0;
 	ram(rSCY) = 0x60;
-	wram_.scy() = 0x60;
+	mem_.scy() = 0x60;
 
 	MenuObject w = wario();
 	w.init(0x80, 0x50, ADDR_Frameset_aaccb);
 	w.var() = 0;
-	wram_.sfx_timer() = 0;
+	mem_.sfx_timer() = 0;
 	w.animate(BANK_Frameset_aaccb);
 	home::load_game_over_sprite(gb_, wario().oam());
 
@@ -59,15 +59,15 @@ void GameOver::init()
 	text.load_sprite(ROM(gb_, OAM_dbbd2));
 
 	ram(rLCDC) = LCDC_DEFAULT;
-	wram_.timer() = 64;
-	++wram_.sub_state();
+	mem_.timer() = 64;
+	++mem_.sub_state();
 }
 
 void GameOver::update()
 {
 	MenuObject w = wario();
-	uint8_t &timer = wram_.timer();
-	uint8_t &scy = wram_.scy();
+	uint8_t &timer = mem_.timer();
+	uint8_t &scy = mem_.scy();
 	switch (w.var()) {
 	case 1: // the screen scrolls up to the text
 		scy -= 3;
@@ -79,7 +79,7 @@ void GameOver::update()
 		++w.var();
 		break;
 	case 2: // and bounces
-		if (wram_.global_counter() & 0x03)
+		if (mem_.global_counter() & 0x03)
 			return;
 		--timer;
 		if (timer & 0x01) {
@@ -93,11 +93,11 @@ void GameOver::update()
 		++w.var();
 		break;
 	case 3: // until A wakes Wario
-		if (!has_bit(wram_.joypad_pressed(), B_PAD_A))
+		if (!has_bit(mem_.joypad_pressed(), B_PAD_A))
 			break;
 		play_sfx(mem_, SFX_SELECTION);
 		w.set_frameset(ADDR_Frameset_aace2);
-		++wram_.sub_state();
+		++mem_.sub_state();
 		break;
 	default:
 		if (--timer)
@@ -112,7 +112,7 @@ void GameOver::update()
 void GameOver::wake_up()
 {
 	if (update_sprites(BANK_Frameset_aaccb, false))
-		++wram_.sub_state();
+		++mem_.sub_state();
 }
 
 bool GameOver::update_sprites(uint8_t bank, bool snore)

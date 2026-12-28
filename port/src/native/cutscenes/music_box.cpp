@@ -28,7 +28,7 @@ void MusicBox::load()
 {
 	load_pals2(BANK_Pals_b8ac0, pals_);
 	load_pals1(BANK_Pals_b8200, ADDR_Pals_b8200);
-	wram_.lcdc_flags_to_flip() = LCDC_BG_MAP;
+	mem_.lcdc_flags_to_flip() = LCDC_BG_MAP;
 	load_cutscenes2_gfx(gb_);
 	load_cutscene_bg_maps(gb_, 1);
 	load_cutscene_bg_maps(gb_, 4);
@@ -36,7 +36,7 @@ void MusicBox::load()
 
 void MusicBox::play()
 {
-	switch (wram_.scene_step()) {
+	switch (mem_.scene_step()) {
 	case 0:
 		wait(30);
 		break;

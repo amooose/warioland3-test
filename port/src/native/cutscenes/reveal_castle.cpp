@@ -33,7 +33,7 @@ void RevealCastle::play()
 		mem_.bg_pal_config().reg() = static_cast<uint8_t>(rBGPI);
 		advance();
 	};
-	switch (wram_.scene_step()) {
+	switch (mem_.scene_step()) {
 	case 0:
 		wait(30);
 		break;

@@ -21,12 +21,12 @@ constexpr uint16_t UPDATE_AUDIO_CALLBACK = ADDR_AudioFunc_UpdateAudio + 3;
 // the fuzzer can start with the engine's flags saying it's busy.
 class AudioCall {
 public:
-	explicit AudioCall(GB *gb) : gb_(gb), wram_(gb), mapped_(gb, AUDIO_RAM_BANK) {}
+	explicit AudioCall(GB *gb) : gb_(gb), mem_(gb), mapped_(gb, AUDIO_RAM_BANK) {}
 
 	// Whether the engine is free to run
 	bool begin()
 	{
-		uint8_t &flags = wram_.audio_engine_flags();
+		uint8_t &flags = mem_.audio_engine_flags();
 		if (has_bit(flags, AUDIOENG_HAS_BACKUP_BANK_F))
 			return false;
 		set_bit(flags, AUDIOENG_HAS_BACKUP_BANK_F);
@@ -38,10 +38,10 @@ public:
 	{
 		if (begin())
 			return true;
-		uint8_t &flags = wram_.audio_engine_flags();
+		uint8_t &flags = mem_.audio_engine_flags();
 		if (!has_bit(flags, AUDIOENG_HAS_CALLBACK_F)) {
 			set_bit(flags, AUDIOENG_HAS_CALLBACK_F);
-			wram_.audio_bank_callback() = UPDATE_AUDIO_CALLBACK;
+			mem_.audio_bank_callback() = UPDATE_AUDIO_CALLBACK;
 		}
 		return false;
 	}
@@ -49,9 +49,9 @@ public:
 	// Runs a deferred update (fade_param: see update), then lets the engine go
 	void finish(Engine &engine, uint8_t fade_param)
 	{
-		uint8_t &flags = wram_.audio_engine_flags();
+		uint8_t &flags = mem_.audio_engine_flags();
 		while (has_bit(flags, AUDIOENG_HAS_CALLBACK_F)) {
-			uint16_t callback = wram_.audio_bank_callback();
+			uint16_t callback = mem_.audio_bank_callback();
 			clear_bit(flags, AUDIOENG_HAS_CALLBACK_F);
 			if (callback != UPDATE_AUDIO_CALLBACK) {
 				// the original returns to whatever the garbage address holds
@@ -66,7 +66,7 @@ public:
 
 private:
 	GB *gb_;
-	Wram wram_;
+	Memory mem_;
 	WramBank mapped_;
 };
 

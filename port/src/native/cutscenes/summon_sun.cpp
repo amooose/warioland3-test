@@ -39,7 +39,7 @@ void SummonSun::load()
 
 void SummonSun::play()
 {
-	switch (wram_.scene_step()) {
+	switch (mem_.scene_step()) {
 	case 0:
 		wait(30);
 		break;
@@ -81,7 +81,7 @@ void SummonSun::play()
 		set_bg_pals_to_load();
 		copy_far(BANK_Pals_b8340, ADDR_Pals_b8340, mem_.ob_pals(), 8 * PAL_SIZE);
 		set_ob_pals_to_load();
-		wram_.collection_row() = 0x08;
+		mem_.collection_row() = 0x08;
 		advance();
 		break;
 	case 9: // .Func_9d4ec
@@ -94,7 +94,7 @@ void SummonSun::play()
 	case 11: { // .Func_9d504: the owl down, every 4 frames, then every 8
 		uint8_t &y = object(5).y();
 		uint8_t mask = y < 0x44 ? 0x03 : 0x07;
-		if (wram_.scene_frames() & mask)
+		if (mem_.scene_frames() & mask)
 			break;
 		++y;
 		if (y == 0x4e)
@@ -132,7 +132,7 @@ void SummonSun::draw_scene()
 	const SceneObject obj = animate(object(5), frameset(ADDR_Func_9f244__framesets, state), 0x1a); // Func_9f0b5
 	uint8_t now = object(5).state();
 	if (now == 0x02) { // .Func_9f26b
-		if (wram_.ow_animation_finished() == 0xff)
+		if (mem_.ow_animation_finished() == 0xff)
 			play_sfx(mem_, SFX_FLAP);
 	} else if (now == 0x01) { // .Func_9f27f: script_var tracks frame 1
 		uint8_t frame = obj.frame();

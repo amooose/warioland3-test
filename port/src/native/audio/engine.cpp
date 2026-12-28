@@ -58,46 +58,46 @@ uint16_t multiply(uint8_t b, uint8_t c)
 
 void Engine::set_channels(Channel first, uint8_t count)
 {
-	wram_.num_audio_channels() = count;
-	wram_.cur_channel_ptr() = first.base();
+	mem_.num_audio_channels() = count;
+	mem_.cur_channel_ptr() = first.base();
 }
 
 bool Engine::next_channel()
 {
-	uint8_t left = static_cast<uint8_t>(wram_.num_audio_channels() - 1);
-	wram_.num_audio_channels() = left;
+	uint8_t left = static_cast<uint8_t>(mem_.num_audio_channels() - 1);
+	mem_.num_audio_channels() = left;
 	if (!left)
 		return false;
-	wram_.cur_channel_ptr() = static_cast<uint16_t>(wram_.cur_channel_ptr() + CHANNEL_STRUCT_LENGTH);
+	mem_.cur_channel_ptr() = static_cast<uint16_t>(mem_.cur_channel_ptr() + CHANNEL_STRUCT_LENGTH);
 	return true;
 }
 
 void Engine::set_tracks(Track first, uint8_t count, uint8_t sound_register)
 {
-	wram_.num_tracks() = count;
-	wram_.cur_track_ptr() = first.base();
-	wram_.cur_sound_register() = sound_register;
+	mem_.num_tracks() = count;
+	mem_.cur_track_ptr() = first.base();
+	mem_.cur_sound_register() = sound_register;
 }
 
 bool Engine::next_track()
 {
-	uint8_t left = static_cast<uint8_t>(wram_.num_tracks() - 1);
-	wram_.num_tracks() = left;
+	uint8_t left = static_cast<uint8_t>(mem_.num_tracks() - 1);
+	mem_.num_tracks() = left;
 	if (!left)
 		return false;
-	wram_.cur_track_ptr() = static_cast<uint16_t>(wram_.cur_track_ptr() + TRACK_STRUCT_LENGTH);
-	wram_.cur_sound_register() += 5; // the next sound generator's registers
+	mem_.cur_track_ptr() = static_cast<uint16_t>(mem_.cur_track_ptr() + TRACK_STRUCT_LENGTH);
+	mem_.cur_sound_register() += 5; // the next sound generator's registers
 	return true;
 }
 
 uint8_t Engine::read_command_byte(uint16_t addr)
 {
-	return RomPtr(gb_, wram_.sound_bank(), addr)[0];
+	return RomPtr(gb_, mem_.sound_bank(), addr)[0];
 }
 
 uint16_t Engine::read_command_word(uint16_t addr)
 {
-	return RomPtr(gb_, wram_.sound_bank(), addr).word();
+	return RomPtr(gb_, mem_.sound_bank(), addr).word();
 }
 
 // ---------------------------------------------------------------------------
@@ -105,19 +105,19 @@ uint16_t Engine::read_command_word(uint16_t addr)
 
 void Engine::init()
 {
-	wram_.audio_engine_flags() = 0xff;
-	uint8_t bank_backup = wram_.audio_bank_backup();
-	for (uint8_t *byte = &wram_.audio_bank_backup(); byte <= &wram_.start_channel(); byte++)
+	mem_.audio_engine_flags() = 0xff;
+	uint8_t bank_backup = mem_.audio_bank_backup();
+	for (uint8_t *byte = &mem_.audio_bank_backup(); byte <= &mem_.start_channel(); byte++)
 		*byte = 0;
-	wram_.audio_bank_backup() = bank_backup;
+	mem_.audio_bank_backup() = bank_backup;
 
-	wram_.sfx_base_tempo() = 74;
-	wram_.sfx_tempo() = 74;
-	wram_.music_base_tempo() = 74;
-	wram_.music_tempo() = 74;
-	wram_.sfx_tempo_mult() = Q6_1_0;
-	wram_.music_tempo_mult() = Q6_1_0;
-	wram_.cur_wave_sample() = 0xff;
+	mem_.sfx_base_tempo() = 74;
+	mem_.sfx_tempo() = 74;
+	mem_.music_base_tempo() = 74;
+	mem_.music_tempo() = 74;
+	mem_.sfx_tempo_mult() = Q6_1_0;
+	mem_.music_tempo_mult() = Q6_1_0;
+	mem_.cur_wave_sample() = 0xff;
 
 	for (int i = 0; i < NUM_CHANNELS; i++)
 		channel(i).flags() = 0;
@@ -135,7 +135,7 @@ void Engine::init()
 	mem_[rAUD3ENA] = AUD3ENA_OFF;
 	mem_[rAUDTERM] = 0xff; // all channels in both speakers
 	mem_[rAUDVOL] = MAX_VOLUME;
-	wram_.audio_engine_flags() = 0x00;
+	mem_.audio_engine_flags() = 0x00;
 }
 
 void Engine::update(uint8_t caller_c)
@@ -148,9 +148,9 @@ void Engine::update(uint8_t caller_c)
 	for (int part = 0; part < 2; part++) {
 		const bool sfx = part == 0;
 		if (sfx)
-			set_bit(wram_.audio_engine_flags(), AUDIOENG_HANDLING_SFX_F);
+			set_bit(mem_.audio_engine_flags(), AUDIOENG_HANDLING_SFX_F);
 		else
-			clear_bit(wram_.audio_engine_flags(), AUDIOENG_HANDLING_SFX_F);
+			clear_bit(mem_.audio_engine_flags(), AUDIOENG_HANDLING_SFX_F);
 		const Tempo tempo = this->tempo(sfx);
 		tempo.beat += tempo.tempo;
 		auto set_part_channels = [&] { sfx ? set_sfx_channels() : set_music_channels(); };
@@ -179,8 +179,8 @@ void Engine::update(uint8_t caller_c)
 		update_track_output();
 	while (next_track());
 
-	uint8_t counter = wram_.frequency_drift_counter();
-	wram_.frequency_drift_counter() = static_cast<uint8_t>((counter ? counter : 0x0f) - 1);
+	uint8_t counter = mem_.frequency_drift_counter();
+	mem_.frequency_drift_counter() = static_cast<uint8_t>((counter ? counter : 0x0f) - 1);
 
 	// clear the channels' update flags, and collect which are active
 	uint8_t active = 0;
@@ -190,7 +190,7 @@ void Engine::update(uint8_t caller_c)
 		ch.flags() = flags;
 		active = static_cast<uint8_t>(active >> 1 | (flags & CHANFLAGS_ACTIVE));
 	}
-	wram_.active_channels() = active;
+	mem_.active_channels() = active;
 }
 
 // ---------------------------------------------------------------------------
@@ -205,32 +205,32 @@ void Engine::play_sfx(uint16_t id)
 	if (!load_sound(id))
 		return;
 
-	uint8_t start = wram_.start_channel();
+	uint8_t start = mem_.start_channel();
 	if (start & 0x80) {
 		// Any free SFX channels first (wSoundEngineParam4 is the bit of the
 		// channel, wSoundEngineParam3 collects the ones loaded), then the
 		// others whose sound has no higher priority.
 		set_sfx_channels();
-		wram_.sound_engine_param4() = 1;
-		wram_.sound_engine_param3() = 0;
+		mem_.sound_engine_param4() = 1;
+		mem_.sound_engine_param3() = 0;
 		do {
 			if (!cur_channel().active()) {
 				if (load_channel_with_sound())
 					return;
-				wram_.sound_engine_param3() |= wram_.sound_engine_param4();
+				mem_.sound_engine_param3() |= mem_.sound_engine_param4();
 			}
-			wram_.sound_engine_param4() = static_cast<uint8_t>(wram_.sound_engine_param4() << 1);
+			mem_.sound_engine_param4() = static_cast<uint8_t>(mem_.sound_engine_param4() << 1);
 		} while (next_channel());
 
 		set_sfx_channels();
-		wram_.sound_engine_param4() = 1;
+		mem_.sound_engine_param4() = 1;
 		do {
-			if (!(wram_.sound_engine_param3() & wram_.sound_engine_param4()) &&
-				wram_.sound_priority() >= cur_channel()[CHANNEL_PRIORITY]) {
+			if (!(mem_.sound_engine_param3() & mem_.sound_engine_param4()) &&
+				mem_.sound_priority() >= cur_channel()[CHANNEL_PRIORITY]) {
 				if (load_channel_with_sound())
 					return;
 			}
-			wram_.sound_engine_param4() = static_cast<uint8_t>(wram_.sound_engine_param4() << 1);
+			mem_.sound_engine_param4() = static_cast<uint8_t>(mem_.sound_engine_param4() << 1);
 		} while (next_channel());
 		return;
 	}
@@ -238,11 +238,11 @@ void Engine::play_sfx(uint16_t id)
 	// from the given channel on, over sounds of no higher priority
 	if (start >= CHAN5_F)
 		return;
-	wram_.num_audio_channels() = static_cast<uint8_t>(CHAN5_F - start);
-	wram_.cur_channel_ptr() = channel(start).base();
+	mem_.num_audio_channels() = static_cast<uint8_t>(CHAN5_F - start);
+	mem_.cur_channel_ptr() = channel(start).base();
 	for (;;) {
 		Channel ch = cur_channel();
-		bool load = !ch.active() || wram_.sound_priority() >= ch[CHANNEL_PRIORITY];
+		bool load = !ch.active() || mem_.sound_priority() >= ch[CHANNEL_PRIORITY];
 		if (load ? load_channel_with_sound() : skip_loading_channel())
 			return;
 		if (!next_channel())
@@ -256,9 +256,9 @@ void Engine::play_music(uint16_t id)
 		deactivate_music_channels();
 		return;
 	}
-	wram_.loaded_music() = id;
-	wram_.music_fade_out_period() = 0;
-	wram_.music_channels_off() = 0;
+	mem_.loaded_music() = id;
+	mem_.music_fade_out_period() = 0;
+	mem_.music_channels_off() = 0;
 	if (!load_sound(id))
 		return;
 
@@ -276,21 +276,21 @@ void Engine::play_music(uint16_t id)
 
 void Engine::play_new_music(uint16_t id)
 {
-	if (wram_.loaded_music() != id || !(wram_.active_channels() & MUSIC_CHANNELS))
+	if (mem_.loaded_music() != id || !(mem_.active_channels() & MUSIC_CHANNELS))
 		play_music(id);
 }
 
 void Engine::play_new_music_set_noise(uint16_t id)
 {
-	if (wram_.loaded_music() != id)
+	if (mem_.loaded_music() != id)
 		play_music(id);
-	else if (!(wram_.active_channels() & MUSIC_CHANNELS))
+	else if (!(mem_.active_channels() & MUSIC_CHANNELS))
 		resume_music();
 }
 
 void Engine::resume_music()
 {
-	wram_.music_channels_off() = 0;
+	mem_.music_channels_off() = 0;
 	set_music_channels();
 	do {
 		Channel ch = cur_channel();
@@ -309,11 +309,11 @@ bool Engine::load_sound(uint16_t id)
 
 	RomPtr header = ROM(gb_, SoundHeaders) + (id * 8 - 8);
 	uint16_t commands = header.word();
-	wram_.sound_bank() = header[2];
-	wram_.sound_priority() = header[4];
-	wram_.start_channel() = header[5];
-	wram_.num_channels() = header[6];
-	wram_.audio_cmd_ptr() = static_cast<uint16_t>(commands + 2);
+	mem_.sound_bank() = header[2];
+	mem_.sound_priority() = header[4];
+	mem_.start_channel() = header[5];
+	mem_.num_channels() = header[6];
+	mem_.audio_cmd_ptr() = static_cast<uint16_t>(commands + 2);
 	return true;
 }
 
@@ -323,21 +323,21 @@ bool Engine::load_channel_with_sound()
 {
 	Channel ch = cur_channel();
 	ch.flags() = CHANFLAGS_5 | CHANFLAGS_ACTIVE;
-	ch.word(CHANNEL_CMD_PTR) = wram_.audio_cmd_ptr();
-	ch[CHANNEL_SOUND_BANK] = wram_.sound_bank();
-	ch.word(CHANNEL_SOUND_ID) = wram_.cur_sound_id();
-	ch[CHANNEL_PRIORITY] = wram_.sound_priority();
+	ch.word(CHANNEL_CMD_PTR) = mem_.audio_cmd_ptr();
+	ch[CHANNEL_SOUND_BANK] = mem_.sound_bank();
+	ch.word(CHANNEL_SOUND_ID) = mem_.cur_sound_id();
+	ch[CHANNEL_PRIORITY] = mem_.sound_priority();
 	return skip_loading_channel();
 }
 
 // Moves on to the sound's next part. True when there's none left.
 bool Engine::skip_loading_channel()
 {
-	uint8_t left = static_cast<uint8_t>(wram_.num_channels() - 1);
-	wram_.num_channels() = left;
+	uint8_t left = static_cast<uint8_t>(mem_.num_channels() - 1);
+	mem_.num_channels() = left;
 	if (!left)
 		return true;
-	wram_.audio_cmd_ptr() = static_cast<uint16_t>(wram_.audio_cmd_ptr() + 2);
+	mem_.audio_cmd_ptr() = static_cast<uint16_t>(mem_.audio_cmd_ptr() + 2);
 	return false;
 }
 
@@ -361,7 +361,7 @@ void Engine::init_channel(Channel ch)
 	ch.flags() = CHANFLAGS_6 | CHANFLAGS_ACTIVE;
 	ch[CHANNEL_DURATION] = 0;
 	uint16_t pointer = ch.word(CHANNEL_CMD_PTR);
-	wram_.sound_bank() = ch[CHANNEL_SOUND_BANK];
+	mem_.sound_bank() = ch[CHANNEL_SOUND_BANK];
 	ch.word(CHANNEL_CMD_PTR) = read_command_word(pointer);
 	for (unsigned i = 0; i < sizeof(initial); i++)
 		ch[CHANNEL_PITCH + static_cast<int>(i)] = initial[i];
@@ -373,11 +373,11 @@ void Engine::turn_off_sfx(uint16_t id)
 		turn_sfx_off();
 		return;
 	}
-	wram_.cur_sound_id() = id;
+	mem_.cur_sound_id() = id;
 	set_sfx_channels();
 	do {
 		Channel ch = cur_channel();
-		if (ch.active() && ch[CHANNEL_SOUND_ID] == wram_.cur_sound_id().lo() &&
+		if (ch.active() && ch[CHANNEL_SOUND_ID] == mem_.cur_sound_id().lo() &&
 			ch[CHANNEL_SOUND_ID + 1] == mem_.cur_sound_id().hi())
 			ch.flags() = 0;
 	} while (next_channel());
@@ -398,7 +398,7 @@ void Engine::turn_music_off()
 
 void Engine::deactivate_music_channels()
 {
-	wram_.music_channels_off() = 0xff;
+	mem_.music_channels_off() = 0xff;
 	set_music_channels();
 	do
 		clear_bit(cur_channel().flags(), CHANFLAGS_ACTIVE_F);
@@ -408,7 +408,7 @@ void Engine::deactivate_music_channels()
 uint16_t Engine::playing_sound_id(uint8_t which)
 {
 	if (!which)
-		return (wram_.active_channels() & MUSIC_CHANNELS) ? static_cast<uint16_t>(wram_.loaded_music()) : 0;
+		return (mem_.active_channels() & MUSIC_CHANNELS) ? static_cast<uint16_t>(mem_.loaded_music()) : 0;
 	if (which >= NUM_SFX_CHANNELS + 1)
 		return 0;
 	Channel ch = channel(which - 1);
@@ -432,48 +432,48 @@ void Engine::execute_audio_mod_internal(uint8_t mod, uint8_t b, uint8_t c, uint8
 {
 	if (mod >= NUM_AUDIOMOD_FUNCTIONS)
 		return;
-	wram_.sound_engine_param1() = c;
-	wram_.sound_engine_param2() = b;
-	wram_.sound_engine_param3() = e;
-	wram_.sound_engine_param4() = d;
-	wram_.num_channels() = 0;
+	mem_.sound_engine_param1() = c;
+	mem_.sound_engine_param2() = b;
+	mem_.sound_engine_param3() = e;
+	mem_.sound_engine_param4() = d;
+	mem_.num_channels() = 0;
 
 	switch (ROM(gb_, AudioModFunctionTable).word(mod * 2)) {
 	case ADDR_AudioMod_Tempo:
-		if (wram_.sound_engine_param4()) {
-			wram_.sfx_tempo_mult() = wram_.sound_engine_param2();
+		if (mem_.sound_engine_param4()) {
+			mem_.sfx_tempo_mult() = mem_.sound_engine_param2();
 			calculate_tempo(tempo(true));
 		}
-		if (wram_.sound_engine_param3()) {
-			wram_.music_tempo_mult() = wram_.sound_engine_param2();
+		if (mem_.sound_engine_param3()) {
+			mem_.music_tempo_mult() = mem_.sound_engine_param2();
 			calculate_tempo(tempo(false));
 		}
 		return;
 	case ADDR_AudioMod_Pitch:
-		wram_.num_channels() |= CHANFLAGS_UPDATE_FREQUENCY;
+		mem_.num_channels() |= CHANFLAGS_UPDATE_FREQUENCY;
 		audio_mod_set_long(CHANNEL_PITCH_OFFSET_MOD);
 		return;
 	case ADDR_AudioMod_Volume:
-		wram_.num_channels() |= CHANFLAGS_UPDATE_VOLUME;
+		mem_.num_channels() |= CHANFLAGS_UPDATE_VOLUME;
 		audio_mod_set_short(CHANNEL_VOLUME_MOD);
 		return;
 	case ADDR_AudioMod_Pan:
-		wram_.num_channels() |= CHANFLAGS_UPDATE_SO;
+		mem_.num_channels() |= CHANFLAGS_UPDATE_SO;
 		audio_mod_set_short(CHANNEL_GLOBAL_PAN);
 		return;
 	case ADDR_AudioMod_VibratoAmplitude:
 		audio_mod_set_short(CHANNEL_VIBRATO_AMPLITUDE_MOD);
 		return;
 	case ADDR_AudioMod_VibratoSpeed: {
-		uint8_t speed = wram_.sound_engine_param2();
+		uint8_t speed = mem_.sound_engine_param2();
 		if (static_cast<uint8_t>(speed << 1)) {
 			audio_mod_set_short(CHANNEL_VIBRATO_SPEED);
 			return;
 		}
 		// speed $00 or $80: also sets the vibrato value
 		bool half = speed & 0x80;
-		wram_.sound_engine_param1() = half ? 0x80 : 0x00;
-		wram_.sound_engine_param2() = half ? 0x00 : 0x40;
+		mem_.sound_engine_param1() = half ? 0x80 : 0x00;
+		mem_.sound_engine_param2() = half ? 0x00 : 0x40;
 		audio_mod_set_long(CHANNEL_VIBRATO_SPEED);
 		return;
 	}
@@ -489,7 +489,7 @@ void Engine::execute_audio_mod_internal(uint8_t mod, uint8_t b, uint8_t c, uint8
 // PrepareChannelBitmasks: bit i selects channel i (SFX 1-4, then music).
 uint8_t Engine::channel_bitmask() const
 {
-	return static_cast<uint8_t>((wram_.sound_engine_param4() & 0x0f) | (swap(wram_.sound_engine_param3()) & 0xf0));
+	return static_cast<uint8_t>((mem_.sound_engine_param4() & 0x0f) | (swap(mem_.sound_engine_param3()) & 0xf0));
 }
 
 void Engine::audio_mod_set_short(int field)
@@ -498,8 +498,8 @@ void Engine::audio_mod_set_short(int field)
 	for (int i = 0; i < NUM_CHANNELS; i++, mask = rrca(mask)) {
 		Channel ch = channel(i);
 		if ((mask & 1) && ch.active()) {
-			ch.flags() |= wram_.num_channels();
-			ch[field] = wram_.sound_engine_param2();
+			ch.flags() |= mem_.num_channels();
+			ch[field] = mem_.sound_engine_param2();
 		}
 	}
 }
@@ -510,40 +510,40 @@ void Engine::audio_mod_set_long(int field)
 	for (int i = 0; i < NUM_CHANNELS; i++, mask = rrca(mask)) {
 		Channel ch = channel(i);
 		if ((mask & 1) && ch.active()) {
-			ch.flags() |= wram_.num_channels();
-			ch[field] = wram_.sound_engine_param1();
-			ch[field + 1] = wram_.sound_engine_param2();
+			ch.flags() |= mem_.num_channels();
+			ch[field] = mem_.sound_engine_param1();
+			ch[field + 1] = mem_.sound_engine_param2();
 		}
 	}
 }
 
 void Engine::set_music_fade_out(uint8_t period)
 {
-	wram_.music_fade_out_period() = period;
-	wram_.music_fade_out_timer() = period;
-	wram_.music_fade_out_volume_mult() = Q6_1_0;
+	mem_.music_fade_out_period() = period;
+	mem_.music_fade_out_timer() = period;
+	mem_.music_fade_out_volume_mult() = Q6_1_0;
 }
 
 void Engine::update_music_fade_out(uint8_t caller_c)
 {
-	if (wram_.music_channels_off())
+	if (mem_.music_channels_off())
 		return;
-	uint8_t period = wram_.music_fade_out_period();
+	uint8_t period = mem_.music_fade_out_period();
 	if (!period)
 		return;
-	uint8_t timer = static_cast<uint8_t>(wram_.music_fade_out_timer() - 1);
-	wram_.music_fade_out_timer() = timer;
+	uint8_t timer = static_cast<uint8_t>(mem_.music_fade_out_timer() - 1);
+	mem_.music_fade_out_timer() = timer;
 	if (timer)
 		return;
-	wram_.music_fade_out_timer() = period;
-	uint8_t volume = wram_.music_fade_out_volume_mult();
+	mem_.music_fade_out_timer() = period;
+	uint8_t volume = mem_.music_fade_out_volume_mult();
 	if (volume < Q6_0_063) {
-		wram_.music_fade_out_period() = 0;
+		mem_.music_fade_out_period() = 0;
 		deactivate_music_channels();
 		return;
 	}
 	volume = static_cast<uint8_t>(volume - Q6_0_063);
-	wram_.music_fade_out_volume_mult() = volume;
+	mem_.music_fade_out_volume_mult() = volume;
 	execute_audio_mod_internal(AUDIOMOD_VOLUME, volume, caller_c, 0x00, 0xff);
 }
 
@@ -567,7 +567,7 @@ void Engine::update_channel_without_commands()
 	uint8_t flags = ch.flags();
 	if (flags < CHANNEL_PLAYING)
 		return;
-	wram_.cur_channel_flags() = flags;
+	mem_.cur_channel_flags() = flags;
 	apply_channel_updates(ch, flags);
 }
 
@@ -581,7 +581,7 @@ void Engine::update_channel()
 		init_channel(ch);
 		flags = ch.flags();
 	}
-	wram_.cur_channel_flags() = flags;
+	mem_.cur_channel_flags() = flags;
 
 	uint8_t duration = ch[CHANNEL_DURATION];
 	if (duration) {
@@ -590,7 +590,7 @@ void Engine::update_channel()
 		return;
 	}
 	uint16_t cmd = ch.word(CHANNEL_CMD_PTR);
-	wram_.sound_bank() = ch[CHANNEL_SOUND_BANK];
+	mem_.sound_bank() = ch[CHANNEL_SOUND_BANK];
 	do_audio_commands(cmd);
 }
 
@@ -609,7 +609,7 @@ void Engine::update_vibrato(Channel ch)
 	uint8_t wave = static_cast<uint8_t>(value << 1); // a triangle wave
 	if (value & 0x80)
 		wave = static_cast<uint8_t>(~wave);
-	wram_.vibrato_value() = wave;
+	mem_.vibrato_value() = wave;
 
 	uint8_t amplitude = static_cast<uint8_t>(ch[CHANNEL_VIBRATO_AMPLITUDE] + ch[CHANNEL_VIBRATO_AMPLITUDE_MOD]);
 	bool enabled = ch[CHANNEL_VIBRATO_DISABLED] == FALSE;
@@ -623,15 +623,15 @@ void Engine::update_vibrato(Channel ch)
 			offset = static_cast<uint16_t>(diff << 3);
 		}
 		if (static_cast<uint8_t>(offset) != ch[CHANNEL_UNK_24]) {
-			wram_.cur_channel_flags() |= CHANFLAGS_UPDATE_FREQUENCY;
+			mem_.cur_channel_flags() |= CHANFLAGS_UPDATE_FREQUENCY;
 			ch[CHANNEL_UNK_24] = static_cast<uint8_t>(offset);
 		}
 		if (static_cast<uint8_t>(offset >> 8) != ch[CHANNEL_UNK_24 + 1]) {
-			wram_.cur_channel_flags() |= CHANFLAGS_UPDATE_FREQUENCY;
+			mem_.cur_channel_flags() |= CHANFLAGS_UPDATE_FREQUENCY;
 			ch[CHANNEL_UNK_24 + 1] = static_cast<uint8_t>(offset >> 8);
 		}
 	}
-	apply_channel_updates(ch, wram_.cur_channel_flags());
+	apply_channel_updates(ch, mem_.cur_channel_flags());
 }
 
 // Func_30651: recalculates the channel's frequency, output and volume as
@@ -645,18 +645,18 @@ void Engine::apply_channel_updates(Channel ch, uint8_t flags)
 		if (ch[CHANNEL_VIBRATO_DISABLED] == FALSE)
 			frequency = static_cast<uint16_t>(frequency + ch.word(CHANNEL_UNK_24));
 		ch.word(CHANNEL_FREQUENCY) = frequency;
-		flags = wram_.cur_channel_flags();
+		flags = mem_.cur_channel_flags();
 	}
 	if (flags & CHANFLAGS_UPDATE_SO) {
 		ch[CHANNEL_SO_FLAGS] = static_cast<uint8_t>(ch[CHANNEL_SINGLE_PAN] + ch[CHANNEL_GLOBAL_PAN]);
-		flags = wram_.cur_channel_flags();
+		flags = mem_.cur_channel_flags();
 	}
 	if (flags & CHANFLAGS_UPDATE_VOLUME) {
 		uint8_t volume = static_cast<uint8_t>((multiply_short(ch[CHANNEL_VOLUME], ch[CHANNEL_VOLUME_MOD]) + 0x0f) & 0xf0);
 		if (volume >= 0x40)
 			volume = 0xff;
 		ch[CHANNEL_UNK_2F] = rlca(rlca(volume));
-		flags = wram_.cur_channel_flags();
+		flags = mem_.cur_channel_flags();
 	}
 	ch.flags() = flags;
 }
@@ -672,11 +672,11 @@ void Engine::do_audio_commands(uint16_t cmd)
 		uint8_t first = static_cast<uint8_t>(bytes), second = static_cast<uint8_t>(bytes >> 8);
 		uint8_t command;
 		if (!(first & 0x80)) {
-			wram_.audio_cmd_arg() = first;
+			mem_.audio_cmd_arg() = first;
 			command = ch[CHANNEL_ACTIVE_COMMAND];
 		} else {
 			cmd++;
-			wram_.audio_cmd_arg() = second;
+			mem_.audio_cmd_arg() = second;
 			command = first;
 			if (command >= 0xbe)
 				ch[CHANNEL_ACTIVE_COMMAND] = command;
@@ -724,16 +724,16 @@ bool Engine::command_by_address(uint16_t handler, uint16_t &cmd)
 	case ADDR_AudioCmd_SetChannelDuration: return cmd_set_property(cmd, CHANNEL_LENGTH);
 	case ADDR_AudioCmd_SetChannelSweep: return cmd_set_property(cmd, CHANNEL_SWEEP);
 	case ADDR_AudioCmd_SetChannelVibratoDisabled:
-		wram_.cur_channel_flags() |= CHANNEL_UPDATES;
+		mem_.cur_channel_flags() |= CHANNEL_UPDATES;
 		return cmd_set_property(cmd, CHANNEL_VIBRATO_DISABLED);
 	case ADDR_AudioCmd_SetChannelUnk1e:
-		wram_.cur_channel_flags() |= CHANFLAGS_UPDATE_FREQUENCY;
+		mem_.cur_channel_flags() |= CHANFLAGS_UPDATE_FREQUENCY;
 		return cmd_set_property(cmd, CHANNEL_UNK_1E);
 	case ADDR_AudioCmd_Pan:
-		wram_.cur_channel_flags() |= CHANFLAGS_UPDATE_SO;
+		mem_.cur_channel_flags() |= CHANFLAGS_UPDATE_SO;
 		return cmd_set_signed(cmd, CHANNEL_SINGLE_PAN);
 	case ADDR_AudioCmd_SetChannelUnk1d:
-		wram_.cur_channel_flags() |= CHANFLAGS_UPDATE_FREQUENCY;
+		mem_.cur_channel_flags() |= CHANFLAGS_UPDATE_FREQUENCY;
 		return cmd_set_signed(cmd, CHANNEL_UNK_1D);
 	case ADDR_AudioCmd_SetChannelFadeInEnvelope: return cmd_set_high_nybble(cmd, CHANNEL_FADE_IN_ENVELOPE);
 	case ADDR_Func_309e8: return cmd_set_low_nybble(cmd, CHANNEL_FADE_IN_ENVELOPE);
@@ -758,11 +758,11 @@ bool Engine::cmd_clear_flags(uint16_t &)
 // Func_30727: a command from a second table, with its own argument byte
 bool Engine::cmd_extended(uint16_t &cmd)
 {
-	uint8_t index = wram_.audio_cmd_arg();
+	uint8_t index = mem_.audio_cmd_arg();
 	cmd++;
 	if (index >= 0x0c)
 		return cmd_clear_flags(cmd);
-	wram_.audio_cmd_arg() = read_command_byte(cmd);
+	mem_.audio_cmd_arg() = read_command_byte(cmd);
 	return run_command(ADDR_PointerTable_3070f, index, cmd);
 }
 
@@ -816,7 +816,7 @@ bool Engine::cmd_ret(uint16_t &cmd)
 bool Engine::cmd_loop(uint16_t &cmd)
 {
 	Channel ch = cur_channel();
-	uint8_t count = wram_.audio_cmd_arg();
+	uint8_t count = mem_.audio_cmd_arg();
 	cmd++;
 	if (!count)
 		return cmd_jump(cmd);
@@ -831,8 +831,8 @@ bool Engine::cmd_loop(uint16_t &cmd)
 
 bool Engine::cmd_set_tempo(uint16_t &cmd)
 {
-	const Tempo tempo = this->tempo(has_bit(wram_.audio_engine_flags(), AUDIOENG_HANDLING_SFX_F));
-	tempo.base = wram_.audio_cmd_arg();
+	const Tempo tempo = this->tempo(has_bit(mem_.audio_engine_flags(), AUDIOENG_HANDLING_SFX_F));
+	tempo.base = mem_.audio_cmd_arg();
 	cmd++;
 	calculate_tempo(tempo);
 	return true;
@@ -841,7 +841,7 @@ bool Engine::cmd_set_tempo(uint16_t &cmd)
 // SetChannelProperty
 bool Engine::cmd_set_property(uint16_t &cmd, int field)
 {
-	cur_channel()[field] = wram_.audio_cmd_arg();
+	cur_channel()[field] = mem_.audio_cmd_arg();
 	cmd++;
 	return true;
 }
@@ -850,24 +850,24 @@ bool Engine::cmd_set_property(uint16_t &cmd, int field)
 // note's own percussion sound for WAVE_28.
 bool Engine::cmd_set_wave(uint16_t &cmd)
 {
-	uint8_t wave = wram_.audio_cmd_arg();
+	uint8_t wave = mem_.audio_cmd_arg();
 	cmd++;
 	if (wave == WAVE_28) {
-		wram_.cur_channel_flags() |= CHANFLAGS_UPDATE_PERCUSSION;
+		mem_.cur_channel_flags() |= CHANFLAGS_UPDATE_PERCUSSION;
 		return true;
 	}
 	RomPtr data = ROM(gb_, Waves) + wave * 6;
 	Channel ch = cur_channel();
 	for (int i = 0; i < 5; i++)
 		ch[CHANNEL_TIMBRE + i] = data[i];
-	wram_.cur_channel_flags() &= ~CHANFLAGS_UPDATE_PERCUSSION;
+	mem_.cur_channel_flags() &= ~CHANFLAGS_UPDATE_PERCUSSION;
 	return true;
 }
 
 bool Engine::cmd_set_pitch_offset(uint16_t &cmd)
 {
 	Channel ch = cur_channel();
-	uint8_t offset = static_cast<uint8_t>(rlca(wram_.audio_cmd_arg()) - 0x80);
+	uint8_t offset = static_cast<uint8_t>(rlca(mem_.audio_cmd_arg()) - 0x80);
 	cmd++;
 	ch[CHANNEL_PITCH_OFFSET] = offset;
 	return set_pitch_product(ch, offset, ch[CHANNEL_PITCH_OFFSET_MULT]);
@@ -876,7 +876,7 @@ bool Engine::cmd_set_pitch_offset(uint16_t &cmd)
 bool Engine::cmd_set_pitch_offset_multiplier(uint16_t &cmd)
 {
 	Channel ch = cur_channel();
-	uint8_t mult = wram_.audio_cmd_arg();
+	uint8_t mult = mem_.audio_cmd_arg();
 	cmd++;
 	ch[CHANNEL_PITCH_OFFSET_MULT] = mult;
 	return set_pitch_product(ch, ch[CHANNEL_PITCH_OFFSET], mult);
@@ -892,14 +892,14 @@ bool Engine::set_pitch_product(Channel ch, uint8_t offset, uint8_t mult)
 	else
 		product = static_cast<uint16_t>(~(multiply(static_cast<uint8_t>(~magnitude), mult) - 1));
 	ch.word(CHANNEL_PITCH_PRODUCT) = product;
-	wram_.cur_channel_flags() |= CHANFLAGS_UPDATE_FREQUENCY;
+	mem_.cur_channel_flags() |= CHANFLAGS_UPDATE_FREQUENCY;
 	return true;
 }
 
 bool Engine::cmd_set_vibrato_speed(uint16_t &cmd)
 {
 	Channel ch = cur_channel();
-	uint8_t speed = wram_.audio_cmd_arg();
+	uint8_t speed = mem_.audio_cmd_arg();
 	cmd++;
 	ch[CHANNEL_VIBRATO_SPEED] = speed;
 	if (!static_cast<uint8_t>(speed << 1))
@@ -909,8 +909,8 @@ bool Engine::cmd_set_vibrato_speed(uint16_t &cmd)
 
 bool Engine::cmd_set_volume(uint16_t &cmd)
 {
-	wram_.cur_channel_flags() |= CHANFLAGS_UPDATE_VOLUME;
-	cur_channel()[CHANNEL_VOLUME] = rlca(wram_.audio_cmd_arg());
+	mem_.cur_channel_flags() |= CHANFLAGS_UPDATE_VOLUME;
+	cur_channel()[CHANNEL_VOLUME] = rlca(mem_.audio_cmd_arg());
 	cmd++;
 	return true;
 }
@@ -918,7 +918,7 @@ bool Engine::cmd_set_volume(uint16_t &cmd)
 // Func_3098b: a signed value, centred on $80
 bool Engine::cmd_set_signed(uint16_t &cmd, int field)
 {
-	cur_channel()[field] = static_cast<uint8_t>(rlca(wram_.audio_cmd_arg()) - 0x80);
+	cur_channel()[field] = static_cast<uint8_t>(rlca(mem_.audio_cmd_arg()) - 0x80);
 	cmd++;
 	return true;
 }
@@ -926,7 +926,7 @@ bool Engine::cmd_set_signed(uint16_t &cmd, int field)
 bool Engine::cmd_set_high_nybble(uint16_t &cmd, int field)
 {
 	uint8_t &value = cur_channel()[field];
-	value = static_cast<uint8_t>((swap(wram_.audio_cmd_arg()) & 0xf0) | (value & 0x0f));
+	value = static_cast<uint8_t>((swap(mem_.audio_cmd_arg()) & 0xf0) | (value & 0x0f));
 	cmd++;
 	return true;
 }
@@ -934,7 +934,7 @@ bool Engine::cmd_set_high_nybble(uint16_t &cmd, int field)
 bool Engine::cmd_set_low_nybble(uint16_t &cmd, int field)
 {
 	uint8_t &value = cur_channel()[field];
-	value = static_cast<uint8_t>((wram_.audio_cmd_arg() & 0x0f) | (value & 0xf0));
+	value = static_cast<uint8_t>((mem_.audio_cmd_arg() & 0x0f) | (value & 0xf0));
 	cmd++;
 	return true;
 }
@@ -948,7 +948,7 @@ bool Engine::cmd_note(uint16_t &cmd, uint8_t duration)
 	Channel ch = cur_channel();
 	ch[CHANNEL_UNK_0B] = duration;
 	uint8_t seen = 0;
-	uint8_t arg = wram_.audio_cmd_arg();
+	uint8_t arg = mem_.audio_cmd_arg();
 	for (bool first = true;; first = false) {
 		if (!first) {
 			cmd++;
@@ -975,15 +975,15 @@ bool Engine::cmd_note(uint16_t &cmd, uint8_t duration)
 	}
 
 	uint8_t note = static_cast<uint8_t>(ch[CHANNEL_PITCH] + ch[CHANNEL_SEMITONE_OFFSET]);
-	wram_.sound_engine_param3() = note;
-	wram_.sound_engine_param4() = note;
+	mem_.sound_engine_param3() = note;
+	mem_.sound_engine_param4() = note;
 	ch[CHANNEL_VIBRATO_COUNTER] = ch[CHANNEL_VIBRATO_DELAY];
 
-	if (wram_.cur_channel_flags() & CHANFLAGS_UPDATE_PERCUSSION) {
+	if (mem_.cur_channel_flags() & CHANFLAGS_UPDATE_PERCUSSION) {
 		RomPtr data = ROM(gb_, Waves) + static_cast<uint8_t>(note + 4) * 6;
 		for (int i = 0; i < 5; i++)
 			ch[CHANNEL_TIMBRE + i] = data[i];
-		wram_.sound_engine_param4() = data[5];
+		mem_.sound_engine_param4() = data[5];
 	}
 
 	// the timbre selects the track: duty cycles for the two square waves,
@@ -1001,12 +1001,12 @@ bool Engine::cmd_note(uint16_t &cmd, uint8_t duration)
 			set_tracks(track(0), 1, static_cast<uint8_t>(rAUD1ENV));
 	}
 
-	uint8_t owner = wram_.num_audio_channels();
-	if (has_bit(wram_.audio_engine_flags(), AUDIOENG_HANDLING_SFX_F))
+	uint8_t owner = mem_.num_audio_channels();
+	if (has_bit(mem_.audio_engine_flags(), AUDIOENG_HANDLING_SFX_F))
 		owner |= 0x80;
-	wram_.temp_track_owner() = owner;
+	mem_.temp_track_owner() = owner;
 	uint8_t priority = ch[CHANNEL_PRIORITY];
-	wram_.temp_track_priority() = priority;
+	mem_.temp_track_priority() = priority;
 
 	Track tr = cur_track();
 	uint8_t track_flags = tr.flags();
@@ -1018,17 +1018,17 @@ bool Engine::cmd_note(uint16_t &cmd, uint8_t duration)
 	}
 	if (take) {
 		turn_sound_register_off();
-		uint16_t channel = wram_.cur_channel_ptr();
+		uint16_t channel = mem_.cur_channel_ptr();
 		tr = cur_track();
 		tr.flags() = TRACKFLAGS_4 | TRACKFLAGS_5 | TRACKFLAGS_6 | TRACKFLAGS_7;
-		tr[TRACK_PRIORITY] = wram_.temp_track_priority();
-		tr[TRACK_UNK02] = wram_.temp_track_owner();
-		tr[TRACK_UNK03] = wram_.sound_engine_param3();
+		tr[TRACK_PRIORITY] = mem_.temp_track_priority();
+		tr[TRACK_UNK02] = mem_.temp_track_owner();
+		tr[TRACK_UNK03] = mem_.sound_engine_param3();
 		tr.word(TRACK_CHANNEL_PTR) = channel;
 		for (int i = 0; i < 7; i++) // CHANNEL_UNK_0A .. CHANNEL_FADE_OUT_ENVELOPE
 			tr[TRACK_UNK06 + i] = ch[CHANNEL_UNK_0A + i];
 		tr[TRACK_UNK0D] = 0;
-		tr[TRACK_UNK0E] = wram_.sound_engine_param4();
+		tr[TRACK_UNK0E] = mem_.sound_engine_param4();
 	}
 	// the note's arguments are all read: cmd stays where it was
 	return true;
@@ -1039,17 +1039,17 @@ bool Engine::cmd_note(uint16_t &cmd, uint8_t duration)
 bool Engine::cmd_stop_note(uint16_t &cmd)
 {
 	Channel ch = cur_channel();
-	uint8_t arg = wram_.audio_cmd_arg();
+	uint8_t arg = mem_.audio_cmd_arg();
 	if (!(arg & 0x80) && arg >= 0x24) {
 		cmd++;
 		ch[CHANNEL_PITCH] = arg;
 	}
 	uint8_t note = static_cast<uint8_t>(ch[CHANNEL_PITCH] + ch[CHANNEL_SEMITONE_OFFSET]);
-	wram_.sound_engine_param3() = note;
+	mem_.sound_engine_param3() = note;
 
 	set_all_tracks();
-	uint8_t owner = wram_.num_audio_channels();
-	if (has_bit(wram_.audio_engine_flags(), AUDIOENG_HANDLING_SFX_F))
+	uint8_t owner = mem_.num_audio_channels();
+	if (has_bit(mem_.audio_engine_flags(), AUDIOENG_HANDLING_SFX_F))
 		owner |= 0x80;
 	for (;;) {
 		Track tr = cur_track();
@@ -1124,8 +1124,8 @@ uint8_t Engine::set_track_fade_out_volume(Track tr)
 // bits: when they change, its volume needs updating.
 uint8_t Engine::check_sound3_envelope(uint8_t envelope, uint8_t old)
 {
-	if (wram_.cur_sound_register() == SOUND3 && ((envelope ^ old) & 0xc0))
-		wram_.cur_channel_flags() |= CHANFLAGS_UPDATE_VOLUME;
+	if (mem_.cur_sound_register() == SOUND3 && ((envelope ^ old) & 0xc0))
+		mem_.cur_channel_flags() |= CHANFLAGS_UPDATE_VOLUME;
 	return envelope;
 }
 
@@ -1140,20 +1140,20 @@ void Engine::update_track_output()
 	if (!(flags & TRACKFLAGS_7))
 		return;
 	uint16_t channel = tr.word(TRACK_CHANNEL_PTR);
-	wram_.cur_channel_ptr() = channel;
+	mem_.cur_channel_ptr() = channel;
 	uint8_t channel_flags = cur_channel().flags();
 	if (channel_flags < CHANNEL_PLAYING) {
 		release_track(tr);
 		return;
 	}
-	wram_.cur_channel_flags() = channel_flags;
+	mem_.cur_channel_flags() = channel_flags;
 
 	constexpr int ENVELOPE = TRACK_VOLUME_ENVELOPE;
 	constexpr int STEP = TRACK_VOLUME_ENVELOPE + 1; // the envelope's step counter
 	enum class Step { L30c95, L30ce9, L30d22, L30d70, L30cba, L30d3b, L30d77, L30d84, L30d95, L30d9d } step;
 
 	if (!(flags & TRACKFLAGS_6)) {
-		if (!wram_.frequency_drift_counter())
+		if (!mem_.frequency_drift_counter())
 			++tr[TRACK_FREQUENCY];
 		++tr[TRACK_FREQUENCY];
 		if (flags & TRACKFLAGS_5)
@@ -1165,7 +1165,7 @@ void Engine::update_track_output()
 		if (tr.flags() & TRACKFLAGS_5) {
 			// a new note: fade in
 			set_timbre();
-			wram_.cur_channel_flags() |= CHANNEL_UPDATES;
+			mem_.cur_channel_flags() |= CHANNEL_UPDATES;
 			set_track_volume(tr);
 			uint8_t rate = rrca(static_cast<uint8_t>(~swap(tr[TRACK_FADE_IN_ENVELOPE]))) & 0x07;
 			if (!rate) {
@@ -1193,7 +1193,7 @@ void Engine::update_track_output()
 	for (;;) {
 		switch (step) {
 		case Step::L30c95: {
-			if (wram_.cur_channel_flags() & CHANFLAGS_UPDATE_VOLUME)
+			if (mem_.cur_channel_flags() & CHANFLAGS_UPDATE_VOLUME)
 				set_track_volume(tr);
 			if (static_cast<uint8_t>((tr[ENVELOPE] & 0x07) - 1) < tr[STEP]) {
 				tr[STEP] = 0;
@@ -1231,7 +1231,7 @@ void Engine::update_track_output()
 		}
 
 		case Step::L30ce9: {
-			if (wram_.cur_channel_flags() & CHANFLAGS_UPDATE_VOLUME)
+			if (mem_.cur_channel_flags() & CHANFLAGS_UPDATE_VOLUME)
 				set_track_fade_out_volume(tr);
 			uint8_t rate = tr[ENVELOPE] & 0x07;
 			if (!rate) {
@@ -1308,22 +1308,22 @@ void Engine::update_track_output()
 			return;
 
 		case Step::L30d84:
-			if (wram_.cur_sound_register() != SOUND3)
-				wram_.cur_channel_flags() &= ~CHANFLAGS_UPDATE_VOLUME;
+			if (mem_.cur_sound_register() != SOUND3)
+				mem_.cur_channel_flags() &= ~CHANFLAGS_UPDATE_VOLUME;
 			step = Step::L30d9d;
 			break;
 
 		case Step::L30d95:
-			wram_.cur_channel_flags() |= CHANFLAGS_UPDATE_VOLUME;
+			mem_.cur_channel_flags() |= CHANFLAGS_UPDATE_VOLUME;
 			step = Step::L30d9d;
 			break;
 
 		case Step::L30d9d:
-			if (wram_.cur_channel_flags() & CHANFLAGS_UPDATE_FREQUENCY)
+			if (mem_.cur_channel_flags() & CHANFLAGS_UPDATE_FREQUENCY)
 				set_frequency();
-			if (wram_.cur_channel_flags() & CHANFLAGS_UPDATE_SO)
+			if (mem_.cur_channel_flags() & CHANFLAGS_UPDATE_SO)
 				set_sound_output();
-			if (wram_.cur_channel_flags() & CHANFLAGS_UPDATE_VOLUME)
+			if (mem_.cur_channel_flags() & CHANFLAGS_UPDATE_VOLUME)
 				set_volume_envelope();
 			return;
 		}
@@ -1336,7 +1336,7 @@ void Engine::update_track_output()
 void Engine::set_timbre()
 {
 	Track tr = cur_track();
-	uint8_t reg = wram_.cur_sound_register();
+	uint8_t reg = mem_.cur_sound_register();
 	uint8_t timbre = tr[TRACK_TIMBRE];
 	uint8_t length = tr[TRACK_LENGTH];
 
@@ -1362,9 +1362,9 @@ void Engine::set_timbre()
 			high = 0x40;
 		}
 		mem_[rAUD3HIGH] = high;
-		if (wram_.cur_wave_sample() == sample)
+		if (mem_.cur_wave_sample() == sample)
 			return;
-		wram_.cur_wave_sample() = sample;
+		mem_.cur_wave_sample() = sample;
 		RomPtr data = ROM(gb_, WaveSamples) + sample * 16;
 		for (int i = 0; i < AUD3WAVE_SIZE; i++)
 			mem_[static_cast<uint16_t>(_AUD3WAVERAM + i)] = data[i];
@@ -1387,7 +1387,7 @@ void Engine::set_frequency()
 	uint16_t frequency = cur_channel().word(CHANNEL_FREQUENCY);
 	Track tr = cur_track();
 	uint8_t note = static_cast<uint8_t>(tr[TRACK_UNK0E] + (frequency >> 8));
-	uint8_t reg = wram_.cur_sound_register();
+	uint8_t reg = mem_.cur_sound_register();
 
 	if (reg > SOUND3) {
 		// noise: the note sets the clock shift and divider
@@ -1429,7 +1429,7 @@ void Engine::set_frequency()
 void Engine::set_sound_output()
 {
 	uint8_t so_flags = cur_channel()[CHANNEL_SO_FLAGS];
-	uint8_t reg = wram_.cur_sound_register();
+	uint8_t reg = mem_.cur_sound_register();
 	uint8_t mask;
 	if (reg < SOUND2)
 		mask = AUDTERM_1_RIGHT | AUDTERM_1_LEFT;
@@ -1451,7 +1451,7 @@ void Engine::set_volume_envelope()
 {
 	Track tr = cur_track();
 	uint8_t envelope = tr[TRACK_VOLUME_ENVELOPE];
-	uint8_t reg = wram_.cur_sound_register();
+	uint8_t reg = mem_.cur_sound_register();
 	if (reg < SOUND3) {
 		mem_[io(reg)] = envelope;
 		mem_[io(static_cast<uint8_t>(reg + 2))] = tr[TRACK_FREQUENCY + 1];
@@ -1471,7 +1471,7 @@ void Engine::set_volume_envelope()
 
 void Engine::turn_sound_register_off()
 {
-	uint8_t reg = wram_.cur_sound_register();
+	uint8_t reg = mem_.cur_sound_register();
 	if (reg == SOUND3) {
 		mem_[rAUD3ENA] = AUD3ENA_OFF;
 		return;

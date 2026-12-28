@@ -18,7 +18,7 @@
 //
 //   gen ram <warioland3.sym> <out.h>
 //     Lists the RAM labels (wFoo, hFoo) with C++ names for the C++ modules
-//     (src/native/ram.hpp): WRAM(foo_bar, wFooBar) / HRAM(...), one per
+//     (src/native/native.hpp): WRAM(foo_bar, wFooBar) / HRAM(...), one per
 //     label, wFooBar -> foo_bar.
 //
 //   gen ports <out.c> <list of files>
@@ -495,7 +495,7 @@ static int gen_ram(const char *in, const char *out)
 		return 1;
 	}
 	fprintf(o, "// Generated from %s by port/tools/gen.c. Do not edit.\n", base_name(in));
-	fprintf(o, "// The RAM labels' C++ names, for src/native/ram.hpp.\n");
+	fprintf(o, "// The RAM labels' C++ names, for src/native/native.hpp.\n");
 	static char seen[8192][64];
 	int nseen = 0;
 	char line[512];

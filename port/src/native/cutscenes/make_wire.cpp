@@ -50,7 +50,7 @@ void MakeWire::play()
 		if (at == want)
 			advance();
 	};
-	switch (wram_.scene_step()) {
+	switch (mem_.scene_step()) {
 	case 0:
 		wait(30);
 		break;

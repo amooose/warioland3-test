@@ -6,14 +6,14 @@ namespace wl3::action_help {
 void HighJumpBootsDemo::run()
 {
 	run_state();
-	if (wram_.action_help_blacked_out())
+	if (mem_.action_help_blacked_out())
 		return;
 	MenuObject block = object(5);
-	if (!wram_.action_help_frozen()) {
+	if (!mem_.action_help_frozen()) {
 		animate_object(block);
 		animate_object(enemy());
 		animate_wario(0x05);
-		wario().animation_ended() = wram_.obj_anim_was_reset();
+		wario().animation_ended() = mem_.obj_anim_was_reset();
 	}
 	load_object_sprite(block);
 	load_object_sprite(enemy());
@@ -39,7 +39,7 @@ uint8_t HighJumpBootsDemo::jump_by(uint16_t table, Step step)
 
 void HighJumpBootsDemo::run_state()
 {
-	switch (wram_.action_help_state()) {
+	switch (mem_.action_help_state()) {
 	case 0: init_demo(); break;
 	case 1:
 		if (timer_done())

@@ -59,7 +59,7 @@ uint8_t level_row(uint8_t level, uint8_t &column)
 
 void ClearScreen::run_state()
 {
-	switch (wram_.sub_state()) {
+	switch (mem_.sub_state()) {
 	case 0: home::fade_bg_to_white(gb_, FADE_SPEED_SLOW); break;
 	case 1: init(); break;
 	case 2: home::darken_bg_to_pal(gb_, FADE_SPEED_SLOW); break;
@@ -108,7 +108,7 @@ void ClearScreen::animate_wario(Byte played, uint16_t next_frameset)
 {
 	MenuObject w = wario();
 	w.animate(BANK__ClearScreenStateTable);
-	if (played || !wram_.obj_anim_was_reset())
+	if (played || !mem_.obj_anim_was_reset())
 		return;
 	played = TRUE;
 	w.set_frameset(next_frameset);
@@ -126,7 +126,7 @@ void ClearScreen::stop_sfx()
 
 void ClearScreen::init()
 {
-	wram_.reset_disabled() = TRUE;
+	mem_.reset_disabled() = TRUE;
 	routines_.disable_lcd();
 	home::fill_bg_map0(gb_, 0xff);
 	routines_.clear_virtual_oam();
@@ -151,7 +151,7 @@ void ClearScreen::init()
 		{GREEN_TREASURE_F, 11, 0x5c},
 		{BLUE_TREASURE_F, 15, 0x5c},
 	};
-	uint8_t &flags = wram_.key_and_treasure_flags();
+	uint8_t &flags = mem_.key_and_treasure_flags();
 	for (const auto &t : TREASURES)
 		if (has_bit(flags, t.flag)) {
 			uint16_t addr = static_cast<uint16_t>(v0BGMap0 + 8 * TILEMAP_WIDTH + t.x);
@@ -161,17 +161,17 @@ void ClearScreen::init()
 
 	update_num_collected_treasures();
 	VBLANK_CLEAR.install(gb_);
-	wram_.scx() = 0;
+	mem_.scx() = 0;
 	mem_[rSCX] = 0;
-	wram_.scy() = 0x04;
+	mem_.scy() = 0x04;
 	mem_[rSCY] = 0x04;
 	set_up_sprites();
 
-	if (wram_.power_up_level() & ACTION_HELP_LEVEL_CLEAR)
+	if (mem_.power_up_level() & ACTION_HELP_LEVEL_CLEAR)
 		update_object(object(8));
 	wario().animate(BANK__ClearScreenStateTable);
 	draw_wario();
-	if (wram_.level_end_screen() != LVLEND_NO_TREASURE)
+	if (mem_.level_end_screen() != LVLEND_NO_TREASURE)
 		update_object(object(1));
 	update_object(object(2));
 	// the music boxes: object 7 for the first, to object 3 for the fifth
@@ -180,7 +180,7 @@ void ClearScreen::init()
 		update_object(object(BOXES[i]));
 
 	mem_[rLCDC] = LCDC_DEFAULT;
-	++wram_.sub_state();
+	++mem_.sub_state();
 }
 
 // The treasure found goes to the collected ones; the music boxes are the
@@ -188,56 +188,56 @@ void ClearScreen::init()
 void ClearScreen::count_music_boxes()
 {
 	WramBank mapped(gb_, BANK_wTreasuresCollected);
-	uint8_t param = wram_.transition_param();
+	uint8_t param = mem_.transition_param();
 	if (param != TRANSITION_RETURN_TO_MAP) {
 		// its bit in wTreasuresCollected
 		mem_.treasures_collected(param >> 3) |= static_cast<uint8_t>(((param & 4) ? 0x10 : 1) << (param & 3));
 	}
-	uint8_t collected = wram_.treasures_collected();
+	uint8_t collected = mem_.treasures_collected();
 	uint8_t boxes = 0;
 	for (int bit = 5; bit >= 1; bit--)
 		if (collected & (1 << bit)) {
 			boxes = static_cast<uint8_t>(bit);
 			break;
 		}
-	wram_.num_music_boxes() = boxes;
+	mem_.num_music_boxes() = boxes;
 }
 
 uint8_t ClearScreen::music_boxes() const
 {
-	uint8_t boxes = wram_.num_music_boxes();
+	uint8_t boxes = mem_.num_music_boxes();
 	return boxes > 5 ? 5 : boxes;
 }
 
 void ClearScreen::update()
 {
-	if (wram_.power_up_level() & ACTION_HELP_LEVEL_CLEAR)
+	if (mem_.power_up_level() & ACTION_HELP_LEVEL_CLEAR)
 		update_object(object(8));
-	bool to_map = wram_.transition_param() == TRANSITION_RETURN_TO_MAP;
-	animate_wario(wram_.clear_screen_wario_var(), to_map ? ADDR_Frameset_d4d5f : ADDR_Frameset_d4d1b);
+	bool to_map = mem_.transition_param() == TRANSITION_RETURN_TO_MAP;
+	animate_wario(mem_.clear_screen_wario_var(), to_map ? ADDR_Frameset_d4d5f : ADDR_Frameset_d4d1b);
 	draw_wario();
 	draw(object(2));
-	if (wram_.level_end_screen() != LVLEND_NO_TREASURE)
+	if (mem_.level_end_screen() != LVLEND_NO_TREASURE)
 		update_object(object(1));
 	for (int i = music_boxes() - 1; i >= 0; i--)
 		draw(object(BOXES[4 - i]));
 	routines_.clear_unused_virtual_oam();
-	if (has_bit(wram_.joypad_pressed(), B_PAD_A))
-		wram_.sub_state() = SST_CLEAR_MUSICAL_COINS; // OpenMusicalCoinsScreen
+	if (has_bit(mem_.joypad_pressed(), B_PAD_A))
+		mem_.sub_state() = SST_CLEAR_MUSICAL_COINS; // OpenMusicalCoinsScreen
 }
 
 // Back to the map, or on to the treasure's own transition; a power-up's
 // treasure shows its Action Help after.
 void ClearScreen::set_treasure_transition_param()
 {
-	uint8_t screen = wram_.level_end_screen();
+	uint8_t screen = mem_.level_end_screen();
 	if (screen == LVLEND_NO_TREASURE) {
-		wram_.transition_param() = TRANSITION_RETURN_TO_MAP;
+		mem_.transition_param() = TRANSITION_RETURN_TO_MAP;
 		return;
 	}
-	uint8_t index = static_cast<uint8_t>((wram_.level() >> 3) * 4 + screen - 1);
+	uint8_t index = static_cast<uint8_t>((mem_.level() >> 3) * 4 + screen - 1);
 	uint8_t treasure = ROM(gb_, LevelTreasureIDs_WithoutTemple)[index];
-	wram_.transition_param() = treasure;
+	mem_.transition_param() = treasure;
 	static constexpr uint8_t POWER_UPS[][2] = {
 		{LEAD_OVERALLS_T, LEAD_OVERALLS},
 		{SWIMMING_FLIPPERS_T, SWIMMING_FLIPPERS},
@@ -251,7 +251,7 @@ void ClearScreen::set_treasure_transition_param()
 	};
 	for (const auto &p : POWER_UPS)
 		if (treasure == p[0]) {
-			wram_.power_up_level() = p[1] | ACTION_HELP_LEVEL_CLEAR;
+			mem_.power_up_level() = p[1] | ACTION_HELP_LEVEL_CLEAR;
 			return;
 		}
 }
@@ -279,24 +279,24 @@ void ClearScreen::load_gfx()
 	routines_.decompress(ROM(gb_, ClearScreen2Gfx), v0Tiles0);
 	mem_[rVBK] = 0;
 	routines_.decompress(ROM(gb_, ClearScreen1Gfx), v0Tiles1);
-	wram_.temp_bank() = BANK_WarioClearGfx;
+	mem_.temp_bank() = BANK_WarioClearGfx;
 	routines_.far_copy(ADDR_WarioClearGfx, v0Tiles0, 0x80 * TILE_SIZE);
 }
 
 // the power-up, Wario, the treasure and the music boxes
 void ClearScreen::set_up_sprites()
 {
-	if (wram_.power_up_level() & ACTION_HELP_LEVEL_CLEAR)
+	if (mem_.power_up_level() & ACTION_HELP_LEVEL_CLEAR)
 		object(8).init(0x53, 0x24, ADDR_Frameset_d506b);
-	bool to_map = wram_.transition_param() == TRANSITION_RETURN_TO_MAP;
+	bool to_map = mem_.transition_param() == TRANSITION_RETURN_TO_MAP;
 	wario().init(0x76, 0x34, to_map ? ADDR_Frameset_d4d58 : ADDR_Frameset_d4d18);
-	wram_.clear_screen_wario_var() = 0;
+	mem_.clear_screen_wario_var() = 0;
 
 	static constexpr uint8_t SCREENS[4] = {
 		LVLEND_GREY_TREASURE, LVLEND_RED_TREASURE, LVLEND_GREEN_TREASURE, LVLEND_BLUE_TREASURE,
 	};
 	uint16_t music = MUSIC_LEVEL_CLEAR_NO_TREASURE;
-	uint8_t screen = wram_.level_end_screen();
+	uint8_t screen = mem_.level_end_screen();
 	for (int t = 0; t < 4; t++)
 		if (screen == SCREENS[t]) {
 			uint16_t params = static_cast<uint16_t>(TREASURE_PARAMS + 4 * t);
@@ -340,33 +340,33 @@ constexpr struct { int flag; int obj; uint8_t y, x; uint16_t frameset; } KEYS[4]
 
 void ClearScreen::init_time_attack()
 {
-	wram_.reset_disabled() = TRUE;
+	mem_.reset_disabled() = TRUE;
 	routines_.disable_lcd();
 	home::fill_bg_map0(gb_, 0xff);
 	routines_.clear_virtual_oam();
-	wram_.transition_param() = TRANSITION_RETURN_TO_MAP;
+	mem_.transition_param() = TRANSITION_RETURN_TO_MAP;
 	routines_.load_bg_pals(ROM(gb_, Pals_1e03f8));
 	routines_.load_ob_pals(ROM(gb_, Pals_1e0438));
 	load_gfx();
 	time_attack_result();
 	VBLANK_CLEAR.install(gb_);
-	wram_.scx() = 0;
+	mem_.scx() = 0;
 	mem_[rSCX] = 0;
-	wram_.scy() = 0x04;
+	mem_.scy() = 0x04;
 	mem_[rSCY] = 0x04;
 	set_up_time_attack_sprites();
 
-	if (wram_.time_attack_result() == TIME_ATTACK_GOT_HIGH_SCORE)
+	if (mem_.time_attack_result() == TIME_ATTACK_GOT_HIGH_SCORE)
 		update_object(object(8));
 	wario().animate(BANK__ClearScreenStateTable);
 	draw_wario();
 	update_object(object(2));
 	update_object(object(3));
 	for (const auto &k : KEYS)
-		if (has_bit(wram_.key_and_treasure_flags(), k.flag))
+		if (has_bit(mem_.key_and_treasure_flags(), k.flag))
 			update_object(object(k.obj));
 	mem_[rLCDC] = LCDC_DEFAULT;
-	++wram_.sub_state();
+	++mem_.sub_state();
 }
 
 // With all four keys, the level's time is a result, a record if it beats
@@ -378,11 +378,11 @@ void ClearScreen::time_attack_result()
 	mem_[rVBK] = 0;
 	routines_.decompress(ROM(gb_, ClearScreenTimeAttackTilemap), v0BGMap0);
 
-	uint8_t &result = wram_.time_attack_result();
-	Big16 &best = mem_.best_time(wram_.level() >> 3);
+	uint8_t &result = mem_.time_attack_result();
+	Big16 &best = mem_.best_time(mem_.level() >> 3);
 	const Big16 &time = mem_.level_time_word();
 	result = TIME_ATTACK_NOT_COMPLETED;
-	if ((wram_.key_and_treasure_flags() & KEYS_MASK) == (GREY_KEY | RED_KEY | GREEN_KEY | BLUE_KEY)) {
+	if ((mem_.key_and_treasure_flags() & KEYS_MASK) == (GREY_KEY | RED_KEY | GREEN_KEY | BLUE_KEY)) {
 		result = TIME_ATTACK_NO_HIGH_SCORE;
 		if (time < best) {
 			best = time;
@@ -411,35 +411,35 @@ void ClearScreen::print_time(uint16_t coord, const Big16 &time)
 
 void ClearScreen::set_up_time_attack_sprites()
 {
-	bool record = wram_.time_attack_result() == TIME_ATTACK_GOT_HIGH_SCORE;
+	bool record = mem_.time_attack_result() == TIME_ATTACK_GOT_HIGH_SCORE;
 	if (record)
 		object(8).init(0x60, 0x1c, ADDR_Frameset_d5080);
 	wario().init(SCREEN_HEIGHT_PX, 0x2c, record ? ADDR_Frameset_d4d18 : ADDR_Frameset_d4d58);
-	wram_.clear_screen_wario_var() = 0;
+	mem_.clear_screen_wario_var() = 0;
 	play_music(mem_, record ? MUSIC_LEVEL_CLEAR_GOT_TREASURE : MUSIC_LEVEL_CLEAR_NO_TREASURE);
 	stop_sfx();
 	object(2).init(0x28, 0x30, ADDR_Frameset_d5059);
 	object(3).init(0x44, 0x28, ADDR_Frameset_d50a1);
 	for (const auto &k : KEYS)
-		if (has_bit(wram_.key_and_treasure_flags(), k.flag))
+		if (has_bit(mem_.key_and_treasure_flags(), k.flag))
 			object(k.obj).init(k.y, k.x, k.frameset);
 }
 
 void ClearScreen::update_time_attack()
 {
-	bool record = wram_.time_attack_result() == TIME_ATTACK_GOT_HIGH_SCORE;
+	bool record = mem_.time_attack_result() == TIME_ATTACK_GOT_HIGH_SCORE;
 	if (record)
 		update_object(object(8));
-	animate_wario(wram_.clear_screen_wario_var(), record ? ADDR_Frameset_d4d1b : ADDR_Frameset_d4d5f);
+	animate_wario(mem_.clear_screen_wario_var(), record ? ADDR_Frameset_d4d1b : ADDR_Frameset_d4d5f);
 	draw_wario();
 	draw(object(2));
 	draw(object(3));
 	for (const auto &k : KEYS)
-		if (has_bit(wram_.key_and_treasure_flags(), k.flag))
+		if (has_bit(mem_.key_and_treasure_flags(), k.flag))
 			draw(object(k.obj));
 	routines_.clear_unused_virtual_oam();
-	if (has_bit(wram_.joypad_pressed(), B_PAD_A))
-		wram_.sub_state() = SST_CLEAR_MUSICAL_COINS; // OpenMusicalCoinsScreen
+	if (has_bit(mem_.joypad_pressed(), B_PAD_A))
+		mem_.sub_state() = SST_CLEAR_MUSICAL_COINS; // OpenMusicalCoinsScreen
 }
 
 // ---------------------------------------------------------------------------
@@ -459,13 +459,13 @@ void ClearScreen::init_musical_coins()
 	mem_[rVBK] = 0;
 	routines_.decompress(ROM(gb_, GolfMenuTilemap), v0BGMap0);
 	draw_coin_flags();
-	wram_.all_musical_coins_level() = 0xff;
-	if (wram_.num_musical_coins() == NUM_LEVEL_MUSICAL_COINS)
+	mem_.all_musical_coins_level() = 0xff;
+	if (mem_.num_musical_coins() == NUM_LEVEL_MUSICAL_COINS)
 		set_musical_coin_flag();
 	VBLANK_COINS.install(gb_);
-	wram_.scx() = 0;
+	mem_.scx() = 0;
 	mem_[rSCX] = 0;
-	wram_.scy() = 0;
+	mem_.scy() = 0;
 	mem_[rSCY] = 0;
 
 	MenuObject box = object(3);
@@ -473,15 +473,15 @@ void ClearScreen::init_musical_coins()
 	box.animate(PAUSE_OBJECTS_BANK);
 	pause::PauseMenu(gb_).draw(object(3));
 
-	wram_.animated_tiles_frame_duration() = 8;
-	wram_.animated_tiles_gfx() = ANIMATED_TILES_GFX_15;
-	wram_.animated_tiles_frame_count() = 0;
-	wram_.animated_tiles_frame() = 0;
-	wram_.room_animated_tiles_enabled() = TRUE;
+	mem_.animated_tiles_frame_duration() = 8;
+	mem_.animated_tiles_gfx() = ANIMATED_TILES_GFX_15;
+	mem_.animated_tiles_frame_count() = 0;
+	mem_.animated_tiles_frame() = 0;
+	mem_.room_animated_tiles_enabled() = TRUE;
 	mem_[rLCDC] = LCDC_DEFAULT;
-	wram_.musical_coin_visual_counter() = 0;
-	wram_.timer() = 60;
-	++wram_.sub_state();
+	mem_.musical_coin_visual_counter() = 0;
+	mem_.timer() = 60;
+	++mem_.sub_state();
 }
 
 void ClearScreen::update_coin_box()
@@ -496,14 +496,14 @@ void ClearScreen::update_coin_box()
 void ClearScreen::count_coins()
 {
 	update_coin_box();
-	uint8_t &shown = wram_.musical_coin_visual_counter();
-	if (shown != wram_.num_musical_coins()) {
-		uint8_t &timer = wram_.timer();
+	uint8_t &shown = mem_.musical_coin_visual_counter();
+	if (shown != mem_.num_musical_coins()) {
+		uint8_t &timer = mem_.timer();
 		if (timer) {
 			--timer;
 			return;
 		}
-		if (wram_.global_counter() & 0x03)
+		if (mem_.global_counter() & 0x03)
 			return;
 		play_sfx(mem_, SFX_REGULAR_COIN);
 		// the count's digit, through the BG map tile queue
@@ -512,10 +512,10 @@ void ClearScreen::count_coins()
 		mem_.queued_tile(0).tile = tile;
 		mem_.queued_tile(1).at = v0BGMap0 + 0x8b + TILEMAP_WIDTH;
 		mem_.queued_tile(1).tile = static_cast<uint8_t>(tile + 1);
-		wram_.clear_tiles_queued() = 0x80;
+		mem_.clear_tiles_queued() = 0x80;
 		return;
 	}
-	if (wram_.all_musical_coins_level() == 0xff) {
+	if (mem_.all_musical_coins_level() == 0xff) {
 		finish_soon();
 		return;
 	}
@@ -523,14 +523,14 @@ void ClearScreen::count_coins()
 	MenuObject pencil = object(1);
 	pencil.init(0x42, 0x60, ADDR_Frameset_d65f0);
 	pencil.animate(BANK__ClearScreenStateTable);
-	++wram_.sub_state();
+	++mem_.sub_state();
 }
 
 void ClearScreen::finish_soon()
 {
 	mem_.timer_word().lo() = 0;
 	mem_.timer_word().hi() = 2;
-	wram_.sub_state() = SST_CLEAR_EXIT;
+	mem_.sub_state() = SST_CLEAR_EXIT;
 }
 
 void ClearScreen::pencil_moves()
@@ -540,16 +540,16 @@ void ClearScreen::pencil_moves()
 	update_coin_box();
 	if (!there)
 		return;
-	wram_.timer() = 0;
+	mem_.timer() = 0;
 	play_sfx(mem_, SFX_03A);
-	++wram_.sub_state();
+	++mem_.sub_state();
 }
 
 // down to the level's row, then left to its column
 bool ClearScreen::move_pencil()
 {
 	uint8_t column;
-	uint8_t row = level_row(wram_.all_musical_coins_level(), column);
+	uint8_t row = level_row(mem_.all_musical_coins_level(), column);
 	static constexpr uint8_t ROW_Y[5] = {0x48, 0x50, 0x58, 0x60, 0x68};
 	MenuObject pencil = object(1);
 	if (pencil.y() != ROW_Y[row]) {
@@ -567,13 +567,13 @@ bool ClearScreen::move_pencil()
 void ClearScreen::pencil_scribbles()
 {
 	MenuObject pencil = object(1);
-	uint8_t step = wram_.timer();
+	uint8_t step = mem_.timer();
 	pencil.y() += ROM(gb_, PencilScribbleXOffsets)[step];
 	pencil.x() += ROM(gb_, PencilScribbleYOffsets)[step];
 	draw_pencil();
 	update_coin_box();
 
-	uint8_t t = ++wram_.timer();
+	uint8_t t = ++mem_.timer();
 	if (t >= 52) {
 		play_sfx(mem_, SFX_MUSICAL_COIN);
 		finish_soon();
@@ -582,14 +582,14 @@ void ClearScreen::pencil_scribbles()
 	if (t != 20)
 		return;
 	// the level's square takes its colour
-	uint8_t level = wram_.all_musical_coins_level();
+	uint8_t level = mem_.all_musical_coins_level();
 	uint8_t pal = ROM(gb_, MusicalCoinLevelBGPals)[level];
 	uint8_t column;
 	uint8_t row = level_row(level, column);
 	uint16_t addr = static_cast<uint16_t>(v0BGMap0 + (9 + row) * TILEMAP_WIDTH + 8 + column);
 	mem_.queued_tile(0).at = addr;
 	mem_.queued_tile(0).tile = pal;
-	wram_.clear_tiles_queued() = 0x81;
+	mem_.clear_tiles_queued() = 0x81;
 }
 
 void ClearScreen::draw_pencil()
@@ -601,7 +601,7 @@ void ClearScreen::draw_pencil()
 void ClearScreen::exit()
 {
 	update_coin_box();
-	if (!has_bit(wram_.joypad_pressed(), B_PAD_A)) {
+	if (!has_bit(mem_.joypad_pressed(), B_PAD_A)) {
 		if (--mem_.timer_word().lo())
 			return;
 		if (--mem_.timer_word().hi())
@@ -609,8 +609,8 @@ void ClearScreen::exit()
 	}
 	mem_.timer_word().lo() = 0;
 	mem_.timer_word().hi() = 0;
-	if (!has_bit(wram_.game_mode_flags(), MODE_TIME_ATTACK_F) &&
-		(wram_.power_up_level() & ACTION_HELP_LEVEL_CLEAR)) {
+	if (!has_bit(mem_.game_mode_flags(), MODE_TIME_ATTACK_F) &&
+		(mem_.power_up_level() & ACTION_HELP_LEVEL_CLEAR)) {
 		home::open_action_help(gb_);
 		return;
 	}
@@ -622,7 +622,7 @@ void ClearScreen::draw_coin_flags()
 {
 	mem_[rVBK] = VRAM1;
 	uint16_t dest = v0BGMap0 + 9 * TILEMAP_WIDTH + 8;
-	uint8_t &level = hram_.flagged_level();
+	uint8_t &level = mem_.flagged_level();
 	level = 0xff;
 	for (int byte = 0; byte < NUM_LEVELS / 8; byte++) {
 		uint8_t flags = mem_.musical_coin_flags(byte);
@@ -647,12 +647,12 @@ void ClearScreen::draw_coin_flags()
 // already set.
 void ClearScreen::set_musical_coin_flag()
 {
-	uint8_t level = wram_.level() >> 3;
-	wram_.all_musical_coins_level() = level;
+	uint8_t level = mem_.level() >> 3;
+	mem_.all_musical_coins_level() = level;
 	uint8_t &flags = mem_.musical_coin_flags(level >> 3);
 	uint8_t bit = level & 0x07;
 	if (has_bit(flags, bit))
-		wram_.all_musical_coins_level() = 0xff;
+		mem_.all_musical_coins_level() = 0xff;
 	else
 		set_bit(flags, bit);
 }

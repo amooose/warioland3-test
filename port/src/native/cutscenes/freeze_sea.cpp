@@ -40,17 +40,17 @@ void FreezeSea::play()
 		home::copy_far_bytes(gb_, BANK_Pals_b8040, pals, mem_.bg_pals(), 8 * PAL_SIZE);
 		object(1).y() = 0;
 		object(2).state() = 0;
-		wram_.collection_row() = 0x08;
+		mem_.collection_row() = 0x08;
 		set_bg_pals_to_load();
 		advance();
 	};
-	switch (wram_.scene_step()) {
+	switch (mem_.scene_step()) {
 	case 0:
 		wait(30);
 		break;
 	case 1: // .Func_9d36a: the lightning has its own steps
-		if (wram_.event_with_cutscene() == EVENT_SUMMON_LIGHTNING)
-			wram_.scene_step() = LIGHTNING_STEPS;
+		if (mem_.event_with_cutscene() == EVENT_SUMMON_LIGHTNING)
+			mem_.scene_step() = LIGHTNING_STEPS;
 		advance();
 		break;
 	case 2: // .Func_9d37a

@@ -9,7 +9,6 @@
 #include "home/sprites.hpp"
 #include "home/system.hpp"
 #include "native.hpp"
-#include "ram.hpp"
 
 namespace wl3 {
 

@@ -47,7 +47,7 @@ void SprayIronWall::play()
 		if (y == (down ? 0x5c : 0x44))
 			advance();
 	};
-	switch (wram_.scene_step()) {
+	switch (mem_.scene_step()) {
 	case 0:
 		wait(30);
 		break;

@@ -6,12 +6,12 @@ namespace wl3::action_help {
 void HeadSmashHelmetDemo::run()
 {
 	run_state();
-	if (wram_.action_help_blacked_out())
+	if (mem_.action_help_blacked_out())
 		return;
 	MenuObject debris = object(5);
 	animate_object(debris);
 	load_object_sprite(debris);
-	if (!wram_.action_help_frozen()) {
+	if (!mem_.action_help_frozen()) {
 		animate_object(enemy());
 		animate_wario(0x05);
 	}
@@ -21,7 +21,7 @@ void HeadSmashHelmetDemo::run()
 
 void HeadSmashHelmetDemo::run_state()
 {
-	switch (wram_.action_help_state()) {
+	switch (mem_.action_help_state()) {
 	case 0: init_demo(); break;
 	case 1:
 		if (timer_done())

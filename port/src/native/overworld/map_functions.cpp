@@ -58,9 +58,9 @@ void MapFunctions::run()
 		{EAST_SCENES, sizeof(EAST_SCENES) / sizeof(EAST_SCENES[0])},
 	};
 
-	++wram_.ow_func_counter();
-	uint8_t side = wram_.cur_map_side();
-	uint8_t scene = static_cast<uint8_t>(wram_.ow_scene_action_param() - 1);
+	++mem_.ow_func_counter();
+	uint8_t side = mem_.cur_map_side();
+	uint8_t scene = static_cast<uint8_t>(mem_.ow_scene_action_param() - 1);
 	if (side >= 4 || scene >= SIDES[side].count) {
 		unrealistic();
 		return;
@@ -74,14 +74,14 @@ void MapFunctions::run()
 // AdvanceOWFunc
 void MapFunctions::next_step()
 {
-	wram_.ow_func_counter() = 0;
-	++wram_.map_function_step();
+	mem_.ow_func_counter() = 0;
+	++mem_.map_function_step();
 }
 
 // WaitOWFunc: past frames, the next step
 void MapFunctions::wait(uint8_t frames)
 {
-	if (frames >= wram_.ow_func_counter())
+	if (frames >= mem_.ow_func_counter())
 		return;
 	next_step();
 }
@@ -96,24 +96,24 @@ void MapFunctions::wait_state(SceneObject obj, uint8_t state)
 // EndOWFunc
 void MapFunctions::finish()
 {
-	wram_.ow_scene_action_param() = 0;
-	wram_.ow_func_counter() = 0;
-	wram_.map_function_step() = 0;
+	mem_.ow_scene_action_param() = 0;
+	mem_.ow_func_counter() = 0;
+	mem_.map_function_step() = 0;
 }
 
 // LoadOWSceneLevelName: the name of the level the function happens at
 // (outside the north, the table's values are 1 more)
 void MapFunctions::load_level_name()
 {
-	uint8_t side = wram_.cur_map_side();
+	uint8_t side = mem_.cur_map_side();
 	uint16_t names = mem_.word(static_cast<uint16_t>(LEVEL_NAMES + static_cast<uint8_t>(side * 2)));
-	uint8_t index = static_cast<uint8_t>(wram_.ow_scene_action_param() - 1);
+	uint8_t index = static_cast<uint8_t>(mem_.ow_scene_action_param() - 1);
 	uint16_t name = static_cast<uint16_t>(names + index);
 	uint8_t level = mem_[name];
 	if (side)
 		--level;
 	home::load_level_name(gb_, side, level);
-	wram_.pal_config1_total_steps() = 0;
+	mem_.pal_config1_total_steps() = 0;
 	next_step();
 }
 
@@ -194,7 +194,7 @@ void MapFunctions::magic_seed(const Seed &seed)
 		next_step();
 		return;
 	case 6: { // .SeedFall
-		uint8_t dy = falling_offset(wram_.ow_func_counter());
+		uint8_t dy = falling_offset(mem_.ow_func_counter());
 		uint8_t &y = object(4).y();
 		y += dy;
 		if (y < seed.land_y)
@@ -350,7 +350,7 @@ void MapFunctions::play_music_box()
 	case 0: next_step(); return;
 	case 1: wait(20); return; // .Wait1
 	case 2: // .PlayMusicBox
-		play_sfx(mem_, wram_.ow_scene_action_param() == NOWFUNC_GOLD_MUSIC_BOX ? SFX_122 : SFX_11F);
+		play_sfx(mem_, mem_.ow_scene_action_param() == NOWFUNC_GOLD_MUSIC_BOX ? SFX_122 : SFX_11F);
 		next_step();
 		return;
 	case 3: wait(254); return; // .Wait2
@@ -371,7 +371,7 @@ void MapFunctions::crayon()
 		next_step();
 		return;
 	case 3: { // .CrayonFall, with its shadow 6 above
-		uint8_t dy = falling_offset(wram_.ow_func_counter());
+		uint8_t dy = falling_offset(mem_.ow_func_counter());
 		uint8_t &y = object(5).y();
 		y += dy;
 		object(1).y() = static_cast<uint8_t>(y - 6);
@@ -401,21 +401,21 @@ void MapFunctions::crayon()
 		return;
 	}
 	case 9: // .AdvanceIfCollectedAllCrayons
-		if ((wram_.crayon_flags() & ALL_CRAYONS) == ALL_CRAYONS) {
+		if ((mem_.crayon_flags() & ALL_CRAYONS) == ALL_CRAYONS) {
 			next_step();
 			return;
 		}
-		wram_.map_function_step() = 0x0c;
-		wram_.ow_func_counter() = 0;
+		mem_.map_function_step() = 0x0c;
+		mem_.ow_func_counter() = 0;
 		return;
 	case 10: // .LoadNewOWPal
 		routines_.copy(mem_.bg_pals(), mem_.shown_bg_pals(), 8 * PAL_SIZE);
 		home::copy_far_bytes(gb_, BANK_Pals_84500, ADDR_Pals_84500, mem_.bg_pals(), 8 * PAL_SIZE);
-		wram_.pal_config1_total_steps() = 0;
+		mem_.pal_config1_total_steps() = 0;
 		next_step();
 		return;
 	case 11: // .FadePal: every 8 frames (Func_b587d)
-		if (!(wram_.ow_func_counter() & 0x07))
+		if (!(mem_.ow_func_counter() & 0x07))
 			Palettes(gb_).fade_bg_to_next_map_step();
 		return;
 	case 12: wait(20); return; // .Wait4
@@ -436,7 +436,7 @@ void MapFunctions::north_bottom_bar()
 		next_step();
 		return;
 	case 3: { // .RaiseBBtnIndicator: a pixel every 2 frames
-		if (wram_.ow_func_counter() & 1)
+		if (mem_.ow_func_counter() & 1)
 			return;
 		uint8_t &y = object(1).y();
 		--y;
@@ -448,14 +448,14 @@ void MapFunctions::north_bottom_bar()
 	}
 	case 4: wait(45); return; // .Wait2
 	case 5: { // .BlinkBBtnIndicator
-		uint8_t counter = wram_.ow_func_counter();
+		uint8_t counter = mem_.ow_func_counter();
 		object(1).state() = (counter & (1 << 3)) ? 0x23 : 0x22;
 		if (counter > 47)
 			next_step();
 		return;
 	}
 	case 6: // .StartOpenBottomBar
-		if (wram_.ow_func_counter() < 45)
+		if (mem_.ow_func_counter() < 45)
 			return;
 		object(1).state() = 0x23;
 		play_sfx(mem_, SFX_113);
@@ -506,7 +506,7 @@ void MapFunctions::day_night_spell()
 	static constexpr uint16_t PRESSED = ADDR_NOWFunc_DayNightSpell__pressed_button_attr;
 
 	auto button = [this](uint8_t frames, uint8_t state, uint16_t block) {
-		if (wram_.ow_func_counter() < frames)
+		if (mem_.ow_func_counter() < frames)
 			return;
 		set_state(object(5), state);
 		if (block == PRESSED) // .play_sfx_and_press_button
@@ -565,7 +565,7 @@ void MapFunctions::day_night_spell()
 void MapFunctions::prologue()
 {
 	auto note = [this](uint8_t &note_step) { // .asm_b59b9
-		if (wram_.ow_func_counter() < 6)
+		if (mem_.ow_func_counter() < 6)
 			return;
 		note_step = 0x01;
 		next_step();
@@ -584,14 +584,14 @@ void MapFunctions::prologue()
 	switch (step()) {
 	case 0: next_step(); return;
 	case 1: // .Func_b5949
-		if (wram_.ow_func_counter() < 60)
+		if (mem_.ow_func_counter() < 60)
 			return;
 		mem_.owui_obj1_y_coord() = 0x01;
 		quake(true);
 		next_step();
 		return;
 	case 2: // .Func_b5965
-		if (wram_.ow_func_counter() < 134)
+		if (mem_.ow_func_counter() < 134)
 			return;
 		mem_.owui_obj1_y_coord() = 0x04;
 		next_step();
@@ -611,7 +611,7 @@ void MapFunctions::prologue()
 		return;
 	case 5: wait(86); return; // .Func_b59a0
 	case 6: // .Func_b59a5
-		if (wram_.ow_func_counter() < 6)
+		if (mem_.ow_func_counter() < 6)
 			return;
 		mem_.prologue_note1() = 0x01;
 		mem_.owui_obj2_attributes() = 0x01;
@@ -782,7 +782,7 @@ void MapFunctions::rain()
 	switch (step()) {
 	case 0: next_step(); return;
 	case 1: // .InitPalConfig
-		wram_.pal_config1_total_steps() = 0x5a;
+		mem_.pal_config1_total_steps() = 0x5a;
 		mem_.object_timer(15).frames = 0x01;
 		next_step();
 		return;
@@ -796,14 +796,14 @@ void MapFunctions::rain()
 			next_step();
 		return;
 	case 5: // .FillPool
-		if (wram_.ow_func_counter() < 2)
+		if (mem_.ow_func_counter() < 2)
 			return;
 		tile_update(ADDR_Data_8550b);
 		next_step();
 		return;
 	case 6: wait(120); return; // .Wait2
 	case 7: { // .WaitRainAndHideClouds
-		uint8_t &steps = wram_.pal_config1_total_steps();
+		uint8_t &steps = mem_.pal_config1_total_steps();
 		if (steps < 0x3c)
 			return;
 		steps = 0;
@@ -823,7 +823,7 @@ void MapFunctions::rain()
 // wPalConfig1TotalSteps (from 1 to 0x81, again)
 void MapFunctions::rain_pals()
 {
-	uint8_t &steps = wram_.pal_config1_total_steps();
+	uint8_t &steps = mem_.pal_config1_total_steps();
 	if (!steps)
 		return;
 	++steps;
@@ -848,7 +848,7 @@ void MapFunctions::update_tornado()
 {
 	if (move(object(1), ADDR_Data_b6337))
 		return;
-	if (wram_.cur_event() || wram_.ow_bars_state())
+	if (mem_.cur_event() || mem_.ow_bars_state())
 		return;
 	play_sfx(mem_, SFX_11D);
 }
@@ -1098,7 +1098,7 @@ void MapFunctions::west_volcano()
 
 	// .Func_b5eb7 to .Func_b5efb: after frames, a rock, with a crash
 	auto throw_rock = [this](uint8_t frames, uint8_t &rock_phase, uint8_t phase) {
-		if (wram_.ow_func_counter() < frames)
+		if (mem_.ow_func_counter() < frames)
 			return;
 		rock_phase = phase;
 		play_sfx(mem_, SFX_TEMPLE_ROCK);
@@ -1125,7 +1125,7 @@ void MapFunctions::west_volcano()
 			next_step();
 		return;
 	case 6: // .Func_b5e02
-		if (wram_.ow_func_counter() < 6)
+		if (mem_.ow_func_counter() < 6)
 			return;
 		mem_.owui_obj1_y_coord() = 0x04;
 		next_step();
@@ -1142,7 +1142,7 @@ void MapFunctions::west_volcano()
 		next_step();
 		return;
 	case 8: // .Func_b5e73: the eruption
-		if (wram_.ow_func_counter() < 8)
+		if (mem_.ow_func_counter() < 8)
 			return;
 		set_state(object(11), 0x1b);
 		object(11).y() = 0x10;
@@ -1225,7 +1225,7 @@ void MapFunctions::red_music_box()
 		next_step();
 		return;
 	case 9: // .Func_b60f4
-		if (wram_.ow_func_counter() < 106)
+		if (mem_.ow_func_counter() < 106)
 			return;
 		object(6).script_var() = 0;
 		next_step();
@@ -1281,7 +1281,7 @@ void MapFunctions::canyon_thunder()
 	// .asm_b67d6: a strike, starting the flash
 	auto strike = [this](SceneObject bolt, uint8_t state) {
 		set_state(bolt, state);
-		wram_.pal_config1_total_steps() = 0x01;
+		mem_.pal_config1_total_steps() = 0x01;
 		canyon_flash();
 		play_sfx(mem_, SFX_124);
 		next_step();
@@ -1308,7 +1308,7 @@ void MapFunctions::canyon_thunder()
 		return;
 	case 7: // .Func_b6810
 		canyon_flash();
-		if (!wram_.pal_config1_total_steps())
+		if (!mem_.pal_config1_total_steps())
 			next_step();
 		return;
 	case 8: wait(30); return; // .Func_b681b
@@ -1327,7 +1327,7 @@ void MapFunctions::canyon_thunder()
 		flash(mem_.bg_pals(), 3 * PAL_SIZE);
 		flash(mem_.bg_pals(7), 4);
 		flash(mem_.ob_pals(), 4 * PAL_SIZE);
-		wram_.pal_config1_total_steps() = 0;
+		mem_.pal_config1_total_steps() = 0;
 		next_step();
 		return;
 	case 13: // Func_b588d
@@ -1345,7 +1345,7 @@ void MapFunctions::canyon_thunder()
 		next_step();
 		return;
 	case 17: // .Func_b6968: every other frame
-		if (wram_.ow_func_counter() & 1)
+		if (mem_.ow_func_counter() & 1)
 			Palettes(gb_).fade_to_next_map_step();
 		return;
 	case 18: wait(90); return; // .Func_b67cc
@@ -1359,7 +1359,7 @@ void MapFunctions::canyon_thunder()
 // white again)
 void MapFunctions::canyon_flash()
 {
-	uint8_t &steps = wram_.pal_config1_total_steps();
+	uint8_t &steps = mem_.pal_config1_total_steps();
 	uint8_t old = steps;
 	if (!old)
 		return;
@@ -1377,7 +1377,7 @@ void MapFunctions::canyon_flash()
 // SOWFunc_CanyonThunder.Func_b6869: a bolt's flash
 void MapFunctions::bolt_flash()
 {
-	uint8_t &steps = wram_.pal_config1_total_steps();
+	uint8_t &steps = mem_.pal_config1_total_steps();
 	uint8_t old = steps;
 	if (!old)
 		return;
@@ -1440,7 +1440,7 @@ void MapFunctions::canyon_bolts()
 		obj.x() = b.x;
 		set_state(obj, b.state);
 		if (i != 8) {
-			wram_.pal_config1_total_steps() = 0x01;
+			mem_.pal_config1_total_steps() = 0x01;
 			bolt_flash();
 		}
 		play_sfx(mem_, SFX_124); // .asm_b6908
@@ -1461,7 +1461,7 @@ void MapFunctions::canyon_bolts()
 MapFunctions::Bob MapFunctions::bob_tower(uint8_t period, uint8_t step_mask)
 {
 	uint8_t &y = object(3).y();
-	uint8_t c = wram_.global_counter() & period;
+	uint8_t c = mem_.global_counter() & period;
 	if (!c) { // .asm_b6a28
 		uint8_t old = y;
 		++y;
@@ -1599,7 +1599,7 @@ void MapFunctions::fan()
 		next_step();
 		return;
 	case 5: // .Func_b6ab0
-		if (wram_.ow_func_counter() != 0x0a)
+		if (mem_.ow_func_counter() != 0x0a)
 			return;
 		mem_.object_timer(2).step = 0x01;
 		next_step();
@@ -1612,7 +1612,7 @@ void MapFunctions::fan()
 		return;
 	case 7: wait(12); return; // .Func_b6acf
 	case 8: { // .Func_b6ad4: up a pixel every 8 frames, to 0x45
-		uint8_t &counter = wram_.ow_func_counter();
+		uint8_t &counter = mem_.ow_func_counter();
 		if (counter != 0x08)
 			return;
 		counter = 0;
@@ -1731,10 +1731,10 @@ void MapFunctions::explosives()
 	case 3: wait_level_name(); return;
 	case 4: wait(16); return;
 	case 5: // .CheckMapSide
-		if (wram_.cur_map_side() == SOUTH)
+		if (mem_.cur_map_side() == SOUTH)
 			next_step();
 		else
-			wram_.map_function_step() = 0x0e;
+			mem_.map_function_step() = 0x0e;
 		return;
 	// the south
 	case 6: blast(object(2), 0x1c); return; // .Func_b6d5a
@@ -1757,14 +1757,14 @@ void MapFunctions::explosives()
 	case 18: wait(10); return; // .Func_b6d97
 	case 19: // .Func_b6d9c
 		home::load_level_name(gb_, EAST, OWEAST_THE_COLOSSAL_HOLE);
-		wram_.pal_config1_total_steps() = 0;
+		mem_.pal_config1_total_steps() = 0;
 		next_step();
 		return;
 	case 20: wait_level_name(); return;
 	case 21: wait(16); return;
 	case 22: blast(object(1), 0x22); return; // .Func_b6daa
 	case 23: // .Func_b6db4
-		if (wram_.ow_func_counter() < 0x14)
+		if (mem_.ow_func_counter() < 0x14)
 			return;
 		object(2).y() = 0x46;
 		object(2).x() = 0x50;
@@ -1788,7 +1788,7 @@ void MapFunctions::full_moon()
 		return;
 	case 3: wait(30); return; // .Wait2
 	case 4: { // .MoveMoon
-		if (wram_.global_counter() & 0x07)
+		if (mem_.global_counter() & 0x07)
 			return;
 		--object(14).y();
 		uint8_t &x = object(14).x();
@@ -1962,11 +1962,11 @@ void MapFunctions::freeze_sea()
 		start_tiles(2);
 		return;
 	case 6: // .Func_b6f23
-		if (wram_.ow_func_counter() == 0x04)
+		if (mem_.ow_func_counter() == 0x04)
 			start_tiles(0);
 		return;
 	case 7: // .Func_b6f3a
-		if (wram_.ow_func_counter() == 0x04)
+		if (mem_.ow_func_counter() == 0x04)
 			start_tiles(1);
 		return;
 	case 8: // .Func_b6f4a
@@ -1984,7 +1984,7 @@ void MapFunctions::freeze_sea()
 void MapFunctions::east_earthquake()
 {
 	auto sink = [this](uint8_t frames) { // .Func_b7188 to .Func_b71bc
-		if (wram_.ow_func_counter() < frames)
+		if (mem_.ow_func_counter() < frames)
 			return;
 		++object(6).y();
 		next_step();
@@ -2036,7 +2036,7 @@ void MapFunctions::east_earthquake()
 			next_step();
 		return;
 	case 17: // .Func_b71ed
-		if (wram_.ow_func_counter() < 0x09)
+		if (mem_.ow_func_counter() < 0x09)
 			return;
 		tile_update(ADDR_Data_8563e);
 		next_step();
@@ -2121,7 +2121,7 @@ void MapFunctions::raise_pipe()
 		next_step();
 		return;
 	case 6: // .Func_b78c4
-		if (wram_.ow_func_counter() < 0x10)
+		if (mem_.ow_func_counter() < 0x10)
 			return;
 		play_sfx(mem_, SFX_FAT_WALK);
 		next_step();
@@ -2198,7 +2198,7 @@ void MapFunctions::castle_pals()
 void MapFunctions::form_castle()
 {
 	auto tiles = [this](uint8_t frames, uint16_t data) { // .Func_b743b to .Func_b7486
-		if (wram_.ow_func_counter() < frames)
+		if (mem_.ow_func_counter() < frames)
 			return;
 		tile_update(data);
 		next_step();
@@ -2220,7 +2220,7 @@ void MapFunctions::form_castle()
 		return;
 	case 5: { // .Func_b73ee: rising 3 frames of 4, the flicker starting
 		// at 0x30 and quickening at 0x50
-		bool moving = wram_.ow_func_counter() & 0x03;
+		bool moving = mem_.ow_func_counter() & 0x03;
 		if (moving) // .Func_b741b
 			move(object(1), ADDR_Data_b64cd);
 		uint8_t rise = object(1).script_var();
@@ -2256,7 +2256,7 @@ void MapFunctions::form_castle()
 		next_step();
 		return;
 	case 17: { // .Func_b74b0: the flicker slows, and ends
-		uint8_t counter = wram_.ow_func_counter();
+		uint8_t counter = mem_.ow_func_counter();
 		if (counter == 0x0a || counter == 0x14) {
 			--mem_.owui_obj2_frame();
 		} else if (counter == 0x21) {
@@ -2354,7 +2354,7 @@ void MapFunctions::east_volcano()
 	rumble();
 
 	auto start = [this](uint8_t frames, uint8_t &fountain) { // .Func_b75ed to .Func_b7617
-		if (wram_.ow_func_counter() < frames)
+		if (mem_.ow_func_counter() < frames)
 			return;
 		fountain = 0x01;
 		next_step();

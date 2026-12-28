@@ -20,14 +20,14 @@ void FootStone::load()
 {
 	load_pals1(BANK_Pals_b8040, ADDR_Pals_b8040);
 	load_pals2(BANK_Pals_b8e00, ADDR_Pals_b8e00);
-	wram_.lcdc_flags_to_flip() = LCDC_BG_MAP;
+	mem_.lcdc_flags_to_flip() = LCDC_BG_MAP;
 	load_cutscenes4_gfx(gb_);
 	load_cutscene_bg_maps(gb_, 5);
 }
 
 void FootStone::play()
 {
-	switch (wram_.scene_step()) {
+	switch (mem_.scene_step()) {
 	case 0:
 		wait(30);
 		break;

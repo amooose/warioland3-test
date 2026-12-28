@@ -13,16 +13,16 @@ void SwimmingFlippersDemo::run()
 
 void WaterDemo::draw()
 {
-	if (wram_.action_help_blacked_out())
+	if (mem_.action_help_blacked_out())
 		return;
-	if (!wram_.action_help_frozen())
+	if (!mem_.action_help_frozen())
 		animate_wario(0x05);
 	load_wario_sprite();
 }
 
 void SwimmingFlippersDemo::run_state()
 {
-	switch (wram_.action_help_state()) {
+	switch (mem_.action_help_state()) {
 	case 0: init_demo(); break;
 	case 1:
 		if (timer_done())
@@ -64,9 +64,9 @@ void WaterDemo::start()
 	w.init(0x40, 0x18, ADDR_Frameset_1425f);
 	w.var() = 0;
 	mem_.action_help_wario_oam_ptr() = ADDR_OAM_14000;
-	wram_.animated_tiles_frame_duration() = 6;
-	wram_.animated_tiles_gfx() = ANIMATED_TILES_GFX_02;
-	wram_.room_animated_tiles_enabled() = TRUE;
+	mem_.animated_tiles_frame_duration() = 6;
+	mem_.animated_tiles_gfx() = ANIMATED_TILES_GFX_02;
+	mem_.room_animated_tiles_enabled() = TRUE;
 	timer() = 0x30;
 	load_pals_with_water(gb_);
 	next_state();
@@ -106,7 +106,7 @@ void WaterDemo::jump_in()
 void WaterDemo::dive()
 {
 	swim();
-	if (wram_.action_help_counter() & 0x03)
+	if (mem_.action_help_counter() & 0x03)
 		return;
 	if (++wario().y() < 0x58)
 		return;
@@ -168,7 +168,7 @@ void SwimmingFlippersDemo::swim_up()
 void SwimmingFlippersDemo::thrust()
 {
 	swim_fast();
-	if (wario().x() >= 0x58 && (wram_.action_help_counter() & 0x01))
+	if (wario().x() >= 0x58 && (mem_.action_help_counter() & 0x01))
 		return;
 	if (++wario().x() < 0x6c)
 		return;

@@ -46,7 +46,7 @@ void CraterHole::play()
 		play_sfx(mem_, SFX_132);
 		advance();
 	};
-	switch (wram_.scene_step()) {
+	switch (mem_.scene_step()) {
 	case 0:
 		wait(30);
 		break;
@@ -80,7 +80,7 @@ void CraterHole::play()
 	case 9: // .Func_9e905
 		if (object(2).state() != 0x01)
 			break;
-		wram_.collection_row() = 0x08;
+		mem_.collection_row() = 0x08;
 		set_state(object(3), 0x02);
 		debris();
 		break;

@@ -34,7 +34,7 @@ void fill_2x2(Memory mem, uint16_t addr, uint8_t value)
 
 void ActionHelp::run_state()
 {
-	switch (wram_.sub_state()) {
+	switch (mem_.sub_state()) {
 	case 0: home::fade_bg_to_white(gb_, FADE_SPEED_FAST); break;
 	case 1: init(); break;
 	case 2: home::darken_bg_to_pal(gb_, FADE_SPEED_FAST); break;
@@ -56,7 +56,7 @@ void ActionHelp::unrealistic()
 
 bool ActionHelp::main_power_up() const
 {
-	return (wram_.action_help_power_up() & POWER_UP_MASK) < NUM_MAIN_POWER_UPS;
+	return (mem_.action_help_power_up() & POWER_UP_MASK) < NUM_MAIN_POWER_UPS;
 }
 
 // ---------------------------------------------------------------------------
@@ -66,16 +66,16 @@ void ActionHelp::init()
 {
 	routines_.disable_lcd();
 	play_music(mem_, MUSIC_ACTION_HELP);
-	wram_.action_help_state() = 0;
-	wram_.timer() = 0;
+	mem_.action_help_state() = 0;
+	mem_.timer() = 0;
 
-	wram_.action_help_power_up() = pick_power_up();
+	mem_.action_help_power_up() = pick_power_up();
 
-	wram_.animated_tiles_frame_duration() = 0;
-	wram_.animated_tiles_gfx() = 0;
-	wram_.animated_tiles_frame_count() = 0;
-	wram_.animated_tiles_frame() = 0;
-	wram_.room_animated_tiles_enabled() = 0;
+	mem_.animated_tiles_frame_duration() = 0;
+	mem_.animated_tiles_gfx() = 0;
+	mem_.animated_tiles_frame_count() = 0;
+	mem_.animated_tiles_frame() = 0;
+	mem_.room_animated_tiles_enabled() = 0;
 
 	home::fill_bg_map0(gb_, 0xff);
 	routines_.clear_virtual_oam();
@@ -86,12 +86,12 @@ void ActionHelp::init()
 	set_vblank();
 
 	ram(rSCX) = 0;
-	wram_.scx() = 0;
+	mem_.scx() = 0;
 	ram(rSCY) = 0x04;
-	wram_.scy() = 0x04;
+	mem_.scy() = 0x04;
 
 	// the cursor under the power-up shown, and the input prompts
-	uint8_t power_up = wram_.action_help_power_up();
+	uint8_t power_up = mem_.action_help_power_up();
 	uint8_t cursor_x = static_cast<uint8_t>((power_up << 4 | power_up >> 4) + 8);
 	object(1).init(SCREEN_HEIGHT_PX, cursor_x, ADDR_Frameset_1e6b8e);
 	object(2).init(0x77, 0x3f, ADDR_Frameset_1e6b76);
@@ -101,9 +101,9 @@ void ActionHelp::init()
 	load_sprite(buttons);
 
 	// in the title screen's demo, the power-ups Wario has are coloured
-	if ((wram_.power_up_level() & ACTION_HELP_TITLE_SCREEN) && power_up < NUM_MAIN_POWER_UPS) {
+	if ((mem_.power_up_level() & ACTION_HELP_TITLE_SCREEN) && power_up < NUM_MAIN_POWER_UPS) {
 		ram(rVBK) = VRAM1;
-		uint8_t level = wram_.power_up_level() & POWER_UP_MASK;
+		uint8_t level = mem_.power_up_level() & POWER_UP_MASK;
 		colour_slot(level, 0x03);
 		if (level >= power_up)
 			colour_slot(power_up, ROM(gb_, PowerUpOBPals)[power_up]);
@@ -112,7 +112,7 @@ void ActionHelp::init()
 	ram(rVBK) = 0;
 	routines_.clear_unused_virtual_oam();
 	ram(rLCDC) = LCDC_ON | LCDC_BG_9C00 | LCDC_OBJ_16 | LCDC_OBJ_ON | LCDC_BG_ON;
-	++wram_.sub_state();
+	++mem_.sub_state();
 }
 
 // Wario's power-up or transformation; in the title screen's demo, the next
@@ -120,22 +120,22 @@ void ActionHelp::init()
 uint8_t ActionHelp::pick_power_up()
 {
 	uint8_t demo = NO_POWER_UP;
-	if (wram_.power_up_level() & ACTION_HELP_TITLE_SCREEN)
-		demo = hram_.demo_power_up();
+	if (mem_.power_up_level() & ACTION_HELP_TITLE_SCREEN)
+		demo = mem_.demo_power_up();
 
 	uint8_t power_up;
-	switch (wram_.transformation()) {
+	switch (mem_.transformation()) {
 	case TRANSFORMATION_OWL_WARIO: power_up = POWER_UP_OWL; break;
 	case TRANSFORMATION_RAIL: power_up = POWER_UP_RAIL; break;
 	case TRANSFORMATION_VAMPIRE_WARIO: power_up = POWER_UP_VAMPIRE; break;
-	default: power_up = wram_.power_up_level() & POWER_UP_MASK; break;
+	default: power_up = mem_.power_up_level() & POWER_UP_MASK; break;
 	}
 	power_up = static_cast<uint8_t>(power_up + demo);
 	if (power_up >= NUM_TOTAL_POWER_UPS)
 		power_up = static_cast<uint8_t>(power_up - NUM_TOTAL_POWER_UPS);
 
-	uint8_t next_demo = static_cast<uint8_t>(hram_.demo_power_up() + 1);
-	hram_.demo_power_up() = next_demo >= NUM_TOTAL_POWER_UPS ? 0 : next_demo;
+	uint8_t next_demo = static_cast<uint8_t>(mem_.demo_power_up() + 1);
+	mem_.demo_power_up() = next_demo >= NUM_TOTAL_POWER_UPS ? 0 : next_demo;
 	return power_up;
 }
 
@@ -144,17 +144,17 @@ void ActionHelp::update()
 	// lower the overall volume
 	routines_.execute_audio_mod(AUDIOMOD_VOLUME, 0x20, SFX_CHANNELS, MUSIC_CHANNELS >> 4);
 
-	if (!(wram_.power_up_level() & 0x80) && (wram_.joypad_pressed() & (PAD_A | PAD_B | PAD_START))) {
+	if (!(mem_.power_up_level() & 0x80) && (mem_.joypad_pressed() & (PAD_A | PAD_B | PAD_START))) {
 		close();
 		return;
 	}
-	++wram_.action_help_counter();
+	++mem_.action_help_counter();
 
 	if (!main_power_up()) {
 		run_special_power_up();
 	} else {
 		home::process_dpad_repeat(gb_);
-		if (!(wram_.power_up_level() & (ACTION_HELP_TITLE_SCREEN | ACTION_HELP_LEVEL_CLEAR)))
+		if (!(mem_.power_up_level() & (ACTION_HELP_TITLE_SCREEN | ACTION_HELP_LEVEL_CLEAR)))
 			select_power_up();
 		run_main_power_up();
 		update_menu_object(object(1)); // the cursor
@@ -166,18 +166,18 @@ void ActionHelp::update()
 
 void ActionHelp::close()
 {
-	if (wram_.power_up_level() & ACTION_HELP_TITLE_SCREEN) {
+	if (mem_.power_up_level() & ACTION_HELP_TITLE_SCREEN) {
 		home::reset_after_demo(gb_); // back to the title
 		return;
 	}
 	// back to the pause menu
-	wram_.animated_tiles_frame_duration() = 0;
-	wram_.animated_tiles_gfx() = 0;
-	wram_.animated_tiles_frame_count() = 0;
-	wram_.animated_tiles_frame() = 0;
-	wram_.unused_3d50d() = 0;
+	mem_.animated_tiles_frame_duration() = 0;
+	mem_.animated_tiles_gfx() = 0;
+	mem_.animated_tiles_frame_count() = 0;
+	mem_.animated_tiles_frame() = 0;
+	mem_.unused_3d50d() = 0;
 	home::resume_normal_volume(gb_);
-	++wram_.sub_state();
+	++mem_.sub_state();
 }
 
 void ActionHelp::update_menu_object(MenuObject obj)
@@ -188,7 +188,7 @@ void ActionHelp::update_menu_object(MenuObject obj)
 
 void ActionHelp::run_main_power_up()
 {
-	uint8_t power_up = wram_.action_help_power_up();
+	uint8_t power_up = mem_.action_help_power_up();
 	if (power_up >= NUM_MAIN_POWER_UPS) {
 		unrealistic();
 		return;
@@ -210,7 +210,7 @@ void ActionHelp::run_main_power_up()
 
 void ActionHelp::run_special_power_up()
 {
-	uint8_t index = static_cast<uint8_t>(wram_.action_help_power_up() - POWER_UP_OWL);
+	uint8_t index = static_cast<uint8_t>(mem_.action_help_power_up() - POWER_UP_OWL);
 	if (index >= NUM_SPECIAL_POWER_UPS) {
 		unrealistic();
 		return;
@@ -234,28 +234,28 @@ void ActionHelp::set_vblank()
 // goes back to its colour, the one picked shows its own palette.
 void ActionHelp::select_power_up()
 {
-	uint8_t &power_up = wram_.action_help_power_up();
-	uint8_t pressed = wram_.joypad_pressed();
+	uint8_t &power_up = mem_.action_help_power_up();
+	uint8_t pressed = mem_.joypad_pressed();
 	uint8_t previous = power_up;
 	if (pressed & PAD_RIGHT) {
 		if (power_up == NUM_MAIN_POWER_UPS - 1)
 			return;
 		++power_up;
-		wram_.action_help_state() = 0;
+		mem_.action_help_state() = 0;
 		object(1).x() += 0x10;
 	} else if (pressed & PAD_LEFT) {
 		if (!power_up)
 			return;
 		--power_up;
-		wram_.action_help_state() = 0;
+		mem_.action_help_state() = 0;
 		object(1).x() -= 0x10;
 	} else {
 		return;
 	}
 
-	wram_.action_help_blacked_out() = TRUE;
+	mem_.action_help_blacked_out() = TRUE;
 	ram(rVBK) = VRAM1;
-	uint8_t level = wram_.power_up_level() & POWER_UP_MASK;
+	uint8_t level = mem_.power_up_level() & POWER_UP_MASK;
 	if (level >= previous) {
 		home::wait_next_hblank(gb_);
 		colour_slot(previous, 0x03);
@@ -282,7 +282,7 @@ void ActionHelp::colour_slot(uint8_t slot, uint8_t attributes)
 
 void ActionHelp::load_common_pals()
 {
-	wram_.action_help_blacked_out() = TRUE;
+	mem_.action_help_blacked_out() = TRUE;
 	routines_.load_bg_pals(ROM(gb_, Pals_1e4eef));
 }
 
@@ -292,7 +292,7 @@ void ActionHelp::load_power_up_pals()
 {
 	bool main = main_power_up();
 	routines_.load_ob_pals(main ? ROM(gb_, Pals_1e4f2f) : ROM(gb_, Pals_1e4f7f));
-	uint8_t power_up = wram_.action_help_power_up();
+	uint8_t power_up = mem_.action_help_power_up();
 	if (main ? power_up < GARLIC : power_up != POWER_UP_VAMPIRE)
 		return;
 	routines_.copy_short(main ? ROM(gb_, Pals_1e4f6f) : ROM(gb_, Pals_1e4fbf), mem_.ob_pals(), 2 * PAL_SIZE);
@@ -317,7 +317,7 @@ void ActionHelp::load_bg_maps()
 
 	uint8_t empty = NUM_BAR_SLOTS;
 	if (main_power_up()) {
-		uint8_t level = wram_.power_up_level() & POWER_UP_MASK;
+		uint8_t level = mem_.power_up_level() & POWER_UP_MASK;
 		if (level) {
 			ram(rVBK) = VRAM1;
 			for (uint8_t slot = 0; slot < level; slot++)

@@ -11,7 +11,7 @@ namespace wl3::cutscenes {
 
 class Cutscene {
 public:
-	explicit Cutscene(GB *gb) : gb_(gb), mem_(gb, BANK_DoCutsceneFunc), wram_(gb), routines_(gb, BANK_DoCutsceneFunc) {}
+	explicit Cutscene(GB *gb) : gb_(gb), mem_(gb, BANK_DoCutsceneFunc), routines_(gb, BANK_DoCutsceneFunc) {}
 	virtual ~Cutscene() = default;
 
 	virtual void load() = 0; // its graphics, palettes and first objects
@@ -24,7 +24,7 @@ protected:
 	SceneObject object(int n) const { return mem_.scene_object(n); }
 
 	// the steps' helpers
-	uint8_t frame() { return wram_.scene_frames(); } // [bc] in the asm
+	uint8_t frame() { return mem_.scene_frames(); } // [bc] in the asm
 	void advance(); // AdvanceCutsceneFunc
 	void wait(uint8_t frames); // WaitCutsceneFunc
 	void end(uint8_t frames); // EndCutscene
@@ -79,7 +79,6 @@ protected:
 
 	GB *gb_;
 	Memory mem_;
-	Wram wram_;
 	Routines routines_;
 };
 

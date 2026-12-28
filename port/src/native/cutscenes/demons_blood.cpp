@@ -33,7 +33,7 @@ void DemonsBlood::load()
 
 void DemonsBlood::play()
 {
-	switch (wram_.scene_step()) {
+	switch (mem_.scene_step()) {
 	case 0:
 		wait(30);
 		break;
@@ -65,7 +65,7 @@ void DemonsBlood::play()
 			advance();
 		break;
 	case 5: { // .Func_9e1d4: the drop falls by .data_9e205's speeds, to y $58
-		uint8_t &f = wram_.scene_frames(); // .Func_9e1f4
+		uint8_t &f = mem_.scene_frames(); // .Func_9e1f4
 		if (f >= 0x2c)
 			f = 0x28;
 		uint8_t dy = ROM(gb_, Cutscene3cFunc)[0x94 + f];

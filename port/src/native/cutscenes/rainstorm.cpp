@@ -31,7 +31,7 @@ void Rainstorm::load()
 
 void Rainstorm::play()
 {
-	switch (wram_.scene_step()) {
+	switch (mem_.scene_step()) {
 	case 0:
 		wait(30);
 		break;
@@ -72,7 +72,7 @@ void Rainstorm::play()
 	case 6: // .Func_9d0af
 		if (object(2).state() != 0x03)
 			break;
-		wram_.colour_fade_diff() = 0;
+		mem_.colour_fade_diff() = 0;
 		advance();
 		break;
 	case 7: // .Func_9d0bc
@@ -80,7 +80,7 @@ void Rainstorm::play()
 		break;
 	case 8: { // .Func_9d0c1: the rain's sound every 14 frames, and the cloud
 		// up a pixel every 4
-		uint8_t &rain = wram_.colour_fade_diff(); // .Func_9d0d3
+		uint8_t &rain = mem_.colour_fade_diff(); // .Func_9d0d3
 		++rain;
 		if (rain >= 0x0e) {
 			rain = 0;

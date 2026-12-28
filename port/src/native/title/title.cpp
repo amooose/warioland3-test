@@ -30,7 +30,7 @@ void Screen::unrealistic()
 
 void Title::run_state()
 {
-	switch (wram_.sub_state()) {
+	switch (mem_.sub_state()) {
 	case 0: home::fade_bg_to_white(gb_, FADE_SPEED_SLOW); break;
 	case 1: init_intro(); break;
 	case 2: home::darken_bg_to_pal(gb_, FADE_SPEED_SLOW); break;
@@ -51,24 +51,24 @@ void Title::run_state()
 
 void Title::start_overworld()
 {
-	wram_.state() = ST_OVERWORLD;
-	wram_.sub_state() = 0;
+	mem_.state() = ST_OVERWORLD;
+	mem_.sub_state() = 0;
 }
 
 void Title::start_overworld_new_game()
 {
-	wram_.transition_param() = TRANSITION_NEW_GAME;
+	mem_.transition_param() = TRANSITION_NEW_GAME;
 	start_overworld();
 }
 
 void Title::return_from_action_help()
 {
-	wram_.animated_tiles_frame_duration() = 0;
-	wram_.animated_tiles_gfx() = 0;
-	wram_.animated_tiles_frame_count() = 0;
-	wram_.animated_tiles_frame() = 0;
-	wram_.unused_3d50d() = 0;
-	set_bit(wram_.day_night(), 7);
+	mem_.animated_tiles_frame_duration() = 0;
+	mem_.animated_tiles_gfx() = 0;
+	mem_.animated_tiles_frame_count() = 0;
+	mem_.animated_tiles_frame() = 0;
+	mem_.unused_3d50d() = 0;
+	set_bit(mem_.day_night(), 7);
 	start_overworld();
 }
 
@@ -85,12 +85,12 @@ void Title::init_intro()
 	load_title_tilemap();
 	set_vblank();
 
-	wram_.scy() = 0x04;
+	mem_.scy() = 0x04;
 	ram(rSCY) = 0x04;
-	wram_.scx() = 0;
+	mem_.scx() = 0;
 	ram(rSCX) = 0;
 
-	if (!wram_.restored_save_copies()) {
+	if (!mem_.restored_save_copies()) {
 		init_plane(64, 208, ADDR_Frameset_712c);
 		plane().animate(BANK_TitleStateTable);
 		MenuObject obj1 = object(1);
@@ -104,20 +104,20 @@ void Title::init_intro()
 		obj5.animate(BANK_TitleStateTable);
 		load_intro_sprite(obj4);
 		load_intro_sprite(obj5);
-		wram_.start_menu_selection() = STARTMENU_NEW_GAME;
+		mem_.start_menu_selection() = STARTMENU_NEW_GAME;
 	} else {
 		// the intro was seen: straight to the menu, the plane crashed
 		init_plane(108, 128, ADDR_Frameset_7198);
 		set_menu_priority();
 
-		bool time_attack = has_bit(wram_.game_mode_flags(), MODE_TIME_ATTACK_F);
+		bool time_attack = has_bit(mem_.game_mode_flags(), MODE_TIME_ATTACK_F);
 		MenuObject obj1 = object(1);
 		obj1.init(0x82, 0x50, time_attack ? ADDR_Frameset_6d1e : ADDR_Frameset_6ce9);
 		obj1.animate(BANK_TitleStateTable);
 		MenuObject obj2 = object(2);
 		obj2.init(0x86, time_attack ? 0x40 : 0x44, ADDR_Frameset_6d1b);
 		obj2.animate(BANK_TitleStateTable);
-		wram_.start_menu_selection() = STARTMENU_CONTINUE;
+		mem_.start_menu_selection() = STARTMENU_CONTINUE;
 	}
 
 	MenuObject obj3 = object(3);
@@ -125,16 +125,16 @@ void Title::init_intro()
 	obj3.animate(BANK_TitleStateTable);
 
 	ram(rLCDC) = LCDC_DEFAULT;
-	wram_.timer() = 0;
-	wram_.global_counter() = 0;
-	++wram_.sub_state();
+	mem_.timer() = 0;
+	mem_.global_counter() = 0;
+	++mem_.sub_state();
 }
 
 void Title::init_plane(uint8_t y, uint8_t x, uint16_t frameset)
 {
 	plane().init(y, x, frameset);
 	plane().var() = 0;
-	wram_.sfx_timer() = 0;
+	mem_.sfx_timer() = 0;
 }
 
 // Sets the priority flag on the menu options' rows, to hide them behind the
@@ -155,7 +155,7 @@ void Title::set_menu_priority()
 
 void Title::intro_phase1()
 {
-	if (wram_.restored_save_copies()) {
+	if (mem_.restored_save_copies()) {
 		start_title_screen();
 		return;
 	}
@@ -163,7 +163,7 @@ void Title::intro_phase1()
 	move_clouds();
 
 	MenuObject p = plane();
-	uint8_t &timer = wram_.timer();
+	uint8_t &timer = mem_.timer();
 	switch (p.var()) {
 	case 1: // flies in, slowing down
 		if (p.x() >= 72) {
@@ -173,7 +173,7 @@ void Title::intro_phase1()
 		} else if (p.x() == 48) {
 			timer = 48;
 			++p.var();
-		} else if (!(wram_.global_counter() & 0x03)) {
+		} else if (!(mem_.global_counter() & 0x03)) {
 			--p.x();
 		}
 		break;
@@ -185,13 +185,13 @@ void Title::intro_phase1()
 		++p.var();
 		break;
 	case 3: // dips
-		if (wram_.global_counter() & 0x07)
+		if (mem_.global_counter() & 0x07)
 			break;
 		if (++p.y() == 70)
 			++p.var();
 		break;
 	case 4: // and comes back up, three times
-		if (wram_.global_counter() & 0x07)
+		if (mem_.global_counter() & 0x07)
 			break;
 		if (--p.y() != 64)
 			break;
@@ -204,7 +204,7 @@ void Title::intro_phase1()
 		break;
 	case 5: // flies off to the right
 		if (p.x() != 192) {
-			if (p.x() < 56 && (wram_.global_counter() & 0x03))
+			if (p.x() < 56 && (mem_.global_counter() & 0x03))
 				break;
 			++p.x();
 			break;
@@ -215,9 +215,9 @@ void Title::intro_phase1()
 		p.attributes() = 0;
 		p.set_frameset(ADDR_Frameset_713d);
 		p.var() = 0;
-		wram_.sfx_timer() = 0;
+		mem_.sfx_timer() = 0;
 		timer = 28;
-		++wram_.sub_state();
+		++mem_.sub_state();
 		break;
 	default: // the intro music, after 3 seconds
 		if (++timer < 180)
@@ -239,13 +239,13 @@ void Title::intro_phase2()
 	play_plane_sfx_far();
 
 	MenuObject p = plane();
-	uint8_t &timer = wram_.timer();
+	uint8_t &timer = mem_.timer();
 	switch (p.var()) {
 	case 1:
 		if (--timer)
 			break;
 		p.set_frameset(ADDR_Frameset_7144);
-		wram_.sfx_timer() = 0;
+		mem_.sfx_timer() = 0;
 		timer = 224;
 		++p.var();
 		break;
@@ -257,9 +257,9 @@ void Title::intro_phase2()
 		play_sfx(mem_, SFX_PLANE_EXPLOSION);
 		p.set_frameset(ADDR_Frameset_7165);
 		p.var() = 0;
-		wram_.sfx_timer() = 0;
+		mem_.sfx_timer() = 0;
 		timer = 48;
-		++wram_.sub_state();
+		++mem_.sub_state();
 		break;
 	default: // waits, then moves to the centre
 		if (timer) {
@@ -271,7 +271,7 @@ void Title::intro_phase2()
 			++p.var();
 			break;
 		}
-		if (wram_.global_counter() & (p.x() < 72 ? 0x03 : 0x01))
+		if (mem_.global_counter() & (p.x() < 72 ? 0x03 : 0x01))
 			break;
 		--p.x();
 		break;
@@ -309,18 +309,18 @@ void Title::intro_phase3()
 		++p.var();
 		break;
 	case 4: // crashed: the layers line up, and the title screen comes
-		if (wram_.intro_bgx_offset_near() != 224)
+		if (mem_.intro_bgx_offset_near() != 224)
 			p.x() += 2;
 		landed = true;
 		if (!p.animation_ended())
 			break;
 		p.set_frameset(ADDR_Frameset_7198);
 		p.var() = 0;
-		wram_.timer() = 0;
+		mem_.timer() = 0;
 		routines_.load_bg_pals(ROM(gb_, Pals_5002));
 		routines_.load_ob_pals(ROM(gb_, Pals_5042));
 		play_music(mem_, MUSIC_TITLE_SCREEN);
-		++wram_.sub_state();
+		++mem_.sub_state();
 		break;
 	default: // after the explosion, the nosedive
 		if (!p.animation_ended())
@@ -342,7 +342,7 @@ void Title::intro_phase3()
 bool Title::phase3_fall(uint8_t y)
 {
 	MenuObject p = plane();
-	if (!(wram_.global_counter() & 0x03))
+	if (!(mem_.global_counter() & 0x03))
 		++p.x();
 	++p.y();
 	return p.y() >= y;
@@ -354,26 +354,26 @@ void Title::end_intro()
 	load_intro_sprite(plane());
 	routines_.clear_unused_virtual_oam();
 
-	if (wram_.restored_save_copies()) {
+	if (mem_.restored_save_copies()) {
 		start_title_screen();
 		return;
 	}
-	uint8_t &timer = wram_.timer();
+	uint8_t &timer = mem_.timer();
 	if (timer < 120) {
 		++timer;
 		return;
 	}
-	if (!(wram_.global_counter() & 0x03))
+	if (!(mem_.global_counter() & 0x03))
 		home::slow_fade_in_screen(gb_);
-	if (wram_.sub_state() == SST_START_MENU)
+	if (mem_.sub_state() == SST_START_MENU)
 		start_title_screen();
 }
 
 void Title::start_title_screen()
 {
 	play_music(mem_, MUSIC_TITLE_SCREEN);
-	wram_.timer_word() = ACTION_HELP_TIMER;
-	wram_.sub_state() = SST_START_MENU;
+	mem_.timer_word() = ACTION_HELP_TIMER;
+	mem_.sub_state() = SST_START_MENU;
 }
 
 void Title::draw_intro(MenuObject first, MenuObject second, MenuObject third)
@@ -390,7 +390,7 @@ void Title::draw_intro(MenuObject first, MenuObject second, MenuObject third)
 
 void Title::load_title_pals()
 {
-	if (!wram_.restored_save_copies()) {
+	if (!mem_.restored_save_copies()) {
 		routines_.load_bg_pals(ROM(gb_, Pals_4f82));
 		routines_.load_ob_pals(ROM(gb_, Pals_4fc2));
 	} else {
@@ -425,7 +425,7 @@ void Title::load_time_attack_tiles()
 
 void Title::load_time_attack_text()
 {
-	bool english = wram_.language();
+	bool english = mem_.language();
 	ram(rVBK) = VRAM1;
 	routines_.decompress(english ? ADDR_TimeAttack2ENTextMap : ADDR_TimeAttack2JPTextMap, v1BGMap0);
 	ram(rVBK) = 0;
@@ -453,20 +453,20 @@ void Title::load_start_menu_sprite(MenuObject obj)
 // The far layer every 4 frames, the centre one by 1, the near one by 2.
 void Title::scroll_layers()
 {
-	if (!(wram_.global_counter() & 0x03))
-		--wram_.intro_bgx_offset_far();
-	--wram_.intro_bgx_offset_centre();
-	wram_.intro_bgx_offset_near() -= 2;
+	if (!(mem_.global_counter() & 0x03))
+		--mem_.intro_bgx_offset_far();
+	--mem_.intro_bgx_offset_centre();
+	mem_.intro_bgx_offset_near() -= 2;
 }
 
 // Scrolls the layers on until they line up with the centre.
 void Title::finish_scroll()
 {
-	if (!(wram_.global_counter() & 0x03))
-		align_layer(wram_.intro_bgx_offset_far());
-	align_layer(wram_.intro_bgx_offset_centre());
-	if (wram_.intro_bgx_offset_near() != 224)
-		wram_.intro_bgx_offset_near() -= 2;
+	if (!(mem_.global_counter() & 0x03))
+		align_layer(mem_.intro_bgx_offset_far());
+	align_layer(mem_.intro_bgx_offset_centre());
+	if (mem_.intro_bgx_offset_near() != 224)
+		mem_.intro_bgx_offset_near() -= 2;
 }
 
 // by 1 until it's aligned to 32 pixels, then to wSCX
@@ -475,12 +475,12 @@ void Title::align_layer(uint8_t &layer)
 	if (layer & 0x1f)
 		--layer;
 	else
-		layer = wram_.scx();
+		layer = mem_.scx();
 }
 
 void Title::move_clouds()
 {
-	if (wram_.global_counter() & 0x01)
+	if (mem_.global_counter() & 0x01)
 		move_cloud(object(5).x());
 	move_cloud(object(4).x());
 }
@@ -489,7 +489,7 @@ void Title::move_clouds()
 void Title::move_cloud(Byte x)
 {
 	if (x >= 176) {
-		uint8_t state = wram_.sub_state();
+		uint8_t state = mem_.sub_state();
 		if (state >= 5)
 			return;
 		if (state >= 4 && plane().var())
@@ -515,7 +515,7 @@ void Title::play_plane_sfx_far()
 // play_sfx_rept 12, sfx
 void Title::play_plane_sfx(uint16_t sfx)
 {
-	uint8_t &timer = wram_.sfx_timer();
+	uint8_t &timer = mem_.sfx_timer();
 	bool due = timer == 0;
 	--timer;
 	if (!due)
@@ -534,20 +534,20 @@ void Title::start_menu()
 	load_start_menu_sprite(object(3));
 	handle_selection();
 	load_start_menu_sprite(object(1));
-	if (wram_.restored_save_copies()) {
+	if (mem_.restored_save_copies()) {
 		MenuObject obj2 = object(2);
-		if (!(wram_.global_counter() & 0x07))
+		if (!(mem_.global_counter() & 0x07))
 			obj2.attributes() ^= 0x03;
 		load_start_menu_sprite(obj2);
 	}
 	routines_.clear_unused_virtual_oam();
 
-	uint8_t selection = wram_.start_menu_selection();
+	uint8_t selection = mem_.start_menu_selection();
 	if (selection & STARTMENUF_SELECT) {
 		select_menu_option();
 		return;
 	}
-	Little16 &timer = wram_.timer_word();
+	Little16 &timer = mem_.timer_word();
 	if (selection != STARTMENU_NEW_GAME && selection != STARTMENU_CONTINUE) {
 		timer = ACTION_HELP_TIMER;
 		return;
@@ -556,7 +556,7 @@ void Title::start_menu()
 	timer = static_cast<uint16_t>(timer - 1);
 	if (timer)
 		return;
-	wram_.power_up_level() |= ACTION_HELP_TITLE_SCREEN;
+	mem_.power_up_level() |= ACTION_HELP_TITLE_SCREEN;
 	home::open_action_help(gb_);
 }
 
@@ -566,27 +566,27 @@ void Title::select_menu_option()
 	MenuObject obj2 = object(2);
 	uint16_t frameset;
 	uint8_t selection;
-	switch (wram_.start_menu_selection() & 0x0f) {
+	switch (mem_.start_menu_selection() & 0x0f) {
 	case STARTMENU_NEW_GAME:
-		wram_.state() = ST_LANGUAGE_SELECTION;
-		wram_.sub_state() = 0;
+		mem_.state() = ST_LANGUAGE_SELECTION;
+		mem_.sub_state() = 0;
 		return;
 	case STARTMENU_CONTINUE:
-		if (has_bit(wram_.game_mode_flags(), MODE_TIME_ATTACK_F)) {
+		if (has_bit(mem_.game_mode_flags(), MODE_TIME_ATTACK_F)) {
 			routines_.disable_lcd();
 			home::apply_bg_pals(gb_, ADDR_PalsWhite);
 			home::apply_ob_pals(gb_, ADDR_PalsWhite);
 			ram(rLCDC) = LCDC_DEFAULT;
-			++wram_.sub_state();
-		} else if (!(wram_.restored_save_copies() & 0x3c)) {
+			++mem_.sub_state();
+		} else if (!(mem_.restored_save_copies() & 0x3c)) {
 			start_overworld();
 		} else {
-			wram_.state() = ST_LEVEL;
-			wram_.sub_state() = 0;
+			mem_.state() = ST_LEVEL;
+			mem_.sub_state() = 0;
 		}
 		return;
 	case STARTMENU_CLEAR_DATA: // asks to confirm
-		wram_.clear_tiles_queued() = 0x81;
+		mem_.clear_tiles_queued() = 0x81;
 		obj2.y() = SCREEN_HEIGHT_PX;
 		obj1.y() = 120;
 		frameset = ADDR_Frameset_6cec;
@@ -599,10 +599,10 @@ void Title::select_menu_option()
 	default: // no: back to the menu
 		obj2.y() = 134;
 		obj1.y() = 130;
-		if (has_bit(wram_.game_mode_flags(), MODE_TIME_ATTACK_F)) {
+		if (has_bit(mem_.game_mode_flags(), MODE_TIME_ATTACK_F)) {
 			frameset = ADDR_Frameset_6d1e;
 		} else {
-			wram_.clear_tiles_queued() = 0x80;
+			mem_.clear_tiles_queued() = 0x80;
 			frameset = ADDR_Frameset_6ce9;
 		}
 		selection = STARTMENU_CONTINUE;
@@ -613,7 +613,7 @@ void Title::select_menu_option()
 
 void Title::set_selection(uint8_t selection, uint16_t frameset)
 {
-	wram_.start_menu_selection() = selection;
+	mem_.start_menu_selection() = selection;
 	MenuObject obj1 = object(1);
 	obj1.set_frameset(frameset);
 	obj1.animate(BANK_TitleStateTable);
@@ -621,7 +621,7 @@ void Title::set_selection(uint8_t selection, uint16_t frameset)
 
 void Title::handle_selection()
 {
-	uint8_t selection = wram_.start_menu_selection();
+	uint8_t selection = mem_.start_menu_selection();
 	if (selection & STARTMENUF_SCROLLING)
 		scroll_selection();
 	else if (selection & STARTMENUF_ANIM1) {
@@ -635,8 +635,8 @@ void Title::handle_selection()
 
 void Title::handle_selection_input()
 {
-	uint8_t pressed = wram_.joypad_pressed();
-	uint8_t &selection = wram_.start_menu_selection();
+	uint8_t pressed = mem_.joypad_pressed();
+	uint8_t &selection = mem_.start_menu_selection();
 	if (pressed & PAD_A) {
 		play_sfx(mem_, SFX_SELECTION);
 		switch (selection & 0x0f) {
@@ -679,7 +679,7 @@ void Title::scroll_selection()
 {
 	uint8_t &y = object(1).y();
 	uint8_t obj2_y;
-	if (wram_.start_menu_selection() != (STARTMENU_CLEAR_DATA | STARTMENUF_SCROLLING)) {
+	if (mem_.start_menu_selection() != (STARTMENU_CLEAR_DATA | STARTMENUF_SCROLLING)) {
 		if (++y != 130)
 			return;
 		obj2_y = 134;
@@ -689,13 +689,13 @@ void Title::scroll_selection()
 		obj2_y = 118;
 	}
 	object(2).y() = obj2_y;
-	wram_.start_menu_selection() &= ~STARTMENUF_SCROLLING;
+	mem_.start_menu_selection() &= ~STARTMENUF_SCROLLING;
 }
 
 // The chosen option blinks through palettes, every other frame.
 void Title::blink_selection()
 {
-	if (wram_.global_counter() & 0x01)
+	if (mem_.global_counter() & 0x01)
 		return;
 	MenuObject obj1 = object(1);
 	uint8_t step = obj1.frameset_offset();
@@ -710,7 +710,7 @@ void Title::blink_selection()
 
 void Title::set_select_flag()
 {
-	wram_.start_menu_selection() |= STARTMENUF_SELECT;
+	mem_.start_menu_selection() |= STARTMENUF_SELECT;
 	object(1).frameset_offset() = 0;
 }
 
@@ -728,19 +728,19 @@ void Title::init_time_attack_description()
 	load_time_attack_text();
 	home::VBLANK_SCREEN.install(gb_);
 
-	wram_.scy() = 0;
+	mem_.scy() = 0;
 	ram(rSCY) = 0;
-	wram_.scx() = 0;
+	mem_.scx() = 0;
 	ram(rSCX) = 0;
 	ram(rLCDC) = LCDC_DEFAULT;
-	wram_.timer() = 0;
-	++wram_.sub_state();
+	mem_.timer() = 0;
+	++mem_.sub_state();
 }
 
 void Title::time_attack_description()
 {
 	adjust_japanese_time_attack_description_window(gb_);
-	if (!(wram_.joypad_pressed() & PAD_A))
+	if (!(mem_.joypad_pressed() & PAD_A))
 		return;
 	routines_.disable_lcd();
 	home::apply_bg_pals(gb_, ADDR_PalsWhite);

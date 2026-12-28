@@ -21,7 +21,7 @@ private:
 // InitCutscene44
 void FeedOctohon::load()
 {
-	wram_.lcdc_flags_to_flip() = LCDC_BG_MAP;
+	mem_.lcdc_flags_to_flip() = LCDC_BG_MAP;
 	load_pals1(BANK_Pals_b8200, ADDR_Pals_b8200);
 	load_pals2(BANK_Pals_b90c0, ADDR_Pals_b90c0);
 	load_cutscenes7_5_gfx(gb_);
@@ -37,10 +37,10 @@ void FeedOctohon::play()
 {
 	// .Func_9ebbc: the food sinks a pixel every 4 frames (wGlobalCounter)
 	auto sink = [&] {
-		if (!(wram_.global_counter() & 0x03))
+		if (!(mem_.global_counter() & 0x03))
 			++object(2).y();
 	};
-	switch (wram_.scene_step()) {
+	switch (mem_.scene_step()) {
 	case 0:
 		wait(30);
 		break;
@@ -59,7 +59,7 @@ void FeedOctohon::play()
 	case 3: // .Func_9eb18
 		if (frame() < 0x1e)
 			break;
-		wram_.collection_row() = 0x08;
+		mem_.collection_row() = 0x08;
 		advance();
 		break;
 	case 4: // .Func_9eb24

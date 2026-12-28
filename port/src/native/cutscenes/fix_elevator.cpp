@@ -33,7 +33,7 @@ void FixElevator::load()
 
 void FixElevator::play()
 {
-	uint8_t step = wram_.scene_step();
+	uint8_t step = mem_.scene_step();
 	switch (step) {
 	case 0:
 		wait(30);
@@ -132,7 +132,7 @@ void FixElevator::draw_scene()
 			uint8_t now = obj.state();
 			if ((now == 0x06 || now == 0x08) && next_state_when_done(obj, now == 0x06 ? 0x07 : 0x00))
 				continue;
-			if (now == 0x05 && wram_.ow_animation_finished() == 0xff) // .Func_9f1b5
+			if (now == 0x05 && mem_.ow_animation_finished() == 0xff) // .Func_9f1b5
 				play_sfx(mem_, SFX_10A);
 			draw(obj, ADDR_OAM_bd46f);
 			break;

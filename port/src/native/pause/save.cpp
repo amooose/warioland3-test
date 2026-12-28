@@ -19,7 +19,7 @@ constexpr uint8_t TREASURES_SIZE = static_cast<uint8_t>((wOWLevel - wTreasuresCo
 
 void SaveScreen::handle_complete_box()
 {
-	if (!has_bit(wram_.joypad_pressed(), B_PAD_A)) {
+	if (!has_bit(mem_.joypad_pressed(), B_PAD_A)) {
 		if (--mem_.timer_word().lo())
 			return;
 		if (--mem_.timer_word().hi())
@@ -27,30 +27,30 @@ void SaveScreen::handle_complete_box()
 	}
 	mem_.timer_word().lo() = 0;
 	mem_.timer_word().hi() = 0;
-	++wram_.sub_state();
+	++mem_.sub_state();
 }
 
 // The progress bar fills, a tile every 4 frames (the V-Blank function
 // draws it).
 void SaveScreen::fill_bar()
 {
-	if (++wram_.timer() < 0x04)
+	if (++mem_.timer() < 0x04)
 		return;
-	wram_.timer() = 0;
-	uint8_t step = static_cast<uint8_t>(wram_.save_bar_step() + 1);
+	mem_.timer() = 0;
+	uint8_t step = static_cast<uint8_t>(mem_.save_bar_step() + 1);
 	if (step != 0x0a) {
-		wram_.save_bar_step() = static_cast<uint8_t>(step | (1 << 7));
+		mem_.save_bar_step() = static_cast<uint8_t>(step | (1 << 7));
 		++mem_.queued_tile(0).at.lo();
 		return;
 	}
-	wram_.save_bar_step() = 0;
-	++wram_.sub_state();
+	mem_.save_bar_step() = 0;
+	++mem_.sub_state();
 }
 
 void SaveScreen::transition_after_save()
 {
 	uint8_t state;
-	switch (wram_.transition_param()) {
+	switch (mem_.transition_param()) {
 	case TRANSITION_EPILOGUE_NOT_PERFECT:
 	case TRANSITION_EPILOGUE_PERFECT:
 		state = ST_CREDITS;
@@ -61,21 +61,21 @@ void SaveScreen::transition_after_save()
 	default: // back to the map
 		routines_.disable_lcd();
 		routines_.load_backup_vram();
-		wram_.reset_disabled() = 0;
+		mem_.reset_disabled() = 0;
 		mem_[rLCDC] = LCDC_ON | LCDC_WIN_9C00 | LCDC_WIN_ON | LCDC_OBJ_16 | LCDC_OBJ_ON | LCDC_BG_ON;
-		wram_.state() = ST_OVERWORLD;
-		wram_.sub_state() = wram_.pending_sub_state();
+		mem_.state() = ST_OVERWORLD;
+		mem_.sub_state() = mem_.pending_sub_state();
 		return;
 	}
-	wram_.reset_disabled() = 0;
-	wram_.state() = state;
-	wram_.sub_state() = 0;
+	mem_.reset_disabled() = 0;
+	mem_.state() = state;
+	mem_.sub_state() = 0;
 }
 
 // The "save in progress" box; with backup, the level's VRAM is kept first.
 void SaveScreen::init(bool backup)
 {
-	wram_.reset_disabled() = TRUE;
+	mem_.reset_disabled() = TRUE;
 	routines_.disable_lcd();
 	if (backup) {
 		routines_.save_backup_vram();
@@ -86,17 +86,17 @@ void SaveScreen::init(bool backup)
 	load_gfx();
 	draw_box(ADDR_SaveInProgressBoxAttrmap, ADDR_SaveInProgressBoxTilemap);
 	VBLANK_SAVE_SCREEN.install(gb_);
-	wram_.scy() = 0;
+	mem_.scy() = 0;
 	mem_[rSCY] = 0;
-	wram_.scx() = 0;
+	mem_.scx() = 0;
 	mem_[rSCX] = 0;
-	wram_.pal_fade_counter() = 0;
-	wram_.save_bar_step() = 0;
-	wram_.timer() = 0;
+	mem_.pal_fade_counter() = 0;
+	mem_.save_bar_step() = 0;
+	mem_.timer() = 0;
 	// the progress bar's first tile
 	mem_.queued_tile(0).at = v0BGMap0 + 0x164;
 	mem_[rLCDC] = LCDC_DEFAULT;
-	++wram_.sub_state();
+	++mem_.sub_state();
 }
 
 // The save step markers, the same in three places of SRAM.
@@ -174,7 +174,7 @@ void SaveScreen::write_echoes(uint8_t step, uint16_t echo1, uint16_t echo2, uint
 
 void SaveScreen::switch_sram(uint8_t bank)
 {
-	wram_.sram_bank() = bank;
+	mem_.sram_bank() = bank;
 	mem_[rRAMB + 0x100] = bank;
 }
 
@@ -217,7 +217,7 @@ void SaveScreen::save()
 {
 	routines_.disable_lcd();
 	SaveData(gb_).increment_save_counter();
-	uint8_t sram_bank = wram_.sram_bank();
+	uint8_t sram_bank = mem_.sram_bank();
 	switch_sram(0);
 	mark(0x10);
 	save_game_data(sCheckVals);
@@ -237,7 +237,7 @@ void SaveScreen::save()
 	mem_.timer_word().lo() = 0;
 	mem_.timer_word().hi() = static_cast<uint8_t>(512 >> 8);
 	mem_[rLCDC] = LCDC_DEFAULT;
-	++wram_.sub_state();
+	++mem_.sub_state();
 }
 
 // The level in progress, in SRAM and three backups, each with its
@@ -250,7 +250,7 @@ void SaveScreen::save_level()
 		routines_.copy(&mem_.backup_bg_pals() + 12 * PAL_SIZE, &mem_.level_ob_pals(), 4 * PAL_SIZE); // palettes 12 to 15
 	}
 	SaveData(gb_).increment_save_counter();
-	uint8_t sram_bank = wram_.sram_bank();
+	uint8_t sram_bank = mem_.sram_bank();
 	switch_sram(0);
 
 	mark(0x30);
@@ -277,14 +277,14 @@ void SaveScreen::save_level()
 		write_echoes(static_cast<uint8_t>(b.step + 2), b.echo1, b.echo2, sum);
 	}
 	mark(0);
-	wram_.reset_disabled() = 0;
+	mem_.reset_disabled() = 0;
 	switch_sram(sram_bank);
 
 	show_complete_box();
 	mem_[rLCDC] = LCDC_DEFAULT;
 	mem_.timer_word().lo() = 0;
 	mem_.timer_word().hi() = 2;
-	++wram_.sub_state();
+	++mem_.sub_state();
 }
 
 } // namespace wl3::pause

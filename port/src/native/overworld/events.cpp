@@ -50,7 +50,7 @@ Events::Unlocked Events::event_unlocked(uint8_t event)
 	for (uint8_t treasure : {mem_.event_treasure3(), mem_.event_treasure2(), mem_.event_treasure1()}) { // CheckEventTreasure
 		if (treasure == INVALID_TREASURE)
 			continue;
-		if (treasure == wram_.last_transition_param()) {
+		if (treasure == mem_.last_transition_param()) {
 			result.not_last = false;
 			continue;
 		}
@@ -73,15 +73,15 @@ uint8_t Events::unlocked_before(uint8_t event)
 // unlocks its event (left in wCurEvent; else EVENT_00)
 bool Events::treasure_unlocks_event()
 {
-	uint8_t treasure = wram_.last_transition_param();
-	wram_.cur_event() = EVENT_00;
+	uint8_t treasure = mem_.last_transition_param();
+	mem_.cur_event() = EVENT_00;
 	Found found = event_with_treasure(treasure);
 	if (found.found) {
-		wram_.cur_event() = found.event;
+		mem_.cur_event() = found.event;
 		if (event_unlocked(found.event).all)
 			return true;
 	}
-	wram_.cur_event() = EVENT_00;
+	mem_.cur_event() = EVENT_00;
 	return false;
 }
 
@@ -89,9 +89,9 @@ bool Events::treasure_unlocks_event()
 // just), the first of its event's and the following ones not collected
 void Events::next_treasure_to_collect()
 {
-	uint8_t next = wram_.next_treasure();
+	uint8_t next = mem_.next_treasure();
 	if (!collected(next)) {
-		uint8_t transition = wram_.transition_param();
+		uint8_t transition = mem_.transition_param();
 		switch (transition) {
 		case 0:
 		case TRANSITION_RETURN_TO_MAP:
@@ -109,11 +109,11 @@ void Events::next_treasure_to_collect()
 	for (;;) {
 		uint8_t treasure = RomPtr(gb_, BANK_EventTreasures, entry)[0]; // on along EventTreasures
 		if (treasure != INVALID_TREASURE && !collected(treasure)) {
-			wram_.next_treasure() = treasure;
+			mem_.next_treasure() = treasure;
 			return;
 		}
 		if (RomPtr(gb_, BANK_EventTreasures, entry++)[0] == TREASURES_END) {
-			wram_.next_treasure() = TREASURES_END;
+			mem_.next_treasure() = TREASURES_END;
 			return;
 		}
 	}
@@ -138,11 +138,11 @@ Events::SideLevel Events::map_level_id(uint8_t level)
 // temple
 Events::SideLevel Events::next_treasure_side_level()
 {
-	uint8_t next = wram_.next_treasure();
+	uint8_t next = mem_.next_treasure();
 	if (next != TREASURES_END) {
 		uint8_t event = event_with_treasure(next).event;
-		if (event <= EVENT_GOLD_MUSIC_BOX || (wram_.game_mode_flags() & (1 << MODE_GAME_CLEARED_F))) {
-			return map_level_id(level_with_treasure(gb_, wram_.next_treasure()));
+		if (event <= EVENT_GOLD_MUSIC_BOX || (mem_.game_mode_flags() & (1 << MODE_GAME_CLEARED_F))) {
+			return map_level_id(level_with_treasure(gb_, mem_.next_treasure()));
 		}
 	}
 	return {NORTH, OWNORTH_THE_TEMPLE};
@@ -152,12 +152,12 @@ Events::SideLevel Events::next_treasure_side_level()
 // of the side's levels with treasures left (but the temple)
 void Events::show_missing_treasure_indicators()
 {
-	if (!wram_.missing_treasure_indicators_enabled())
+	if (!mem_.missing_treasure_indicators_enabled())
 		return;
-	mem_.event_treasure3() = wram_.ow_level();
-	wram_.ow_level() = ROM(gb_, MapSideInitialLevels)[wram_.cur_map_side()];
+	mem_.event_treasure3() = mem_.ow_level();
+	mem_.ow_level() = ROM(gb_, MapSideInitialLevels)[mem_.cur_map_side()];
 	uint8_t count;
-	switch (wram_.next_map_side()) {
+	switch (mem_.next_map_side()) {
 	case WEST: count = NUM_WEST_LEVELS; break;
 	case SOUTH: count = NUM_SOUTH_LEVELS; break;
 	case EAST: count = NUM_EAST_LEVELS; break;
@@ -165,25 +165,25 @@ void Events::show_missing_treasure_indicators()
 	}
 	mem_.event_treasure1() = count;
 	mem_.event_treasure2() = 0;
-	bool skip = !wram_.ow_level(); // the temple
+	bool skip = !mem_.ow_level(); // the temple
 	do {
 		if (!skip) {
 			LevelTreasures(gb_).load_flags();
-			if ((wram_.key_and_treasure_flags() & TREASURES_MASK) != TREASURES_MASK) {
+			if ((mem_.key_and_treasure_flags() & TREASURES_MASK) != TREASURES_MASK) {
 				// .PlaceTreasureMissingIndicator
 				uint16_t coords = map_level_coords(gb_, mem_.event_treasure2());
-				wram_.owy_coord1() = mem_[coords];
-				wram_.owx_coord1() = mem_[coords + 1];
-				uint8_t *tile = home::ow_map_tile(gb_, wram_.owy_coord1(), wram_.owx_coord1());
+				mem_.owy_coord1() = mem_[coords];
+				mem_.owx_coord1() = mem_[coords + 1];
+				uint8_t *tile = home::ow_map_tile(gb_, mem_.owy_coord1(), mem_.owx_coord1());
 				*tile = 0x7b;
 				mem_.attribute_of(tile) = 0x0d;
 			}
 		}
 		skip = false;
-		++wram_.ow_level();
+		++mem_.ow_level();
 		++mem_.event_treasure2();
 	} while (mem_.event_treasure2() != mem_.event_treasure1());
-	wram_.ow_level() = mem_.event_treasure3();
+	mem_.ow_level() = mem_.event_treasure3();
 }
 
 // ---------------------------------------------------------------------------
@@ -195,12 +195,12 @@ void Events::show_missing_treasure_indicators()
 void Events::set_top_bar_buttons()
 {
 	// SetDayNightSpellSelectable
-	if (collected(DAY_OR_NIGHT_SPELL) && (wram_.cur_map_side() != EAST || wram_.got_sun_medallion()))
-		wram_.top_bar_selectable_buttons() |= 1 << TOPBAR_DAY_NIGHT_F;
+	if (collected(DAY_OR_NIGHT_SPELL) && (mem_.cur_map_side() != EAST || mem_.got_sun_medallion()))
+		mem_.top_bar_selectable_buttons() |= 1 << TOPBAR_DAY_NIGHT_F;
 	// SetCutsceneButtonSelectable
-	uint8_t cutscene = wram_.stored_transition_param();
+	uint8_t cutscene = mem_.stored_transition_param();
 	if (cutscene != TRANSITION_RETURN_TO_MAP && cutscene)
-		wram_.top_bar_selectable_buttons() |= 1 << TOPBAR_CUTSCENE_F;
+		mem_.top_bar_selectable_buttons() |= 1 << TOPBAR_CUTSCENE_F;
 	// SetNextPrevMapButtonsSelectable, .CheckAccessibleMapSides: the west
 	// (bit 3), south, east (bit 1) and north (bits 0 and 4)
 	static constexpr struct {
@@ -209,15 +209,15 @@ void Events::set_top_bar_buttons()
 		{EVENT_OPEN_NORTH_GATE, 3}, {EVENT_FIX_ELEVATOR, 2}, {EVENT_BLOW_MIST, 1}, {EVENT_TORCH_FOREST, 0},
 	};
 	for (auto side : SIDES)
-		wram_.accessible_map_sides() |= static_cast<uint8_t>(event_unlocked(side.event).all << side.shift);
-	uint8_t &sides = wram_.accessible_map_sides();
+		mem_.accessible_map_sides() |= static_cast<uint8_t>(event_unlocked(side.event).all << side.shift);
+	uint8_t &sides = mem_.accessible_map_sides();
 	sides |= static_cast<uint8_t>((sides & 1) << 4);
-	wram_.top_bar_selectable_buttons() |= accessible_map_flags();
+	mem_.top_bar_selectable_buttons() |= accessible_map_flags();
 	// UpdateNextPrevMapButtonsSelectable: the selection off a side there's
 	// no way to
-	if (!wram_.ow_bars_state())
+	if (!mem_.ow_bars_state())
 		return;
-	uint8_t &selection = wram_.top_bar_selection();
+	uint8_t &selection = mem_.top_bar_selection();
 	uint8_t selected = selection & (TOPBAR_NEXT_MAP | TOPBAR_PREV_MAP);
 	if (!selected || (accessible_map_flags() & selected))
 		return;
@@ -231,8 +231,8 @@ void Events::set_top_bar_buttons()
 // current side's
 uint8_t Events::accessible_map_flags()
 {
-	uint8_t sides = wram_.accessible_map_sides();
-	for (uint8_t side = wram_.cur_map_side(); side; side--)
+	uint8_t sides = mem_.accessible_map_sides();
+	for (uint8_t side = mem_.cur_map_side(); side; side--)
 		sides = static_cast<uint8_t>(sides << 1);
 	return sides & (TOPBAR_NEXT_MAP | TOPBAR_PREV_MAP);
 }
@@ -241,10 +241,10 @@ uint8_t Events::accessible_map_flags()
 // exit)
 void Events::load_level_name_if_valid()
 {
-	uint8_t level = wram_.map_side_level_id();
+	uint8_t level = mem_.map_side_level_id();
 	if (level >= 0x08)
 		return;
-	home::load_level_name(gb_, wram_.next_map_side(), level);
+	home::load_level_name(gb_, mem_.next_map_side(), level);
 }
 
 } // namespace wl3::overworld

@@ -20,9 +20,9 @@ void TempleScene::init()
 	stop_music2(mem_);
 	map_wram(gb_, 0x02); // BANK("WRAM2")
 	mem_[rSCX] = 0;
-	wram_.scx() = 0;
+	mem_.scx() = 0;
 	mem_[rSCY] = 0;
-	wram_.scy() = 0;
+	mem_.scy() = 0;
 	SceneCommon(gb_).set_vblank();
 	SceneCommon(gb_).clear_scene_ram();
 	SceneCommon(gb_).clear_scene_objs();
@@ -37,21 +37,21 @@ void TempleScene::init()
 
 	bool reveal = false;
 	if (home::is_treasure_collected(gb_, GOLD_MUSIC_BOX)) {
-		uint8_t flags = wram_.game_mode_flags();
+		uint8_t flags = mem_.game_mode_flags();
 		reveal = !(flags & (1 << MODE_GAME_CLEARED_F)) || (flags & (1 << MODE_TIME_ATTACK_F));
 	}
 	if (reveal) {
-		wram_.temple_scene() = TEMPLE_SCENE_HIDDEN_FIGURE_REVEAL;
+		mem_.temple_scene() = TEMPLE_SCENE_HIDDEN_FIGURE_REVEAL;
 		decompress(BANK_TempleMusicBoxSceneGfx, ADDR_TempleMusicBoxSceneGfx, v1Tiles0, true);
 		decompress(BANK_HiddenFigureCutsceneTilemap, ADDR_HiddenFigureCutsceneTilemap, v0BGMap1, false);
 		decompress(BANK_HiddenFigureCutsceneAttrmap, ADDR_HiddenFigureCutsceneAttrmap, v1BGMap1, true);
 		decompress(BANK_TextJP_HiddenFigureReplenishPower,
-			wram_.language() ? ADDR_TextEN_HiddenFigureReplenishPower : ADDR_TextJP_HiddenFigureReplenishPower,
+			mem_.language() ? ADDR_TextEN_HiddenFigureReplenishPower : ADDR_TextJP_HiddenFigureReplenishPower,
 			mem_.scene_text(), false);
 	} else {
-		wram_.temple_scene() = TEMPLE_SCENE_ENTERING;
+		mem_.temple_scene() = TEMPLE_SCENE_ENTERING;
 		decompress(BANK_TextJP_HiddenFigureHeadFor,
-			wram_.language() ? ADDR_TextEN_HiddenFigureHeadFor : ADDR_TextJP_HiddenFigureHeadFor,
+			mem_.language() ? ADDR_TextEN_HiddenFigureHeadFor : ADDR_TextJP_HiddenFigureHeadFor,
 			mem_.scene_text(), false);
 		SceneCommon(gb_).load_next_objective();
 	}
@@ -67,7 +67,7 @@ void TempleScene::init()
 	uint8_t lcdc = LCDC_BG_ON | LCDC_OBJ_ON | LCDC_OBJ_16 | LCDC_WIN_9C00 | LCDC_ON;
 	mem_[rLCDC] = static_cast<uint8_t>(lcdc ^ mem_.lcdc_flags_to_flip());
 	mem_.lcdc_flags_to_flip() = 0;
-	++wram_.sub_state();
+	++mem_.sub_state();
 	SET_HL(gb_, wSubState); // as the asm leaves it (InitTempleScene, in C, passes it on)
 }
 
@@ -94,7 +94,7 @@ void TempleScene::step()
 {
 	uint8_t counter = ++mem_.temple_scene_counter();
 	uint8_t state = mem_.temple_scene_state();
-	switch (wram_.temple_scene()) {
+	switch (mem_.temple_scene()) {
 	case TEMPLE_SCENE_ENTERING: // .Entering
 		switch (state) {
 		case 0: // .start
@@ -126,7 +126,7 @@ void TempleScene::step()
 			mem_.temple_scene_state() = 0;
 			mem_.cur_text_line() = 0;
 			mem_.text_delay_counter() = 0;
-			wram_.temple_scene() = TEMPLE_SCENE_TALKING;
+			mem_.temple_scene() = TEMPLE_SCENE_TALKING;
 			return;
 		default:
 			return;
@@ -135,12 +135,12 @@ void TempleScene::step()
 		temple_music();
 		if (!mem_.is_next_objective_the_temple())
 			SceneCommon(gb_).print_with_header();
-		if (!(wram_.joypad_pressed() & (PAD_B | PAD_LEFT)))
+		if (!(mem_.joypad_pressed() & (PAD_B | PAD_LEFT)))
 			return;
 		mem_.temple_scene_counter() = 0; // .start_exit
 		mem_.temple_scene_state() = 0;
 		SceneCommon(gb_).clear_textbox();
-		wram_.temple_scene() = TEMPLE_SCENE_EXITING;
+		mem_.temple_scene() = TEMPLE_SCENE_EXITING;
 		return;
 	case TEMPLE_SCENE_EXITING: // .Exiting
 		switch (state) {
@@ -159,7 +159,7 @@ void TempleScene::step()
 			next_state();
 			return;
 		case 3: // .walk_left (B: straight out)
-			if (wram_.joypad_pressed() & (1 << B_PAD_B)) {
+			if (mem_.joypad_pressed() & (1 << B_PAD_B)) {
 				leave();
 				return;
 			}
@@ -190,7 +190,7 @@ void TempleScene::leave()
 	mem_.sfx().hi() = 0xff; // stop_sfx
 	mem_.sfx().lo() = 0x00;
 	mem_.scene_wario_sounds() = 0x01;
-	wram_.sub_state() = SST_OVERWORLD_08;
+	mem_.sub_state() = SST_OVERWORLD_08;
 }
 
 // _UpdateTempleScene.DelayAndPlayTempleMusic: the temple's music, after
@@ -217,8 +217,8 @@ void TempleScene::fight()
 	stop_music2(mem_);
 	mem_.sfx().hi() = 0xff; // stop_sfx
 	mem_.sfx().lo() = 0x00;
-	wram_.sub_state() = 0;
-	++wram_.state();
+	mem_.sub_state() = 0;
+	++mem_.state();
 }
 
 // The HDMA of the hidden figure's tiles (.SetHDMA)
@@ -242,8 +242,8 @@ void TempleScene::panic_then_next()
 // skips to it once fought before)
 void TempleScene::reveal()
 {
-	if (scene_step() >= 0x02 && (wram_.game_mode_flags() & (1 << MODE_FOUGHT_A_HIDDEN_FIGURE_F))
-		&& (wram_.joypad_pressed() & (1 << B_PAD_B))) {
+	if (scene_step() >= 0x02 && (mem_.game_mode_flags() & (1 << MODE_FOUGHT_A_HIDDEN_FIGURE_F))
+		&& (mem_.joypad_pressed() & (1 << B_PAD_B))) {
 		fight();
 		return;
 	}
@@ -254,7 +254,7 @@ void TempleScene::reveal()
 	auto shake = [this] { SceneCommon(gb_).temple_shake(); };
 	auto fade = [this](uint8_t mode) { // the next PrologueFade
 		mem_.prologue_fade() = mode;
-		wram_.pal_config1_total_steps() = 0;
+		mem_.pal_config1_total_steps() = 0;
 		mem_.pal_config2_total_steps() = 0;
 	};
 	switch (scene_step()) {
@@ -275,7 +275,7 @@ void TempleScene::reveal()
 		next_step();
 		return;
 	case 11: // .WaitAButtonThenClearTextbox
-		if (!(wram_.joypad_pressed() & (1 << B_PAD_A)))
+		if (!(mem_.joypad_pressed() & (1 << B_PAD_A)))
 			return;
 		set_state(object(1), 0x00);
 		SceneCommon(gb_).clear_textbox();
@@ -336,7 +336,7 @@ void TempleScene::reveal()
 		return;
 	case 22: { // .Func_ad1e3: a fade step every 8 frames, then every 4
 		panic();
-		uint8_t mask = wram_.pal_config1_total_steps() >= 0x14 ? 0x03 : 0x07;
+		uint8_t mask = mem_.pal_config1_total_steps() >= 0x14 ? 0x03 : 0x07;
 		if (!(scene_frames() & mask))
 			SceneCommon(gb_).prologue_fade();
 		return;
@@ -380,7 +380,7 @@ void TempleScene::reveal()
 		next_step();
 		return;
 	case 34: // .Func_ad259
-		if (!(wram_.joypad_pressed() & (1 << B_PAD_A)))
+		if (!(mem_.joypad_pressed() & (1 << B_PAD_A)))
 			return;
 		set_state(object(1), 0x00);
 		SceneCommon(gb_).clear_textbox_except_header();
@@ -409,7 +409,7 @@ void TempleScene::reveal()
 		next_step();
 		return;
 	case 40: // .Func_ad319
-		if (!(wram_.joypad_pressed() & (1 << B_PAD_A)))
+		if (!(mem_.joypad_pressed() & (1 << B_PAD_A)))
 			return;
 		object(1).state() = 0;
 		SceneCommon(gb_).clear_textbox();
@@ -431,7 +431,7 @@ void TempleScene::close_mouth()
 	uint8_t page = mem_.cur_text_buffer_page();
 	if (page < 5 || page > 9)
 		return;
-	uint8_t pos = (wram_.language() ? ENGLISH_POS : JAPANESE_POS)[page - 5];
+	uint8_t pos = (mem_.language() ? ENGLISH_POS : JAPANESE_POS)[page - 5];
 	if (mem_.cur_text_line_pos() != pos || mem_.cur_text_buffer_line() != 2) // .check_pos
 		return;
 	object(7).state() = 0x0f;
@@ -465,7 +465,7 @@ void TempleScene::enter_with_music_boxes()
 		return;
 	case 5: wait_wario(SCENEWARIO_LOOK_BACK); return; // .LookBack
 	case 6: // .CheckTimeAttack
-		if (wram_.game_mode_flags() & (1 << MODE_TIME_ATTACK_F))
+		if (mem_.game_mode_flags() & (1 << MODE_TIME_ATTACK_F))
 			next_sub();
 		else
 			end_sub();
@@ -480,14 +480,14 @@ void TempleScene::enter_with_music_boxes()
 		next_sub();
 		return;
 	case 8: { // .WaitInput
-		uint8_t pressed = wram_.joypad_pressed();
+		uint8_t pressed = mem_.joypad_pressed();
 		if (pressed & (1 << B_PAD_A)) { // .a_btn
 			set_wario_state(SCENEWARIO_LOOK_BACK);
 			object(1).state() = 0;
 			end_sub();
 		} else if (pressed & (PAD_B | PAD_LEFT)) {
 			object(1).state() = 0;
-			wram_.temple_scene() = TEMPLE_SCENE_EXITING;
+			mem_.temple_scene() = TEMPLE_SCENE_EXITING;
 			mem_.temple_scene_counter() = 0;
 		}
 		return;

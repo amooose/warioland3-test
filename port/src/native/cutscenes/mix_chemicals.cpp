@@ -33,7 +33,7 @@ void MixChemicals::load()
 
 void MixChemicals::play()
 {
-	switch (wram_.scene_step()) {
+	switch (mem_.scene_step()) {
 	case 0:
 		wait(30);
 		break;
@@ -102,7 +102,7 @@ void MixChemicals::draw_scene()
 		uint8_t &flipped = object(2).script_var();
 		if (flipped || object(2).frame() != 0x07)
 			continue;
-		wram_.lcdc_flags_to_flip() = LCDC_BG_MAP;
+		mem_.lcdc_flags_to_flip() = LCDC_BG_MAP;
 		flipped = 0x01;
 	}
 }
