@@ -59,18 +59,14 @@ void Nobiiru::init()
 	flags() = (flags() & ~OBJFLAG_INVISIBLE) | OBJFLAG_NO_COLLISION;
 	set_update(UPDATE);
 	substate() &= ~OBJSUBFLAG_UNINITIALISED;
-	if (mem_.cur_obj_id() == NOBIIRU_LEFT)
-		substate() &= ~OBJSUBFLAG_HDIR;
-	else
-		substate() |= OBJSUBFLAG_HDIR;
+	face(mem_.cur_obj_id() == NOBIIRU_LEFT ? LEFT : RIGHT);
 	reset();
 }
 
 void Nobiiru::reset()
 {
-	mem_.cur_obj_coll_box_bottom() = 0xfc;
-	mem_.cur_obj_coll_box_left() = 0xfd;
-	mem_.cur_obj_coll_box_right() = 0x02;
+	set_bottom(-4);
+	set_sides(-3, 2);
 	set_frameset(ADDR_Frameset_698ff);
 	state_duration() = 60;
 	var1() = 0;
@@ -85,10 +81,10 @@ void Nobiiru::update()
 	}
 	if (index == STING)
 		no_actions();
-	if (--state_duration())
+	if (!count_down())
 		return;
 	if (index == NUM_STEPS) { // .Func_43a2c: all the way back
-		var2() = 0x0c;
+		var2() = 12;
 		facing_right() ? move_left_by_var2() : move_right_by_var2();
 		reset();
 		return;

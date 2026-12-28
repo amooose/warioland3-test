@@ -1,19 +1,15 @@
 // The levels' objects (src/engine/level/objects), as C++.
 //
 // The object being updated is copied to wCurObj (an obj_struct) by
-// UpdateObject, which calls its update function (wCurObjUpdateFunction,
-// in its Object Functions bank) through hCallFunc and copies it back. Each
-// object is a class over `Object`, in its own file; `Object` reaches
-// wCurObj's fields and the home routines objects use (src/home/
-// object_mechanics.asm and the like, still C, called by address). An object's states stay addresses in the
-// ROM (ADDR_FooFunc + offset, the asm's local labels), written to
-// wCurObjUpdateFunction as the asm does, so save states and the rest of
-// the game see the same bytes; each is a hook calling the class.
+// UpdateObject, which calls its update function (wCurObjUpdateFunction)
+// and copies it back. Each object is a class over `Object`, which has
+// wCurObj's fields and the tools objects share: where Wario is, the ground
+// and walls, moving, animating, making other objects.
 //
-// Update functions are only called by UpdateObject's hCallFunc, after
-// which UpdateObjectAnimation (or UpdateObjectFrame) and
-// CheckObjectOnScreen load every register before reading it: the hooks
-// clobber every register.
+// An update function is still the asm's address, so save states and the
+// rest of the game see the same bytes; each is a hook calling the class.
+// After one, UpdateObject loads every register before reading it, so the
+// hooks clobber them all.
 #pragma once
 
 #include "../native.hpp"
@@ -95,14 +91,79 @@ protected:
 	Word y() const { return mem_.cur_obj_y(); }
 	Word x() const { return mem_.cur_obj_x(); }
 
+	// -- Sides --
+	enum Side { LEFT, RIGHT };
+	static Side other(Side side) { return side == LEFT ? RIGHT : LEFT; }
+	// (states mostly come in pairs)
+	static uint8_t by_side(Side side, uint8_t left, uint8_t right) { return side == LEFT ? left : right; }
+
 	bool facing_right() const { return substate() & OBJSUBFLAG_HDIR; }
+	Side facing() const { return facing_right() ? RIGHT : LEFT; }
+	void face(Side side)
+	{
+		if (side == RIGHT)
+			substate() |= OBJSUBFLAG_HDIR;
+		else
+			substate() &= ~OBJSUBFLAG_HDIR;
+	}
+	void turn_round() { substate() ^= OBJSUBFLAG_HDIR; }
+
+	// -- Where Wario is, on the screen --
+	bool left_of_wario() const { return on_screen(screen_x()) < on_screen(mem_.wario_screen_x_pos()); }
+	bool right_of_wario() const { return on_screen(screen_x()) > on_screen(mem_.wario_screen_x_pos()); }
+	bool above_wario() const { return on_screen(screen_y()) < on_screen(mem_.wario_screen_y_pos()); }
+	Side wario_side() const { return left_of_wario() ? RIGHT : LEFT; }
+	// How far right of him and below him, wrapping round
+	uint8_t dx_from_wario() const { return static_cast<uint8_t>(screen_x() - mem_.wario_screen_x_pos()); }
+	uint8_t dy_from_wario() const { return static_cast<uint8_t>(screen_y() - mem_.wario_screen_y_pos()); }
+	static bool within(uint8_t difference, uint8_t distance)
+	{
+		return difference < distance || difference >= static_cast<uint8_t>(-distance);
+	}
+	bool wario_level(uint8_t distance) const { return within(dy_from_wario(), distance); } // within it, up or down
+	bool wario_near(uint8_t distance) const { return within(dx_from_wario(), distance); } // to the sides
+
+	// -- The blocks round it --
+	// Looks at the block at a position; the others return what's there,
+	// nonzero if it's solid, one way or another
+	void look_at(int at_y, int at_x)
+	{
+		mem_.pos_y() = static_cast<uint16_t>(at_y);
+		mem_.pos_x() = static_cast<uint16_t>(at_x);
+	}
+	uint8_t floor() { return hpos_block_down(); }
+	uint8_t landing_floor() { return hpos_block_unk1(); }
+	uint8_t ground_ahead() { return hpos_block_unk2(); }
+	uint8_t ceiling() { return hpos_block_unk3(); }
+	uint8_t solid() { return hpos_block_unk4(); }
+	bool wall() { return solid() & 0x0f; }
+	void stand_on_floor() { y() = mem_.pos_y(); } // the one it looked at
+
+	// A frame of the state's; true at the end
+	bool count_down()
+	{
+		state_duration() = state_duration() - 1;
+		return !state_duration();
+	}
 	void set_update(uint16_t f) // high byte first, as the asm
 	{
 		mem_.current_object().update_function().hi() = f >> 8;
 		mem_.cur_obj_update_function() = f & 0xff;
 	}
-	// the collision box's top, bottom, left and right
-	void set_coll_box(uint8_t top, uint8_t bottom, uint8_t left, uint8_t right);
+	// -- The collision box, from its position --
+	void set_sides(int left, int right)
+	{
+		mem_.cur_obj_coll_box_left() = static_cast<uint8_t>(left);
+		mem_.cur_obj_coll_box_right() = static_cast<uint8_t>(right);
+	}
+	void set_box(int top, int bottom, int left, int right)
+	{
+		set_top(top);
+		set_bottom(bottom);
+		set_sides(left, right);
+	}
+	void set_top(int top) { mem_.cur_obj_coll_box_top() = static_cast<uint8_t>(top); }
+	void set_bottom(int bottom) { mem_.cur_obj_coll_box_bottom() = static_cast<uint8_t>(bottom); }
 	// keeps HEAVY_OBJ
 	void set_interaction(uint8_t type) { interaction() = (interaction() & HEAVY_OBJ) | type; }
 
@@ -115,8 +176,9 @@ protected:
 		return v;
 	}
 
-	// no action for a frame (no_actions_for 1)
-	void no_actions() { mem_.cur_obj_action() = (1 << NO_ACTIONS_F) | 1; }
+	// Wario can't do anything to it, for some frames
+	void no_actions_for(uint8_t frames) { mem_.cur_obj_action() = 1 << NO_ACTIONS_F | frames; }
+	void no_actions() { no_actions_for(1); }
 
 	// home routines
 	void set_frameset(uint16_t frameset); // SetObjectFramesetPtr (plain: leaves no registers)
@@ -127,6 +189,27 @@ protected:
 	void move_right() { home::move_object_x(gb_, 1); }
 	void move_up() { home::move_object_y(gb_, -1); }
 	void move_down() { home::move_object_y(gb_, 1); }
+	void move(Side side) { home::move_object_x(gb_, side == RIGHT ? 1 : -1); }
+	void move_fast(Side side) { home::move_object_x(gb_, side == RIGHT ? 2 : -2); }
+	void move_up_fast() { home::move_object_y(gb_, -2); }
+	void move_down_fast() { home::move_object_y(gb_, 2); }
+	// Every other frame: right and down on even ones, left and up on odd
+	bool odd_frame() const { return mem_.global_counter() & 1; }
+	void move_slowly(Side side)
+	{
+		if (odd_frame() == (side == LEFT))
+			move(side);
+	}
+	void move_up_slowly()
+	{
+		if (odd_frame())
+			move_up();
+	}
+	void move_down_slowly()
+	{
+		if (!odd_frame())
+			move_down();
+	}
 	void move_left_by_var2() { home::move_object_x(gb_, -var2()); }
 	void move_right_by_var2() { home::move_object_x(gb_, var2()); }
 	void move_up_by_var2() { home::move_object_y(gb_, -var2()); }
@@ -141,6 +224,10 @@ protected:
 	// MoveWarioRight / Left / Down / Up (by address): Wario and the camera
 	// moved n pixels (the asm's b, which no object reads after)
 	void move_wario(uint16_t routine, uint8_t n);
+	void move_wario_right(uint8_t n) { home::move_wario_x(gb_, n); }
+	void move_wario_left(uint8_t n) { home::move_wario_x(gb_, -n); }
+	void move_wario_down(uint8_t n) { home::move_wario_y(gb_, n); }
+	void move_wario_up(uint8_t n) { home::move_wario_y(gb_, -n); }
 	// DecrementRemainingBossHits: a boss's hits left (the substate's low
 	// nibble) down one, unless it's the last
 	void decrement_boss_hits()
@@ -275,6 +362,9 @@ protected:
 	void play_sfx(uint16_t sfx) { wl3::play_sfx(mem_, sfx); }
 	// on the last tick of the given frame of the animation
 	bool frame_ending(uint8_t f) const { return frame() == f && frame_duration() == 1; }
+
+	// On the screen, or up to 42 pixels off it
+	static uint8_t on_screen(uint8_t pos) { return static_cast<uint8_t>(pos + 42); }
 
 	GB *gb_;
 	Memory mem_;

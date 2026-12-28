@@ -58,9 +58,8 @@ void Torch::set_up(uint16_t frameset)
 	state_duration() = 0;
 	flags() = (flags() & ~OBJFLAG_INVISIBLE) | OBJFLAG_NO_COLLISION;
 	substate() &= ~OBJSUBFLAG_UNINITIALISED;
-	mem_.cur_obj_coll_box_right() = 6;
-	mem_.cur_obj_coll_box_left() = static_cast<uint8_t>(-7);
-	mem_.cur_obj_coll_box_bottom() = static_cast<uint8_t>(-3);
+	set_sides(-7, 6);
+	set_bottom(-3);
 }
 
 // out until hit
@@ -69,7 +68,7 @@ void Torch::unlit()
 	if (!state())
 		return;
 	state() = 0;
-	substate() |= 1 << OBJSUBFLAG_UNK_4_F;
+	substate() |= OBJSUBFLAG_UNK_4;
 	play_sfx(SFX_073);
 	set_update(LIT);
 	set_interaction(OBJ_INTERACTION_FIRE);
@@ -82,7 +81,7 @@ void Torch::unlit()
 void Torch::relight()
 {
 	state_duration() = 0; // 256 frames
-	var1() = 0x02;
+	var1() = 2;
 }
 
 // for 512 frames (from the last hit), unless all are lit by then
@@ -95,7 +94,7 @@ void Torch::lit()
 		relight();
 		play_sfx(SFX_073);
 	}
-	if (--state_duration())
+	if (!count_down())
 		return;
 	if (--var1())
 		return;
@@ -138,11 +137,10 @@ void Torch::burning()
 
 void Torch::ember_towards_wario()
 {
-	uint8_t wario = static_cast<uint8_t>(mem_.wario_screen_x_pos() + 0x2a);
-	if (static_cast<uint8_t>(screen_x() + 0x2a) < wario)
+	if (left_of_wario())
 		move_right();
 	else
-		call_home(ADDR_MoveObjectLeft_Slow);
+		move_slowly(LEFT);
 	apply_y_movement(ADDR_Data_60320);
 	ember();
 }
@@ -153,11 +151,10 @@ void Torch::ember()
 	apply_y_movement(ADDR_Data_60320);
 	flags() |= OBJFLAG_NO_COLLISION;
 	if (!state()) {
-		mem_.pos_y() = mem_.cur_obj_y();
-		mem_.pos_x() = mem_.cur_obj_x();
-		if (!hpos_block_unk1())
+		look_at(y(), x());
+		if (!landing_floor())
 			return;
-		mem_.cur_obj_y() = mem_.pos_y();
+		stand_on_floor();
 	}
 	set_update(EMBER_OUT);
 	set_frameset(ADDR_Frameset_68359);
@@ -167,7 +164,7 @@ void Torch::ember()
 void Torch::ember_out()
 {
 	no_actions();
-	if (!--state_duration())
+	if (count_down())
 		flags() = 0;
 }
 

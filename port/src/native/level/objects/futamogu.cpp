@@ -39,9 +39,8 @@ void Futamogu::init()
 	set_frameset(ADDR_Frameset_68319);
 	var1() = mem_.cur_obj_y().lo(); // its start
 	var2() = mem_.cur_obj_y().hi();
-	mem_.cur_obj_coll_box_right() = 5;
-	mem_.cur_obj_coll_box_left() = static_cast<uint8_t>(-21);
-	mem_.cur_obj_coll_box_bottom() = 4;
+	set_sides(-21, 5);
+	set_bottom(4);
 }
 
 void Futamogu::update()
@@ -54,7 +53,7 @@ void Futamogu::update()
 	else if (s == OBJSTATE_SPECIAL_2)
 		angry();
 	else if (s == OBJSTATE_ATTACKED_LEFT) { // .Shake
-		if (!--state_duration())
+		if (count_down())
 			set_idle();
 	} else if (s == OBJSTATE_VANISH_TOUCH)
 		pounded();
@@ -96,7 +95,7 @@ void Futamogu::idle()
 	}
 	if (!at_start()) {
 		state() = OBJSTATE_SPECIAL_3;
-		substate() &= ~OBJSUBFLAG_HDIR;
+		face(LEFT);
 		set_frameset(ADDR_Frameset_68336);
 		return;
 	}
@@ -121,7 +120,7 @@ void Futamogu::climb()
 		flags() &= ~OBJFLAG_STEPPED;
 		if (!(mem_.global_counter() & 1))
 			return;
-		move_wario(ADDR_MoveWarioUp, 1);
+		move_wario_up(1);
 		home::handle_upwards_floor_transition(gb_);
 		move_up();
 		return;
@@ -154,7 +153,7 @@ void Futamogu::pounded()
 // pushed down until it lands (as low as it goes from then on)
 void Futamogu::fall()
 {
-	if (!--state_duration()) {
+	if (count_down()) {
 		set_idle();
 		return;
 	}
@@ -162,21 +161,20 @@ void Futamogu::fall()
 		return;
 	bool super_jump_slam = mem_.effective_power_up() >= SUPER_JUMP_SLAM_OVERALLS;
 	apply_y_movement(super_jump_slam ? ADDR_Data_60490 : ADDR_Data_603f0);
-	mem_.pos_y() = mem_.cur_obj_y();
-	mem_.pos_x() = mem_.cur_obj_x();
-	if (!hpos_block_unk1())
+	look_at(y(), x());
+	if (!landing_floor())
 		return;
 	if (super_jump_slam) {
 		knocked_out();
 		return;
 	}
-	mem_.cur_obj_y() = mem_.pos_y();
-	substate() |= OBJSUBFLAG_HDIR;
+	stand_on_floor();
+	face(RIGHT);
 }
 
 void Futamogu::knocked_out()
 {
-	var2() = 0x08;
+	var2() = 8;
 	move_left_by_var2();
 	call_home(ADDR_VanishObject);
 }

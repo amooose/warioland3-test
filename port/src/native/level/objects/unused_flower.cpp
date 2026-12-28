@@ -51,7 +51,7 @@ void UnusedFlower::grow()
 	frame_duration() = 2;
 	if ((flags() & (OBJFLAG_ACTIVE | OBJFLAG_ON_SCREEN)) != (OBJFLAG_ACTIVE | OBJFLAG_ON_SCREEN))
 		return;
-	if (--state_duration())
+	if (!count_down())
 		return;
 	set_update(IDLE);
 	set_frameset(ADDR_Frameset_6837a);
@@ -79,13 +79,12 @@ void UnusedFlower::idle()
 void UnusedFlower::preparing()
 {
 	no_actions();
-	if (--state_duration())
+	if (!count_down())
 		return;
 	set_update(ATTACK);
 	set_frameset(ADDR_Frameset_683b1);
 	state_duration() = 35;
-	uint8_t wario = static_cast<uint8_t>(mem_.wario_screen_x_pos() + 0x2a);
-	bool right = static_cast<uint8_t>(screen_x() + 0x2a) < wario;
+	bool right = left_of_wario();
 	create_object_at_offset(right ? ADDR_ObjParams_UnusedFlowerProjectileRight : ADDR_ObjParams_UnusedFlowerProjectileLeft);
 }
 
@@ -118,12 +117,12 @@ void UnusedFlower::projectile(uint16_t page)
 	uint8_t s = state();
 	if (s == OBJSTATE_SPECIAL_1) { // .Roll
 		pos_to_hram(static_cast<uint16_t>(page | OBJ_Y_POS), 4);
-		if (hpos_block_unk4()) {
+		if (solid()) {
 			set_destroy();
 			return;
 		}
 		pos_to_hram(wCurObjYPos, 0);
-		if (hpos_block_down())
+		if (floor())
 			return;
 		state() = OBJSTATE_SPECIAL_2;
 		var3() = 0;
@@ -135,16 +134,16 @@ void UnusedFlower::projectile(uint16_t page)
 	}
 	apply_y_movement(s ? ADDR_Data_60320 + 8 : ADDR_Data_60320); // .Jump, .Thrown
 	pos_to_hram(wCurObjYPos, 0);
-	if (!hpos_block_unk1())
+	if (!landing_floor())
 		return;
-	mem_.cur_obj_y() = mem_.pos_y();
+	stand_on_floor();
 	state() = OBJSTATE_SPECIAL_1;
 }
 
 void UnusedFlower::destroy()
 {
 	no_actions();
-	if (!--state_duration())
+	if (count_down())
 		flags() = 0;
 }
 

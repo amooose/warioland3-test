@@ -154,15 +154,14 @@ void Coin::run(uint8_t s)
 void Coin::set_up()
 {
 	mem_.cur_obj_action() = 15 | (1 << 7);
-	state() = 0x1a;
+	state() = OBJSTATE_1A;
 	flags() |= OBJFLAG_NO_COLLISION;
 }
 
 // hops away from Wario
 void Coin::start_moving()
 {
-	uint8_t wario = static_cast<uint8_t>(mem_.wario_screen_x_pos() + 0x2a);
-	state() = static_cast<uint8_t>(screen_x() + 0x2a) < wario ? 0x06 : 0x07;
+	state() = left_of_wario() ? 0x06 : 0x07;
 }
 
 void Coin::velocity(uint16_t table)
@@ -179,10 +178,7 @@ void Coin::velocity(uint16_t table)
 
 void Coin::pos_to_hram(int dy, int dx)
 {
-	uint16_t y_pos = static_cast<uint16_t>(y() + dy);
-	uint16_t x_pos = static_cast<uint16_t>(x() + dx);
-	mem_.pos_y() = y_pos;
-	mem_.pos_x() = x_pos;
+	look_at(y() + dy, x() + dx);
 }
 
 // an arc for its frames, then falling; a wall turns it back
@@ -197,11 +193,11 @@ void Coin::hop(int index, bool start)
 	velocity(h.velocities);
 	h.right ? move_right_by_var2() : move_left_by_var2();
 	pos_to_hram(-8, h.right ? 3 : -4);
-	if (hpos_block_unk4() & 0x0f) {
+	if (wall()) {
 		state() = h.right ? 0x0c : 0x0d;
 		return;
 	}
-	if (!--state_duration())
+	if (count_down())
 		state() = h.right ? 0x0d : 0x0c;
 }
 
@@ -221,14 +217,14 @@ void Coin::fall(bool right, bool start)
 	right ? move_right_by_var2() : move_left_by_var2();
 	velocity(ADDR_FallingYVel_Light);
 	pos_to_hram(0, 0);
-	if (!hpos_block_unk1()) {
+	if (!landing_floor()) {
 		in_water();
 		pos_to_hram(-4, right ? 3 : -4);
-		if (hpos_block_unk4() & 0x0f)
+		if (wall())
 			state() = right ? 0x0c : 0x0d;
 		return;
 	}
-	mem_.cur_obj_y() = mem_.pos_y();
+	stand_on_floor();
 	if (var2())
 		--var2();
 	uint8_t speed = mem_.unk_ffa0();
@@ -248,26 +244,26 @@ void Coin::slide(bool right)
 {
 	Byte speed = var2();
 	if (!speed) {
-		state() = 0x12;
+		state() = OBJSTATE_12;
 		return;
 	}
 	if (!(mem_.global_counter() & 0x1f))
 		--speed;
 	pos_to_hram(-4, right ? 3 : -4);
-	if (hpos_block_unk4() & 0x0f) {
+	if (wall()) {
 		state() = right ? 0x10 : 0x11;
 		return;
 	}
 	right ? move_right_by_var2() : move_left_by_var2();
 	pos_to_hram(0, 0);
-	bool on_floor = hpos_block_down() == 0x10;
-	mem_.cur_obj_y() = mem_.pos_y();
+	bool on_floor = floor() == 0x10;
+	stand_on_floor();
 	if (on_floor)
 		return;
 	for (int dx : {right ? 3 : -4, right ? -4 : 3}) {
 		uint16_t x_pos = static_cast<uint16_t>(x() + dx);
 		mem_.pos_x() = x_pos;
-		if (hpos_block_unk2())
+		if (ground_ahead())
 			return;
 	}
 	state() = right ? 0x0d : 0x0c;
@@ -282,13 +278,13 @@ void Coin::rest(uint8_t next)
 
 void Coin::resting()
 {
-	if (!--state_duration()) {
-		state() = 0x16;
+	if (count_down()) {
+		state() = OBJSTATE_STUN_LEFT_START;
 		return;
 	}
 	pos_to_hram(0, 0);
-	if (!hpos_block_down())
-		state() = 0x14; // the floor's gone
+	if (!floor())
+		state() = OBJSTATE_14; // the floor's gone
 }
 
 // hidden every 4th frame, then gone
@@ -310,14 +306,14 @@ void Coin::flicker()
 void Coin::bounce(bool start)
 {
 	if (start) {
-		state() = 0x15;
+		state() = OBJSTATE_15;
 		var3() = 0;
 	}
 	velocity(0x4040);
 	pos_to_hram(0, 0);
-	if (hpos_block_unk1()) {
-		mem_.cur_obj_y() = mem_.pos_y();
-		state() = 0x12;
+	if (landing_floor()) {
+		stand_on_floor();
+		state() = OBJSTATE_12;
 	}
 	in_water();
 }

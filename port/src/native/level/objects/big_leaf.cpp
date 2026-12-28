@@ -1,7 +1,7 @@
 // The big leaves (big_leaf.asm): a spawner drops leaves while Wario's to
 // its left; each drifts down as a platform (pushed aside when hit, taking
 // Wario down with it) until it reaches water. See object.hpp.
-#include "../object.hpp"
+#include "../object_engine/shared_states.hpp"
 
 namespace wl3::level {
 
@@ -12,9 +12,9 @@ constexpr uint16_t SPAWN_SET_2 = ADDR_BigLeafSpawnerFunc + 0x5b; // .SpawnSet2
 constexpr uint16_t FALLING = ADDR_BigLeafFunc + 0x22; // .Update
 constexpr uint16_t SINKING = ADDR_BigLeafFunc + 0xc2; // .Func_42d0e
 
-class BigLeaf : public Object {
+class BigLeaf : public SharedStates {
 public:
-	explicit BigLeaf(GB *gb) : Object(gb, BANK_BigLeafSpawnerFunc) {}
+	explicit BigLeaf(GB *gb) : SharedStates(gb, BANK_BigLeafSpawnerFunc) {}
 
 	void spawner(); // BigLeafSpawnerFunc
 	void spawn_set_1(); // .SpawnSet1
@@ -68,7 +68,7 @@ void BigLeaf::spawn_set_2()
 {
 	no_actions();
 	frame_duration() = 2;
-	if (--state_duration())
+	if (!count_down())
 		return;
 	set_update(SPAWN_SET_1);
 	state_duration() = 80;
@@ -80,7 +80,7 @@ void BigLeaf::leaf_1()
 {
 	no_actions();
 	flags() |= OBJFLAG_INVISIBLE | OBJFLAG_NO_COLLISION;
-	if (--state_duration())
+	if (!count_down())
 		return;
 	state_duration() = 18;
 	set_update(ADDR_BigLeafFunc);
@@ -92,7 +92,7 @@ void BigLeaf::leaf()
 {
 	no_actions();
 	flags() |= OBJFLAG_NO_COLLISION;
-	if (--state_duration())
+	if (!count_down())
 		return;
 	set_update(FALLING);
 	set_frameset(ADDR_Frameset_68729);
@@ -103,8 +103,8 @@ void BigLeaf::falling()
 {
 	one_way_platform();
 	uint8_t s = state();
-	if (s == 0x0a) {
-		call_home(ADDR_VanishObject2);
+	if (s == OBJSTATE_VANISH_TOUCH) {
+		vanish(true);
 		return;
 	}
 	if (s && s < 0x0b) { // .destroy
@@ -112,8 +112,7 @@ void BigLeaf::falling()
 		return;
 	}
 	if (s) { // hit: drifts away from Wario from now on
-		uint8_t wario = static_cast<uint8_t>(mem_.wario_screen_x_pos() + 0x2a);
-		state_duration() = static_cast<uint8_t>(screen_x() + 0x2a) < wario ? 2 : 1;
+		state_duration() = left_of_wario() ? 2 : 1;
 		state() = 0;
 	}
 	uint8_t drift = state_duration();
@@ -126,7 +125,7 @@ void BigLeaf::falling()
 		flags() &= ~OBJFLAG_STEPPED;
 		if (!odd)
 			return;
-		move_wario(ADDR_MoveWarioDown, 0x01);
+		move_wario_down(0x01);
 		home::handle_downwards_floor_transition(gb_);
 	} else if (!odd) {
 		return;
@@ -137,7 +136,7 @@ void BigLeaf::falling()
 	no_actions();
 	set_update(SINKING);
 	set_frameset(ADDR_Frameset_6873b);
-	state_duration() = 0x14;
+	state_duration() = 20;
 	if (screen_y() >= 0xb8 || screen_x() >= 0xb8)
 		return;
 	play_sfx(SFX_08F);
@@ -145,16 +144,15 @@ void BigLeaf::falling()
 
 bool BigLeaf::pos_in_water()
 {
-	mem_.pos_y() = mem_.cur_obj_y();
-	mem_.pos_x() = mem_.cur_obj_x();
-	hpos_block_unk1();
+	look_at(y(), x());
+	landing_floor();
 	return mem_.is_in_water_or_sand();
 }
 
 void BigLeaf::sinking()
 {
 	no_actions();
-	if (!--state_duration())
+	if (count_down())
 		flags() = 0;
 }
 

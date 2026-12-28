@@ -35,9 +35,8 @@ private:
 void Cart::set_up(uint16_t update, uint16_t frameset)
 {
 	start(update, frameset);
-	mem_.cur_obj_coll_box_right() = 0x0e;
-	mem_.cur_obj_coll_box_left() = 0xf1;
-	mem_.cur_obj_coll_box_bottom() = 0xf4;
+	set_sides(-15, 14);
+	set_bottom(-12);
 }
 
 void Cart::init() { set_up(WAITING, ADDR_Frameset_69199); }
@@ -92,16 +91,13 @@ void Cart::roll(bool right, uint16_t stopped)
 		play_sfx(SFX_06D);
 	if (counter & 1)
 		return;
-	uint16_t y_pos = static_cast<uint16_t>(y() - 0x04);
-	uint16_t x_pos = right ? static_cast<uint16_t>(x() + 0x0e) : static_cast<uint16_t>(x() - 0x0f);
-	mem_.pos_y() = y_pos;
-	mem_.pos_x() = x_pos;
-	if (hpos_block_unk4()) {
+	look_at(y() - 0x04, right ? x() + 0x0e : x() - 0x0f);
+	if (solid()) {
 		set_frameset(stopped);
 		set_update(ADDR_CartStoppedFunc);
 		return;
 	}
-	right ? move_right() : move_left();
+	move(right ? RIGHT : LEFT);
 	if (!(flags() & OBJFLAG_STEPPED))
 		return;
 	flags() &= ~OBJFLAG_STEPPED;

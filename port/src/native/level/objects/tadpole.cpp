@@ -1,7 +1,7 @@
 // The tadpoles (tadpole.asm): a spawner releases one when Wario's to its
 // left and a bit below; it shows itself, leaps out to the left and falls
 // until it splashes into water. See object.hpp.
-#include "../object.hpp"
+#include "../object_engine/shared_states.hpp"
 
 namespace wl3::level {
 
@@ -14,9 +14,9 @@ constexpr uint16_t READY = ADDR_TadpoleFunc + 0x2e; // .Func_49ece
 constexpr uint16_t LEAPING = ADDR_TadpoleFunc + 0x94; // .Func_49f34
 constexpr uint16_t SPLASHED = ADDR_TadpoleFunc + 0x115; // .Func_49fb5
 
-class Tadpole : public Object {
+class Tadpole : public SharedStates {
 public:
-	explicit Tadpole(GB *gb) : Object(gb, BANK_TadpoleSpawnerFunc) {}
+	explicit Tadpole(GB *gb) : SharedStates(gb, BANK_TadpoleSpawnerFunc) {}
 
 	void spawner(); // TadpoleSpawnerFunc
 	void spawner_wait(); // .Func_49e4b
@@ -29,7 +29,7 @@ public:
 
 private:
 	void knocked(uint16_t routine); // .asm_49f1c
-	void hold() { mem_.cur_obj_action() = 0x81; }
+	void hold() { no_actions(); }
 };
 
 } // namespace
@@ -46,8 +46,7 @@ void Tadpole::spawner_wait()
 {
 	hold();
 	frame_duration() = 2;
-	uint8_t wario = static_cast<uint8_t>(mem_.wario_screen_x_pos() + 0x2a);
-	if (static_cast<uint8_t>(screen_x() + 0x2a) < wario)
+	if (left_of_wario())
 		return;
 	uint8_t below = static_cast<uint8_t>(screen_y() - mem_.wario_screen_y_pos());
 	if (below >= 0x50 || below < 0x28)
@@ -60,7 +59,7 @@ void Tadpole::spawner_done()
 {
 	hold();
 	frame_duration() = 2;
-	if (!--state_duration())
+	if (count_down())
 		despawn();
 }
 
@@ -85,12 +84,12 @@ void Tadpole::ready()
 {
 	hold();
 	if (state_duration()) {
-		if (!--state_duration())
+		if (count_down())
 			set_frameset(ADDR_Frameset_69a3d);
 		return;
 	}
 	set_frameset(ADDR_Frameset_69a1a);
-	state_duration() = 0x20;
+	state_duration() = 32;
 	var1() = 0;
 	set_update(LEAPING);
 	play_sfx(SFX_07F);
@@ -101,7 +100,7 @@ void Tadpole::knocked(uint16_t routine)
 	flags() |= OBJFLAG_NO_COLLISION;
 	set_update(routine);
 	var3() = 0;
-	var2() = 0x02;
+	var2() = 2;
 	hold();
 	set_frameset(ADDR_Frameset_69a30);
 }
@@ -115,18 +114,18 @@ void Tadpole::leaping()
 	case 0x0b: // .asm_49efe
 		set_update(ADDR_Func_3407);
 		var3() = 0;
-		var2() = 0x01;
+		var2() = 1;
 		return;
 	case 0x08: case 0x29: case 0x04: knocked(ADDR_Func_3407); return;
 	case 0x09: case 0x28: case 0x05: knocked(ADDR_Func_33f8); return;
-	case 0x0a: vanish(); return;
+	case 0x0a: vanish_for_good(); return;
 	default: state() = 0; break;
 	}
 	if (!var1()) {
 		if (state_duration()) {
 			--state_duration();
 			apply_y_movement(ADDR_Data_60a20);
-			call_home(ADDR_MoveObjectLeft_Fast);
+			move_fast(LEFT);
 			return;
 		}
 		var3() = 0;
@@ -134,23 +133,22 @@ void Tadpole::leaping()
 		set_frameset(ADDR_Frameset_69a1d);
 		return;
 	}
-	mem_.pos_y() = mem_.cur_obj_y();
-	mem_.pos_x() = mem_.cur_obj_x();
-	hpos_block_unk1();
+	look_at(y(), x());
+	landing_floor();
 	if (!mem_.is_in_water_or_sand()) {
 		apply_y_movement(ADDR_Data_60a40);
-		call_home(ADDR_MoveObjectLeft_Fast);
+		move_fast(LEFT);
 		return;
 	}
 	set_frameset(ADDR_Frameset_69a26);
-	state_duration() = 0x09;
+	state_duration() = 9;
 	set_update(SPLASHED);
 }
 
 void Tadpole::splashed()
 {
 	hold();
-	if (!--state_duration())
+	if (count_down())
 		flags() = 0;
 }
 

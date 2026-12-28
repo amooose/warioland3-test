@@ -1,7 +1,7 @@
 // The stove (stove.asm): a heavy block Wario can push along the floor;
 // it falls off edges (shaking the ground as it lands) and lights Wario
 // on fire unless he's already transformed. See object.hpp.
-#include "../object.hpp"
+#include "../object_engine/shared_states.hpp"
 
 namespace wl3::level {
 
@@ -9,9 +9,9 @@ namespace {
 
 constexpr uint16_t UPDATE = ADDR_StoveFunc + 0x6f; // .Update
 
-class Stove : public Object {
+class Stove : public SharedStates {
 public:
-	explicit Stove(GB *gb) : Object(gb, BANK_StoveFunc) {}
+	explicit Stove(GB *gb) : SharedStates(gb, BANK_StoveFunc) {}
 
 	void init(); // StoveFunc
 	void update(); // .Update
@@ -33,9 +33,8 @@ void Stove::init()
 	flags() = (flags() & ~OBJFLAG_INVISIBLE) | OBJFLAG_NO_COLLISION;
 	substate() &= ~OBJSUBFLAG_UNINITIALISED;
 	set_update(UPDATE);
-	mem_.cur_obj_coll_box_right() = 10;
-	mem_.cur_obj_coll_box_left() = static_cast<uint8_t>(-9);
-	mem_.cur_obj_coll_box_bottom() = static_cast<uint8_t>(-9);
+	set_sides(-9, 10);
+	set_bottom(-9);
 	set_frameset(ADDR_Frameset_69615);
 	var1() = 0;
 }
@@ -52,7 +51,7 @@ void Stove::update()
 	case OBJSTATE_ATTACKED_RIGHT_START: start_push(OBJSTATE_ATTACKED_RIGHT); return;
 	case OBJSTATE_VANISH_TOUCH: // .VanishTouch: Wario's set on fire
 		if (mem_.transformation()) {
-			vanish();
+			vanish_for_good();
 			return;
 		}
 		state() = OBJSTATE_3A;
@@ -60,7 +59,7 @@ void Stove::update()
 		state_duration() = 44;
 		return;
 	case OBJSTATE_3A:
-		if (!--state_duration())
+		if (count_down())
 			set_land();
 		return;
 	default: set_fall(); return;
@@ -78,11 +77,10 @@ void Stove::set_fall()
 void Stove::fall()
 {
 	apply_y_movement(ADDR_Data_605e0);
-	mem_.pos_y() = mem_.cur_obj_y();
-	mem_.pos_x() = mem_.cur_obj_x();
-	if (!hpos_block_unk1())
+	look_at(y(), x());
+	if (!landing_floor())
 		return;
-	mem_.cur_obj_y() = mem_.pos_y();
+	stand_on_floor();
 	state() = OBJSTATE_LAND;
 	if (!var1())
 		return;
@@ -99,7 +97,7 @@ void Stove::set_land()
 void Stove::start_push(uint8_t s)
 {
 	state() = s;
-	var2() = 0x02;
+	var2() = 2;
 	set_frameset(ADDR_Frameset_69618);
 }
 
@@ -114,11 +112,8 @@ void Stove::pushed(bool right)
 			return;
 		}
 	}
-	uint16_t y_pos = static_cast<uint16_t>(y() - 4);
-	uint16_t x_pos = right ? static_cast<uint16_t>(x() + 10) : static_cast<uint16_t>(x() - 9);
-	mem_.pos_y() = y_pos;
-	mem_.pos_x() = x_pos;
-	if (hpos_block_unk4() & 0x0f) {
+	look_at(y() - 4, right ? x() + 10 : x() - 9);
+	if (wall()) {
 		set_land();
 		return;
 	}
@@ -128,17 +123,16 @@ void Stove::pushed(bool right)
 bool Stove::ground_at(uint16_t x_pos)
 {
 	mem_.pos_x() = x_pos;
-	return hpos_block_unk2();
+	return ground_ahead();
 }
 
 // on the floor; with nothing under either side, it'll fall (and shake
 // the ground when it lands)
 void Stove::land()
 {
-	mem_.pos_y() = mem_.cur_obj_y();
-	mem_.pos_x() = mem_.cur_obj_x();
-	bool on_floor = hpos_block_down() == 0x10;
-	mem_.cur_obj_y() = mem_.pos_y();
+	look_at(y(), x());
+	bool on_floor = floor() == 0x10;
+	stand_on_floor();
 	if (on_floor)
 		return;
 	if (ground_at(static_cast<uint16_t>(x() - 7)))

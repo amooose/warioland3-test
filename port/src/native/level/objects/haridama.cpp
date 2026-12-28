@@ -45,16 +45,14 @@ void Haridama::init()
 {
 	flags() = (flags() & ~OBJFLAG_INVISIBLE) | OBJFLAG_NO_COLLISION;
 	set_update(UPDATE);
-	mem_.cur_obj_coll_box_right() = 0x07;
-	mem_.cur_obj_coll_box_left() = 0xf8;
-	mem_.cur_obj_coll_box_bottom() = 0xfd;
+	set_sides(-8, 7);
+	set_bottom(-3);
 	substate() &= ~OBJSUBFLAG_UNINITIALISED;
-	uint8_t wario = static_cast<uint8_t>(mem_.wario_screen_x_pos() + 0x2a);
-	if (static_cast<uint8_t>(screen_x() + 0x2a) < wario) {
-		substate() |= OBJSUBFLAG_HDIR;
+	if (left_of_wario()) {
+		face(RIGHT);
 		set_frameset(ADDR_Frameset_69290);
 	} else {
-		substate() &= ~OBJSUBFLAG_HDIR;
+		face(LEFT);
 		set_frameset(ADDR_Frameset_6927f);
 	}
 }
@@ -62,17 +60,14 @@ void Haridama::init()
 // a wall 8 pixels up and 9 to the left, or 8 to the right
 bool Haridama::wall(bool right)
 {
-	uint16_t y_pos = static_cast<uint16_t>(y() - 8);
-	uint16_t x_pos = right ? static_cast<uint16_t>(x() + 8) : static_cast<uint16_t>(x() - 9);
-	mem_.pos_y() = y_pos;
-	mem_.pos_x() = x_pos;
-	return hpos_block_unk4() & 0x0f;
+	look_at(y() - 8, right ? x() + 8 : x() - 9);
+	return Object::wall();
 }
 
 void Haridama::turn(uint16_t frameset)
 {
 	set_frameset(frameset);
-	state_duration() = 0x1b;
+	state_duration() = 27;
 	state() = TURNING;
 	set_interaction(OBJ_INTERACTION_06);
 }
@@ -80,7 +75,7 @@ void Haridama::turn(uint16_t frameset)
 void Haridama::curl(uint16_t frameset)
 {
 	set_frameset(frameset);
-	state_duration() = 0x12;
+	state_duration() = 18;
 	state() = CURLING;
 }
 
@@ -89,16 +84,16 @@ void Haridama::curl(uint16_t frameset)
 void Haridama::crawl()
 {
 	bool right = facing_right();
-	uint8_t dy = static_cast<uint8_t>(static_cast<uint8_t>(screen_y() + 0x2a) - static_cast<uint8_t>(mem_.wario_screen_y_pos() + 0x2a));
+	uint8_t dy = dy_from_wario();
 	if (dy < 0x08 || dy >= 0xe8) {
-		uint8_t dx = static_cast<uint8_t>(static_cast<uint8_t>(screen_x() + 0x2a) - static_cast<uint8_t>(mem_.wario_screen_x_pos() + 0x2a));
+		uint8_t dx = dx_from_wario();
 		if (right ? dx >= 0xc0 : dx < 0x40) {
 			curl(right ? ADDR_Frameset_692ce : ADDR_Frameset_692c7);
 			return;
 		}
 	}
 	if (!wall(right)) {
-		call_home(right ? ADDR_MoveObjectRight_Slow : ADDR_MoveObjectLeft_Slow);
+		move_slowly(right ? RIGHT : LEFT);
 		return;
 	}
 	turn(right ? ADDR_Frameset_692aa : ADDR_Frameset_692a1);
@@ -106,7 +101,7 @@ void Haridama::crawl()
 
 void Haridama::uncurl()
 {
-	if (--state_duration())
+	if (!count_down())
 		return;
 	set_interaction(OBJ_INTERACTION_HARIDAMA);
 	state() = ROLLING;
@@ -145,12 +140,12 @@ void Haridama::update()
 		return;
 	}
 	if (s == TURNING) { // turns round halfway through
-		if (state_duration() == 0x0d) {
+		if (state_duration() == 13) {
 			--state_duration();
-			substate() ^= OBJSUBFLAG_HDIR;
+			turn_round();
 			return;
 		}
-		if (!--state_duration())
+		if (count_down())
 			reset();
 		return;
 	}
@@ -158,11 +153,11 @@ void Haridama::update()
 		uncurl();
 		return;
 	}
-	if (s == 0x02) {
+	if (s == OBJSTATE_BUMP_LEFT_START) {
 		hit_from(true);
 		return;
 	}
-	if (s == 0x03) {
+	if (s == OBJSTATE_BUMP_RIGHT_START) {
 		hit_from(false);
 		return;
 	}
@@ -179,7 +174,7 @@ void Haridama::update()
 	case ROLLING: {
 		bool right = facing_right();
 		if (!wall(right)) {
-			call_home(right ? ADDR_MoveObjectRight_Fast : ADDR_MoveObjectLeft_Fast);
+			move_fast(right ? RIGHT : LEFT);
 			return;
 		}
 		turn(right ? ADDR_Frameset_692aa : ADDR_Frameset_692a1);
@@ -201,17 +196,17 @@ void Haridama::floating()
 	mem_.pos_y() = y_pos;
 	uint16_t x_pos = static_cast<uint16_t>(x() - 8);
 	mem_.pos_x() = x_pos;
-	if (!hpos_block_unk3() && mem_.is_in_water_or_sand()) {
+	if (!ceiling() && mem_.is_in_water_or_sand()) {
 		mem_.pos_y() = y_pos;
 		x_pos = static_cast<uint16_t>(x() + 7);
 		mem_.pos_x() = x_pos;
-		if (!hpos_block_unk3()) {
-			call_home(ADDR_MoveObjectUp_Slow);
+		if (!ceiling()) {
+			move_up_slowly();
 			return;
 		}
 	}
 	set_update(IN_WATER);
-	state_duration() = 0x64;
+	state_duration() = 100;
 	state() = 0;
 }
 
@@ -220,7 +215,7 @@ void Haridama::in_water()
 {
 	uint8_t s = state();
 	if (!s) {
-		if (!--state_duration()) {
+		if (count_down()) {
 			set_update(UPDATE);
 			bool right = facing_right();
 			uint8_t f = frame();
@@ -228,10 +223,7 @@ void Haridama::in_water()
 				reset();
 				return;
 			}
-			if (right)
-				substate() &= ~OBJSUBFLAG_HDIR;
-			else
-				substate() |= OBJSUBFLAG_HDIR;
+			face(right ? LEFT : RIGHT);
 			turn(right ? ADDR_Frameset_692a1 : ADDR_Frameset_692aa);
 			return;
 		}
@@ -239,29 +231,28 @@ void Haridama::in_water()
 			return;
 		bool right = facing_right();
 		if (!wall(right)) {
-			right ? move_right() : move_left();
+			move(right ? RIGHT : LEFT);
 			return;
 		}
 		substate() ^= 0x80;
 		return;
 	}
-	if (s == 0x32) {
+	if (s == OBJSTATE_BUMP_LEFT) {
 		drift_left();
 		return;
 	}
-	if (s == 0x33) {
+	if (s == OBJSTATE_BUMP_RIGHT) {
 		drift_right();
 		return;
 	}
-	uint8_t wario = static_cast<uint8_t>(mem_.wario_screen_x_pos() + 0x2a);
-	if (static_cast<uint8_t>(screen_x() + 0x2a) < wario) {
-		state() = 0x32;
-		substate() &= ~OBJSUBFLAG_HDIR;
+	if (left_of_wario()) {
+		state() = OBJSTATE_BUMP_LEFT;
+		face(LEFT);
 	} else {
-		state() = 0x33;
-		substate() |= OBJSUBFLAG_HDIR;
+		state() = OBJSTATE_BUMP_RIGHT;
+		face(RIGHT);
 	}
-	var1() = 0x3c;
+	var1() = 60;
 }
 
 void Haridama::drift_left()
@@ -274,8 +265,8 @@ void Haridama::drift_left()
 		move_left();
 		return;
 	}
-	state() = 0x33;
-	substate() |= OBJSUBFLAG_HDIR;
+	state() = OBJSTATE_BUMP_RIGHT;
+	face(RIGHT);
 }
 
 void Haridama::drift_right()
@@ -288,8 +279,8 @@ void Haridama::drift_right()
 		move_right();
 		return;
 	}
-	state() = 0x32;
-	substate() &= ~OBJSUBFLAG_HDIR;
+	state() = OBJSTATE_BUMP_LEFT;
+	face(LEFT);
 }
 
 } // namespace wl3::level

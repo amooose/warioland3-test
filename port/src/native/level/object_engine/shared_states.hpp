@@ -16,9 +16,18 @@ constexpr uint8_t OBJECT_FUNCTIONS_1_BANK = 0x10; // BANK("Object Functions 1"):
 
 class SharedStates : public Object {
 public:
-	explicit SharedStates(GB *gb) : Object(gb, BANK_UpdateObjects) {}
+	using Object::Side;
+	using Object::LEFT;
+	using Object::RIGHT;
 
-	enum Side { LEFT, RIGHT };
+	explicit SharedStates(GB *gb, uint8_t code_bank = BANK_UpdateObjects) : Object(gb, code_bank) {}
+
+	// Runs a state every object can share, by its number; false if it isn't
+	// one (shared_states.cpp)
+	bool run_shared(uint8_t state);
+	// Knocked off its feet: tumbles to a side, slides, or starts to fall
+	void enter_tumble(Side side);
+	void enter_fall();
 
 	// -- Falling (falling.cpp) --
 	void fall(); // to its feet
@@ -68,33 +77,27 @@ protected:
 		uint16_t light, heavy;
 	};
 
-	// A half of the state pairs
-	static uint8_t by_side(Side side, uint8_t left, uint8_t right) { return side == LEFT ? left : right; }
-	static Side other(Side side) { return side == LEFT ? RIGHT : LEFT; }
-
 	bool is_heavy() const { return interaction() & HEAVY_OBJ; }
-	void no_actions_for(uint8_t frames) { mem_.cur_obj_action() = 1 << NO_ACTIONS_F | frames; }
 	void let_go() { flags() &= ~OBJFLAG_GRABBED; }
 	void let_go_off_screen(Side side);
 	void move_by_var2(Side side);
 	void move_y(uint8_t distance) { y() = static_cast<uint16_t>(y() + static_cast<int8_t>(distance)); }
 	uint8_t next_y_speed(Speeds speeds);
 	uint8_t next_distance(Byte index, uint16_t table, bool loop);
-	// The tables are in the engine's bank, whichever the object's is
-	uint8_t table_byte(uint16_t addr) const { return RomPtr(gb_, BANK_UpdateObjects, addr)[0]; }
+	// The tables are in the engine's bank, whichever the object's is. (Not a
+	// RomPtr: under test that wants its bank mapped, as the asm's homejp to a
+	// shared state does, or the sample counts as garbage and checks nothing.)
+	uint8_t table_byte(uint16_t addr) const
+	{
+		if (addr < 0x4000 || addr >= 0x8000) // a fuzzed table
+			return mem_[addr];
+		return gb_->rom[BANK_UpdateObjects * 0x4000 + (addr - 0x4000)];
+	}
 
 	// Where it is
 	uint16_t top() const { return static_cast<uint16_t>(y() - static_cast<uint8_t>(-mem_.cur_obj_coll_box_top())); }
 	uint16_t edge(Side side, uint16_t from_x) const;
 	uint16_t edge(Side side) const { return edge(side, x()); }
-
-	// The block at a position; what's nonzero is solid, one way or another
-	void look_at(uint16_t at_y, uint16_t at_x);
-	uint8_t floor() { return hpos_block_down(); }
-	uint8_t landing_floor() { return hpos_block_unk1(); }
-	uint8_t ground_ahead() { return hpos_block_unk2(); }
-	uint8_t ceiling() { return hpos_block_unk3(); }
-	bool wall() { return hpos_block_unk4() & 0x0f; }
 
 private:
 	void fall_and_land(uint8_t land_state);

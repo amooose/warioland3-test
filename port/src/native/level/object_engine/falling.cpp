@@ -17,12 +17,6 @@ uint16_t SharedStates::edge(Side side, uint16_t from_x) const
 		: from_x + mem_.cur_obj_coll_box_right());
 }
 
-void SharedStates::look_at(uint16_t at_y, uint16_t at_x)
-{
-	mem_.pos_y() = at_y;
-	mem_.pos_x() = at_x;
-}
-
 void SharedStates::move_by_var2(Side side)
 {
 	if (side == LEFT)
@@ -190,7 +184,7 @@ void SharedStates::tumble(Side side)
 		state() = OBJSTATE_VANISH_TOUCH;
 		return;
 	}
-	look_at(static_cast<uint16_t>(y() - 4), edge(side));
+	look_at(y() - 4, edge(side));
 	if (wall())
 		state() = by_side(other(side), OBJSTATE_14, OBJSTATE_15);
 }
@@ -224,7 +218,7 @@ void SharedStates::bumped(Side side)
 
 void SharedStates::slide(Side side)
 {
-	look_at(static_cast<uint16_t>(y() - 4), edge(side));
+	look_at(y() - 4, edge(side));
 	if (wall()) {
 		play_sfx(SFX_01A);
 		state() = by_side(other(side), OBJSTATE_STUN_LEFT_START, OBJSTATE_STUN_RIGHT_START);

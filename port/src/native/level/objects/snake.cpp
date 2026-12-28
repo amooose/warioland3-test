@@ -58,36 +58,34 @@ void Snake::init()
 	flags() &= ~OBJFLAG_INVISIBLE;
 	set_update(UPDATE);
 	substate() &= ~OBJSUBFLAG_UNINITIALISED;
-	uint8_t wario = static_cast<uint8_t>(mem_.wario_screen_x_pos() + 0x2a);
-	if (static_cast<uint8_t>(screen_x() + 0x2a) < wario) {
-		substate() |= OBJSUBFLAG_HDIR;
+	if (left_of_wario()) {
+		face(RIGHT);
 		set_frameset(ADDR_Frameset_6881d);
 	} else {
-		substate() &= ~OBJSUBFLAG_HDIR;
+		face(LEFT);
 		set_frameset(ADDR_Frameset_68804);
 	}
-	state_duration() = 0x78;
+	state_duration() = 120;
 	var1() = 0;
-	mem_.cur_obj_coll_box_right() = 0xff;
-	mem_.cur_obj_coll_box_left() = 0xf1;
-	mem_.cur_obj_coll_box_bottom() = 0x0f;
+	set_sides(-15, -1);
+	set_bottom(15);
 }
 
 void Snake::update()
 {
 	one_way_platform();
-	mem_.cur_obj_coll_box_bottom() = 0x0f;
+	set_bottom(15);
 	face_wario();
 	uint8_t s = state();
 	if (s) {
 		state() = 0;
 		flags() &= ~OBJFLAG_NO_COLLISION;
-		if (s == 0x0a) {
+		if (s == OBJSTATE_VANISH_TOUCH) {
 			play_sfx(SFX_VANISH);
 			set_sinking(wCurObjVar1);
 			return;
 		}
-		if ((s & 0xfe) == 0x04 || (s & 0xfe) == 0x28) {
+		if ((s & ~1) == OBJSTATE_ATTACKED_LEFT_START || (s & ~1) == OBJSTATE_28) {
 			set_sinking(wCurObjVar1);
 			return;
 		}
@@ -116,9 +114,9 @@ void Snake::run(uint8_t m)
 
 void Snake::waiting()
 {
-	if (--state_duration())
+	if (!count_down())
 		return;
-	state_duration() = 0x3e;
+	state_duration() = 62;
 	next_mode();
 	play_sfx(SFX_11A);
 }
@@ -130,7 +128,7 @@ void Snake::carry_wario(bool up)
 		return;
 	}
 	flags() &= ~OBJFLAG_STEPPED;
-	mem_.cur_obj_coll_box_bottom() = 0;
+	set_bottom(0);
 	if (!(mem_.global_counter() & 1))
 		return;
 	move_wario(up ? ADDR_MoveWarioUp : ADDR_MoveWarioDown, 1);
@@ -141,8 +139,8 @@ void Snake::carry_wario(bool up)
 void Snake::rising()
 {
 	check_on_screen();
-	if (!--state_duration()) {
-		state_duration() = 0x53;
+	if (count_down()) {
+		state_duration() = 83;
 		next_mode();
 		return;
 	}
@@ -158,7 +156,7 @@ void Snake::looking()
 	}
 	if (var1()) {
 		next_mode();
-		state_duration() = 0x31;
+		state_duration() = 49;
 		return;
 	}
 	bool right = facing_right();
@@ -166,7 +164,7 @@ void Snake::looking()
 		return;
 	next_mode();
 	set_frameset(right ? ADDR_Frameset_688c6 : ADDR_Frameset_68852);
-	state_duration() = 0x31;
+	state_duration() = 49;
 }
 
 void Snake::breath_sfx()
@@ -189,15 +187,15 @@ void Snake::opening()
 		return;
 	next_mode();
 	set_frameset(right ? ADDR_Frameset_688e3 : ADDR_Frameset_6886f);
-	state_duration() = 0x31;
-	var1() = 0x02;
+	state_duration() = 49;
+	var1() = 2;
 }
 
 // breathes fire (if an object slot's free)
 void Snake::breathing()
 {
-	var1() = 0x02;
-	if (--state_duration()) {
+	var1() = 2;
+	if (!count_down()) {
 		breath_sfx();
 		return;
 	}
@@ -205,7 +203,7 @@ void Snake::breathing()
 		set_close();
 		return;
 	}
-	state_duration() = 0x93;
+	state_duration() = 147;
 	play_sfx(SFX_089);
 	next_mode();
 	bool right = facing_right();
@@ -215,22 +213,22 @@ void Snake::breathing()
 
 void Snake::closing()
 {
-	var1() = 0x02;
-	if (!--state_duration())
+	var1() = 2;
+	if (count_down())
 		set_close();
 }
 
 void Snake::set_close()
 {
-	state_duration() = 0x31;
+	state_duration() = 49;
 	set_mode(7);
 	set_frameset(facing_right() ? ADDR_Frameset_6891d : ADDR_Frameset_688a9);
 }
 
 void Snake::closed()
 {
-	var1() = 0x02;
-	if (!--state_duration())
+	var1() = 2;
+	if (count_down())
 		set_sinking(wCurObjVar1);
 }
 
@@ -241,7 +239,7 @@ void Snake::set_sinking(uint16_t zero_addr)
 	uint8_t value = static_cast<uint8_t>((sub & 0xf0) | 8);
 	sub = value;
 	set_frameset((value & 0x80) ? ADDR_Frameset_6881d : ADDR_Frameset_68804);
-	state_duration() = 0x01;
+	state_duration() = 1;
 }
 
 // back down to its start (hissing), then waits
@@ -250,7 +248,7 @@ void Snake::sinking()
 	check_on_screen();
 	uint16_t start = static_cast<uint16_t>(var3() << 8 | var2());
 	if (y() == start) {
-		state_duration() = 0x78;
+		state_duration() = 120;
 		set_mode(1);
 		return;
 	}
@@ -274,22 +272,21 @@ void Snake::face_wario()
 			set_frameset(open ? ADDR_Frameset_68852 : ADDR_Frameset_68804);
 		return;
 	}
-	uint8_t dy = static_cast<uint8_t>(static_cast<uint8_t>(screen_y() + 0x2a) - static_cast<uint8_t>(mem_.wario_screen_y_pos() + 0x2a));
+	uint8_t dy = dy_from_wario();
 	if (dy >= 0x28 && dy < 0xe8)
 		return;
-	uint8_t wario = static_cast<uint8_t>(mem_.wario_screen_x_pos() + 0x2a);
-	bool wario_right = static_cast<uint8_t>(screen_x() + 0x2a) < wario;
+	bool wario_right = left_of_wario();
 	if (wario_right == facing_right())
 		return;
 	bool open = mode() == 4;
 	if (wario_right) {
-		substate() |= OBJSUBFLAG_HDIR;
+		face(RIGHT);
 		set_frameset(open ? ADDR_Frameset_68844 : ADDR_Frameset_68836);
 	} else {
-		substate() &= ~OBJSUBFLAG_HDIR;
+		face(LEFT);
 		set_frameset(open ? ADDR_Frameset_6884b : ADDR_Frameset_6883d);
 	}
-	var1() = 0x14;
+	var1() = 20;
 }
 
 // state $48 (no collision with Wario) near the screen's top or bottom

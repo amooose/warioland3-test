@@ -64,9 +64,8 @@ void Hand::init()
 	flags() |= OBJFLAG_NO_COLLISION;
 	set_update(UPDATE);
 	substate() &= ~OBJSUBFLAG_UNINITIALISED;
-	mem_.cur_obj_coll_box_bottom() = static_cast<uint8_t>(-12);
-	mem_.cur_obj_coll_box_left() = static_cast<uint8_t>(-6);
-	mem_.cur_obj_coll_box_right() = 5;
+	set_bottom(-12);
+	set_sides(-6, 5);
 	state_duration() = 50;
 	var1() = 0;
 }
@@ -116,7 +115,7 @@ void Hand::step(uint8_t index)
 {
 	if (index == INVISIBLE) { // back under, waiting
 		no_actions();
-		if (--state_duration())
+		if (!count_down())
 			return;
 		state_duration() = 50;
 		var1() = 0;
@@ -143,7 +142,7 @@ void Hand::step(uint8_t index)
 		state_duration() = 50;
 		return;
 	}
-	if (--state_duration())
+	if (!count_down())
 		return;
 	if (index == RISE)
 		flags() &= ~OBJFLAG_INVISIBLE;

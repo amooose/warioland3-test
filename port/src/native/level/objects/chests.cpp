@@ -35,10 +35,9 @@ void Chest::init()
 {
 	flags() = (flags() & ~OBJFLAG_INVISIBLE) | OBJFLAG_NO_COLLISION;
 	set_update(CLOSED);
-	substate() = (substate() & ~OBJSUBFLAG_UNINITIALISED) | (1 << OBJSUBFLAG_UNK_4_F);
+	substate() = (substate() & ~OBJSUBFLAG_UNINITIALISED) | OBJSUBFLAG_UNK_4;
 	set_frameset(ADDR_Frameset_68000);
-	mem_.cur_obj_coll_box_right() = 13;
-	mem_.cur_obj_coll_box_left() = static_cast<uint8_t>(-14);
+	set_sides(-14, 13);
 }
 
 // until Wario opens it with the key
@@ -56,7 +55,7 @@ void Chest::opening()
 {
 	if (state_duration() == 73)
 		play_sfx(SFX_035);
-	if (--state_duration())
+	if (!count_down())
 		return;
 	set_frameset(ADDR_Frameset_68060);
 	set_update(DONE);
@@ -77,7 +76,7 @@ void Chest::treasure(uint16_t frameset)
 	no_actions();
 	if (!state_duration())
 		return;
-	if (!--state_duration())
+	if (count_down())
 		set_frameset(frameset);
 }
 

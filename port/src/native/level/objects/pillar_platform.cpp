@@ -42,9 +42,8 @@ void PillarPlatform::init(uint8_t height)
 	flags() = (flags() & ~OBJFLAG_INVISIBLE) | OBJFLAG_NO_COLLISION;
 	set_update(IDLE);
 	substate() &= ~OBJSUBFLAG_UNINITIALISED;
-	mem_.cur_obj_coll_box_right() = 0x00;
-	mem_.cur_obj_coll_box_left() = 0xf9;
-	mem_.cur_obj_coll_box_bottom() = 0xf4;
+	set_sides(-7, 0);
+	set_bottom(-12);
 	set_frameset((wram_.day_night() & 1) ? ADDR_Frameset_6975e : ADDR_Frameset_6975b);
 }
 
@@ -52,7 +51,7 @@ void PillarPlatform::init(uint8_t height)
 void PillarPlatform::moving(bool up)
 {
 	one_way_platform();
-	if (--state_duration()) {
+	if (!count_down()) {
 		call_home(up ? ADDR_MoveObjectUp_Fast : ADDR_MoveObjectDown_Fast);
 		return;
 	}
@@ -72,7 +71,7 @@ void PillarPlatform::idle()
 			return;
 		}
 		++var1();
-		state_duration() = 0x09;
+		state_duration() = 9;
 		set_update(RISING);
 		return;
 	}
@@ -85,7 +84,7 @@ void PillarPlatform::idle()
 		return;
 	}
 	--var1();
-	state_duration() = 0x09;
+	state_duration() = 9;
 	set_update(SINKING);
 	uint8_t unk01 = mem_.cur_obj_unk01();
 	push_neighbours(0x00, 0x00, HIT_FROM_BELOW, static_cast<uint8_t>(unk01 + 3));

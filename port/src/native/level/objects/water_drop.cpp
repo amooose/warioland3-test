@@ -34,9 +34,8 @@ void WaterDrop::init()
 {
 	set_update(UPDATE);
 	substate() &= ~OBJSUBFLAG_UNINITIALISED;
-	mem_.cur_obj_coll_box_right() = 0x04;
-	mem_.cur_obj_coll_box_left() = 0xfa;
-	mem_.cur_obj_coll_box_bottom() = 0xff;
+	set_sides(-6, 4);
+	set_bottom(-1);
 	flags() |= OBJFLAG_NO_COLLISION;
 	reset();
 }
@@ -44,7 +43,7 @@ void WaterDrop::init()
 void WaterDrop::reset()
 {
 	set_frameset(ADDR_Frameset_69761);
-	state_duration() = 0x41;
+	state_duration() = 65;
 	var1() = mem_.cur_obj_y().lo();
 	var2() = mem_.cur_obj_y().hi();
 	var3() = 0;
@@ -66,17 +65,16 @@ void WaterDrop::update()
 void WaterDrop::fall()
 {
 	if (state_duration()) {
-		if (!--state_duration())
+		if (count_down())
 			set_frameset(ADDR_Frameset_69772);
 		return;
 	}
-	mem_.pos_y() = mem_.cur_obj_y();
-	mem_.pos_x() = mem_.cur_obj_x();
-	if (!hpos_block_unk1() && !mem_.is_in_water_or_sand()) {
+	look_at(y(), x());
+	if (!landing_floor() && !mem_.is_in_water_or_sand()) {
 		apply_y_movement(ADDR_FallingYVel_Light);
 		return;
 	}
-	mem_.cur_obj_y() = mem_.pos_y();
+	stand_on_floor();
 	splash();
 }
 
@@ -84,7 +82,7 @@ void WaterDrop::splash()
 {
 	state() = SPLASHING;
 	set_frameset(ADDR_Frameset_69775);
-	state_duration() = 0x18;
+	state_duration() = 24;
 	play_sfx(SFX_0A1);
 	splashing();
 }
@@ -92,11 +90,11 @@ void WaterDrop::splash()
 void WaterDrop::splashing()
 {
 	no_actions();
-	if (--state_duration())
+	if (!count_down())
 		return;
 	flags() |= OBJFLAG_INVISIBLE;
 	state() = RISING;
-	state_duration() = 0x3c;
+	state_duration() = 60;
 	rising();
 }
 

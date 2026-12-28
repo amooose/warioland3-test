@@ -464,6 +464,12 @@ Four agents ported 512 routines at once this way:
 - **Seeding.** Each routine's RNG is seeded by its own bank and address. A
   new port no longer reshuffles the inputs other routines get. Before this,
   every batch "found" old bugs at random.
+- **Lost coverage looks green.** Under test, a `RomPtr` read from a bank
+  other than the one mapped marks the sample unrealistic. Code that reads
+  another module's table without mapping its bank then checks nothing and
+  still says PASS (the enemies' shared states did: 28 routines went from
+  603/603 to 0/603). After a refactor, compare the inconclusive counts with
+  an older build's.
 - **Unrealistic inputs.** These count as inconclusive, not as failures:
   - a push or pop below `wStackBottom` (fuzzed runaway calls overflowing the
     stack);
@@ -1371,10 +1377,26 @@ Modules so far:
   what checks them.
 - **level objects** (src/native/level): the enemies and things in levels
   (src/engine/level/objects), one file each (the simplest share
-  objects/small.cpp), each a class over `Object` (object.hpp: wCurObj's
-  fields, the home object routines called by address). An object's states
-  stay ROM addresses (ADDR_FooFunc + the local label's offset, checked
-  against the .sym) written to wCurObjUpdateFunction, and each state is a
+  objects/small.cpp), each a class over `Object` (object.hpp).
+  - `Object` has the tools an object needs, by name: which side Wario is on
+    (`wario_side`, `wario_near`, `look_at`), the ground (`floor`,
+    `ground_ahead`, `wall`), moving (`move(Side)`, `move_up`), its box
+    (`set_box`) and timers (`count_down`, true at the end). **Trap: a
+    class's own member hides `Object`'s of the same name**, and
+    `Object::LEFT` / `RIGHT` hide a file's constants; a bool parameter
+    silently takes a `Side`.
+  - enemies/: the enemies that share a life (stand, walk, turn, get hit).
+    A new one is an `Enemy` with a `Kind` (its looks and numbers) that
+    overrides only what it does differently. `ChargingBot`, `Thrower` and
+    `Throwable` are the shared middle classes.
+  - bosses/: one file each. Their states are numbers in an enum.
+  - `SharedStates::run_shared(state)` (object_engine/shared_states.cpp)
+    runs the numbered states every object has (thrown, falling, stunned
+    and so on); an object's own `run` handles its own and leaves the rest
+    to it.
+  An object's update functions stay ROM addresses (ADDR_FooFunc + the
+  local label's offset, checked against the .sym) written to
+  wCurObjUpdateFunction, until the game state leaves RAM, and each is a
   hook. Update functions are only called by UpdateObject's hCallFunc, after
   which UpdateObjectAnimation / UpdateObjectFrame and CheckObjectOnScreen
   load every register before reading one: every hook clobbers all

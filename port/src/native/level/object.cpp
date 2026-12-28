@@ -7,14 +7,6 @@
 
 namespace wl3::level {
 
-void Object::set_coll_box(uint8_t top, uint8_t bottom, uint8_t left, uint8_t right)
-{
-	mem_.cur_obj_coll_box_top() = top;
-	mem_.cur_obj_coll_box_bottom() = bottom;
-	mem_.cur_obj_coll_box_left() = left;
-	mem_.cur_obj_coll_box_right() = right;
-}
-
 void Object::set_frameset(uint16_t frameset)
 {
 	home::set_object_frameset_ptr(gb_, frameset);

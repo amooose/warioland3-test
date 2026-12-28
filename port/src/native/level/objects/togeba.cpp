@@ -39,8 +39,7 @@ void Togeba::init()
 {
 	flags() &= ~OBJFLAG_INVISIBLE;
 	substate() &= ~OBJSUBFLAG_UNINITIALISED;
-	mem_.cur_obj_coll_box_right() = 0x0b;
-	mem_.cur_obj_coll_box_left() = 0xf4;
+	set_sides(-12, 11);
 	reset();
 }
 
@@ -59,13 +58,13 @@ void Togeba::idle()
 	if (mem_.ground_shake_counter() >= 0x10) {
 		set_update(FLIPPED);
 		set_frameset(ADDR_Frameset_69256);
-		state_duration() = 0x30;
+		state_duration() = 48;
 		set_interaction(OBJ_INTERACTION_0B);
 		var3() = 0;
 		return;
 	}
 	if (state_duration()) {
-		if (!--state_duration())
+		if (count_down())
 			set_frameset(ADDR_Frameset_69230);
 		return;
 	}
@@ -73,7 +72,7 @@ void Togeba::idle()
 		return;
 	state() = 0;
 	set_frameset(ADDR_Frameset_6924b);
-	state_duration() = 0x16;
+	state_duration() = 22;
 	flags() &= ~OBJFLAG_NO_COLLISION;
 }
 
@@ -81,7 +80,7 @@ void Togeba::idle()
 void Togeba::flipped()
 {
 	apply_y_movement(ADDR_Data_60760);
-	if (--state_duration())
+	if (!count_down())
 		return;
 	set_update(SINKING);
 	set_frameset(ADDR_Frameset_69263);
@@ -94,25 +93,25 @@ void Togeba::right_itself()
 {
 	set_update(RIGHTING);
 	set_frameset(ADDR_Frameset_69275);
-	state_duration() = 0x10;
+	state_duration() = 16;
 }
 
 void Togeba::righting()
 {
-	if (!--state_duration())
+	if (count_down())
 		reset();
 }
 
 bool Togeba::wall(uint16_t x_pos)
 {
 	mem_.pos_x() = x_pos;
-	return hpos_block_unk1();
+	return landing_floor();
 }
 
 // a pixel down every other frame, with Wario on it
 void Togeba::sinking()
 {
-	mem_.pos_y() = mem_.cur_obj_y();
+	mem_.pos_y() = y();
 	if (wall(static_cast<uint16_t>(x() - 0x0c)) || wall(static_cast<uint16_t>(x() + 0x0b))) {
 		right_itself();
 		return;
@@ -120,14 +119,14 @@ void Togeba::sinking()
 	if (state_duration() && !--state_duration())
 		set_frameset(ADDR_Frameset_69263);
 	uint8_t s = state();
-	if (s == 0x0a) { // pounded
+	if (s == OBJSTATE_VANISH_TOUCH) { // pounded
 		state() = 0;
 		set_frameset(ADDR_Frameset_6926c);
-		state_duration() = 0x1b;
+		state_duration() = 27;
 	} else if (s) { // hit from below: up a bit
 		state() = 0;
 		set_frameset(ADDR_Frameset_6927c);
-		state_duration() = 0x0a;
+		state_duration() = 10;
 		if (mem_.cur_obj_unk1d() & 0x80) {
 			set_update(RISING);
 			return;
@@ -142,7 +141,7 @@ void Togeba::sink()
 		return;
 	if (flags() & OBJFLAG_STEPPED) {
 		flags() &= ~OBJFLAG_STEPPED;
-		move_wario(ADDR_MoveWarioDown, 0x01);
+		move_wario_down(0x01);
 		home::handle_downwards_floor_transition(gb_);
 	}
 	move_down();
@@ -150,8 +149,8 @@ void Togeba::sink()
 
 void Togeba::rising()
 {
-	call_home(ADDR_MoveObjectUp_Fast);
-	if (--state_duration())
+	move_up_fast();
+	if (!count_down())
 		return;
 	set_update(SINKING);
 	set_frameset(ADDR_Frameset_69263);

@@ -113,7 +113,7 @@ void SharedStates::held(Side facing)
 	// (which bits count differs by side in the original too)
 	bool blocked = ceiling() & (facing == RIGHT ? 0x0f : 0xff);
 	if (!blocked) {
-		look_at(static_cast<uint16_t>(y() - 8), edge(facing));
+		look_at(y() - 8, edge(facing));
 		blocked = hpos_block_unk4() & (facing == RIGHT ? 0xff : 0x0f);
 	}
 	if (blocked) {
@@ -195,7 +195,7 @@ void SharedStates::fly_thrown(Side side, bool fully)
 		state() = fully ? OBJSTATE_VANISH_TOUCH : by_side(side, OBJSTATE_14, OBJSTATE_15);
 		return;
 	}
-	look_at(static_cast<uint16_t>(y() - 8), edge(side));
+	look_at(y() - 8, edge(side));
 	next_block();
 	if (wall()) {
 		state() = fully ? OBJSTATE_VANISH_TOUCH : by_side(other(side), OBJSTATE_14, OBJSTATE_15);
@@ -263,7 +263,7 @@ void SharedStates::bounce_off_by(Side side, uint16_t speeds)
 	look_at(top(), x());
 	bool blocked = ceiling() & 0x0f;
 	if (!blocked) {
-		look_at(static_cast<uint16_t>(y() - 8), edge(side));
+		look_at(y() - 8, edge(side));
 		blocked = wall();
 	}
 	if (!blocked) {

@@ -26,7 +26,7 @@ public:
 private:
 	void flap(uint8_t f);
 	void start_flying_upwards(); // .set_fly_upwards
-	void face(bool right);
+	void turn_to(bool right);
 };
 
 } // namespace
@@ -43,9 +43,8 @@ void Owl::init()
 {
 	flags() = (flags() & ~OBJFLAG_INVISIBLE) | OBJFLAG_NO_COLLISION;
 	substate() &= ~OBJSUBFLAG_UNINITIALISED;
-	mem_.cur_obj_coll_box_right() = 0x06;
-	mem_.cur_obj_coll_box_left() = 0xf9;
-	mem_.cur_obj_coll_box_bottom() = 0xfe;
+	set_sides(-7, 6);
+	set_bottom(-2);
 	if (!(wram_.day_night() & 1)) {
 		set_update(SLEEP);
 		set_frameset(ADDR_Frameset_692e7);
@@ -71,7 +70,7 @@ void Owl::sleep()
 	state() = 0;
 	set_update(WAKE_UP);
 	set_frameset(ADDR_Frameset_69318);
-	state_duration() = 0x28;
+	state_duration() = 40;
 	set_interaction(OBJ_INTERACTION_0B);
 	play_sfx(SFX_OWL_HOOT);
 }
@@ -79,7 +78,7 @@ void Owl::sleep()
 void Owl::wake_up()
 {
 	flap(0x0c);
-	if (--state_duration())
+	if (!count_down())
 		return;
 	start_flying_upwards();
 }
@@ -89,21 +88,17 @@ void Owl::fly_upwards()
 {
 	flap(0x0c);
 	move_up();
-	if (--state_duration())
+	if (!count_down())
 		return;
 	state_duration() = 30;
 	set_update(FLYING);
 	set_interaction(OBJ_INTERACTION_OWL);
-	uint8_t wario = static_cast<uint8_t>(mem_.wario_screen_x_pos() + 0x2a);
-	face(static_cast<uint8_t>(screen_x() + 0x2a) < wario);
+	turn_to(left_of_wario());
 }
 
-void Owl::face(bool right)
+void Owl::turn_to(bool right)
 {
-	if (right)
-		substate() |= OBJSUBFLAG_HDIR;
-	else
-		substate() &= ~OBJSUBFLAG_HDIR;
+	face(right ? RIGHT : LEFT);
 	set_frameset(right ? ADDR_Frameset_69377 : ADDR_Frameset_6936c);
 }
 
@@ -115,9 +110,9 @@ void Owl::fly()
 		despawn();
 		return;
 	}
-	if (!--state_duration()) {
+	if (count_down()) {
 		state_duration() = 60;
-		substate() ^= OBJSUBFLAG_HDIR;
+		turn_round();
 		set_frameset(facing_right() ? ADDR_Frameset_69377 : ADDR_Frameset_6936c);
 		return;
 	}

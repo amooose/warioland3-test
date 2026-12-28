@@ -2,7 +2,7 @@
 // above it, it hops towards him and floats up. Touching it (unless he's
 // already puffy) inflates it, and it carries him up. Its mode is the
 // substate's low nibble. See object.hpp.
-#include "../object.hpp"
+#include "../object_engine/shared_states.hpp"
 
 namespace wl3::level {
 
@@ -19,9 +19,9 @@ enum : uint8_t {
 	RISING = 6, // .Func_45934
 };
 
-class Pneumo : public Object {
+class Pneumo : public SharedStates {
 public:
-	explicit Pneumo(GB *gb) : Object(gb, BANK_PneumoFunc) {}
+	explicit Pneumo(GB *gb) : SharedStates(gb, BANK_PneumoFunc) {}
 
 	void init(); // PneumoFunc
 	void update(); // .Update
@@ -55,24 +55,20 @@ void Pneumo::init()
 	substate() &= ~OBJSUBFLAG_UNINITIALISED;
 	var3() = 0;
 	var1() = 0;
-	mem_.cur_obj_coll_box_right() = 0x07;
-	mem_.cur_obj_coll_box_left() = 0xf8;
-	mem_.cur_obj_coll_box_bottom() = 0x02;
+	set_sides(-8, 7);
+	set_bottom(2);
 }
 
 void Pneumo::hpos(int dy, int dx)
 {
-	uint16_t y_pos = static_cast<uint16_t>(y() + dy);
-	uint16_t x_pos = static_cast<uint16_t>(x() + dx);
-	mem_.pos_y() = y_pos;
-	mem_.pos_x() = x_pos;
+	look_at(y() + dy, x() + dx);
 }
 
 void Pneumo::knocked(uint16_t routine)
 {
 	set_update(routine);
 	var3() = 0;
-	var2() = 0x02;
+	var2() = 2;
 	set_frameset(ADDR_Frameset_68c89);
 	no_actions();
 }
@@ -81,13 +77,13 @@ void Pneumo::update()
 {
 	uint8_t s = state();
 	if (s) {
-		if (s == 0x0e) {
+		if (s == OBJSTATE_0E) {
 			state() = 0;
 			inflate();
 			return;
 		}
-		if (s == 0x0a) {
-			vanish();
+		if (s == OBJSTATE_VANISH_TOUCH) {
+			vanish_for_good();
 			return;
 		}
 		if (s < 0x04) { // touched
@@ -153,12 +149,12 @@ void Pneumo::hopping()
 			return;
 		}
 		if (!puffy()) {
-			uint8_t dy = static_cast<uint8_t>(static_cast<uint8_t>(screen_y() + 0x2a) - static_cast<uint8_t>(mem_.wario_screen_y_pos() + 0x2a));
+			uint8_t dy = dy_from_wario();
 			if (dy >= 0xb0 && dy < 0xec) {
-				uint8_t dx = static_cast<uint8_t>(static_cast<uint8_t>(screen_x() + 0x2a) - static_cast<uint8_t>(mem_.wario_screen_x_pos() + 0x2a));
+				uint8_t dx = dx_from_wario();
 				if (dx < 0x60) {
 					var2() = dx >= 0x10 ? 1 : 0;
-					substate() &= ~OBJSUBFLAG_HDIR;
+					face(LEFT);
 					set_mode(WALKING);
 					set_frameset(ADDR_Frameset_68c7f);
 					state_duration() = 1;
@@ -166,7 +162,7 @@ void Pneumo::hopping()
 				}
 				if (dx >= SCREEN_WIDTH_PX) {
 					var2() = dx < 0xf0 ? 1 : 0;
-					substate() |= OBJSUBFLAG_HDIR;
+					face(RIGHT);
 					set_mode(WALKING);
 					set_frameset(ADDR_Frameset_68c84);
 					state_duration() = 1;
@@ -193,7 +189,7 @@ void Pneumo::walking()
 	}
 	mem_.unk_c1ca() = 0;
 	hpos(0, 0);
-	bool on_floor = hpos_block_unk1() ? mem_.unk_c1ca() : !mem_.is_in_water_or_sand();
+	bool on_floor = landing_floor() ? mem_.unk_c1ca() : !mem_.is_in_water_or_sand();
 	if (!on_floor) {
 		set_floating();
 		return;
@@ -213,8 +209,8 @@ void Pneumo::walk_on()
 {
 	bool right = facing_right();
 	hpos(-4, right ? 7 : -8);
-	if (hpos_block_unk4()) {
-		substate() ^= OBJSUBFLAG_HDIR;
+	if (solid()) {
+		turn_round();
 		return;
 	}
 	right ? move_right_by_var2() : move_left_by_var2();
@@ -223,12 +219,12 @@ void Pneumo::walk_on()
 // back up by var1 steps (unless something's above)
 void Pneumo::floating()
 {
-	if (!--state_duration()) {
+	if (count_down()) {
 		reset();
 		return;
 	}
 	hpos(-16, 0);
-	if (!hpos_block_unk3()) {
+	if (!ceiling()) {
 		if (!var1()) {
 			reset();
 			return;
@@ -241,7 +237,7 @@ void Pneumo::floating()
 
 void Pneumo::drifting()
 {
-	if (--state_duration())
+	if (!count_down())
 		walk_on();
 	else
 		reset();
@@ -251,11 +247,7 @@ void Pneumo::drifting()
 void Pneumo::inflate()
 {
 	set_mode(INFLATED);
-	uint8_t wario = static_cast<uint8_t>(mem_.wario_screen_x_pos() + 0x2a);
-	if (static_cast<uint8_t>(screen_x() + 0x2a) < wario)
-		substate() &= ~OBJSUBFLAG_HDIR;
-	else
-		substate() |= OBJSUBFLAG_HDIR;
+	face(left_of_wario() ? LEFT : RIGHT);
 	var3() = 0;
 	set_frameset(ADDR_Frameset_68c8e);
 	state_duration() = 27;
@@ -264,24 +256,21 @@ void Pneumo::inflate()
 // rising (unless blocked) and darting along, turning at walls
 void Pneumo::inflated()
 {
-	if (!--state_duration()) {
+	if (count_down()) {
 		deflate();
 		return;
 	}
 	hpos(-16, 0);
-	if (!hpos_block_unk3()) {
+	if (!ceiling()) {
 		apply_y_movement(ADDR_Data_60600);
 	}
 	bool right = facing_right();
 	hpos(-4, right ? 7 : -8);
-	if (!hpos_block_unk4()) {
-		call_home(right ? ADDR_MoveObjectRight_Fast : ADDR_MoveObjectLeft_Fast);
+	if (!solid()) {
+		move_fast(right ? RIGHT : LEFT);
 		return;
 	}
-	if (right)
-		substate() &= ~OBJSUBFLAG_HDIR;
-	else
-		substate() |= OBJSUBFLAG_HDIR;
+	face(right ? LEFT : RIGHT);
 }
 
 void Pneumo::deflate()
@@ -314,7 +303,7 @@ void Pneumo::rising()
 	}
 	if (up) {
 		hpos(-16, 0);
-		if (hpos_block_unk3())
+		if (ceiling())
 			inflate();
 		else
 			move_up();
@@ -322,9 +311,9 @@ void Pneumo::rising()
 	}
 	mem_.unk_c1ca() = 0;
 	hpos(0, 0);
-	if (hpos_block_unk1()) {
+	if (landing_floor()) {
 		if (mem_.unk_c1ca())
-			call_home(ADDR_MoveObjectDown_Slow);
+			move_down_slowly();
 		else
 			reset();
 		return;

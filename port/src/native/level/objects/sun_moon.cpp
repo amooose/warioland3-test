@@ -80,10 +80,9 @@ void SunMoon::init()
 {
 	set_frameset(k_.right);
 	set_update(static_cast<uint16_t>(k_.routine + CHECK_DIRECTION));
-	substate() = (substate() & ~OBJSUBFLAG_UNINITIALISED) | (1 << OBJSUBFLAG_UNK_4_F);
-	mem_.cur_obj_coll_box_right() = 7;
-	mem_.cur_obj_coll_box_left() = static_cast<uint8_t>(-8);
-	mem_.cur_obj_coll_box_bottom() = static_cast<uint8_t>(-4);
+	substate() = (substate() & ~OBJSUBFLAG_UNINITIALISED) | OBJSUBFLAG_UNK_4;
+	set_sides(-8, 7);
+	set_bottom(-4);
 	flags() |= OBJFLAG_NO_COLLISION;
 }
 
@@ -91,12 +90,8 @@ void SunMoon::check_direction()
 {
 	flags() &= ~OBJFLAG_INVISIBLE;
 	set_update(static_cast<uint16_t>(k_.routine + UPDATE));
-	uint8_t wario = static_cast<uint8_t>(mem_.wario_screen_x_pos() + 0x2a);
-	bool right = static_cast<uint8_t>(screen_x() + 0x2a) < wario;
-	if (right)
-		substate() |= OBJSUBFLAG_HDIR;
-	else
-		substate() &= ~OBJSUBFLAG_HDIR;
+	bool right = left_of_wario();
+	face(right ? RIGHT : LEFT);
 	set_frameset(right ? k_.right : k_.left);
 	state_duration() = 50;
 	var1() = FOLLOWING;
@@ -128,10 +123,7 @@ void SunMoon::run(uint8_t action)
 
 void SunMoon::hpos(int dy, int dx)
 {
-	uint16_t y_pos = static_cast<uint16_t>(y() + dy);
-	uint16_t x_pos = static_cast<uint16_t>(x() + dx);
-	mem_.pos_y() = y_pos;
-	mem_.pos_x() = x_pos;
+	look_at(y() + dy, x() + dx);
 }
 
 void SunMoon::set_following(uint16_t frameset)
@@ -153,7 +145,7 @@ void SunMoon::following()
 	}
 	if (!(flags() & OBJFLAG_ON_SCREEN))
 		return;
-	uint8_t dx = static_cast<uint8_t>(static_cast<uint8_t>(screen_x() + 0x2a) - static_cast<uint8_t>(mem_.wario_screen_x_pos() + 0x2a));
+	uint8_t dx = dx_from_wario();
 	if (dx >= 64 && dx < static_cast<uint8_t>(-64))
 		return;
 	uint8_t below = static_cast<uint8_t>(static_cast<uint8_t>(mem_.wario_screen_y_pos() + 0x2a) - static_cast<uint8_t>(screen_y() + 0x2a));
@@ -176,7 +168,7 @@ void SunMoon::turn(uint16_t frameset, uint8_t next)
 void SunMoon::turning(uint16_t frameset)
 {
 	follow();
-	if (!--state_duration())
+	if (count_down())
 		set_following(frameset);
 }
 
@@ -187,10 +179,10 @@ void SunMoon::shooting()
 	follow_x();
 	hpos(0, 0);
 	mem_.unk_c1ca() = 0;
-	if (!hpos_block_unk1() || mem_.unk_c1ca()) {
+	if (!landing_floor() || mem_.unk_c1ca()) {
 		apply_y_movement(ADDR_Data_60690);
 	}
-	if (!--state_duration()) {
+	if (count_down()) {
 		set_following(facing_right() ? k_.right : k_.left);
 		return;
 	}
@@ -213,7 +205,7 @@ void SunMoon::follow()
 		else
 			move_x(true);
 		if (!facing_right()) {
-			substate() |= OBJSUBFLAG_HDIR;
+			face(RIGHT);
 			var1() = TURN_RIGHT;
 		}
 	} else {
@@ -222,7 +214,7 @@ void SunMoon::follow()
 		else
 			move_x(false);
 		if (facing_right()) {
-			substate() &= ~OBJSUBFLAG_HDIR;
+			face(LEFT);
 			var1() = TURN_LEFT;
 		}
 	}
@@ -250,11 +242,11 @@ void SunMoon::follow_x()
 void SunMoon::move_x(bool right)
 {
 	hpos(-6, right ? 12 : -12);
-	if (hpos_block_unk4())
+	if (solid())
 		return;
 	uint16_t y_pos = static_cast<uint16_t>(y() - 20);
 	mem_.pos_y() = y_pos;
-	if (hpos_block_unk4())
+	if (solid())
 		return;
 	right ? move_right_by_var2() : move_left_by_var2();
 }
@@ -263,7 +255,7 @@ void SunMoon::move_down_()
 {
 	hpos(0, 0);
 	mem_.unk_c1ca() = 0;
-	if (hpos_block_unk1() && !mem_.unk_c1ca())
+	if (landing_floor() && !mem_.unk_c1ca())
 		return;
 	move_down_by_var2();
 }
@@ -271,7 +263,7 @@ void SunMoon::move_down_()
 void SunMoon::move_up_()
 {
 	hpos(-24, 0);
-	if (hpos_block_unk3())
+	if (ceiling())
 		return;
 	move_up_by_var2();
 }
@@ -291,7 +283,7 @@ void SunMoon::shot(uint16_t movement)
 void SunMoon::shot_gone()
 {
 	no_actions();
-	if (!--state_duration())
+	if (count_down())
 		flags() = 0;
 }
 

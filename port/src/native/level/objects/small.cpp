@@ -57,17 +57,15 @@ public:
 void Small::fire()
 {
 	start(FIRE_UPDATE, ADDR_Frameset_69c0a);
-	mem_.cur_obj_coll_box_right() = 0x07;
-	mem_.cur_obj_coll_box_left() = 0xf8;
-	mem_.cur_obj_coll_box_bottom() = 0x00;
+	set_sides(-8, 7);
+	set_bottom(0);
 }
 
 void Small::key()
 {
 	start(KEY_UPDATE, ADDR_Frameset_6804f);
-	mem_.cur_obj_coll_box_right() = 4;
-	mem_.cur_obj_coll_box_left() = static_cast<uint8_t>(-5);
-	mem_.cur_obj_coll_box_bottom() = static_cast<uint8_t>(-4);
+	set_sides(-5, 4);
+	set_bottom(-4);
 }
 
 // gone once collected
@@ -84,10 +82,9 @@ void Small::key_update()
 void Small::kobatto()
 {
 	start(KOBATTO_UPDATE, ADDR_Frameset_69041);
-	mem_.cur_obj_coll_box_right() = 6;
-	mem_.cur_obj_coll_box_left() = static_cast<uint8_t>(-7);
-	mem_.cur_obj_coll_box_bottom() = static_cast<uint8_t>(-4);
-	var1() = 0x01;
+	set_sides(-7, 6);
+	set_bottom(-4);
+	var1() = 1;
 	var2() = ADDR_Data_60ec9 & 0xff;
 	var3() = ADDR_Data_60ec9 >> 8;
 }
@@ -111,30 +108,27 @@ void Small::wall_crack_update()
 void Small::musical_coin()
 {
 	start(MUSICAL_COIN_UPDATE, ADDR_Frameset_68036);
-	mem_.cur_obj_coll_box_right() = 1;
-	mem_.cur_obj_coll_box_left() = static_cast<uint8_t>(-17);
-	mem_.cur_obj_coll_box_bottom() = static_cast<uint8_t>(-7);
+	set_sides(-17, 1);
+	set_bottom(-7);
 }
 
 // raised out of the way once the minigame's cleared
 void Small::clear_gate(uint16_t frameset)
 {
 	start(CLEAR_GATE_UPDATE, frameset);
-	mem_.cur_obj_coll_box_right() = 0x05;
-	mem_.cur_obj_coll_box_left() = 0xea;
-	mem_.cur_obj_coll_box_bottom() = 0xfe;
+	set_sides(-22, 5);
+	set_bottom(-2);
 	if (!mem_.is_minigame_cleared())
 		return;
 	var2() = 32;
-	call_home(ADDR_MoveObjectUpByVar2);
+	move_up_by_var2();
 }
 
 void Small::water_spark()
 {
 	start(WATER_SPARK_IDLE, ADDR_Frameset_69b1e);
-	mem_.cur_obj_coll_box_right() = 0x06;
-	mem_.cur_obj_coll_box_left() = 0xf9;
-	mem_.cur_obj_coll_box_bottom() = 0xfd;
+	set_sides(-7, 6);
+	set_bottom(-3);
 }
 
 // until something sets its state
@@ -151,7 +145,7 @@ void Small::water_spark_idle()
 void Small::water_spark_spark()
 {
 	no_actions();
-	if (--state_duration())
+	if (!count_down())
 		return;
 	set_update(WATER_SPARK_IDLE);
 	set_frameset(ADDR_Frameset_69b1e);
@@ -160,11 +154,10 @@ void Small::water_spark_spark()
 void Small::spark()
 {
 	start(SPARK_UPDATE, ADDR_Frameset_69bd9);
-	state_duration() = 0x28;
-	var1() = 0x01;
-	mem_.cur_obj_coll_box_right() = 0x02;
-	mem_.cur_obj_coll_box_left() = 0xfc;
-	mem_.cur_obj_coll_box_bottom() = 0xfb;
+	state_duration() = 40;
+	var1() = 1;
+	set_sides(-4, 2);
+	set_bottom(-5);
 }
 
 // back and forth (or up and down), $50 steps each way, every other frame
@@ -173,8 +166,8 @@ void Small::spark_update()
 	if (mem_.global_counter() & 1)
 		return;
 	bool forward = var1();
-	if (!--state_duration()) {
-		state_duration() = 0x50;
+	if (count_down()) {
+		state_duration() = 80;
 		var1() = forward ? 0 : 1;
 		return;
 	}
@@ -197,7 +190,7 @@ void Small::stars_at_wario()
 void Small::stars_start()
 {
 	set_update(ADDR_StarsFunc);
-	flags() = (flags() & ~(1 << OBJFLAG_GRABBED_F)) | OBJFLAG_NO_COLLISION;
+	flags() = (flags() & ~OBJFLAG_GRABBED) | OBJFLAG_NO_COLLISION;
 	stars();
 }
 
@@ -205,7 +198,7 @@ void Small::stars_start()
 void Small::stars()
 {
 	no_actions();
-	if (!--state_duration())
+	if (count_down())
 		flags() = 0;
 }
 
@@ -213,7 +206,7 @@ void Small::stars()
 void Small::vanishing()
 {
 	no_actions();
-	if (!--state_duration())
+	if (count_down())
 		despawn();
 }
 
@@ -225,9 +218,8 @@ void Small::flame_block()
 		return;
 	}
 	start(FLAME_BLOCK_UPDATE, ADDR_Frameset_695de);
-	mem_.cur_obj_coll_box_right() = 13;
-	mem_.cur_obj_coll_box_left() = static_cast<uint8_t>(-14);
-	mem_.cur_obj_coll_box_bottom() = static_cast<uint8_t>(-1);
+	set_sides(-14, 13);
+	set_bottom(-1);
 }
 
 void Small::flame_block_update()
@@ -246,14 +238,14 @@ void Small::flame_block_destroy()
 {
 	if (state_duration() < 25)
 		no_actions();
-	if (!--state_duration())
+	if (count_down())
 		flags() = 0;
 }
 
 void Small::muddee_stinger()
 {
 	flags() |= OBJFLAG_INVISIBLE | OBJFLAG_NO_COLLISION;
-	substate() |= 1 << OBJSUBFLAG_UNK_4_F;
+	substate() |= OBJSUBFLAG_UNK_4;
 	set_update(STINGER_UPDATE);
 }
 
@@ -262,8 +254,8 @@ void Small::muddee_stinger()
 // frames 0 to $f, else right on it and harmless
 void Small::muddee_stinger_update()
 {
-	frame_duration() = 0x02;
-	if (state() == 0x0a)
+	frame_duration() = 2;
+	if (state() == OBJSTATE_VANISH_TOUCH)
 		mem_.unk_1d147() = 0x01;
 	if (mem_.unk_1d147()) {
 		flags() = 0;

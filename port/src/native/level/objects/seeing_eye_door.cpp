@@ -14,9 +14,9 @@ constexpr uint16_t WATCHING = ADDR_SeeingEyeDoorFunc + 0xb4; // .Default
 
 // where it looks (var1)
 constexpr uint8_t FAR_LEFT = 0x5a;
-constexpr uint8_t LEFT = 0x5b;
+constexpr uint8_t NEAR_LEFT = 0x5b;
 constexpr uint8_t AHEAD = 0x5c;
-constexpr uint8_t RIGHT = 0x2d;
+constexpr uint8_t NEAR_RIGHT = 0x2d;
 constexpr uint8_t FAR_RIGHT = 0x2e;
 
 class SeeingEyeDoor : public Object {
@@ -47,15 +47,13 @@ void SeeingEyeDoor::init()
 	var2() = 24;
 	move_down_by_var2();
 	set_frameset(ADDR_Frameset_68c47);
-	mem_.cur_obj_coll_box_right() = 0x02;
-	mem_.cur_obj_coll_box_left() = 0xfd;
-	mem_.cur_obj_coll_box_bottom() = 0x17;
+	set_sides(-3, 2);
+	set_bottom(23);
 }
 
 bool SeeingEyeDoor::wario_to_right() const
 {
-	uint8_t wario = static_cast<uint8_t>(mem_.wario_screen_x_pos() + 0x2a);
-	return static_cast<uint8_t>(screen_x() + 0x2a) < wario;
+	return left_of_wario();
 }
 
 // looking far to Wario's side
@@ -102,7 +100,7 @@ void SeeingEyeDoor::set_look_around()
 
 void SeeingEyeDoor::look_around()
 {
-	if (!--state_duration())
+	if (count_down())
 		wait();
 }
 
@@ -137,11 +135,11 @@ void SeeingEyeDoor::watching()
 	switch (var1()) {
 	case AHEAD:
 		if (left_of(0x17))
-			look(RIGHT, ADDR_Frameset_68c56, SFX_07A);
+			look(NEAR_RIGHT, ADDR_Frameset_68c56, SFX_07A);
 		else if (!left_of(-0x18))
-			look(LEFT, ADDR_Frameset_68c4a, SFX_07A);
+			look(NEAR_LEFT, ADDR_Frameset_68c4a, SFX_07A);
 		return;
-	case RIGHT:
+	case NEAR_RIGHT:
 		if (left_of(0x46))
 			look(FAR_RIGHT, ADDR_Frameset_68c59, SFX_07A);
 		else if (!left_of(0x17))
@@ -150,9 +148,9 @@ void SeeingEyeDoor::watching()
 	case FAR_RIGHT:
 		no_actions();
 		if (!left_of(0x46))
-			look(RIGHT, ADDR_Frameset_68c56, SFX_07A);
+			look(NEAR_RIGHT, ADDR_Frameset_68c56, SFX_07A);
 		return;
-	case LEFT:
+	case NEAR_LEFT:
 		if (left_of(-0x18))
 			look(AHEAD, ADDR_Frameset_68c50, SFX_07B);
 		else if (!left_of(-0x47))
@@ -161,7 +159,7 @@ void SeeingEyeDoor::watching()
 	case FAR_LEFT:
 		no_actions();
 		if (left_of(-0x47))
-			look(LEFT, ADDR_Frameset_68c4a, SFX_07A);
+			look(NEAR_LEFT, ADDR_Frameset_68c4a, SFX_07A);
 		return;
 	}
 }

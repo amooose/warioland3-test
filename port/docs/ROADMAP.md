@@ -106,7 +106,8 @@ game, not as translated assembly. In this order:
 
 1. Wario's states as classes (level/wario/): done.
 2. Object interactions (level/interaction/) and the object engine
-   (level/object_engine/): done. Next: the level objects and bosses.
+   (level/object_engine/), the level objects, enemies and bosses
+   (level/objects/, enemies/, bosses/): done.
 3. The level engine: rooms, camera, scrolling, collisions, blocks.
 4. The overworld, cutscenes and menus; golf, action help, audio, saves.
 5. Game state in structs of its own instead of RAM addresses, with a mapping

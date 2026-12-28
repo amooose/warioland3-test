@@ -68,9 +68,8 @@ void Webber::init()
 	flags() &= ~OBJFLAG_INVISIBLE;
 	set_update(UPDATE);
 	substate() &= ~OBJSUBFLAG_UNINITIALISED;
-	mem_.cur_obj_coll_box_right() = static_cast<uint8_t>(-2);
-	mem_.cur_obj_coll_box_left() = static_cast<uint8_t>(-16);
-	mem_.cur_obj_coll_box_bottom() = static_cast<uint8_t>(-4);
+	set_sides(-16, -2);
+	set_bottom(-4);
 	var1() = mem_.cur_obj_y().lo(); // its start
 	var2() = mem_.cur_obj_y().hi();
 	var3() = 4; // webs before a rest
@@ -114,7 +113,7 @@ void Webber::knocked(uint16_t routine, uint16_t frameset)
 	set_frameset(frameset);
 	substate() &= OBJSUBFLAGS_MASK;
 	var3() = 0;
-	var2() = 0x02;
+	var2() = 2;
 	no_actions();
 }
 
@@ -198,9 +197,8 @@ void Webber::move_vertically(bool up)
 
 bool Webber::landed()
 {
-	mem_.pos_y() = mem_.cur_obj_y();
-	mem_.pos_x() = mem_.cur_obj_x();
-	return hpos_block_unk1();
+	look_at(y(), x());
+	return landing_floor();
 }
 
 // bounced down to the floor (var3 15: done), then climbs back
@@ -210,10 +208,10 @@ void Webber::shaking()
 		apply_y_movement(ADDR_Data_604a0);
 		if (!landed())
 			return;
-		mem_.cur_obj_y() = mem_.pos_y();
-		substate() |= OBJSUBFLAG_HDIR;
+		stand_on_floor();
+		face(RIGHT);
 	}
-	if (!--state_duration()) {
+	if (count_down()) {
 		set_return();
 		return;
 	}
@@ -254,7 +252,7 @@ void Webber::smashed()
 {
 	if (shaken())
 		return;
-	if (!--state_duration()) {
+	if (count_down()) {
 		set_return();
 		return;
 	}
@@ -268,15 +266,15 @@ void Webber::smashed()
 		call_home(ADDR_VanishObject);
 		return;
 	}
-	mem_.cur_obj_y() = mem_.pos_y();
-	substate() |= OBJSUBFLAG_HDIR;
+	stand_on_floor();
+	face(RIGHT);
 }
 
 void Webber::firing()
 {
 	if (shaken())
 		return;
-	if (!--state_duration()) {
+	if (count_down()) {
 		set_idle();
 		return;
 	}
@@ -290,7 +288,7 @@ void Webber::climbing()
 	no_actions();
 	if (shaken())
 		return;
-	if (!--state_duration()) {
+	if (count_down()) {
 		set_return();
 		return;
 	}
@@ -300,7 +298,7 @@ void Webber::climbing()
 
 void Webber::resting()
 {
-	if (!--state_duration()) {
+	if (count_down()) {
 		var3() = 5;
 		set_idle();
 		return;
@@ -314,15 +312,14 @@ void Webber::resting()
 // drifts down towards Wario until it lands or hits something
 void Webber::web()
 {
-	uint8_t wario = static_cast<uint8_t>(mem_.wario_screen_x_pos() + 0x2a);
-	bool right = static_cast<uint8_t>(screen_x() + 0x2a) < wario;
-	call_home(right ? ADDR_MoveObjectRight_Slow : ADDR_MoveObjectLeft_Slow);
+	bool right = left_of_wario();
+	move_slowly(right ? RIGHT : LEFT);
 	move_down();
 	flags() |= OBJFLAG_NO_COLLISION;
 	if (!state()) {
 		if (!landed())
 			return;
-		mem_.cur_obj_y() = mem_.pos_y();
+		stand_on_floor();
 	}
 	set_update(WEB_GONE);
 	set_frameset(ADDR_Frameset_682db);
@@ -332,7 +329,7 @@ void Webber::web()
 void Webber::web_gone()
 {
 	no_actions();
-	if (!--state_duration())
+	if (count_down())
 		flags() = 0;
 }
 

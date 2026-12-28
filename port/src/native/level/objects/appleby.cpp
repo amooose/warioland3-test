@@ -43,9 +43,8 @@ void Appleby::init()
 	set_frameset(ADDR_Frameset_689e9);
 	state_duration() = 5;
 	substate() &= ~OBJSUBFLAG_UNINITIALISED;
-	mem_.cur_obj_coll_box_right() = 7;
-	mem_.cur_obj_coll_box_left() = static_cast<uint8_t>(-8);
-	mem_.cur_obj_coll_box_bottom() = static_cast<uint8_t>(-1);
+	set_sides(-8, 7);
+	set_bottom(-1);
 }
 
 void Appleby::update()
@@ -62,24 +61,24 @@ void Appleby::update()
 	switch (s) {
 	case 0x5a: // popping up
 		no_actions();
-		if (--state_duration())
+		if (!count_down())
 			return;
 		set_frameset(ADDR_Frameset_68a12);
-		state() = 0x5b;
+		state() = OBJSTATE_5B;
 		return;
 	case 0x5b:
 		aim();
 		return;
 	case 0x5c: // throwing (the apple at $46 frames left)
-		if (state_duration() == 0x46) {
+		if (state_duration() == 70) {
 			create_object_at_offset(facing_right() ? ADDR_ObjParams_AppleRight : ADDR_ObjParams_AppleLeft);
 		}
-		if (!--state_duration())
+		if (count_down())
 			hide(wCurObjState);
 		return;
 	case 0x2d: // hiding
 		no_actions();
-		if (--state_duration())
+		if (!count_down())
 			return;
 		set_frameset(ADDR_Frameset_689e9);
 		state_duration() = 60;
@@ -102,7 +101,7 @@ void Appleby::hidden(uint16_t page)
 		return;
 	set_frameset(ADDR_Frameset_68a00);
 	state_duration() = 29;
-	state() = 0x5a;
+	state() = OBJSTATE_5A;
 	flags() &= ~OBJFLAG_NO_COLLISION;
 }
 
@@ -116,18 +115,18 @@ void Appleby::aim()
 	uint8_t below = static_cast<uint8_t>(static_cast<uint8_t>(mem_.wario_screen_y_pos() + 0x2a) - static_cast<uint8_t>(screen_y() + 0x2a));
 	if (below < 0x04 || below >= 0x46)
 		return;
-	uint8_t dx = static_cast<uint8_t>(static_cast<uint8_t>(screen_x() + 0x2a) - static_cast<uint8_t>(mem_.wario_screen_x_pos() + 0x2a));
+	uint8_t dx = dx_from_wario();
 	if (dx < 0x40) {
-		substate() &= ~OBJSUBFLAG_HDIR;
+		face(LEFT);
 		set_frameset(ADDR_Frameset_68a1f);
 	} else if (dx >= 0xc0) {
-		substate() |= OBJSUBFLAG_HDIR;
+		face(RIGHT);
 		set_frameset(ADDR_Frameset_68a3a);
 	} else {
 		return;
 	}
 	state_duration() = 122;
-	state() = 0x5c;
+	state() = OBJSTATE_5C;
 }
 
 void Appleby::hit(uint8_t s, uint16_t state_addr)
@@ -158,7 +157,7 @@ void Appleby::knocked(uint16_t page, uint16_t routine)
 	set_frameset(ADDR_Frameset_68a63);
 	substate() &= OBJSUBFLAGS_MASK;
 	var3() = 0;
-	var2() = 0x02;
+	var2() = 2;
 	no_actions();
 }
 
@@ -179,8 +178,8 @@ void Appleby::roll_start(bool right)
 	uint8_t from = right ? wario_x : apple_x, to = right ? apple_x : wario_x;
 	if (from < to || static_cast<uint8_t>(from - to) < 0x10)
 		return;
-	var1() = 0x01;
-	var2() = 0x02;
+	var1() = 1;
+	var2() = 2;
 }
 
 // var2 pixels a frame if fast, else every other frame; gone once
@@ -193,22 +192,21 @@ void Appleby::roll(bool right, bool fast)
 		x() = static_cast<uint16_t>(right ? x() + step : x() - step);
 	}
 	uint8_t s = state();
-	if (s == 0x18) {
+	if (s == OBJSTATE_18) {
 		flags() = 0;
 		return;
 	}
-	if (s != 0x19) {
+	if (s != OBJSTATE_19) {
 		apply_y_movement(ADDR_Data_60670);
 		return;
 	}
-	uint8_t wario = static_cast<uint8_t>(mem_.wario_screen_x_pos() + 0x2a);
-	set_update(static_cast<uint8_t>(screen_x() + 0x2a) < wario ? BOUNCE_LEFT : BOUNCE_RIGHT);
+	set_update(left_of_wario() ? BOUNCE_LEFT : BOUNCE_RIGHT);
 	var3() = 0;
 }
 
 void Appleby::bounce(bool right)
 {
-	right ? move_right() : move_left();
+	move(right ? RIGHT : LEFT);
 	no_actions();
 	apply_y_movement(ADDR_Data_60040);
 }

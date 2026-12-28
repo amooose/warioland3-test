@@ -2,7 +2,7 @@
 // with one and in front of it, it swoops at him. Knocked out of the air
 // it's stunned (with stars; the blue bird recovers and flies off). See
 // object.hpp.
-#include "../object.hpp"
+#include "../object_engine/shared_states.hpp"
 
 namespace wl3::level {
 
@@ -16,9 +16,9 @@ constexpr uint16_t BLUE_RECOVER = ADDR_BirdFunc + 0x1af; // .Func_43427
 
 constexpr uint8_t SWOOPING = 0x2f;
 
-class Bird : public Object {
+class Bird : public SharedStates {
 public:
-	explicit Bird(GB *gb) : Object(gb, BANK_BirdFunc) {}
+	explicit Bird(GB *gb) : SharedStates(gb, BANK_BirdFunc) {}
 
 	void start() { set_update(INIT); } // BirdFunc
 	void init(); // .Init
@@ -43,17 +43,15 @@ void Bird::init()
 {
 	flags() &= ~OBJFLAG_INVISIBLE;
 	set_update(UPDATE);
-	mem_.cur_obj_coll_box_right() = 0x06;
-	mem_.cur_obj_coll_box_left() = 0xf9;
-	mem_.cur_obj_coll_box_bottom() = 0xfa;
+	set_sides(-7, 6);
+	set_bottom(-6);
 	state_duration() = 0;
 	substate() &= ~OBJSUBFLAG_UNINITIALISED;
-	uint8_t wario = static_cast<uint8_t>(mem_.wario_screen_x_pos() + 0x2a);
-	if (static_cast<uint8_t>(screen_x() + 0x2a) < wario) {
-		substate() |= OBJSUBFLAG_HDIR;
+	if (left_of_wario()) {
+		face(RIGHT);
 		set_frameset(ADDR_Frameset_687e4);
 	} else {
-		substate() &= ~OBJSUBFLAG_HDIR;
+		face(LEFT);
 		set_frameset(ADDR_Frameset_687d3);
 	}
 }
@@ -67,7 +65,7 @@ void Bird::update()
 	case SWOOPING: swoop(page); return;
 	case 0x0b: hit(ADDR_ObjParams_BirdStars1); return;
 	case 0x0c: hit(ADDR_ObjParams_BirdStars2); return;
-	case 0x0a: vanish(); return;
+	case 0x0a: vanish_for_good(); return;
 	case 0x28: knocked(ADDR_Func_33f8); return;
 	case 0x29: knocked(ADDR_Func_3407); return;
 	case 0x04: knocked(ADDR_Func_3326); return;
@@ -100,7 +98,7 @@ void Bird::perched(uint16_t page)
 			set_frameset(ADDR_Frameset_687e4);
 		}
 	}
-	uint8_t dy = static_cast<uint8_t>(static_cast<uint8_t>(screen_y() + 0x2a) - static_cast<uint8_t>(mem_.wario_screen_y_pos() + 0x2a));
+	uint8_t dy = dy_from_wario();
 	if (dy >= 0x18 && dy < 0xe8)
 		return;
 	uint8_t bird_x = static_cast<uint8_t>(screen_x() + 0x2a);
@@ -110,13 +108,13 @@ void Bird::perched(uint16_t page)
 	bool facing = (turned ? substate() : sub) & OBJSUBFLAG_HDIR;
 	if (facing != wario_right) { // facing away: turns to him
 		set_frameset(ADDR_Frameset_687ff);
-		state_duration() = 0x0c;
+		state_duration() = 12;
 		return;
 	}
 	if (wario_right ? dx < 0x90 : dx >= 0x70)
 		return;
 	set_frameset(wario_right ? ADDR_Frameset_687ce : ADDR_Frameset_687c9);
-	state_duration() = 0x23;
+	state_duration() = 35;
 	state() = SWOOPING;
 	play_sfx(SFX_06F);
 }
@@ -136,7 +134,7 @@ void Bird::swoop(uint16_t page)
 
 void Bird::fly()
 {
-	call_home(facing_right() ? ADDR_MoveObjectRight_Fast : ADDR_MoveObjectLeft_Fast);
+	move_fast(facing());
 }
 
 void Bird::stunned()
@@ -156,7 +154,7 @@ void Bird::hit(uint16_t stars)
 	flags() |= OBJFLAG_NO_COLLISION;
 	if (mem_.cur_obj_id() == BLUE_BIRD) {
 		set_update(BLUE_STUNNED);
-		state_duration() = 0x14;
+		state_duration() = 20;
 		return;
 	}
 	set_update(STUNNED);
@@ -167,7 +165,7 @@ void Bird::knocked(uint16_t routine)
 {
 	flags() |= OBJFLAG_NO_COLLISION;
 	set_update(routine);
-	var2() = 0x02;
+	var2() = 2;
 	var3() = 0;
 	no_actions();
 	set_frameset(facing_right() ? ADDR_Frameset_687fa : ADDR_Frameset_687f5);
@@ -175,30 +173,30 @@ void Bird::knocked(uint16_t routine)
 
 void Bird::blue_stunned()
 {
-	mem_.cur_obj_action() = 0x81;
-	if (--state_duration())
+	no_actions();
+	if (!count_down())
 		return;
 	set_frameset(ADDR_Frameset_687ff);
-	state_duration() = 0x0c;
+	state_duration() = 12;
 	set_update(BLUE_RECOVER);
 }
 
 // turns round and flies off the other way
 void Bird::blue_recover()
 {
-	mem_.cur_obj_action() = 0x81;
+	no_actions();
 	if (state()) {
 		swoop(wCurObjState & 0xff00);
 		return;
 	}
-	if (--state_duration())
+	if (!count_down())
 		return;
-	state() = 0x01;
+	state() = OBJSTATE_LAND;
 	if (facing_right()) {
-		substate() &= ~OBJSUBFLAG_HDIR;
+		face(LEFT);
 		set_frameset(ADDR_Frameset_687c9);
 	} else {
-		substate() |= OBJSUBFLAG_HDIR;
+		face(RIGHT);
 		set_frameset(ADDR_Frameset_687ce);
 	}
 }

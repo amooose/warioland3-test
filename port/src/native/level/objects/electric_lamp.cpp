@@ -51,7 +51,7 @@ void ElectricLamp::charging()
 	no_actions();
 	if (!(state_duration() & 0b11))
 		play_sfx(SFX_06A);
-	if (--state_duration())
+	if (!count_down())
 		return;
 	set_frameset(ADDR_Frameset_68cc4);
 	set_update(DISCHARGED);
@@ -61,8 +61,7 @@ void ElectricLamp::charging()
 
 void ElectricLamp::pos_to_hram()
 {
-	mem_.pos_y() = mem_.cur_obj_y();
-	mem_.pos_x() = mem_.cur_obj_x();
+	look_at(y(), x());
 }
 
 // down to the floor, then towards Wario
@@ -71,14 +70,13 @@ void ElectricLamp::spark()
 	flags() |= OBJFLAG_NO_COLLISION;
 	apply_y_movement(ADDR_Data_60040);
 	pos_to_hram();
-	if (!hpos_block_unk1())
+	if (!landing_floor())
 		return;
-	mem_.cur_obj_y() = mem_.pos_y();
-	mem_.cur_obj_coll_box_top() = static_cast<uint8_t>(-6);
-	mem_.cur_obj_coll_box_bottom() = 5;
+	stand_on_floor();
+	set_top(-6);
+	set_bottom(5);
 	set_frameset(ADDR_Frameset_68ca0);
-	uint8_t wario = static_cast<uint8_t>(mem_.wario_screen_x_pos() + 0x2a);
-	set_update(static_cast<uint8_t>(screen_x() + 0x2a) < wario ? GO_RIGHT : GO_LEFT);
+	set_update(left_of_wario() ? GO_RIGHT : GO_LEFT);
 	play_sfx(SFX_06C);
 }
 
@@ -88,10 +86,10 @@ void ElectricLamp::spark_run(bool right)
 	x() = static_cast<uint16_t>(x() + (right ? 2 : -2));
 	if (!state()) {
 		pos_to_hram();
-		if (hpos_block_down()) {
+		if (floor()) {
 			uint16_t y_pos = static_cast<uint16_t>(y() - 4);
 			mem_.pos_y() = y_pos;
-			if (!hpos_block_unk4())
+			if (!solid())
 				return;
 		}
 	}

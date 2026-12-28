@@ -2,7 +2,7 @@
 // (and squeaks when stood on) until it's knocked loose; then, like the
 // grey one, it sits, blowing a bubble (the prince froggy interaction:
 // he gives Wario the frog gloves' ride). See object.hpp.
-#include "../object.hpp"
+#include "../object_engine/shared_states.hpp"
 
 namespace wl3::level {
 
@@ -12,9 +12,9 @@ constexpr uint16_t STUCK = ADDR_PrinceFroggyFunc + 0x30; // .Update_Stuck
 constexpr uint16_t SITTING = ADDR_PrinceFroggyFunc + 0xe1; // .Update_Sitting
 constexpr uint16_t VANISHING = ADDR_PrinceFroggyFunc + 0x15c; // .Func_44220
 
-class PrinceFroggy : public Object {
+class PrinceFroggy : public SharedStates {
 public:
-	explicit PrinceFroggy(GB *gb) : Object(gb, BANK_GreyPrinceFroggyFunc) {}
+	explicit PrinceFroggy(GB *gb) : SharedStates(gb, BANK_GreyPrinceFroggyFunc) {}
 
 	void grey(); // GreyPrinceFroggyFunc
 	void red(); // RedPrinceFroggyFunc
@@ -42,9 +42,8 @@ void PrinceFroggy::set_up(uint16_t update)
 	flags() &= ~OBJFLAG_INVISIBLE;
 	set_update(update);
 	substate() &= ~OBJSUBFLAG_UNINITIALISED;
-	mem_.cur_obj_coll_box_right() = 0x03;
-	mem_.cur_obj_coll_box_left() = 0xec;
-	mem_.cur_obj_coll_box_bottom() = 0x00;
+	set_sides(-20, 3);
+	set_bottom(0);
 }
 
 void PrinceFroggy::grey()
@@ -66,7 +65,7 @@ void PrinceFroggy::hit(uint16_t page_, uint16_t routine)
 	Byte sub = mem_.object(page_).sub_state();
 	sub = sub & OBJSUBFLAGS_MASK;
 	mem_.object(page_).var3() = 0;
-	mem_.object(page_).var2() = 0x01;
+	mem_.object(page_).var2() = 1;
 	no_actions();
 	set_frameset(ADDR_Frameset_68ae6);
 }
@@ -76,7 +75,7 @@ void PrinceFroggy::shaken()
 {
 	if (mem_.ground_shake_counter() < 0x10)
 		return;
-	state() = 0x1b;
+	state() = OBJSTATE_1B;
 	var3() = 0;
 	set_frameset(ADDR_Frameset_68ae6);
 	state_duration() = 13;
@@ -85,7 +84,7 @@ void PrinceFroggy::shaken()
 
 void PrinceFroggy::falling()
 {
-	state() = 0x41;
+	state() = OBJSTATE_STANDING_FALL;
 	var3() = 0;
 }
 
@@ -114,12 +113,12 @@ void PrinceFroggy::stuck()
 			return;
 		}
 		flags() &= ~OBJFLAG_STEPPED;
-		state() = 0x5a;
+		state() = OBJSTATE_5A;
 		set_frameset(ADDR_Frameset_68add);
 		state_duration() = 111;
 		return;
-	case 0x1b: call_home(ADDR_Func_3272); return;
-	case 0x41: call_home(ADDR_ObjState_StandingFall); return;
+	case 0x1b: hop(); return;
+	case 0x41: fall_standing(); return;
 	case 0x13: // knocked loose
 		set_update(SITTING);
 		sit(wCurObjState);
@@ -133,7 +132,7 @@ void PrinceFroggy::stuck()
 		settle();
 		return;
 	case 0x3b:
-		if (--state_duration())
+		if (!count_down())
 			shaken();
 		else
 			settle();
@@ -144,7 +143,7 @@ void PrinceFroggy::stuck()
 	case 0x05: hit(page(), ADDR_Func_3317); return;
 	case 0x0a: start_vanishing(); return;
 	default: // hit: wobbles
-		state() = 0x3b;
+		state() = OBJSTATE_3B;
 		set_frameset(ADDR_Frameset_68af2);
 		state_duration() = 40;
 		flags() &= ~OBJFLAG_NO_COLLISION;
@@ -158,15 +157,15 @@ void PrinceFroggy::sitting()
 	switch (s) {
 	case 0: shaken(); return;
 	case 0x11: falling(); return;
-	case 0x1b: call_home(ADDR_Func_3272); return;
-	case 0x41: call_home(ADDR_ObjState_StandingFall); return;
+	case 0x1b: hop(); return;
+	case 0x41: fall_standing(); return;
 	case 0x28: hit(page(), ADDR_Func_33f8); return;
 	case 0x29: hit(page(), ADDR_Func_3407); return;
 	case 0x04: hit(page(), ADDR_Func_3326); return;
 	case 0x05: hit(page(), ADDR_Func_3317); return;
 	case 0x13: sit(wCurObjState); return;
 	case 0x43: // blowing its bubble
-		if (!--state_duration()) {
+		if (count_down()) {
 			state() = 0;
 			set_frameset(ADDR_Frameset_68ae9);
 		}
@@ -187,18 +186,18 @@ void PrinceFroggy::sit(uint16_t state_addr)
 	state_duration() = 73;
 	flags() &= ~OBJFLAG_NO_COLLISION;
 	set_interaction(OBJ_INTERACTION_PRINCE_FROGGY);
-	mem_.cur_obj_coll_box_top() = 0xe6;
+	set_top(-26);
 }
 
 void PrinceFroggy::vanishing()
 {
 	no_actions();
 	apply_y_movement(ADDR_Data_60040);
-	if (--state_duration())
+	if (!count_down())
 		return;
-	var2() = 0x08;
+	var2() = 8;
 	move_left_by_var2();
-	call_home(ADDR_VanishObject2);
+	vanish(true);
 }
 
 } // namespace wl3::level

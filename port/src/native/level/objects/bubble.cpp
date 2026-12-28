@@ -51,7 +51,7 @@ void Bubble::hole_update()
 {
 	no_actions();
 	frame_duration() = 2;
-	if (!--state_duration())
+	if (count_down())
 		spawn();
 }
 
@@ -73,7 +73,7 @@ void Bubble::bubble()
 {
 	no_actions();
 	flags() |= OBJFLAG_NO_COLLISION;
-	if (--state_duration()) {
+	if (!count_down()) {
 		rise();
 		return;
 	}
@@ -101,16 +101,14 @@ void Bubble::set_burst()
 void Bubble::burst()
 {
 	no_actions();
-	if (!--state_duration())
+	if (count_down())
 		flags() = 0;
 }
 
 bool Bubble::in_water_at(uint8_t dy)
 {
-	uint16_t y_pos = static_cast<uint16_t>(y() - dy);
-	mem_.pos_y() = y_pos;
-	mem_.pos_x() = mem_.cur_obj_x();
-	return hpos_block_unk3();
+	look_at(y() - dy, x());
+	return ceiling();
 }
 
 // up a pixel (on screen, every other frame; the others sway)
@@ -134,33 +132,26 @@ void Bubble::rise()
 
 void Bubble::turn(bool right)
 {
-	if (right)
-		substate() |= OBJSUBFLAG_HDIR;
-	else
-		substate() &= ~OBJSUBFLAG_HDIR;
-	var1() = 0x30;
+	face(right ? RIGHT : LEFT);
+	var1() = 48;
 	var2() = 0;
 }
 
 bool Bubble::blocked(bool right)
 {
-	uint16_t y_pos = static_cast<uint16_t>(y() - 0x18);
-	uint16_t x_pos = right ? static_cast<uint16_t>(x() + 0x0b) : static_cast<uint16_t>(x() - 0x0c);
-	mem_.pos_y() = y_pos;
-	mem_.pos_x() = x_pos;
-	if (hpos_block_unk4() & 0x0f)
+	look_at(y() - 0x18, right ? x() + 0x0b : x() - 0x0c);
+	if (wall())
 		return true;
-	y_pos = static_cast<uint16_t>(y() - 7);
-	mem_.pos_y() = y_pos;
-	return hpos_block_unk4() & 0x0f;
+	mem_.pos_y() = static_cast<uint16_t>(y() - 7);
+	return wall();
 }
 
 // 48 frames each way, easing along the speed list; turns at walls
 void Bubble::sway()
 {
 	if (!--var1()) {
-		substate() ^= OBJSUBFLAG_HDIR;
-		var1() = 0x30;
+		turn_round();
+		var1() = 48;
 		var2() = 0;
 		return;
 	}

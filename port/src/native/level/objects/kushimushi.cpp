@@ -1,7 +1,7 @@
 // Kushimushi (kushimushi.asm): a spiny bug crawling back and forth along
 // a wall (vertical) or a ceiling (horizontal), its spikes out to the side
 // it's turning towards. See object.hpp.
-#include "../object.hpp"
+#include "../object_engine/shared_states.hpp"
 
 namespace wl3::level {
 
@@ -33,9 +33,9 @@ constexpr Leg HORIZONTAL_LEGS[] = {
 	{false, ADDR_Frameset_68611, OBJ_INTERACTION_FRONT_STING, 96}, // .turn_around_right
 };
 
-class Kushimushi : public Object {
+class Kushimushi : public SharedStates {
 public:
-	explicit Kushimushi(GB *gb) : Object(gb, BANK_KushimushiVerticalFunc) {}
+	explicit Kushimushi(GB *gb) : SharedStates(gb, BANK_KushimushiVerticalFunc) {}
 
 	void init_vertical(); // KushimushiVerticalFunc
 	void init_horizontal(); // KushimushiHorizontalFunc
@@ -53,13 +53,12 @@ void Kushimushi::init_vertical()
 	flags() &= ~OBJFLAG_INVISIBLE;
 	set_update(VERTICAL);
 	set_frameset(ADDR_Frameset_6861b);
-	state_duration() = 0x60;
+	state_duration() = 96;
 	var1() = 0;
 	var2() = 0;
 	substate() &= ~OBJSUBFLAG_UNINITIALISED;
-	mem_.cur_obj_coll_box_right() = 3;
-	mem_.cur_obj_coll_box_left() = static_cast<uint8_t>(-4);
-	mem_.cur_obj_coll_box_bottom() = static_cast<uint8_t>(-3);
+	set_sides(-4, 3);
+	set_bottom(-3);
 }
 
 void Kushimushi::init_horizontal()
@@ -67,13 +66,12 @@ void Kushimushi::init_horizontal()
 	flags() &= ~OBJFLAG_INVISIBLE;
 	set_update(HORIZONTAL);
 	set_frameset(ADDR_Frameset_68611);
-	state_duration() = 0x60;
+	state_duration() = 96;
 	var1() = 0;
 	var2() = 0;
 	substate() = (substate() & ~OBJSUBFLAG_UNINITIALISED) | OBJSUBFLAG_HDIR;
-	mem_.cur_obj_coll_box_right() = 4;
-	mem_.cur_obj_coll_box_left() = static_cast<uint8_t>(-5);
-	mem_.cur_obj_coll_box_bottom() = static_cast<uint8_t>(-4);
+	set_sides(-5, 4);
+	set_bottom(-4);
 }
 
 // knocked off by Wario: routine (Func_33f8 and the like) takes over
@@ -83,7 +81,7 @@ void Kushimushi::knocked(uint16_t routine)
 	set_update(routine);
 	substate() &= 0xf0;
 	var3() = 0;
-	var2() = 0x02;
+	var2() = 2;
 	no_actions();
 	set_frameset(ADDR_Frameset_68698);
 }
@@ -95,10 +93,10 @@ void Kushimushi::update(bool horizontal)
 		patrol(horizontal);
 		return;
 	}
-	bool stunned = horizontal ? (s == 0x0b || s == 0x0c) : (s == 0x0e || s == 0x0d);
+	bool stunned = horizontal ? (s == OBJSTATE_0B || s == OBJSTATE_0C) : (s == OBJSTATE_0E || s == OBJSTATE_0D);
 	if (stunned) { // curled up for 60 frames
 		state() = 0;
-		var2() = 0x3c;
+		var2() = 60;
 		if (horizontal)
 			set_frameset(var1() ? ADDR_Frameset_68620 : ADDR_Frameset_68625);
 		else
@@ -106,7 +104,7 @@ void Kushimushi::update(bool horizontal)
 		return;
 	}
 	switch (s) {
-	case 0x0a: call_home(ADDR_VanishObject2); return;
+	case 0x0a: vanish(true); return;
 	case 0x28: knocked(ADDR_Func_33f8); return;
 	case 0x29: knocked(ADDR_Func_3407); return;
 	case 0x04: knocked(ADDR_Func_3326); return;
@@ -129,17 +127,17 @@ void Kushimushi::patrol(bool horizontal)
 	if (leg > 3)
 		return;
 	const Leg &l = (horizontal ? HORIZONTAL_LEGS : VERTICAL_LEGS)[leg];
-	if (--state_duration()) {
+	if (!count_down()) {
 		if (!l.crawl)
 			return;
 		if (horizontal)
-			leg == 0 ? move_right() : move_left();
+			move(leg == 0 ? RIGHT : LEFT);
 		else
 			leg == 0 ? move_down() : move_up();
 		return;
 	}
 	if (horizontal && !l.crawl)
-		substate() ^= OBJSUBFLAG_HDIR;
+		turn_round();
 	state_duration() = l.duration;
 	var1() = static_cast<uint8_t>((leg + 1) & 3);
 	set_interaction(l.interaction);

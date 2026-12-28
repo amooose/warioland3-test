@@ -1,6 +1,6 @@
 // The small leaf (small_leaf.asm): a one-way platform that wilts once
 // Wario's stood on it, then comes back. See object.hpp.
-#include "../object.hpp"
+#include "../object_engine/shared_states.hpp"
 
 namespace wl3::level {
 
@@ -11,9 +11,9 @@ constexpr uint16_t IDLE = ADDR_SmallLeafFunc + 0x31; // .Update1
 constexpr uint16_t WILTING = ADDR_SmallLeafFunc + 0x60; // .Update2
 constexpr uint16_t GONE = ADDR_SmallLeafFunc + 0x90; // .Update3
 
-class SmallLeaf : public Object {
+class SmallLeaf : public SharedStates {
 public:
-	explicit SmallLeaf(GB *gb) : Object(gb, BANK_SmallLeafFunc) {}
+	explicit SmallLeaf(GB *gb) : SharedStates(gb, BANK_SmallLeafFunc) {}
 
 	void init(); // SmallLeafFunc
 	// .Init: its update function, through h's page (wCurObj's from its callers)
@@ -33,9 +33,8 @@ void SmallLeaf::init()
 {
 	flags() = (flags() & ~OBJFLAG_INVISIBLE) | OBJFLAG_NO_COLLISION;
 	substate() &= ~OBJSUBFLAG_UNINITIALISED;
-	mem_.cur_obj_coll_box_right() = 0x06;
-	mem_.cur_obj_coll_box_left() = 0xf9;
-	mem_.cur_obj_coll_box_bottom() = 0xf3;
+	set_sides(-7, 6);
+	set_bottom(-13);
 	reset();
 }
 
@@ -49,15 +48,15 @@ void SmallLeaf::reset(uint16_t page)
 void SmallLeaf::regrown()
 {
 	no_actions();
-	if (!--state_duration())
+	if (count_down())
 		reset();
 }
 
 bool SmallLeaf::attacked()
 {
 	uint8_t s = state();
-	if (s == 0x0a || (s & 0xfe) == 0x04) {
-		vanish();
+	if (s == OBJSTATE_VANISH_TOUCH || (s & ~1) == OBJSTATE_ATTACKED_LEFT_START) {
+		vanish_for_good();
 		return true;
 	}
 	state() = 0;
@@ -74,7 +73,7 @@ void SmallLeaf::idle()
 		return;
 	flags() &= ~OBJFLAG_STEPPED;
 	set_frameset(ADDR_Frameset_68aa8);
-	state_duration() = 0x28;
+	state_duration() = 40;
 	set_update(WILTING);
 }
 
@@ -83,11 +82,11 @@ void SmallLeaf::wilting()
 {
 	if (attacked())
 		return;
-	if (state_duration() < 0x0f)
+	if (state_duration() < 15)
 		no_actions();
-	if (--state_duration())
+	if (!count_down())
 		return;
-	state_duration() = 0x9b;
+	state_duration() = 155;
 	flags() = (flags() & ~OBJFLAG_STEPPED) | OBJFLAG_INVISIBLE;
 	set_update(GONE);
 }
@@ -95,11 +94,11 @@ void SmallLeaf::wilting()
 void SmallLeaf::gone()
 {
 	no_actions();
-	if (--state_duration())
+	if (!count_down())
 		return;
 	flags() &= ~OBJFLAG_INVISIBLE;
 	set_frameset(ADDR_Frameset_68abb);
-	state_duration() = 0x28;
+	state_duration() = 40;
 	set_update(REGROWN);
 }
 

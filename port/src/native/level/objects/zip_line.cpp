@@ -44,15 +44,11 @@ void ZipLine::init()
 {
 	uint8_t id = mem_.cur_obj_id();
 	var2() = id < ZIP_LINE4 ? 1 : 3;
-	if (id == ZIP_LINE4)
-		substate() &= ~OBJSUBFLAG_HDIR;
-	else
-		substate() |= OBJSUBFLAG_HDIR;
+	face(id == ZIP_LINE4 ? LEFT : RIGHT);
 	substate() &= ~OBJSUBFLAG_UNINITIALISED;
 	flags() = (flags() & ~OBJFLAG_INVISIBLE) | OBJFLAG_NO_COLLISION;
-	mem_.cur_obj_coll_box_right() = 0x03;
-	mem_.cur_obj_coll_box_left() = 0xfc;
-	mem_.cur_obj_coll_box_bottom() = 0xfe;
+	set_sides(-4, 3);
+	set_bottom(-2);
 	var1() = WAITING;
 	reset();
 }
@@ -108,14 +104,14 @@ void ZipLine::riding()
 	if (mem_.transformation() == TRANSFORMATION_RAIL)
 		return;
 	set_update(LET_GO);
-	state_duration() = 0x0a;
+	state_duration() = 10;
 	var1() = 2;
 }
 
 void ZipLine::let_go()
 {
 	no_actions();
-	if (!--state_duration())
+	if (count_down())
 		reset();
 }
 
@@ -125,11 +121,8 @@ void ZipLine::move()
 	if (!var1())
 		return;
 	bool right = facing_right();
-	uint16_t y_pos = static_cast<uint16_t>(y() - 0x10);
-	uint16_t x_pos = right ? static_cast<uint16_t>(x() + 7) : static_cast<uint16_t>(x() - 8);
-	mem_.pos_y() = y_pos;
-	mem_.pos_x() = x_pos;
-	if (hpos_block_unk4()) {
+	look_at(y() - 0x10, right ? x() + 7 : x() - 8);
+	if (solid()) {
 		at_wall();
 		return;
 	}
@@ -145,10 +138,10 @@ void ZipLine::at_wall()
 {
 	if (mem_.cur_obj_id() < ZIP_LINE4) { // turns back
 		if (facing_right()) {
-			substate() &= ~OBJSUBFLAG_HDIR;
+			face(LEFT);
 			set_frameset(ADDR_Frameset_691c9);
 		} else {
-			substate() |= OBJSUBFLAG_HDIR;
+			face(RIGHT);
 			set_frameset(ADDR_Frameset_691d2);
 		}
 		return;
@@ -181,11 +174,11 @@ void ZipLine::slope(bool up)
 	if (!carrying())
 		return;
 	if (up) {
-	move_wario(ADDR_MoveWarioUp, var2());
+	move_wario_up(var2());
 		home::handle_upwards_floor_transition(gb_);
 		return;
 	}
-	move_wario(ADDR_MoveWarioDown, var2());
+	move_wario_down(var2());
 	home::handle_downwards_floor_transition(gb_);
 	if (mem_.cur_obj_id() < ZIP_LINE4)
 		return;

@@ -29,7 +29,7 @@ public:
 	void splat(); // .Update
 
 private:
-	uint16_t facing(uint16_t left, uint16_t right) { return facing_right() ? right : left; }
+	uint16_t frameset(uint16_t left, uint16_t right) { return facing_right() ? right : left; }
 	void set_splat(); // .asm_488b5
 };
 
@@ -41,8 +41,8 @@ void Mizuuo::init()
 	set_update(SWIMMING);
 	substate() &= ~OBJSUBFLAG_UNINITIALISED;
 	set_frameset(ADDR_Frameset_686e5);
-	var1() = 0x30;
-	var2() = 0x08;
+	var1() = 48;
+	var2() = 8;
 	move_left_by_var2();
 }
 
@@ -52,36 +52,36 @@ void Mizuuo::swimming()
 {
 	no_actions();
 	if (state_duration()) {
-		if (--state_duration())
+		if (!count_down())
 			return;
-		substate() ^= OBJSUBFLAG_HDIR;
-		set_frameset(facing(ADDR_Frameset_686e5, ADDR_Frameset_686ea));
+		turn_round();
+		set_frameset(frameset(ADDR_Frameset_686e5, ADDR_Frameset_686ea));
 		return;
 	}
 	if (var1() == SURFACE) {
 		--var1();
 		set_update(SURFACING);
-		set_frameset(facing(ADDR_Frameset_686ef, ADDR_Frameset_686f8));
-		state_duration() = 0x19;
+		set_frameset(frameset(ADDR_Frameset_686ef, ADDR_Frameset_686f8));
+		state_duration() = 25;
 		return;
 	}
 	if (--var1()) {
-		facing_right() ? move_right() : move_left();
+		move(facing());
 		return;
 	}
-	set_frameset(facing(ADDR_Frameset_68713, ADDR_Frameset_6871e));
-	state_duration() = 0x22;
-	var1() = 0x60;
+	set_frameset(frameset(ADDR_Frameset_68713, ADDR_Frameset_6871e));
+	state_duration() = 34;
+	var1() = 96;
 }
 
 void Mizuuo::surfacing()
 {
 	no_actions();
-	if (--state_duration())
+	if (!count_down())
 		return;
 	set_update(SPITTING);
-	set_frameset(facing(ADDR_Frameset_686a4, ADDR_Frameset_686b9));
-	state_duration() = 0x5d;
+	set_frameset(frameset(ADDR_Frameset_686a4, ADDR_Frameset_686b9));
+	state_duration() = 93;
 }
 
 // spits at $24 frames left; dives at the end (or when hit)
@@ -89,47 +89,46 @@ void Mizuuo::spitting()
 {
 	if (state()) {
 		state() = 0;
-	} else if (--state_duration()) {
-		if (state_duration() != 0x24)
+	} else if (!count_down()) {
+		if (state_duration() != 36)
 			return;
 		play_sfx(SFX_07F);
-		create_object_at_offset(facing(ADDR_ObjParams_MizzouProjectileLeft, ADDR_ObjParams_MizzouProjectileRight));
+		create_object_at_offset(frameset(ADDR_ObjParams_MizzouProjectileLeft, ADDR_ObjParams_MizzouProjectileRight));
 		return;
 	}
-	set_frameset(facing(ADDR_Frameset_68701, ADDR_Frameset_6870a));
-	state_duration() = 0x19;
+	set_frameset(frameset(ADDR_Frameset_68701, ADDR_Frameset_6870a));
+	state_duration() = 25;
 	set_update(DIVING);
 }
 
 void Mizuuo::diving()
 {
 	no_actions();
-	if (--state_duration())
+	if (!count_down())
 		return;
 	set_update(SWIMMING);
-	set_frameset(facing(ADDR_Frameset_686e5, ADDR_Frameset_686ea));
+	set_frameset(frameset(ADDR_Frameset_686e5, ADDR_Frameset_686ea));
 }
 
 void Mizuuo::set_splat()
 {
 	set_update(SPLAT);
 	set_frameset(ADDR_Frameset_686de);
-	state_duration() = 0x17;
+	state_duration() = 23;
 }
 
 // rising (var1 0), then falling once its state duration's up
 void Mizuuo::spit(uint16_t page)
 {
 	mem_.object(page).flags() |= OBJFLAG_NO_COLLISION;
-	mem_.pos_y() = mem_.cur_obj_y();
-	mem_.pos_x() = mem_.cur_obj_x();
-	if (hpos_block_unk4()) {
+	look_at(y(), x());
+	if (solid()) {
 		set_splat();
 		return;
 	}
 	uint16_t movement = ADDR_Data_60700;
 	if (var1()) {
-		if (hpos_block_down()) {
+		if (floor()) {
 			set_splat();
 			return;
 		}
@@ -146,14 +145,14 @@ void Mizuuo::spit(uint16_t page)
 	}
 	if (!state_duration() || --state_duration())
 		return;
-	var1() = 0x01;
-	set_frameset(facing(ADDR_Frameset_686d8, ADDR_Frameset_686db));
+	var1() = 1;
+	set_frameset(frameset(ADDR_Frameset_686d8, ADDR_Frameset_686db));
 }
 
 void Mizuuo::splat()
 {
 	no_actions();
-	if (!--state_duration())
+	if (count_down())
 		flags() = 0;
 }
 
