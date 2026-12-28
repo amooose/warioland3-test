@@ -33,7 +33,7 @@ public:
 	AudioCall(GB *gb, uint16_t trampoline) : gb_(gb), mem_(gb), wram_(gb), hram_(gb), trampoline_(trampoline)
 	{
 		saved_wram_bank_ = mem_[rWBK];
-		mem_[rWBK] = AUDIO_RAM_BANK;
+		wl3::map_wram(gb_, AUDIO_RAM_BANK);
 	}
 
 	// PrepareAudioJump_NoCallback: whether the engine is free to run
@@ -100,7 +100,7 @@ public:
 	// pop_wram, which also restores a (to the bank) and f
 	void leave()
 	{
-		mem_[rWBK] = saved_wram_bank_;
+		wl3::map_wram(gb_, saved_wram_bank_);
 		gb_->cpu.a = saved_wram_bank_;
 	}
 

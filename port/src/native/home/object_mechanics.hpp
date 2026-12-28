@@ -8,9 +8,9 @@
 namespace wl3::home {
 
 // UpdateObjSprite: the object's sprite (its OAM data in the Objects OAM
-// bank its id at `id` names, the frame and position from the 5 bytes at
-// pos: screen y, x, frame, OAM pointer) added to virtual OAM
-void update_obj_sprite(GB *gb, uint16_t id, uint16_t pos);
+// bank its id names, the frame and position from 5 of its bytes: screen y,
+// x, frame, OAM pointer) added to virtual OAM
+void update_obj_sprite(GB *gb, uint8_t id, const uint8_t *sprite);
 
 // MoveObject*: the current object (wCurObj) moved by dx / dy pixels
 void move_object_x(GB *gb, int dx);

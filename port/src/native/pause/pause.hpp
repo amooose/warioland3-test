@@ -141,7 +141,6 @@ private:
 	void write_sum(uint16_t addr, uint16_t sum);
 	void write_sums(uint8_t step, const uint16_t (&dest)[3], uint16_t sum);
 	void switch_sram(uint8_t bank); // sramswitch
-	void switch_wram(uint8_t bank) { mem_[rWBK] = bank; }
 
 	Memory mem_;
 	Wram wram_;

@@ -22,35 +22,24 @@ auto in_bank(GB *gb, uint8_t bank, uint16_t routine, F fn)
 
 // wCurSprite*'s position: a sprite's y and x plus OAM's offsets, less the
 // scroll for a position on the BG map
-void set_cur_sprite(Memory mem, uint16_t obj, uint8_t scy, uint8_t scx)
+void set_cur_sprite(Memory mem, const uint8_t *sprite, uint8_t scy, uint8_t scx)
 {
-	mem.cur_sprite_y_coord() = static_cast<uint8_t>(mem.sprite(obj).y() - scy + 0x10);
-	mem.cur_sprite_x_coord() = static_cast<uint8_t>(mem.sprite(obj).x() - scx + 0x08);
-	mem.cur_sprite_frame() = mem.sprite(obj).frame();
-	mem.cur_sprite_attributes() = mem.sprite(obj).attributes();
-}
-
-// where UpdateOWAnimation writes a new frame: two bytes before the
-// duration, stepping back with dec hl, then dec l (no carry into h)
-uint16_t ow_frame_addr(uint16_t duration)
-{
-	uint16_t hl = static_cast<uint16_t>(duration - 1);
-	return static_cast<uint16_t>((hl & 0xff00) | static_cast<uint8_t>(hl - 1));
+	mem.cur_sprite_y_coord() = static_cast<uint8_t>(sprite[0] - scy + 0x10);
+	mem.cur_sprite_x_coord() = static_cast<uint8_t>(sprite[1] - scx + 0x08);
+	mem.cur_sprite_frame() = sprite[2];
+	mem.cur_sprite_attributes() = sprite[3];
 }
 
 } // namespace
 
-int update_ow_animation(GB *gb, uint8_t bank, uint16_t duration, uint16_t frameset)
+int update_ow_animation(GB *gb, uint8_t bank, const SceneObject &obj, uint16_t frameset)
 {
 	Memory mem(gb);
 	mem.ow_animation_finished() = 0;
 	return in_bank(gb, bank, ADDR_UpdateOWAnimation, [&] {
-		uint8_t left = mem[duration];
-		mem[duration] = static_cast<uint8_t>(left - 1);
-		if (left)
+		if (obj.duration()--)
 			return -1;
-		uint16_t offset_addr = static_cast<uint16_t>(duration + 1);
-		uint8_t offset = mem[offset_addr];
+		uint8_t offset = obj.frameset_offset();
 		uint16_t entry = static_cast<uint16_t>(frameset + offset);
 		auto rom = [&](uint16_t addr) { return RomPtr(gb, bank, addr)[0]; }; // the frameset, in bank
 		uint8_t frame = rom(entry);
@@ -60,9 +49,9 @@ int update_ow_animation(GB *gb, uint8_t bank, uint16_t duration, uint16_t frames
 			frame = rom(frameset);
 			offset = 0;
 		}
-		mem[offset_addr] = static_cast<uint8_t>(offset + 2);
-		mem[duration] = static_cast<uint8_t>(rom(static_cast<uint16_t>(entry + 1)) - 1);
-		mem[ow_frame_addr(duration)] = frame;
+		obj.frameset_offset() = static_cast<uint8_t>(offset + 2);
+		obj.duration() = static_cast<uint8_t>(rom(static_cast<uint16_t>(entry + 1)) - 1);
+		obj.frame() = frame;
 		return static_cast<int>(frame);
 	});
 }
@@ -100,16 +89,16 @@ void set_scene_obj_state(GB *gb, uint16_t state_addr, uint8_t state)
 	mem[static_cast<uint16_t>(state_addr - 2)] = 0;
 }
 
-SpriteEnd load_ow_sprite(GB *gb, uint8_t bank, uint16_t table, uint16_t obj)
+SpriteEnd load_ow_sprite(GB *gb, uint8_t bank, uint16_t table, const uint8_t *sprite)
 {
-	set_cur_sprite(Memory(gb), obj, 0, 0);
+	set_cur_sprite(Memory(gb), sprite, 0, 0);
 	return in_bank(gb, bank, ADDR_LoadOWSprite, [&] { return load_sprite(gb, RomPtr(gb, bank, table)); });
 }
 
-SpriteEnd load_ow_sprite_with_scroll(GB *gb, uint8_t bank, uint16_t table, uint16_t obj)
+SpriteEnd load_ow_sprite_with_scroll(GB *gb, uint8_t bank, uint16_t table, const uint8_t *sprite)
 {
 	Memory mem(gb);
-	set_cur_sprite(mem, obj, mem.scy(), mem.scx());
+	set_cur_sprite(mem, sprite, mem.scy(), mem.scx());
 	return load_ow_sprite_got_params(gb, bank, table);
 }
 
@@ -144,8 +133,8 @@ PORT_EX(UpdateOWAnimation, 0, 0)
 {
 	uint16_t duration = REG_HL(gb);
 	uint8_t bank = wl3::Memory(gb).rom_bank();
-	int frame = update_ow_animation(gb, gb->cpu.b, duration, REG_DE(gb));
-	uint16_t hl = frame < 0 ? static_cast<uint16_t>(duration + 1) : ow_frame_addr(duration);
+	int frame = update_ow_animation(gb, gb->cpu.b, wl3::SceneObject(gb, static_cast<uint16_t>(duration - 4)), REG_DE(gb));
+	uint16_t hl = static_cast<uint16_t>(frame < 0 ? duration + 1 : duration - 2);
 	if (frame >= 0)
 		gb->cpu.d = static_cast<uint8_t>(frame);
 	gb->cpu.h = static_cast<uint8_t>(hl >> 8);
@@ -247,7 +236,7 @@ PORT_EX(LoadOWSprite, 0, 0)
 	uint16_t obj = REG_HL(gb);
 	uint8_t bank = mem.rom_bank();
 	uint8_t f = flags::add(mem.sprite(obj).x(), 0x08);
-	ow_sprite_regs(gb, bank, f, load_ow_sprite(gb, gb->cpu.b, REG_DE(gb), obj));
+	ow_sprite_regs(gb, bank, f, load_ow_sprite(gb, gb->cpu.b, REG_DE(gb), mem.sprite(obj).oam()));
 }
 
 PORT_EX(LoadOWSpriteWithScroll, 0, 0)
@@ -256,7 +245,7 @@ PORT_EX(LoadOWSpriteWithScroll, 0, 0)
 	uint16_t obj = REG_HL(gb);
 	uint8_t bank = mem.rom_bank();
 	uint8_t f = flags::add(static_cast<uint8_t>(mem.sprite(obj).x() - mem.scx()), 0x08);
-	ow_sprite_regs(gb, bank, f, load_ow_sprite_with_scroll(gb, gb->cpu.b, REG_DE(gb), obj));
+	ow_sprite_regs(gb, bank, f, load_ow_sprite_with_scroll(gb, gb->cpu.b, REG_DE(gb), mem.sprite(obj).oam()));
 }
 
 // b = bank, hl = the OAM data

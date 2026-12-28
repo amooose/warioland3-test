@@ -66,27 +66,23 @@ PalConfigEnd apply_pal_config(GB *gb, const PalConfig &pals)
 	uint16_t src = pals.source();
 	uint8_t last = 0;
 	for (int i = 0; i < blocks * 8; i++)
-		mem[static_cast<uint16_t>(0xff00 | data)] = last = mem[src++];
+		mem[static_cast<uint16_t>(0xff00 | data)] = last = mem.pointed(src++, 2);
 	return {src, data, last};
 }
 
-OWMovement apply_ow_movement(GB *gb, uint16_t obj, uint16_t table, bool mirrored, int code_bank)
+OWMovement apply_ow_movement(GB *gb, const SceneObject &obj, uint16_t table, bool mirrored, int code_bank)
 {
 	Memory mem = Memory::in(gb, code_bank);
-	// the step counter at obj | 7 indexes the table's (y, x) offsets
-	Byte counter = mem[static_cast<uint16_t>(obj | 7)];
-	uint8_t step = counter;
-	counter = static_cast<uint8_t>(step + 1);
-	uint16_t entry = static_cast<uint16_t>(table + step * 2);
+	uint8_t &counter = obj.unk7(); // indexes the table's (y, x) offsets
+	uint16_t entry = static_cast<uint16_t>(table + counter * 2);
+	counter++;
 	uint8_t dy = mem[entry], dx = mem[entry + 1];
-	mem[obj] = static_cast<uint8_t>(mem[obj] + dy);
-	uint16_t x = static_cast<uint16_t>((obj & 0xff00) | static_cast<uint8_t>(obj + 1)); // inc c
-	mem[x] = static_cast<uint8_t>(mirrored ? mem[x] - dx : mem[x] + dx);
-	OWMovement end = {x, static_cast<uint16_t>(entry + 2), static_cast<uint8_t>(dy), static_cast<uint8_t>(dx), 0, false};
+	obj.y() += dy;
+	obj.x() = static_cast<uint8_t>(mirrored ? obj.x() - dx : obj.x() + dx);
+	OWMovement end = {static_cast<uint16_t>(entry + 2), dy, dx, 0, false};
 	end.next = mem[end.entry];
-	if (end.next == 0x80) { // the end: reset the counter
-		end.x = static_cast<uint16_t>(x | 7);
-		mem[end.x] = 0;
+	if (end.next == 0x80) { // the end
+		counter = 0;
 		end.finished = true;
 	}
 	return end;
@@ -275,9 +271,10 @@ PORT(ApplyPalConfig)
 // (Func_3c35, then Func_3c29's registers)
 static void ow_movement(GB *gb, bool mirrored)
 {
-	OWMovement end = apply_ow_movement(gb, REG_HL(gb), REG_DE(gb), mirrored);
+	uint16_t obj = REG_HL(gb);
+	OWMovement end = apply_ow_movement(gb, wl3::SceneObject(gb, obj), REG_DE(gb), mirrored);
 	CPU &cpu = gb->cpu;
-	SET_BC(gb, end.x);
+	SET_BC(gb, end.finished ? obj | 7 : obj + 1);
 	cpu.d = end.dy;
 	cpu.e = end.dx;
 	SET_HL(gb, end.entry);

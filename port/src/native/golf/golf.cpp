@@ -741,7 +741,7 @@ PORT_EX(GolfBuildingStateTable, 0, R_B | R_C | R_D | R_E | R_H | R_L)
 PORT_LOCAL_EX(VBlank_1c84e0, Func, 0, ALL_REGISTERS)
 {
 	wl3::Memory mem(gb);
-	mem[rWBK] = 0x01; // BANK("Golf RAM")
+	wl3::map_wram(gb, 0x01); // BANK("Golf RAM")
 	mem[rSCX] = mem.scx();
 	wl3::home::transfer_sprites(gb);
 }

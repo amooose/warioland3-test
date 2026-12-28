@@ -34,13 +34,13 @@ void Flat::enter_squashed_down()
 
 	// Under the object: right under Richtertoffen, who then holds him
 	// down, else 8 pixels to its left
-	const uint8_t wram_bank = mem_[rWBK];
-	mem_[rWBK] = BANK_wObjects;
-	const uint16_t object_x = mem_.object(mem_.obj_ptr()).x();
-	const bool richtertoffen = (mem_.obj_interaction_type() & INTERACTION_MASK) == OBJ_INTERACTION_RICHTERTOFFEN;
-	mem_.wario_state_counter() = richtertoffen ? 0 : 1;
-	mem_.wario_x() = static_cast<uint16_t>(object_x - (richtertoffen ? 0 : 8));
-	mem_[rWBK] = wram_bank;
+	{
+		WramBank mapped(gb_, BANK_wObjects);
+		const uint16_t object_x = mem_.object(mem_.obj_ptr()).x();
+		const bool richtertoffen = (mem_.obj_interaction_type() & INTERACTION_MASK) == OBJ_INTERACTION_RICHTERTOFFEN;
+		mem_.wario_state_counter() = richtertoffen ? 0 : 1;
+		mem_.wario_x() = static_cast<uint16_t>(object_x - (richtertoffen ? 0 : 8));
+	}
 
 	mem_.transformation() = TRANSFORMATION_FLAT_WARIO;
 	play_sfx(SFX_01B);

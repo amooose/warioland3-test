@@ -200,18 +200,18 @@ namespace {
 void backup_vram(GB *gb, bool save)
 {
 	Memory mem(gb);
-	uint8_t wram_bank = mem[rWBK];
-	mem[rWBK] = BANK_w3d500;
-	if (save) {
-		mem.unk_3d500() = mem.scy();
-		mem.unk_3d501() = mem.scx();
-		copy(gb, mem.bg_pals(), &mem.unk_3d280(), 16 * PAL_SIZE);
-	} else {
-		mem.scy() = mem.unk_3d500();
-		mem.scx() = mem.unk_3d501();
-		copy(gb, &mem.unk_3d280(), mem.bg_pals(), 16 * PAL_SIZE);
+	{
+		WramBank mapped(gb, BANK_w3d500);
+		if (save) {
+			mem.unk_3d500() = mem.scy();
+			mem.unk_3d501() = mem.scx();
+			copy(gb, mem.bg_pals(), &mem.unk_3d280(), 16 * PAL_SIZE);
+		} else {
+			mem.scy() = mem.unk_3d500();
+			mem.scx() = mem.unk_3d501();
+			copy(gb, &mem.unk_3d280(), mem.bg_pals(), 16 * PAL_SIZE);
+		}
 	}
-	mem[rWBK] = wram_bank;
 	static constexpr struct {
 		uint8_t vram, wram;
 		uint16_t tiles;
@@ -224,13 +224,11 @@ void backup_vram(GB *gb, bool save)
 	};
 	for (const auto &quarter : QUARTERS) {
 		mem[rVBK] = quarter.vram;
-		wram_bank = mem[rWBK];
-		mem[rWBK] = quarter.wram;
+		WramBank mapped(gb, quarter.wram);
 		if (save)
 			copy(gb, quarter.tiles, &mem[quarter.backup], 0x1000);
 		else
 			copy(gb, &mem[quarter.backup], quarter.tiles, 0x1000);
-		mem[rWBK] = wram_bank;
 	}
 	mem[rVBK] = 0;
 }

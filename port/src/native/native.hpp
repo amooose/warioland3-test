@@ -345,6 +345,28 @@ inline uint8_t *wram_storage(GB *gb, int bank)
 	return gb->wram[bank];
 }
 
+// Maps a WRAM bank as the original does here. The state's things are reached in
+// their own banks, so only what's under test has one to switch.
+inline void map_wram(GB *gb, uint8_t bank)
+{
+	if (gb_switches_banks(gb))
+		gb_write(gb, rWBK, bank);
+}
+
+// One mapped until the end of the scope (push_wram, pop_wram)
+class WramBank {
+public:
+	WramBank(GB *gb, uint8_t bank) : gb_(gb), before_(gb_read(gb, rWBK)) { map_wram(gb, bank); }
+	~WramBank() { map_wram(gb_, before_); }
+	WramBank(const WramBank &) = delete;
+	WramBank &operator=(const WramBank &) = delete;
+	uint8_t before() const { return before_; }
+
+private:
+	GB *gb_;
+	uint8_t before_;
+};
+
 // The storage of a struct of the state at addr, in WRAM bank `bank` (bank 0's
 // addresses in bank 0; -1: the one mapped). Game code only ever has its own structs' addresses; the
 // fuzzer's garbage has others, which can't be compared.
@@ -561,11 +583,17 @@ public:
 	class ObjectSlot object(uint16_t base) const;
 	// a big-endian word at addr
 	WordBE word_be(uint16_t addr) const { return WordBE(gb_, addr); }
+	// what a pointer the game keeps points at: in WRAM bank `bank` if it's in
+	// the switchable part
+	Byte pointed(uint16_t addr, int bank) const
+	{
+		return addr >= 0xd000 && addr < 0xe000 ? Byte(wram_storage(gb_, bank)[addr - 0xd000]) : (*this)[addr];
+	}
 	class SpriteOam sprite(uint16_t base) const;
 	class SceneObject scene_object(int n) const; // 1 to 15, 0 the current one (wCurSceneObj)
 	class SceneObject scene_object_at(uint16_t base) const;
 	class SceneObject ui_object(int n) const; // the overworld's bars' (wOWUIObj1 on), 1 to 8
-	class SpriteOam shadow(int n) const; // the cutscenes' two, over the current object
+	class ShadowSprite shadow(int n) const; // the cutscenes' two, over the current object
 	class SceneObject scene_wario() const; // Wario in the scenes (wSceneWario)
 	class SceneObject map_wario() const; // Wario on the map (w2d100)
 	class SceneObject compass() const; // wCompassObj

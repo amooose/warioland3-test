@@ -7,6 +7,12 @@
 
 namespace wl3::home {
 
+namespace {
+
+constexpr int NUM_SPRITES = 40, SPRITE_SIZE = 4;
+
+}
+
 void move_object_x(GB *gb, int dx)
 {
 	Memory mem(gb);
@@ -28,28 +34,28 @@ void set_object_frameset_ptr(GB *gb, uint16_t frameset)
 }
 
 // UpdateObjSprite, plain: see object_mechanics.hpp
-void update_obj_sprite(GB *gb, uint16_t id, uint16_t pos)
+void update_obj_sprite(GB *gb, uint8_t id, const uint8_t *sprite)
 {
 	Memory mem(gb);
 	uint8_t bank = mem.rom_bank();
-	uint8_t v = mem[id];
 	// the object's OAM bank, from its id's high nibble
-	auto sprite_bank = static_cast<uint8_t>((((v << 4) | (v >> 4)) & 0x7) | BANK_OAM_180000);
+	auto sprite_bank = static_cast<uint8_t>(((id >> 4) & 0x7) | BANK_OAM_180000);
 	bankswitch(gb, sprite_bank, ADDR_UpdateObjSprite);
-	uint8_t y = mem[pos], x = mem[pos + 1], frame = mem[pos + 2];
+	uint8_t y = sprite[0], x = sprite[1], frame = sprite[2];
 	mem.cur_sprite_y_coord() = y;
 	mem.cur_sprite_x_coord() = x;
 	mem.cur_sprite_frame() = frame;
 	// the OAM pointer plus frame * 2 (an 8-bit add a)
-	uint16_t entry = static_cast<uint16_t>(mem.word(pos + 3) + static_cast<uint8_t>(frame * 2));
+	uint16_t entry = static_cast<uint16_t>((sprite[3] | sprite[4] << 8) + static_cast<uint8_t>(frame * 2));
 	RomPtr data(gb, sprite_bank, RomPtr(gb, sprite_bank, entry).word());
-	uint16_t oam = static_cast<uint16_t>((wVirtualOAM & 0xff00) | mem.virtual_oam_byte_size());
-	while ((oam & 0xff) < (wVirtualOAMEnd & 0xff) && *data != 0x80) {
-		mem[oam++] = static_cast<uint8_t>(data[0] + y); // SPRITEOAMSTRUCT_YCOORD
-		mem[oam++] = static_cast<uint8_t>(data[1] + x); // SPRITEOAMSTRUCT_XCOORD
-		mem[oam++] = data[2]; // SPRITEOAMSTRUCT_TILE_ID
-		mem[oam++] = data[3]; // SPRITEOAMSTRUCT_ATTRIBUTES
-		mem.virtual_oam_byte_size() = static_cast<uint8_t>(oam);
+	uint8_t &used = mem.virtual_oam_byte_size();
+	while (used < NUM_SPRITES * SPRITE_SIZE && *data != 0x80) {
+		uint8_t *oam = &mem.virtual_oam() + used;
+		oam[0] = static_cast<uint8_t>(data[0] + y); // SPRITEOAMSTRUCT_YCOORD
+		oam[1] = static_cast<uint8_t>(data[1] + x); // SPRITEOAMSTRUCT_XCOORD
+		oam[2] = data[2]; // SPRITEOAMSTRUCT_TILE_ID
+		oam[3] = data[3]; // SPRITEOAMSTRUCT_ATTRIBUTES
+		used += SPRITE_SIZE;
 		data += 4;
 	}
 	bankswitch(gb, bank, ADDR_UpdateObjSprite);
@@ -267,7 +273,10 @@ using wl3::home::HomeObjectMechanics;
 using namespace wl3::home;
 
 // only DrawObjects calls it, and reads none after it
-PORT_EX(UpdateObjSprite, 0, ALL_REGISTERS) { wl3::home::update_obj_sprite(gb, REG_HL(gb), static_cast<uint16_t>(gb->cpu.h << 8 | gb->cpu.e)); }
+PORT_EX(UpdateObjSprite, 0, ALL_REGISTERS) 
+{
+	wl3::home::update_obj_sprite(gb, gb_read(gb, REG_HL(gb)), wl3::stored_struct(gb, -1, static_cast<uint16_t>(gb->cpu.h << 8 | gb->cpu.e), 5));
+}
 // The object movers, animation and frameset, plain: the objects (C++)
 // call them plain (Object::call_home) and UpdateObjects reads no register
 // after the animation, so the hooks clobber them all.

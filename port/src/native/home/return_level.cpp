@@ -37,11 +37,11 @@ void return_to_level_from_golf(GB *gb)
 {
 	Memory mem(gb);
 	disable_lcd(gb);
-	uint8_t wbk = mem[rWBK]; // push_wram $03
-	mem[rWBK] = 0x03;
-	mem.animated_tiles_frame_duration() = mem.temp_animated_tiles_frame_duration();
-	mem.animated_tiles_gfx() = mem.temp_animated_tiles_group();
-	mem[rWBK] = wbk;
+	{
+		WramBank mapped(gb, 0x03);
+		mem.animated_tiles_frame_duration() = mem.temp_animated_tiles_frame_duration();
+		mem.animated_tiles_gfx() = mem.temp_animated_tiles_group();
+	}
 	mem.animated_tiles_frame_count() = 0;
 	mem.animated_tiles_frame() = 0;
 	mem.room_animated_tiles_enabled() = TRUE;

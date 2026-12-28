@@ -42,7 +42,7 @@ void BestTimes::init()
 	uint8_t scy = (wram_.obj1_sub_state() >> 1) ? BOTTOM_SCY : 0;
 	mem_[rSCY] = scy;
 	wram_.scy() = scy;
-	mem_[rWBK] = 2;
+	map_wram(gb_, 2);
 	home::set_vblank_function(gb_, routines_.rom(VBLANK_FUNC), VBLANK_FUNC_SIZE);
 	home::fill(gb_, &mem_.collection_row(), 0, SCREEN_WRAM_SIZE);
 	routines_.load_bg_pals(ROM(gb_, Pals_158b63));

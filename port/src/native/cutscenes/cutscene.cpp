@@ -178,7 +178,7 @@ bool Cutscene::next_state_when_done(SceneObject obj, uint8_t next)
 // Func_9f0bc and the like (LoadOWSprite)
 void Cutscene::draw(SceneObject obj, uint16_t oam, uint8_t bank)
 {
-	home::load_ow_sprite(gb_, bank, oam, obj);
+	home::load_ow_sprite(gb_, bank, oam, obj.oam());
 }
 
 // Func_9fb53: while object 1's y is y_check, a sprite of frame at the
@@ -187,12 +187,12 @@ void Cutscene::draw_shadow(SceneObject obj, Shadow shadow, uint8_t y_check, uint
 {
 	if (object(1).y() != y_check)
 		return;
-	const SpriteOam sprite = mem_.shadow(shadow);
+	const ShadowSprite sprite = mem_.shadow(shadow);
 	sprite.y() = obj.y();
 	sprite.x() = obj.x();
 	sprite.frame() = frame;
 	sprite.attributes() = 0;
-	home::load_ow_sprite(gb_, ANIMATION_BANK, ADDR_OAM_bc000, sprite); // Func_9fb61
+	home::load_ow_sprite(gb_, ANIMATION_BANK, ADDR_OAM_bc000, sprite.oam()); // Func_9fb61
 }
 
 // .Func_9f52e and the like: the sound at count 1, the count back to 0 at

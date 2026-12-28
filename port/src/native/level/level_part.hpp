@@ -38,10 +38,8 @@ protected:
 	template <class F>
 	void in_wram(uint8_t bank, F fn)
 	{
-		const uint8_t before = mem_[rWBK];
-		mem_[rWBK] = bank;
+		WramBank mapped(gb_, bank);
 		fn();
-		mem_[rWBK] = before;
 	}
 	template <class F>
 	void in_objects_wram(F fn) { in_wram(BANK_wObjects, fn); }

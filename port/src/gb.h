@@ -361,6 +361,8 @@ void ppu_hdma_start(GB *gb, uint8_t val);
 // Starts the VRAM DMA set up in rVDMA_SRC/DEST (len: rVDMA_LEN's value), a
 // ROM source read from bank for the whole transfer, whatever is mapped
 void gb_vram_dma(GB *gb, uint8_t bank, uint8_t len);
+// The same from WRAM bank `bank`
+void gb_vram_dma_ram(GB *gb, int bank, uint8_t len);
 
 // apu.c
 void apu_reset(GB *gb);

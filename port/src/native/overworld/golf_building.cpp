@@ -20,7 +20,7 @@ void GolfBuilding::init()
 	home::fill_bg_map0(gb_, 0x7f);
 	routines_.clear_virtual_oam();
 	stop_music2(mem_);
-	mem_[rWBK] = 2; // BANK("WRAM2")
+	map_wram(gb_, 2); // BANK("WRAM2")
 	mem_[rSCX] = 0;
 	wram_.scx() = 0;
 	mem_[rSCY] = 0;

@@ -30,7 +30,7 @@ void draw_objects(GB *gb, bool behind)
 	for (int n = 0; n < NUM_OBJECTS; n++) {
 		const ObjectSlot object = mem.object_slot(n);
 		if ((object.flags() & (OBJFLAG_ACTIVE | OBJFLAG_ON_SCREEN | OBJFLAG_INVISIBLE | OBJFLAG_PRIORITY)) == shown)
-			home::update_obj_sprite(gb, static_cast<uint16_t>(object.addr() + OBJ_ID), static_cast<uint16_t>(object.addr() + OBJ_SCREEN_Y_POS));
+			home::update_obj_sprite(gb, object.id(), &object.screen_y());
 	}
 }
 

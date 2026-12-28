@@ -39,7 +39,13 @@ public:
 	const uint8_t *oam() const { return &y(); } // the four
 };
 
-// a sprite alone, or at the start of any kind of object, in the bank mapped
+// the shadow of a cutscene's object
+class ShadowSprite : public Sprite<2, 4> {
+public:
+	using Sprite::Sprite;
+};
+
+// a sprite in the bank mapped, for the hooks
 class SpriteOam : public Sprite<-1, 4> {
 public:
 	using Sprite::Sprite;
@@ -115,6 +121,7 @@ public:
 	explicit operator bool() const { return base_ != 0; }
 	bool active() const { return flags() & OBJFLAG_ACTIVE; }
 	void clear() const { for (int i = 0; i < OBJ_STRUCT_LENGTH; i++) byte(i) = 0; }
+	uint8_t &field(int offset) const { return byte(offset); } // OBJ_*
 	// from's fields from the first to the last (OBJ_*)
 	void copy_from(const ObjectSlot &from, int first, int last) const
 	{
@@ -177,7 +184,7 @@ inline SpriteOam Memory::sprite(uint16_t base) const { return SpriteOam(gb_, bas
 inline SceneObject Memory::scene_object_at(uint16_t base) const { return SceneObject(gb_, base); }
 inline SceneObject Memory::scene_object(int n) const { return scene_object_at(static_cast<uint16_t>(wCurSceneObj + n * SceneObject::LENGTH)); }
 inline SceneObject Memory::ui_object(int n) const { return scene_object_at(static_cast<uint16_t>(wOWUIObj1 + (n - 1) * SceneObject::LENGTH)); }
-inline SpriteOam Memory::shadow(int n) const { return sprite(static_cast<uint16_t>(wCurSceneObj + n * 4)); }
+inline ShadowSprite Memory::shadow(int n) const { return ShadowSprite(gb_, static_cast<uint16_t>(wCurSceneObj + n * 4)); }
 inline SceneObject Memory::scene_wario() const { return scene_object_at(wSceneWario); }
 inline SceneObject Memory::map_wario() const { return scene_object_at(w2d100); }
 inline SceneObject Memory::compass() const { return scene_object_at(wCompassObj); }

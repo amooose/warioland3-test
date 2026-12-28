@@ -173,8 +173,7 @@ void NoPowerUpDemo::paragoom_falls()
 		return;
 
 	obj.init(0x40, 0xe8, ADDR_Frameset_1e6ba5);
-	mem_[static_cast<uint16_t>(obj.addr() + 8)] = static_cast<uint8_t>(ADDR_OAM_1e697c >> 8);
-	mem_[static_cast<uint16_t>(obj.addr() + 9)] = static_cast<uint8_t>(ADDR_OAM_1e697c);
+	obj.oam_data() = ADDR_OAM_1e697c;
 	wario_var() = 0;
 	show_wario_walk();
 	show_dright();

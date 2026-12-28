@@ -36,8 +36,7 @@ void update_joypad(GB *gb)
 uint8_t process_dpad_repeat(GB *gb)
 {
 	Memory mem(gb);
-	uint8_t wram_bank = mem[rWBK];
-	mem[rWBK] = BANK_wDPadRepeatCounter;
+	WramBank mapped(gb, BANK_wDPadRepeatCounter);
 	uint8_t &counter = mem.d_pad_repeat_counter();
 	uint8_t added = 0;
 	uint8_t down = mem.joypad_down() & PAD_CTRL_PAD;
@@ -48,7 +47,6 @@ uint8_t process_dpad_repeat(GB *gb)
 		added = down;
 		counter = 0x08;
 	}
-	mem[rWBK] = wram_bank;
 	return added;
 }
 

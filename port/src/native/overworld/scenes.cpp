@@ -317,8 +317,6 @@ void Scenes::apply_tile_pal()
 {
 	if (!wram_.unk_2d07f())
 		return;
-	uint8_t unused = mem_[wram_.ow_tilemap_ptr()]; // read, and never used
-	(void)unused;
 	uint8_t &attr = wram_.attr_to_place_in_ow();
 	attr = static_cast<uint8_t>((attr & ~BG_PALMASK) | 7 | BG_BANK1);
 	if (wram_.unk_2d07f() != 1)
@@ -336,8 +334,8 @@ void Scenes::place_queued_tiles()
 	const uint8_t *entry = &wram_.tile_to_place_in_ow();
 	do {
 		const auto addr = static_cast<uint16_t>(entry[2] | entry[3] << 8);
-		mem_[addr] = entry[0];
-		mem_[static_cast<uint16_t>(addr - 0x300)] = entry[1]; // its attribute
+		mem_.pointed(addr, 2) = entry[0];
+		mem_.pointed(static_cast<uint16_t>(addr - 0x300), 2) = entry[1]; // its attribute
 		entry += 4;
 	} while (--wram_.unk_2d07f());
 	wram_.ow_pending_tile_update() = TRUE;
@@ -701,7 +699,7 @@ void Scenes::update_marker_animation(uint8_t bank, uint16_t frameset)
 
 void Scenes::draw_marker()
 {
-	home::load_ow_sprite_with_scroll(gb_, BANK_OAM_aa445, ADDR_OAM_aa445, cur_object());
+	home::load_ow_sprite_with_scroll(gb_, BANK_OAM_aa445, ADDR_OAM_aa445, cur_object().oam());
 }
 
 } // namespace wl3::overworld

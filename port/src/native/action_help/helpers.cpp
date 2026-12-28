@@ -201,9 +201,8 @@ void Demo::show_count_richtertoff_idle()
 void Demo::show_enemy_vanish(MenuObject obj)
 {
 	obj.set_frameset(ADDR_Frameset_d4a5);
-	mem_[static_cast<uint16_t>(obj.addr() + 8)] = static_cast<uint8_t>(ADDR_OAM_d20e >> 8);
-	mem_[static_cast<uint16_t>(obj.addr() + 9)] = static_cast<uint8_t>(ADDR_OAM_d20e);
-	mem_[static_cast<uint16_t>(obj.addr() + 10)] = BANK_OAM_d20e;
+	obj.oam_data() = ADDR_OAM_d20e;
+	obj.frameset_bank() = BANK_OAM_d20e;
 	play_sfx(mem_, SFX_VANISH);
 }
 
@@ -242,11 +241,8 @@ void Demo::show_block_debris(MenuObject obj, uint8_t y, uint8_t x)
 void Demo::load_object_sprite(MenuObject obj)
 {
 	obj.set_cur_sprite();
-	// the OAM pointer (high byte first) and bank, after the frameset
-	uint16_t base = obj.addr();
-	uint16_t oam_field = static_cast<uint16_t>((base & 0xff00) | static_cast<uint8_t>(base + 8));
-	uint16_t oam = static_cast<uint16_t>(mem_[oam_field] << 8 | mem_[static_cast<uint16_t>(oam_field + 1)]);
-	uint8_t bank = mem_[static_cast<uint16_t>(oam_field + 2)];
+	uint16_t oam = obj.oam_data();
+	uint8_t bank = obj.frameset_bank();
 	wram_.temp_bank() = bank;
 	routines_.in_bank(bank, ADDR_LoadSprite, [&] { home::load_sprite(gb_, RomPtr(gb_, bank, oam)); });
 }

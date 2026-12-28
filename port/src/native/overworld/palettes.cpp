@@ -692,8 +692,8 @@ void Palettes::freeze_column(IceStream ice)
 		uint16_t src = ice.source();
 		if (dest == rWBK || static_cast<uint16_t>(dest - 0x300) == rWBK) // a fuzzed one, switching banks
 			unrealistic();
-		mem_[dest] = mem_[src];
-		mem_[static_cast<uint16_t>(dest - 0x300)] = mem_[static_cast<uint16_t>(src + 0xa0)];
+		mem_.pointed(dest, 2) = mem_.pointed(src, 2);
+		mem_.pointed(static_cast<uint16_t>(dest - 0x300), 2) = mem_.pointed(static_cast<uint16_t>(src + 0xa0), 2);
 		--ice.rows();
 		if (!ice.rows())
 			return;
@@ -711,9 +711,9 @@ void Palettes::update_tiles(uint16_t data)
 		uint16_t tiles = static_cast<uint16_t>(hi << 8 | lo);
 		uint16_t attrs = static_cast<uint16_t>((hi - 3) << 8 | lo);
 		for (uint8_t b; (b = OW_ROM(data++)[0]) != 0x70;)
-			mem_[tiles++] = b;
+			mem_.pointed(tiles++, 2) = b;
 		for (uint8_t b; (b = OW_ROM(data++)[0]) != 0x70;)
-			mem_[attrs++] = b;
+			mem_.pointed(attrs++, 2) = b;
 	}
 }
 

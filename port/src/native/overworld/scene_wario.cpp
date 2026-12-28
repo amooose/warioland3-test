@@ -137,9 +137,9 @@ void SceneWario::update()
 	uint8_t oam_bank = mem_.scene_wario_oam_bank();
 	uint16_t oam = mem_.scene_wario_oam_ptr();
 	if (scroll)
-		home::load_ow_sprite_with_scroll(gb_, oam_bank, oam, mem_.scene_wario());
+		home::load_ow_sprite_with_scroll(gb_, oam_bank, oam, mem_.scene_wario().oam());
 	else
-		home::load_ow_sprite(gb_, oam_bank, oam, mem_.scene_wario());
+		home::load_ow_sprite(gb_, oam_bank, oam, mem_.scene_wario().oam());
 }
 
 // UpdateSceneWario.DoAnimation: a frame of the state's animation, on to

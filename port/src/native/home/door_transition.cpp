@@ -76,8 +76,7 @@ void DoorTransition::prepare_next_step()
 // level's next sub-state
 void DoorTransition::update()
 {
-	uint8_t wbk = mem_[rWBK]; // push_wram $03
-	mem_[rWBK] = GFX_RAM;
+	WramBank mapped(gb_, GFX_RAM);
 	if (!(mem_.door_transition_counter() | mem_.door_transition_orientation())) {
 		mem_.unused_c186() = 0x01;
 		set_vblank();
@@ -98,7 +97,6 @@ void DoorTransition::update()
 		mem_.sfx().lo() = 0x00;
 		++mem_.sub_state();
 	}
-	mem_[rWBK] = wbk; // pop_wram
 }
 
 // one tile: the attribute's palette 7 (and $7f / or $0f, in VRAM1), the
@@ -140,8 +138,7 @@ void DoorTransition::effect()
 {
 	mem_[rSCY] = mem_.scy();
 	mem_[rSCX] = mem_.scx();
-	uint8_t wbk = mem_[rWBK]; // push_wram $03
-	mem_[rWBK] = GFX_RAM;
+	WramBank mapped(gb_, GFX_RAM);
 	uint8_t step = mem_.transition_effect_step();
 	uint16_t at = mem_.door_transition_effect_bg_ptr();
 	if (mem_.door_transition_orientation()) {
@@ -151,7 +148,6 @@ void DoorTransition::effect()
 		at = fill_left(at, step);
 		fill_upwards(at, step);
 	}
-	mem_[rWBK] = wbk; // pop_wram
 }
 
 } // namespace

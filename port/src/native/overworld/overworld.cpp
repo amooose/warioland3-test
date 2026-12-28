@@ -24,8 +24,7 @@ namespace {
 
 constexpr uint8_t WRAM2 = 2;
 constexpr uint8_t OW_LCDC_WIN = LCDC_ON | LCDC_WIN_9C00 | LCDC_WIN_ON | LCDC_OBJ_16 | LCDC_OBJ_ON | LCDC_BG_ON;
-constexpr uint16_t OW_WRAM = 0xd060; // STARTOF("OW WRAM")
-constexpr uint16_t OW_WRAM_SIZE = 0x07a0;
+constexpr uint16_t OW_WRAM_SIZE = 0x07a0; // SIZEOF("OW WRAM"), from wOWPendingTileUpdate on
 
 static_assert(SST_OVERWORLD_OW_SCENE == 5);
 static_assert(SST_OVERWORLD_09 == 9);
@@ -54,10 +53,10 @@ constexpr MapSide SIDE_GFX[4] = {
 
 void Overworld::handle()
 {
-	uint8_t wram_bank = mem_[rWBK];
-	mem_[rWBK] = WRAM2;
-	routines_.in_bank(BANK_OverworldStateTable, ADDR_OverworldStateTable, [&] { run_state(); });
-	mem_[rWBK] = wram_bank;
+	{
+		WramBank mapped(gb_, WRAM2);
+		routines_.in_bank(BANK_OverworldStateTable, ADDR_OverworldStateTable, [&] { run_state(); });
+	}
 
 	// a level was chosen
 	if (wram_.state() != ST_LEVEL)
@@ -152,19 +151,17 @@ void Overworld::set_compass()
 // LoadCompassSprite
 void Overworld::load_compass()
 {
-	home::load_ow_sprite_with_scroll(gb_, BANK_OAM_aa580, ADDR_OAM_aa580, mem_.compass());
+	home::load_ow_sprite_with_scroll(gb_, BANK_OAM_aa580, ADDR_OAM_aa580, mem_.compass().oam());
 }
 
 // The level for wOWLevel: its variant (by the treasures that change it)
 // and day or night.
 void Overworld::select_level()
 {
-	uint8_t wram_bank = mem_[rWBK];
-	mem_[rWBK] = WRAM2;
+	WramBank mapped(gb_, WRAM2);
 	uint8_t ow_level = wram_.ow_level();
 	if (!ow_level || ow_level == LEVEL_GOLF_BUILDING) {
 		wram_.level() = ow_level ? GOLF_BUILDING : THE_TEMPLE;
-		mem_[rWBK] = wram_bank;
 		return;
 	}
 	uint8_t level = static_cast<uint8_t>((ow_level - 1) * 8);
@@ -181,7 +178,6 @@ void Overworld::select_level()
 	}
 	// four variants each by day, then by night
 	wram_.level() = static_cast<uint8_t>((level + variant) | ((wram_.day_night() & 0x01) * 4));
-	mem_[rWBK] = wram_bank;
 }
 
 // ---------------------------------------------------------------------------
@@ -189,7 +185,7 @@ void Overworld::select_level()
 
 void Overworld::init()
 {
-	mem_[rWBK] = WRAM2;
+	map_wram(gb_, WRAM2);
 	stop_music();
 	uint8_t transition = wram_.transition_param();
 	wram_.last_transition_param() = transition;
@@ -301,7 +297,7 @@ void Overworld::init_map_side()
 	routines_.disable_lcd();
 	home::fill_bg_map0(gb_, 0x7f);
 	stop_music();
-	mem_[rWBK] = WRAM2;
+	map_wram(gb_, WRAM2);
 	routines_.clear_virtual_oam();
 	set_vblank_overworld(gb_);
 	clear_ow_wram();
@@ -590,7 +586,7 @@ void Overworld::load_glow_gfx()
 
 void Overworld::clear_ow_wram()
 {
-	home::fill(gb_, OW_WRAM, 0, OW_WRAM_SIZE);
+	home::fill(gb_, &mem_.ow_pending_tile_update(), 0, OW_WRAM_SIZE);
 }
 
 void Overworld::set_stored_transition_param_as_return_to_map()

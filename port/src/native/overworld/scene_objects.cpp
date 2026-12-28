@@ -291,9 +291,9 @@ void SceneObjects::run_state(uint8_t side, SceneObject obj, uint8_t s)
 		}
 		// LoadCurSceneObjSprite(WithScroll)
 		if (anim.scroll)
-			home::load_ow_sprite_with_scroll(gb_, OW_OBJ_BANK, anim.oam, obj);
+			home::load_ow_sprite_with_scroll(gb_, OW_OBJ_BANK, anim.oam, obj.oam());
 		else
-			home::load_ow_sprite(gb_, OW_OBJ_BANK, anim.oam, obj);
+			home::load_ow_sprite(gb_, OW_OBJ_BANK, anim.oam, obj.oam());
 		after(static_cast<uint8_t>(anim.special));
 		return;
 	}

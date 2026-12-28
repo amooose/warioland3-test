@@ -699,7 +699,7 @@ void MapWalk::draw_wario()
 	if (!wram_.map_wario_pose())
 		return;
 	home::update_ow_animation(gb_, OW_ANIMATION_BANK, mem_.map_wario(), mem_.map_wario_frameset());
-	home::load_ow_sprite_with_scroll(gb_, OW_ANIMATION_BANK, mem_.map_wario_sprites(), mem_.map_wario());
+	home::load_ow_sprite_with_scroll(gb_, OW_ANIMATION_BANK, mem_.map_wario_sprites(), mem_.map_wario().oam());
 }
 
 } // namespace wl3::overworld

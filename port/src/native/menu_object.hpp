@@ -20,7 +20,8 @@ public:
 	uint8_t &duration() const { return byte(5); }
 	// menu_obj_ext_struct
 	uint8_t &var() const { return byte(8); }
-	uint8_t &frameset_bank() const { return byte(10); }
+	Big16 &oam_data() const { return word_be(8); } // the action help's
+	uint8_t &frameset_bank() const { return byte(10); } // (its OAM data's bank)
 	uint8_t &animation_ended() const { return byte(11); }
 
 	// all but animation_ended

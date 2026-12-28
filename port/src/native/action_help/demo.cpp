@@ -98,11 +98,10 @@ void Demo::init_object(MenuObject obj, uint8_t y, uint8_t x, uint16_t frameset, 
 	bool reset_ended)
 {
 	obj.init(y, x, frameset);
-	mem_[static_cast<uint16_t>(obj.addr() + 8)] = static_cast<uint8_t>(oam >> 8);
-	mem_[static_cast<uint16_t>(obj.addr() + 9)] = static_cast<uint8_t>(oam);
-	mem_[static_cast<uint16_t>(obj.addr() + 10)] = bank;
+	obj.oam_data() = oam;
+	obj.frameset_bank() = bank;
 	if (reset_ended)
-		mem_[static_cast<uint16_t>(obj.addr() + 11)] = 0;
+		obj.animation_ended() = 0;
 }
 
 bool Demo::jump_towards_enemy()

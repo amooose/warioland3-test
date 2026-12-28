@@ -14,7 +14,7 @@ public:
 	// The golf game's WRAM bank (and, as its number is odd, VRAM bank 1)
 	void map_golf_ram(bool vram1 = false)
 	{
-		mem_[rWBK] = BANK_wGolfHoleRAMStart;
+		map_wram(gb_, BANK_wGolfHoleRAMStart);
 		if (vram1)
 			mem_[rVBK] = BANK_wGolfHoleRAMStart;
 	}

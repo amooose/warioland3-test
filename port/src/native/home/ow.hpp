@@ -12,15 +12,10 @@
 namespace wl3::home {
 
 // UpdateOWAnimation: a scene object's animation step, its frameset in
-// bank at frameset; duration: the object's duration (the offset follows,
-// the frame is two bytes before). Frameset entries are (frame, duration)
+// bank at frameset. Frameset entries are (frame, duration)
 // pairs, ended by $ff, which sets wOWAnimationFinished and starts over.
 // Returns the new frame, or -1 while the duration lasts.
-int update_ow_animation(GB *gb, uint8_t bank, uint16_t duration, uint16_t frameset);
-inline int update_ow_animation(GB *gb, uint8_t bank, const SceneObject &obj, uint16_t frameset)
-{
-	return update_ow_animation(gb, bank, static_cast<uint16_t>(obj.addr() + 4), frameset);
-}
+int update_ow_animation(GB *gb, uint8_t bank, const SceneObject &obj, uint16_t frameset);
 
 // CopyFarBytes: count bytes (0 is 256) from bank:src; CopyFarBytes_Long:
 // count * $100 bytes (0 is $10000)
@@ -34,20 +29,11 @@ void load_far_pals_to_temp_pals2(GB *gb, uint8_t bank, uint16_t pals); // LoadFa
 // it cleared
 void set_scene_obj_state(GB *gb, uint16_t state_addr, uint8_t state);
 
-// The overworld sprite loaders: a sprite's 4 bytes at obj (y, x, frame,
+// The overworld sprite loaders: a sprite's 4 bytes (y, x, frame,
 // attributes), its frame from the OAM data at bank:table. LoadOWSprite
 // takes a screen position, LoadOWSpriteWithScroll one on the BG map.
-SpriteEnd load_ow_sprite(GB *gb, uint8_t bank, uint16_t table, uint16_t obj);
-SpriteEnd load_ow_sprite_with_scroll(GB *gb, uint8_t bank, uint16_t table, uint16_t obj);
-template <class Obj> // a SceneObject or a SpriteOam
-SpriteEnd load_ow_sprite(GB *gb, uint8_t bank, uint16_t table, const Obj &obj) requires requires { obj.addr(); }
-{
-	return load_ow_sprite(gb, bank, table, obj.addr());
-}
-inline SpriteEnd load_ow_sprite_with_scroll(GB *gb, uint8_t bank, uint16_t table, const SceneObject &obj)
-{
-	return load_ow_sprite_with_scroll(gb, bank, table, obj.addr());
-}
+SpriteEnd load_ow_sprite(GB *gb, uint8_t bank, uint16_t table, const uint8_t *sprite);
+SpriteEnd load_ow_sprite_with_scroll(GB *gb, uint8_t bank, uint16_t table, const uint8_t *sprite);
 // LoadOWSpriteWithScroll_GotParams: wCurSprite* already set
 SpriteEnd load_ow_sprite_got_params(GB *gb, uint8_t bank, uint16_t table);
 
@@ -74,20 +60,15 @@ struct PalConfigEnd {
 PalConfigEnd apply_pal_config(GB *gb, const PalConfig &config);
 
 // ApplyOWMovement(_Mirrored): the OW object's next (y, x) offsets from the
-// table (x subtracted when mirrored), by the step counter at obj | 7; at
+// table (x subtracted when mirrored), by the step counter, its last byte; at
 // the table's end ($80) the counter starts over
 struct OWMovement {
-	uint16_t x;       // the x's address (its | 7 at the end)
 	uint16_t entry;   // the next entry
 	uint8_t dy, dx;
 	uint8_t next;     // the next entry's y offset
 	bool finished;
 };
-OWMovement apply_ow_movement(GB *gb, uint16_t obj, uint16_t table, bool mirrored, int code_bank = -1); // the table in code_bank (-1: mapped)
-inline OWMovement apply_ow_movement(GB *gb, const SceneObject &obj, uint16_t table, bool mirrored, int code_bank)
-{
-	return apply_ow_movement(gb, obj.addr(), table, mirrored, code_bank);
-}
+OWMovement apply_ow_movement(GB *gb, const SceneObject &obj, uint16_t table, bool mirrored, int code_bank = -1); // the table in code_bank (-1: mapped)
 void play_overworld_music(GB *gb); // PlayOverworldMusic: by day or night
 
 } // namespace wl3::home

@@ -289,7 +289,7 @@ void PathPreview::draw_arrow(SceneObject obj)
 	uint8_t offset = static_cast<uint8_t>((obj.state() - 1) * 2);
 	uint16_t frameset = mem_.word(static_cast<uint16_t>(ARROW_FRAMESETS + offset));
 	home::update_ow_animation(gb_, OW_ANIMATION_BANK, obj, frameset);
-	home::load_ow_sprite_with_scroll(gb_, BANK_OAM_aa0cf, ADDR_OAM_aa0cf, obj);
+	home::load_ow_sprite_with_scroll(gb_, BANK_OAM_aa0cf, ADDR_OAM_aa0cf, obj.oam());
 }
 
 SceneObject PathPreview::arrow() const { return mem_.preview_arrow(); }

@@ -165,9 +165,9 @@ void SceneSprites::run(const void *machine_ptr, SceneObject obj)
 		return;
 	}
 	if (anim.scroll)
-		home::load_ow_sprite_with_scroll(gb_, anim.oam_bank, anim.oam, obj);
+		home::load_ow_sprite_with_scroll(gb_, anim.oam_bank, anim.oam, obj.oam());
 	else
-		home::load_ow_sprite(gb_, anim.oam_bank, anim.oam, obj);
+		home::load_ow_sprite(gb_, anim.oam_bank, anim.oam, obj.oam());
 	if (mem_.ow_animation_finished() == 0xff) {
 		if (anim.special == Special::SFX_0F3_AT_END)
 			play_sfx(mem_, SFX_0F3);

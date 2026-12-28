@@ -759,10 +759,11 @@ PORT_EX(TitleStateTable, 0, R_B | R_C | R_D | R_E | R_H | R_L)
 {
 	wl3::Memory mem(gb);
 	uint8_t flags = gb->cpu.f;
-	uint8_t wram_bank = mem[rWBK];
-	mem[rWBK] = wl3::title::GFX_RAM;
-	Title(gb).run_state();
-	mem[rWBK] = wram_bank;
+	const uint8_t wram_bank = gb_read(gb, rWBK);
+	{
+		wl3::WramBank mapped(gb, wl3::title::GFX_RAM);
+		Title(gb).run_state();
+	}
 	gb->cpu.a = wram_bank;
 	gb->cpu.f = flags;
 }

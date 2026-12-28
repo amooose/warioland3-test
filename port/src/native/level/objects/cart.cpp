@@ -43,10 +43,11 @@ void Cart::init() { set_up(WAITING, ADDR_Frameset_69199); }
 
 void Cart::variable()
 {
-	uint8_t wram_bank = mem_[rWBK];
-	mem_[rWBK] = 0x02;
-	bool collected = home::is_treasure_collected(gb_, TRUCK_WHEEL);
-	mem_[rWBK] = wram_bank;
+	bool collected;
+	{
+		WramBank mapped(gb_, 0x02);
+		collected = home::is_treasure_collected(gb_, TRUCK_WHEEL);
+	}
 	if (collected)
 		set_up(VARIABLE_WAITING, ADDR_Frameset_691bf);
 	else

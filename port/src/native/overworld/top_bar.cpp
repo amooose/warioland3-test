@@ -407,7 +407,7 @@ void TopBar::draw()
 void TopBar::draw_obj(SceneObject obj)
 {
 	animate(obj);
-	home::load_ow_sprite_with_scroll(gb_, BANK_OAM_a9fe2, ADDR_OAM_a9fe2, obj);
+	home::load_ow_sprite_with_scroll(gb_, BANK_OAM_a9fe2, ADDR_OAM_a9fe2, obj.oam());
 }
 
 // Func_82521: the object's animation in its state. States 6 and 8 end in

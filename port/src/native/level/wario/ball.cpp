@@ -187,10 +187,8 @@ void Ball::stop_flying()
 
 bool Ball::won()
 {
-	const uint8_t wram_bank = mem_[rWBK];
-	mem_[rWBK] = BANK_wShootGoals;
+	WramBank mapped(gb_, BANK_wShootGoals);
 	const bool won = mem_.shoot_goals() == GOALS_TO_WIN;
-	mem_[rWBK] = wram_bank;
 	return won;
 }
 

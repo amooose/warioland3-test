@@ -108,8 +108,7 @@ void set_wario_pal(GB *gb, uint16_t pals)
 void load_collected_treasure_pal_clear_screen(GB *gb)
 {
 	Memory mem(gb);
-	uint8_t wram_bank = mem[rWBK];
-	mem[rWBK] = BANK_wLevelTreasurePals;
+	WramBank mapped(gb, BANK_wLevelTreasurePals);
 	TreasurePal pal = treasure_pal(gb);
 	uint8_t bank = mem.rom_bank();
 	bankswitch(gb, BANK_TreasurePals, ADDR_LoadCollectedTreasurePal_ClearScreen);
@@ -117,14 +116,12 @@ void load_collected_treasure_pal_clear_screen(GB *gb)
 	farcall(gb, BANK_TreasurePals, ADDR_CopyHLToDE_Short,
 		[&] { copy_short(gb, RomPtr(gb, BANK_TreasurePals, pal.pals), mem.ob_pals(7), PAL_SIZE); });
 	bankswitch(gb, bank, ADDR_LoadCollectedTreasurePal_ClearScreen);
-	mem[rWBK] = wram_bank;
 }
 
 void load_collected_treasure_pal_level(GB *gb)
 {
 	Memory mem(gb);
-	uint8_t wram_bank = mem[rWBK];
-	mem[rWBK] = BANK_wLevelTreasurePals;
+	WramBank mapped(gb, BANK_wLevelTreasurePals);
 	TreasurePal pal = treasure_pal(gb);
 	uint8_t bank = mem.rom_bank();
 	bankswitch(gb, BANK_TreasurePals, ADDR_LoadCollectedTreasurePal_Level);
@@ -135,7 +132,6 @@ void load_collected_treasure_pal_level(GB *gb)
 	mem[rOBPI] = static_cast<uint8_t>(OBPI_AUTOINC | (4 * PAL_SIZE) | offset);
 	apply_ob_pal(gb, RomPtr(gb, BANK_TreasurePals, pal.pals));
 	bankswitch(gb, bank, ADDR_LoadCollectedTreasurePal_Level);
-	mem[rWBK] = wram_bank;
 }
 
 // the palette index register at palette `first` (times 8, in a byte),
@@ -322,11 +318,13 @@ PORT_EX(SetWarioPal, 0, 0)
 static void treasure_pal_regs(GB *gb, uint16_t dest, uint8_t c)
 {
 	wl3::Memory mem(gb);
-	uint8_t wram_bank = mem[rWBK];
-	mem[rWBK] = BANK_wLevelTreasurePals;
-	uint8_t index = static_cast<uint8_t>((mem.level_end_screen() & 0x7f) - 1);
-	uint8_t colour = mem[static_cast<uint16_t>(wLevelTreasurePals + index)];
-	mem[rWBK] = wram_bank;
+	const uint8_t wram_bank = mem[rWBK];
+	uint8_t index, colour;
+	{
+		wl3::WramBank mapped(gb, BANK_wLevelTreasurePals);
+		index = static_cast<uint8_t>((mem.level_end_screen() & 0x7f) - 1);
+		colour = (&mem.level_treasure_pals())[index];
+	}
 	uint16_t pals = static_cast<uint16_t>(ADDR_TreasurePals + static_cast<uint8_t>((colour - OBPAL_TREASURE_YELLOW) * 8));
 	if (c == 0xff) // the level: the index's palette, c the data register
 		dest = static_cast<uint16_t>((dest & 0xff00) | static_cast<uint8_t>(dest + index * 8));

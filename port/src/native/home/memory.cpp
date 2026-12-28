@@ -34,20 +34,20 @@ void vram_dma(GB *gb, RomPtr src, uint16_t dest, uint8_t len)
 	gb_vram_dma(gb, src.bank(), len);
 }
 
-void vram_dma(GB *gb, uint16_t ram, uint16_t dest, uint8_t len)
-{
-	set_vram_dma(gb, ram, dest);
-	Memory(gb).byte(rVDMA_LEN) = len;
-}
-
 void vram_dma(GB *gb, const uint8_t *state, uint16_t dest, uint8_t len)
 {
-	vram_dma(gb, GameState(gb).address(state), dest, len);
+	set_vram_dma(gb, GameState(gb).address(state), dest);
+	gb_vram_dma_ram(gb, static_cast<int>((state - gb->wram[0]) / 0x1000), len);
 }
 
 void vram_dma_from(GB *gb, uint8_t bank, const HdmaConfig &dma)
 {
-	vram_dma(gb, RomPtr(gb, bank, dma.source()), dma.dest(), dma.mode());
+	if (dma.source() < 0xd000) {
+		vram_dma(gb, RomPtr(gb, bank, dma.source()), dma.dest(), dma.mode());
+		return;
+	}
+	set_vram_dma(gb, dma.source(), dma.dest());
+	gb_vram_dma_ram(gb, 2, dma.mode()); // the tile buffers, where the configs are
 }
 
 void idle(GB *gb, int cycles)
@@ -174,10 +174,10 @@ void clear_wram(GB *gb)
 {
 	Memory mem(gb);
 	for (uint8_t bank = 1; bank < 8; bank++) {
-		mem[rWBK] = bank;
-		fill(gb, 0xd000, 0, 0x1000);
+		map_wram(gb, bank);
+		fill(gb, gb->wram[bank], 0, 0x1000);
 	}
-	mem[rWBK] = 0;
+	map_wram(gb, 0);
 }
 
 // The hardware only lets the LCD off during V-Blank.

@@ -51,7 +51,7 @@ void TreasureCollection::init()
 	wram_.scx() = 0;
 	mem_[rSCY] = 0;
 	wram_.scy() = 0;
-	mem_[rWBK] = 2;
+	map_wram(gb_, 2);
 	home::set_vblank_function(gb_, routines_.rom(VBLANK_FUNC), VBLANK_FUNC_SIZE);
 	home::fill(gb_, &mem_.collection_row(), 0, 0x800);
 	home::fill(gb_, &object(0).y(), 0, 0x200);
@@ -350,7 +350,7 @@ void TreasureCollection::animate()
 		}
 		// Func_9a9ec, then Func_9aa59
 		home::update_ow_animation(gb_, COLLECTION_BANK, obj, FRAMESETS[s - 1]);
-		home::load_ow_sprite_with_scroll(gb_, COLLECTION_BANK, ADDR_OAM_9ac5d, obj);
+		home::load_ow_sprite_with_scroll(gb_, COLLECTION_BANK, ADDR_OAM_9ac5d, obj.oam());
 	}
 }
 

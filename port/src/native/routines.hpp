@@ -182,12 +182,11 @@ template <class F>
 void run_state_table(GB *gb, uint8_t wram_bank, uint8_t bank, uint16_t addr, F fn)
 {
 	uint8_t flags = gb->cpu.f;
-	Memory mem(gb);
-	uint8_t saved = mem[rWBK];
-	mem[rWBK] = wram_bank;
-	home::farcall(gb, bank, addr, fn);
-	mem[rWBK] = saved;
-	gb->cpu.a = saved;
+	{
+		WramBank mapped(gb, wram_bank);
+		home::farcall(gb, bank, addr, fn);
+		gb->cpu.a = mapped.before();
+	}
 	gb->cpu.f = flags;
 }
 

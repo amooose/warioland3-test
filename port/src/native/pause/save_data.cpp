@@ -60,14 +60,12 @@ void SaveData::increment_save_counter()
 uint16_t SaveData::level_data_checksum(Source from)
 {
 	uint16_t total = sum(0, from, PROGRESS_AND_LEVEL_WRAM_SIZE);
-	uint8_t wram_bank = mem_[rWBK];
-	switch_wram(0x02);
-	total = sum(total, from, 0x11);
-	switch_wram(wram_bank);
-	wram_bank = mem_[rWBK];
-	switch_wram(BANK_wObjects);
+	{
+		WramBank mapped(mem_.gb(), 0x02);
+		total = sum(total, from, 0x11);
+	}
+	WramBank mapped(mem_.gb(), BANK_wObjects);
 	total = sum_long(total, from, LEVEL_OBJECTS_WRAM_SIZE);
-	switch_wram(wram_bank);
 	return total;
 }
 
@@ -75,16 +73,14 @@ uint16_t SaveData::wram_data_checksum()
 {
 	Source from = &mem_.save_counter();
 	uint16_t total = sum(0, from, PROGRESS_AND_LEVEL_WRAM_SIZE);
-	uint8_t wram_bank = mem_[rWBK];
-	switch_wram(BANK_wTreasuresCollected);
-	from = &mem_.treasures_collected();
-	total = sum(total, from, TREASURES_SIZE);
-	switch_wram(wram_bank);
-	wram_bank = mem_[rWBK];
-	switch_wram(BANK_wObjects);
+	{
+		WramBank mapped(mem_.gb(), BANK_wTreasuresCollected);
+		from = &mem_.treasures_collected();
+		total = sum(total, from, TREASURES_SIZE);
+	}
+	WramBank mapped(mem_.gb(), BANK_wObjects);
 	from = &mem_.objects();
 	total = sum_long(total, from, LEVEL_OBJECTS_WRAM_SIZE);
-	switch_wram(wram_bank);
 	return total;
 }
 
@@ -125,11 +121,9 @@ uint16_t SaveData::game_data_checksum()
 {
 	Source from = &mem_.save_counter();
 	uint16_t total = sum(0, from, PROGRESS_WRAM_SIZE);
-	uint8_t wram_bank = mem_[rWBK];
-	switch_wram(BANK_wTreasuresCollected);
+	WramBank mapped(mem_.gb(), BANK_wTreasuresCollected);
 	from = &mem_.treasures_collected();
 	total = sum(total, from, TREASURES_SIZE);
-	switch_wram(wram_bank);
 	return total;
 }
 
@@ -137,10 +131,8 @@ uint16_t SaveData::game_data_checksum()
 uint16_t SaveData::game_data_checksum_at(Source from)
 {
 	uint16_t total = sum(0, from, PROGRESS_WRAM_SIZE);
-	uint8_t wram_bank = mem_[rWBK];
-	switch_wram(0x02);
+	WramBank mapped(mem_.gb(), 0x02);
 	total = sum(total, from, 0x11);
-	switch_wram(wram_bank);
 	return total;
 }
 
@@ -378,25 +370,21 @@ void SaveData::restore()
 void SaveData::restore_game_data(Source src)
 {
 	copy(src, &mem_.save_counter(), PROGRESS_WRAM_SIZE);
-	uint8_t wram_bank = mem_[rWBK];
-	switch_wram(0x02);
+	WramBank mapped(mem_.gb(), 0x02);
 	copy(src + PROGRESS_WRAM_SIZE, &mem_.treasures_collected(), 0x11);
-	switch_wram(wram_bank);
 }
 
 void SaveData::restore_wram(Source src)
 {
 	copy(src, &mem_.save_counter(), PROGRESS_AND_LEVEL_WRAM_SIZE);
 	src += PROGRESS_AND_LEVEL_WRAM_SIZE;
-	uint8_t wram_bank = mem_[rWBK];
-	switch_wram(0x02);
-	copy(src, &mem_.treasures_collected(), 0x11);
-	switch_wram(wram_bank);
+	{
+		WramBank mapped(mem_.gb(), 0x02);
+		copy(src, &mem_.treasures_collected(), 0x11);
+	}
 	src += 0x11;
-	wram_bank = mem_[rWBK];
-	switch_wram(LEVEL_OBJECTS_WRAM_BANK);
+	WramBank mapped(mem_.gb(), LEVEL_OBJECTS_WRAM_BANK);
 	copy(src, &mem_.objects(), LEVEL_OBJECTS_WRAM_SIZE);
-	switch_wram(wram_bank);
 }
 
 // Func_1f14c6: SRAM 2's first half to its second, and SRAM 1 to SRAM 3,

@@ -27,7 +27,7 @@ public:
 	void create_nearby(uint16_t data);
 	// Fills in the rest of a new object, from the high byte of its x (at
 	// `x_at`) on
-	void fill_in(uint8_t x_hi, uint16_t x_at, uint16_t data);
+	void fill_in(ObjectSlot object, uint16_t data);
 	void despawn_all();
 
 private:

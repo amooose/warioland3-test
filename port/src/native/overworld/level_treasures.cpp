@@ -83,15 +83,13 @@ void LevelTreasures::load_flags()
 {
 	static constexpr uint8_t BITS[] = {GREY_TREASURE_F, RED_TREASURE_F, GREEN_TREASURE_F, BLUE_TREASURE_F};
 	mem_.key_and_treasure_flags() = 0;
-	const uint8_t wram_bank = mem_[rWBK];
-	mem_[rWBK] = BANK_wOWLevel;
+	WramBank mapped(gb_, BANK_wOWLevel);
 	const auto offset = static_cast<uint8_t>((mem_.ow_level() - 1) * 4); // no ids for level 0
 	const RomPtr ids = ROM(gb_, LevelTreasureIDs) + NUM_LEVEL_TREASURES + offset;
 	for (int i = 0; i < NUM_LEVEL_TREASURES; i++) {
 		if (home::is_treasure_collected(gb_, ids[i]))
 			mem_.key_and_treasure_flags() |= 1 << BITS[i];
 	}
-	mem_[rWBK] = wram_bank;
 }
 
 void LevelTreasures::load_time_attack_score()
@@ -105,15 +103,13 @@ void LevelTreasures::load_time_attack_score()
 
 void LevelTreasures::load_for_level()
 {
-	const uint8_t wram_bank = mem_[rWBK];
-	mem_[rWBK] = 2; // BANK("WRAM2")
+	WramBank mapped(gb_, 2); // BANK("WRAM2")
 	clear();
 	load_ids();
 	load_pals();
 	load_tiles();
 	set_vram1(false);
 	home::copy(gb_, &mem_.tile_buffer(), v0Tiles1 + 0x10 * TILE_SIZE, 0x100);
-	mem_[rWBK] = wram_bank;
 }
 
 // In time attack the bar shows the best time instead

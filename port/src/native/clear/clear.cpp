@@ -198,8 +198,7 @@ void ClearScreen::init()
 // highest of treasure bits 5 to 1.
 void ClearScreen::count_music_boxes()
 {
-	uint8_t wram_bank = mem_[rWBK];
-	mem_[rWBK] = BANK_wTreasuresCollected;
+	WramBank mapped(gb_, BANK_wTreasuresCollected);
 	uint8_t param = wram_.transition_param();
 	if (param != TRANSITION_RETURN_TO_MAP) {
 		// its bit in wTreasuresCollected
@@ -213,7 +212,6 @@ void ClearScreen::count_music_boxes()
 			break;
 		}
 	wram_.num_music_boxes() = boxes;
-	mem_[rWBK] = wram_bank;
 }
 
 uint8_t ClearScreen::music_boxes() const
@@ -272,8 +270,7 @@ void ClearScreen::set_treasure_transition_param()
 // wNumCollectedTreasures, in BCD (high byte first)
 void ClearScreen::update_num_collected_treasures()
 {
-	uint8_t wram_bank = mem_[rWBK];
-	mem_[rWBK] = BANK_wTreasuresCollected;
+	WramBank mapped(gb_, BANK_wTreasuresCollected);
 	uint8_t &high = mem_.num_collected_treasures().hi();
 	uint8_t &low = mem_.num_collected_treasures().lo();
 	low = 0;
@@ -285,7 +282,6 @@ void ClearScreen::update_num_collected_treasures()
 		low = add_daa(low, 1, carry);
 		high = add_daa(high, 0, carry);
 	}
-	mem_[rWBK] = wram_bank;
 }
 
 void ClearScreen::load_gfx()

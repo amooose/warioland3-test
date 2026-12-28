@@ -125,6 +125,8 @@ static void render_line(GB *gb)
 
 #endif // WL3_INTERPRETER
 
+#define HDMA_WRAM 0x1000 // hdma_bank - 1 from here on: a WRAM bank
+
 static void hdma_copy_block(GB *gb)
 {
 	uint16_t src = (uint16_t)((gb->io[0x51] << 8 | gb->io[0x52]) & 0xfff0);
@@ -135,10 +137,12 @@ static void hdma_copy_block(GB *gb)
 	// (under test the asm reads the bank mapped: the same one, or the block
 	// is read from the bank given and the check fails)
 	int bank = gb->ppu.hdma_bank - 1;
-	bool by_bank = bank >= 0 && src >= 0x4000 && src < 0x8000
+	const uint8_t *wram = bank >= HDMA_WRAM && src >= 0xd000 && src < 0xe000 && !gb_switches_banks(gb)
+		? gb->wram[bank - HDMA_WRAM] + (src - 0xd000) : NULL;
+	bool by_bank = bank >= 0 && bank < HDMA_WRAM && src >= 0x4000 && src < 0x8000
 		&& !(gb_switches_banks(gb) && bank % gb->rom_banks == gb->rom_bank % gb->rom_banks);
 	for (int i = 0; i < 16; i++)
-		gb->vram[gb->io[0x4f] & 1][(dst + i) & 0x1fff] = by_bank
+		gb->vram[gb->io[0x4f] & 1][(dst + i) & 0x1fff] = wram ? wram[i] : by_bank
 			? gb->rom[(size_t)(bank % gb->rom_banks) * 0x4000 + (src - 0x4000) + i]
 			: gb_read(gb, (uint16_t)(src + i));
 	gb->romx_reads = romx_reads;
@@ -179,6 +183,11 @@ void ppu_hdma_start(GB *gb, uint8_t val)
 void gb_vram_dma(GB *gb, uint8_t bank, uint8_t len)
 {
 	hdma_start(gb, len, bank + 1);
+}
+
+void gb_vram_dma_ram(GB *gb, int bank, uint8_t len)
+{
+	hdma_start(gb, len, HDMA_WRAM + bank + 1);
 }
 
 static void hblank_hdma(GB *gb)

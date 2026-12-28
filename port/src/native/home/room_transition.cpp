@@ -22,10 +22,8 @@ void trigger_room_transition(GB *gb)
 		mem.sub_state() = static_cast<uint8_t>(mem.sub_state() + 1);
 		uint16_t ptr = 0;
 		Routines(gb).in_bank(BANK_GetWarioBGPtr, ADDR_GetWarioBGPtr, [&] { ptr = level::wario_bg_ptr(gb); });
-		uint8_t wbk = mem[rWBK]; // push_wram $03
-		mem[rWBK] = 0x03;
+		WramBank mapped(gb, 0x03);
 		mem.wario_tile_bg_ptr() = ptr;
-		mem[rWBK] = wbk;
 		return;
 	}
 	mem.sub_state() = static_cast<uint8_t>(mem.sub_state() + 2);

@@ -71,7 +71,6 @@ void idle(GB *gb, int cycles);
 // the VRAM bank in rVBK; len is rVDMA_LEN's ($10-byte blocks - 1)
 void vram_dma(GB *gb, RomPtr src, uint16_t dest, uint8_t len);
 void vram_dma(GB *gb, const uint8_t *state, uint16_t dest, uint8_t len);
-void vram_dma(GB *gb, uint16_t ram, uint16_t dest, uint8_t len);
 // The one dma says; a ROM source is in bank
 void vram_dma_from(GB *gb, uint8_t bank, const HdmaConfig &dma);
 

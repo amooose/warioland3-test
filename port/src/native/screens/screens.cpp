@@ -245,10 +245,8 @@ PORT_EX(GBIncompatibleStateTable, 0, ALL_REGISTERS)
 PORT_EX(LanguageSelectionStateTable, 0, ALL_REGISTERS)
 {
 	wl3::Memory mem(gb);
-	uint8_t wram_bank = mem[rWBK];
-	mem[rWBK] = wl3::screens::GFX_RAM;
+	wl3::WramBank mapped(gb, wl3::screens::GFX_RAM);
 	wl3::screens::LanguageSelection(gb).run_state();
-	mem[rWBK] = wram_bank;
 }
 
 // MainStateTable calls it (push_wram BANK("GFX RAM") around the table)

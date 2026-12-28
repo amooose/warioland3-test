@@ -47,27 +47,22 @@ void ObjectLoader::spawn(uint8_t object, uint16_t block)
 	obj.flags() = data[7] | OBJFLAG_ACTIVE | OBJFLAG_INVISIBLE;
 }
 
-// (the asm goes through the fields with inc e, so they stay in a page)
-void ObjectLoader::fill_in(uint8_t x_hi, uint16_t x_at, uint16_t data)
+// All after its position
+void ObjectLoader::fill_in(ObjectSlot object, uint16_t data)
 {
-	mem_[x_at] = x_hi;
-	const uint16_t id_at = static_cast<uint16_t>(x_at + 1);
 	RomPtr src(gb_, BANK__CreateObjectFromCurObjPos, data);
-	auto set = [&](uint8_t field, uint8_t value) {
-		mem_[static_cast<uint16_t>((id_at & 0xff00) | static_cast<uint8_t>(id_at + field - OBJ_ID))] = value;
-	};
 	auto copy = [&](uint8_t first, uint8_t last) {
 		for (uint8_t field = first; field <= last; field++, ++src)
-			set(field, *src);
+			object.field(field) = *src;
 	};
 	copy(OBJ_ID, OBJ_COLLBOX_RIGHT);
 	copy(OBJ_OAM_PTR, OBJ_OAM_PTR + 3); // and its frameset
-	set(OBJ_FRAME_DURATION, 0);
-	set(OBJ_FRAMESET_OFFSET, 0);
+	object.frame_duration() = 0;
+	object.frameset_offset() = 0;
 	copy(OBJ_STATE_DURATION, OBJ_STATE);
-	set(OBJ_ACTION, OBJACTION_NONE);
+	object.action() = OBJACTION_NONE;
 	copy(OBJ_UPDATE_FUNCTION, OBJ_UPDATE_FUNCTION + 1);
-	set(OBJ_FLAGS, *src | OBJFLAG_ACTIVE | OBJFLAG_TRANSIENT);
+	object.flags() = *src | OBJFLAG_ACTIVE | OBJFLAG_TRANSIENT;
 }
 
 bool ObjectLoader::new_object(ObjectSlot &object)
@@ -88,8 +83,8 @@ void ObjectLoader::create_here(uint16_t data)
 	if (!new_object(object))
 		return;
 	object.y() = mem_.cur_obj_y();
-	object.x().lo() = mem_.cur_obj_x().lo();
-	fill_in(mem_.cur_obj_x().hi(), object.addr() + OBJ_X_POS + 1, data);
+	object.x() = mem_.cur_obj_x();
+	fill_in(object, data);
 }
 
 void ObjectLoader::create_nearby(uint16_t data)
@@ -99,9 +94,8 @@ void ObjectLoader::create_nearby(uint16_t data)
 		return;
 	const RomPtr offset(gb_, BANK__CreateObjectAtRelativePos, data);
 	object.y() = static_cast<uint16_t>(mem_.cur_obj_y() + static_cast<int8_t>(offset[0]));
-	const auto x = static_cast<uint16_t>(mem_.cur_obj_x() + static_cast<int8_t>(offset[1]));
-	object.x().lo() = static_cast<uint8_t>(x);
-	fill_in(static_cast<uint8_t>(x >> 8), object.addr() + OBJ_X_POS + 1, data + 2);
+	object.x() = static_cast<uint16_t>(mem_.cur_obj_x() + static_cast<int8_t>(offset[1]));
+	fill_in(object, data + 2);
 }
 
 // Those from the object map go back to it
@@ -191,7 +185,12 @@ using wl3::level::ObjectLoader;
 
 // No caller reads a register these leave
 PORT_EX(SpawnObject, 0, ALL_REGISTERS) { ObjectLoader(gb).spawn(gb->cpu.c, REG_DE(gb)); }
-PORT_EX(CreateObject_GotPos, 0, ALL_REGISTERS) { ObjectLoader(gb).fill_in(gb->cpu.a, REG_HL(gb), REG_BC(gb)); }
+PORT_EX(CreateObject_GotPos, 0, ALL_REGISTERS) 
+{
+	const wl3::ObjectSlot object(gb, static_cast<uint16_t>(REG_HL(gb) - (OBJ_X_POS + 1)));
+	object.x().hi() = gb->cpu.a;
+	ObjectLoader(gb).fill_in(object, REG_BC(gb));
+}
 PORT_EX(_CreateObjectFromCurObjPos, 0, ALL_REGISTERS) { ObjectLoader(gb).create_here(REG_BC(gb)); }
 PORT_EX(_CreateObjectAtRelativePos, 0, ALL_REGISTERS) { ObjectLoader(gb).create_nearby(REG_BC(gb)); }
 PORT_EX(DespawnAllObjects, 0, ALL_REGISTERS) { ObjectLoader(gb).despawn_all(); }

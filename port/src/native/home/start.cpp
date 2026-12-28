@@ -244,7 +244,7 @@ public:
 		for (int i = 0; i < 0x100; i++)
 			mem[static_cast<uint16_t>(wStackTop - 1 - i)] = 0;
 		mem[rVBK] = 0;
-		mem[rWBK] = 0;
+		map_wram(gb_, 0);
 		mem[rRP] = 0;
 
 		// set lcd on and wait for VBlank
@@ -258,7 +258,7 @@ public:
 		home::enable_double_speed(gb_);
 		if (mem.cgb()) {
 			mem[rVBK] = 0;
-			mem[rWBK] = 0;
+			map_wram(gb_, 0);
 			mem[rRP] = 0;
 		}
 

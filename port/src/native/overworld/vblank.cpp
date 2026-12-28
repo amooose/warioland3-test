@@ -49,7 +49,7 @@ public:
 private:
 	void scroll()
 	{
-		mem_[rWBK] = 0x02; // BANK("WRAM2")
+		map_wram(gb_, 0x02); // BANK("WRAM2")
 		VBlankFunction::scroll();
 	}
 	void place_window()

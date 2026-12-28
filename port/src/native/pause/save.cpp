@@ -131,10 +131,8 @@ uint16_t SaveScreen::copy(Source src, uint16_t dest, uint8_t count)
 // the treasures and level data (WRAM2), after the rest
 uint16_t SaveScreen::copy_treasures(uint16_t dest)
 {
-	uint8_t wram_bank = mem_[rWBK];
-	mem_[rWBK] = BANK_wTreasuresCollected;
+	WramBank mapped(gb_, BANK_wTreasuresCollected);
 	dest = copy(&mem_.treasures_collected(), dest, TREASURES_SIZE);
-	mem_[rWBK] = wram_bank;
 	return dest;
 }
 
@@ -152,10 +150,8 @@ void SaveScreen::save_level_data(uint16_t dest)
 	dest = write_check_values(dest, CHECK_VALUES);
 	dest = copy(&mem_.save_counter(), dest, PROGRESS_AND_LEVEL_WRAM_SIZE);
 	dest = copy_treasures(dest);
-	uint8_t wram_bank = mem_[rWBK];
-	mem_[rWBK] = LEVEL_OBJECTS_WRAM_BANK;
+	WramBank mapped(gb_, LEVEL_OBJECTS_WRAM_BANK);
 	home::copy(gb_, &mem_.objects(), dest, LEVEL_OBJECTS_WRAM_SIZE);
-	mem_[rWBK] = wram_bank;
 }
 
 // a checksum, at dest and in wChecksum
@@ -264,10 +260,10 @@ void SaveScreen::save()
 void SaveScreen::save_level()
 {
 	routines_.disable_lcd();
-	uint8_t wram_bank = mem_[rWBK];
-	mem_[rWBK] = BANK_w3d280;
-	routines_.copy(&mem_.unk_3d280() + 12 * PAL_SIZE, &mem_.unk_caa1(), 4 * PAL_SIZE); // palettes 12 to 15
-	mem_[rWBK] = wram_bank;
+	{
+		WramBank mapped(gb_, BANK_w3d280);
+		routines_.copy(&mem_.unk_3d280() + 12 * PAL_SIZE, &mem_.unk_caa1(), 4 * PAL_SIZE); // palettes 12 to 15
+	}
 	SaveData(gb_).increment_save_counter();
 	uint8_t sram_bank = wram_.sram_bank();
 	switch_sram(0);
