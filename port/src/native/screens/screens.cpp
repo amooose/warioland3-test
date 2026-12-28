@@ -1,5 +1,6 @@
 // The small screens; see screens.hpp.
 #include "../engine/font_counts.hpp"
+#include "../title/title.hpp"
 #include "screens.hpp"
 
 namespace wl3::screens {
@@ -29,7 +30,7 @@ void GBIncompatible::run_state()
 	case 1: init(); break;
 	case 2: home::darken_bg_to_pal(gb_, FADE_SPEED_SLOW); break;
 	case 3: break; // ExitGBIncompatible: it stays
-	case 4: case 5: case 6: case 7: routines_.call(ADDR_DebugReset); break;
+	case 4: case 5: case 6: case 7: home::debug_reset(gb_); break;
 	default: unrealistic(); break;
 	}
 }
@@ -41,7 +42,7 @@ void GBIncompatible::init()
 	routines_.clear_virtual_oam();
 	routines_.in_bank(BANK_LoadGBIncompatibleScreenGfx, ADDR_LoadGBIncompatibleScreenGfx, [&] { engine::load_gb_incompatible_screen_gfx(gb_); });
 	routines_.in_bank(BANK_LoadGBIncompatibleScreenMap, ADDR_LoadGBIncompatibleScreenMap, [&] { engine::load_gb_incompatible_screen_map(gb_); });
-	routines_.call(ADDR_VBlank_GBIncompatible);
+	home::set_default_vblank(gb_);
 
 	wram_.scx() = 0;
 	mem_[rSCX] = 0;
@@ -61,7 +62,7 @@ void LanguageSelection::run_state()
 	case 1: init(); break;
 	case 2: home::darken_bg_to_pal(gb_, FADE_SPEED_SLOW); break;
 	case 3: update(); break;
-	case 4: case 5: case 6: case 7: case 8: case 9: routines_.call(ADDR_DebugReset); break;
+	case 4: case 5: case 6: case 7: case 8: case 9: home::debug_reset(gb_); break;
 	default: unrealistic(); break;
 	}
 }
@@ -96,7 +97,7 @@ void LanguageSelection::update()
 {
 	Byte pressed = wram_.joypad_pressed();
 	if (pressed.bit(B_PAD_A)) {
-		routines_.call_in(BANK_StartOverworldStateAndNewGameParam, ADDR_StartOverworldStateAndNewGameParam);
+		title::Title(gb_).start_overworld_new_game();
 		return;
 	}
 	if (pressed.bit(B_PAD_DOWN)) {
@@ -138,7 +139,7 @@ void Perfect::run_state()
 	case 2: home::darken_bg_to_pal(gb_, FADE_SPEED_FAST); break;
 	case 3: update(); break;
 	case 4: case 5: case 6: case 7: case 8: case 9: case 10: case 11: case 12:
-		routines_.call(ADDR_DebugReset);
+		home::debug_reset(gb_);
 		break;
 	default: unrealistic(); break;
 	}
@@ -157,7 +158,7 @@ void Perfect::init()
 	routines_.decompress(ROM(gb_, PerfectAttrmap), v0BGMap0);
 	mem_[rVBK] = 0;
 	routines_.decompress(ROM(gb_, PerfectTilemap), v0BGMap0);
-	routines_.call(ADDR_VBlank_Perfect);
+	home::set_default_vblank(gb_);
 
 	mem_[rSCX] = 0;
 	wram_.scx() = 0;

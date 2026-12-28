@@ -1,47 +1,35 @@
-// Wario's collision checks (src/engine/level/collisions.asm) as plain
-// functions. Each looks up the blocks at points around Wario's collision
-// box and runs their block functions (ProcessBlock, still register-level,
-// through the emulator by address: BANK(CheckCentreCollision) must be
-// mapped, as the farcall maps it). The result is what the asm leaves in b:
-// nonzero when a block collided (the block function's result), or the
-// steppable object Wario stands on (wIsOnSteppableObject).
+// Wario's collisions with the level's blocks. Each check touches the
+// blocks at points around his collision box (block_types.hpp says what
+// that does), until one stops him, and gives its result: 0 if none did,
+// or the object he stands on (wIsOnSteppableObject).
 #pragma once
 
 #include "../native.hpp"
 
 namespace wl3::level {
 
-uint8_t check_centre_collision(GB *gb); // CheckCentreCollision
-uint8_t check_front_collision(GB *gb); // CheckFrontCollision
-uint8_t check_up_collision(GB *gb); // CheckUpCollision
-uint8_t check_airborne_collision(GB *gb); // CheckAirborneCollision
-// Func_19b51: the block at hPos, its bottom points
-uint8_t check_block_below(GB *gb);
-uint8_t check_func_19741(GB *gb); // Func_19741
-uint8_t check_func_197b1(GB *gb); // Func_197b1
-uint8_t check_func_198c7(GB *gb); // Func_198c7
-uint8_t check_func_19a77(GB *gb); // Func_19a77
-uint8_t check_func_19acd(GB *gb); // Func_19acd
-uint8_t check_func_19ae4(GB *gb); // Func_19ae4
-uint8_t check_func_19afb(GB *gb); // Func_19afb
-uint8_t check_func_19b12(GB *gb); // Func_19b12
-uint8_t check_func_19b25(GB *gb); // Func_19b25
-// Func_19b51, Func_19b7b, ...: the block at hPos, by the collision points
-// it's processed with (COLLISION_*)
-uint8_t check_block(GB *gb, uint8_t points);
-// _ProcessBlockOnLeft / _ProcessBlockOnRight: the block beside wBlockPtr's;
-// when that wraps its low byte around, b as it was (the asm leaves b)
-uint8_t check_block_beside(GB *gb, bool right);
-// Func_19706 / Func_19713: Wario's bottom-right / bottom-left collision,
-// checked as Wario (breaking what he breaks)
-uint8_t check_wario_bottom(GB *gb, bool right);
+uint8_t check_centre_collision(GB *gb); // what he stands on
+uint8_t check_front_collision(GB *gb); // the side he faces, breaking blocks
+uint8_t check_up_collision(GB *gb); // above him, breaking blocks
+uint8_t check_airborne_collision(GB *gb); // what he lands on
+// Moved down with what he stands on: the floor transition, if he's on the
+// next floor now
+void follow_ground(GB *gb);
+uint8_t check_right_collision(GB *gb); // like the front, on one side
+uint8_t check_left_collision(GB *gb);
+uint8_t check_ground(GB *gb); // the block under him
+uint8_t check_sides(GB *gb); // the blocks at his feet's sides (wc1ca: a thin floor)
+// The block his body is in, `height` pixels up: water, ladders, doors...
+template <int height> uint8_t check_body(GB *gb);
 
-// The same, for register-level code (the Wario states, through AsmModule's
-// centre_collision() etc.): the result in b and the registers the asm
-// leaves (all but a and f, which the farcall's pop af restores)
-void asm_centre_collision(GB *gb);
-void asm_front_collision(GB *gb);
-void asm_up_collision(GB *gb);
-void asm_airborne_collision(GB *gb);
+// The block at hPos, as the point given (a COLLISION_*) of an object, or
+// of Wario
+uint8_t check_block(GB *gb, uint8_t points);
+inline uint8_t check_block_below(GB *gb) { return check_block(gb, COLLISION_DOWN); }
+// Then the one beside it. (Past the map's edge there's none, and b stays
+// as it was.)
+uint8_t check_block_beside(GB *gb, bool right);
+// Wario's side against an object's blocks
+uint8_t check_wario_bottom(GB *gb, bool right);
 
 } // namespace wl3::level

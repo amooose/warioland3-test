@@ -59,7 +59,7 @@ private:
 	// The surface above him: looks again
 	bool out_of_water();
 	// Against something that way: currents don't push him into it
-	void set_blocked(uint8_t way) { mem_.unk_c0e1() = mem_.unk_c0e1() | way; }
+	void set_blocked(uint8_t way) { mem_.swim_direction() = mem_.swim_direction() | way; }
 
 	bool carried(uint8_t ways) const;
 	void drift_with_currents();

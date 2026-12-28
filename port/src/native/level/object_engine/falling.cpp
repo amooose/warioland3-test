@@ -175,7 +175,7 @@ void SharedStates::tumble(Side side)
 
 	look_at(y(), x());
 	mem_.obj_slope_interaction() = 0;
-	mem_.unk_c1ca() = 0;
+	mem_.touched_floor() = 0;
 	if (landing_floor()) {
 		land_tumbling(side);
 		return;

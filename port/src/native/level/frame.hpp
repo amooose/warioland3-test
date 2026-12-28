@@ -13,8 +13,6 @@ void update_objects(GB *gb); // UpdateObjects
 void draw_objects_no_priority(GB *gb); // DrawObjects_NoPriority
 void draw_objects_with_priority(GB *gb); // DrawObjects_WithPriority
 void set_wario_screen_pos(GB *gb); // SetWarioScreenPos
-void level_scroll_vertical(GB *gb); // LevelScroll_Vertical
-void level_scroll_horizontal(GB *gb); // LevelScroll_Horizontal
 void update_particles(GB *gb); // UpdateParticles
 void process_interactions(GB *gb); // ProcessInteractions
 void tick_level_time(GB *gb); // TickLevelTime
@@ -25,8 +23,6 @@ void queue_scrolled_edge(GB *gb); // Func_8ed9
 void queue_changed_block(GB *gb);
 
 void update_room_animated_tiles(GB *gb); // UpdateRoomAnimatedTiles
-void spawn_row_edge_objects(GB *gb); // SpawnRowEdgeObjects
-void spawn_col_edge_objects(GB *gb); // SpawnColEdgeObjects
 void update_wario_states_group2(GB *gb); // UpdateWarioStates_Group2
 void update_wario_states_group3(GB *gb); // UpdateWarioStates_Group3
 void update_wario_states_group4(GB *gb); // UpdateWarioStates_Group4

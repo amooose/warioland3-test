@@ -121,7 +121,7 @@ PORT_LOCAL_EX(BrrrBearFunc, Func_484c3, 0, ALL_REGISTERS) { BrrrBear(gb).run(OBJ
 PORT_LOCAL_EX(BrrrBearFunc, Func_484d3, 0, ALL_REGISTERS) { BrrrBear(gb).run(OBJSTATE_18); }
 PORT_LOCAL_EX(BrrrBearFunc, Func_484e2, 0, ALL_REGISTERS) { BrrrBear(gb).run(OBJSTATE_48); }
 PORT_LOCAL_EX(BrrrBearFunc, Func_484f3, 0, ALL_REGISTERS) { BrrrBear(gb).run(OBJSTATE_12); }
-PORT_EX(SnowflakeFunc_Left, 0, ALL_REGISTERS) { gb_call(gb, ADDR_MoveObjectLeft_Fast); BrrrBear(gb).snowflake(); }
-PORT_EX(SnowflakeFunc_Right, 0, ALL_REGISTERS) { gb_call(gb, ADDR_MoveObjectRight_Fast); BrrrBear(gb).snowflake(); }
+PORT_EX(SnowflakeFunc_Left, 0, ALL_REGISTERS) { wl3::home::move_object_x(gb, -2); BrrrBear(gb).snowflake(); }
+PORT_EX(SnowflakeFunc_Right, 0, ALL_REGISTERS) { wl3::home::move_object_x(gb, 2); BrrrBear(gb).snowflake(); }
 PORT_EX(SnowflakeFunc, 0, ALL_REGISTERS) { BrrrBear(gb).snowflake(); }
 PORT_LOCAL_EX(SnowflakeFunc, Update, 0, ALL_REGISTERS) { BrrrBear(gb).snowflake_gone(); }

@@ -1,11 +1,6 @@
-// The level's block and object maps (src/home/decompress_level_data.asm):
-// decompressing them into SRAM, and a block's place in them and in the BG
-// map.
-//
-// Plain C++ over memory (level_map.hpp). The decompressions are called
-// only by LoadLevelBlockMapAndObjects, which reads no registers after, so
-// their hooks clobber them all; GetBlockPtr and GetBlockPtrBGMapAddress
-// leave the asm's registers for their register-level callers.
+// A block's place in the level's block map and in the BG map (src/home/
+// decompress_level_data.asm; loading the maps is level/map_loader.cpp's).
+// The hooks leave the asm's registers for their register-level callers.
 #include "level_map.hpp"
 
 #include "../flags.hpp"
@@ -19,78 +14,6 @@ namespace {
 uint8_t block_coord(uint8_t hi, uint8_t lo)
 {
 	return static_cast<uint8_t>((hi & 0x0f) << 4 | lo >> 4);
-}
-
-void sram_switch(Memory mem, uint8_t bank)
-{
-	mem.sram_bank() = bank;
-	mem[rRAMB + 0x100] = bank;
-}
-
-void rom_switch(GB *gb, uint8_t bank, uint16_t routine)
-{
-	if (!gb_switches_banks(gb))
-		return;
-	Memory mem(gb);
-	uint16_t pc = gb->cpu.pc;
-	gb->cpu.pc = routine; // home code
-	mem.rom_bank() = bank;
-	mem[rROMB0 + 0x100] = bank;
-	gb->cpu.pc = pc;
-}
-
-// the RLE data at wCompressedLevelBlockMapPtr (in the ROM bank wTempBank)
-// into the block map, or the object map (objmap): each command repeats
-// its next byte (under $80) or copies the bytes after it (from $80: the
-// count in the low 7 bits, 0 being 256), up to a 0 command. The maps are
-// row by row, each row a page and the pages of SRAM across its banks;
-// the object map's rows start at $b0, 2 blocks per byte.
-void decompress_level_map(GB *gb, bool objmap, uint16_t routine)
-{
-	Memory mem(gb);
-	uint8_t sram = mem.sram_bank();
-	sram_switch(mem, BANK_sLevelBlockObjectMap); // BANK("SRAM1")
-	uint8_t rom = mem.rom_bank();
-	rom_switch(gb, mem.temp_bank(), routine);
-
-	RomPtr src(gb, mem.temp_bank(), mem.compressed_level_block_map_ptr());
-	auto next = [&] {
-		uint8_t v = *src;
-		++src;
-		return v;
-	};
-	uint8_t row_end = objmap ? (LEVEL_WIDTH >> 1) + 0xb0 - 1 : LEVEL_WIDTH;
-	uint8_t row_start = objmap ? 0xb0 : 0x00;
-	uint16_t dest = static_cast<uint16_t>(sLevelBlockObjectMap + row_start);
-	// the block map steps de first and then compares e; the object map
-	// compares first and steps only within the row
-	auto put = [&](uint8_t v) {
-		mem[dest] = v;
-		if (!objmap)
-			dest++;
-		if (static_cast<uint8_t>(dest) == row_end) {
-			dest = static_cast<uint16_t>(((dest & 0xff00) + 0x100) | row_start); // the next row
-			if (dest >> 8 == 0xc0) { // past SRAM: the next bank's
-				dest = static_cast<uint16_t>((0xa000) | row_start);
-				sram_switch(mem, static_cast<uint8_t>(mem.sram_bank() + 1));
-			}
-		} else if (objmap) {
-			dest++;
-		}
-	};
-	while (uint8_t cmd = next()) {
-		if (cmd & 0x80) {
-			int n = (cmd & 0x7f) ? (cmd & 0x7f) : 256;
-			while (n--)
-				put(next());
-		} else {
-			mem.repeat_byte() = next();
-			while (cmd--)
-				put(mem.repeat_byte());
-		}
-	}
-	rom_switch(gb, rom, routine);
-	sram_switch(mem, sram);
 }
 
 } // namespace
@@ -147,17 +70,6 @@ PORT(GetBlockPtr)
 	cpu.b = block.bank;
 	cpu.d = x_hi;
 	cpu.f = wl3::flags::add(static_cast<uint8_t>((x_hi & 0x0f) << 4), x_lo >> 4);
-}
-
-PORT_EX(DecompressLevelBlockMap, 0, ALL_REGISTERS)
-{
-	if (!(wl3::Memory(gb).unk_ceef() & 0x3c))
-		decompress_level_map(gb, false, ADDR_DecompressLevelBlockMap);
-}
-
-PORT_EX(DecompressLevelObjectMap, 0, ALL_REGISTERS)
-{
-	decompress_level_map(gb, true, ADDR_DecompressLevelObjectMap);
 }
 
 // hl = the BG map address, a = l, de = the row's offset, f as add hl, de's

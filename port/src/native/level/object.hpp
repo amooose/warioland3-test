@@ -29,12 +29,9 @@ namespace wl3::level {
 // A homejp state wrapper (Func_3173 to Func_3407, ObjState_*) run plain:
 // false if `wrapper` isn't one (object_engine/hooks.cpp)
 bool object_state(GB *gb, uint16_t wrapper);
-// CreateParticle: particle `id` at hYPos / hXPos, in the next of the 4
-// slots; returns the address past what it wrote (particles.cpp)
-uint16_t create_particle(GB *gb, uint8_t id);
-// CreateParticleInBlock: a particle at the block's position in the level map
+// A particle (PARTICLE_*) at hPos, or in a block of the map (particles.hpp)
+void create_particle(GB *gb, uint8_t id);
 void create_particle_in_block(GB *gb, uint16_t block, uint8_t id);
-void block_to_hpos(GB *gb, uint16_t block); // Func_ce3e
 // _CreateObjectFromCurObjPos: an object from its creation data, at wCurObj's position
 void create_object_from_cur_obj_pos(GB *gb, uint16_t params);
 // _CreateObjectAtRelativePos: the same, at the data's offset from wCurObj
@@ -353,7 +350,7 @@ protected:
 		routines_.in_bank(BANK_CreateParticle, ADDR_CreateParticle, [&] { create_particle(gb_, id); });
 	}
 	void vanish() { call_home(ADDR_Func_3173); } // puff, then Func_4c860 despawns it
-	void one_way_platform() { routines_.call(ADDR_SetOneWayPlatformAction); } // SetOneWayPlatformAction
+	void one_way_platform() { home::set_one_way_platform_action(gb_); }
 	void despawn(); // DespawnObject, with hl = wCurObjUnk02
 	void collect(); // Func_bb2d, with hl = wCurObjUnk02
 	// the usual start: visible, no collision, initialised; its update

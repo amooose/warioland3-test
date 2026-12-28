@@ -2,6 +2,7 @@
 // it on a level, showing which of its four treasures Wario has (they appear
 // one by one, at random) and, with all of them, the 8 coin. In time attack
 // it shows the level's best time instead. See overworld.hpp.
+#include "bottom_bar.hpp"
 #include "overworld.hpp"
 
 namespace wl3::overworld {
@@ -39,7 +40,7 @@ constexpr int PICK_CYCLES = 80;
 
 void BottomBar::handle()
 {
-	if (wram_.unk_2d068() != wram_.map_side_level_id()) {
+	if (wram_.wario_map_level() != wram_.map_side_level_id()) {
 		// Wario left the level: close the bar
 		wram_.unk_2d096() = 0;
 		uint8_t action = wram_.bottom_bar_action();
@@ -73,7 +74,7 @@ bool BottomBar::possible()
 {
 	if (!static_cast<uint8_t>(wram_.ow_level() << 1))
 		return false;
-	return wram_.unk_2d013() == 0x05;
+	return wram_.scene_step() == 0x05;
 }
 
 // Holding B for 10 frames, with the magnifying glass, opens the bar.
@@ -300,25 +301,14 @@ void BottomBar::idle(int cycles)
 		gb_tick(gb_, cycles);
 }
 
-void BottomBar::unrealistic()
-{
-	if (gb_->test.active)
-		gb_->test.unrealistic = true;
-}
-
 } // namespace wl3::overworld
+
+using wl3::overworld::BottomBar;
 
 // Func_80e89 calls both, and the top bar; what runs after them loads every
 // register it uses (Func_852e5 and the w2d013 states read wram first).
-PORT_EX(HandleBottomBar, 0, ALL_REGISTERS)
-{
-	wl3::overworld::BottomBar(gb).handle();
-}
-
-PORT_EX(DrawBottomBar, 0, ALL_REGISTERS)
-{
-	wl3::overworld::BottomBar(gb).draw();
-}
+PORT_EX(HandleBottomBar, 0, ALL_REGISTERS) { BottomBar(gb).handle(); }
+PORT_EX(DrawBottomBar, 0, ALL_REGISTERS) { BottomBar(gb).draw(); }
 
 PORT_COVERED(LoadSpriteInsideWindow_High);
 PORT_COVERED(LoadSpriteInsideWindow_Low);

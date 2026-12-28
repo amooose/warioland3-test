@@ -1,6 +1,7 @@
 // Action Help; see action_help.hpp.
 #include "action_help.hpp"
 #include "../home/system.hpp"
+#include "../pause/pause.hpp"
 #include "demo.hpp"
 
 namespace wl3::action_help {
@@ -39,9 +40,9 @@ void ActionHelp::run_state()
 	case 2: home::darken_bg_to_pal(gb_, FADE_SPEED_FAST); break;
 	case 3: update(); break;
 	case 4: home::fade_bg_to_white(gb_, FADE_SPEED_FAST); break;
-	case 5: routines_.call(ADDR_ReturnToPauseMenuFromActionHelp); break;
+	case 5: pause::return_from_action_help(gb_); break;
 	case 6: case 7: case 8: case 9: case 10: case 11: case 12: case 13: case 14:
-		routines_.call(ADDR_DebugReset);
+		home::debug_reset(gb_);
 		break;
 	default: unrealistic(); break;
 	}
@@ -167,7 +168,7 @@ void ActionHelp::update()
 void ActionHelp::close()
 {
 	if (wram_.power_up_level() & ACTION_HELP_TITLE_SCREEN) {
-		routines_.call(ADDR_InitWithoutDemoPowerUpReset); // back to the title
+		home::reset_after_demo(gb_); // back to the title
 		return;
 	}
 	// back to the pause menu
@@ -176,7 +177,7 @@ void ActionHelp::close()
 	wram_.animated_tiles_frame_count() = 0;
 	wram_.animated_tiles_frame() = 0;
 	wram_.unk_3d50d() = 0;
-	routines_.call(ADDR_ResumeNormalVolume);
+	home::resume_normal_volume(gb_);
 	++wram_.sub_state();
 }
 
@@ -257,13 +258,13 @@ void ActionHelp::select_power_up()
 	ram(rVBK) = VRAM1;
 	uint8_t level = wram_.power_up_level() & POWER_UP_MASK;
 	if (level >= previous) {
-		routines_.call(ADDR_WaitNextHBlank);
+		home::wait_next_hblank(gb_);
 		colour_slot(previous, 0x03);
 	}
 	uint8_t picked = power_up;
 	if (level >= picked) {
 		uint8_t pals = ROM(gb_, PowerUpOBPals)[picked];
-		routines_.call(ADDR_WaitNextHBlank);
+		home::wait_next_hblank(gb_);
 		colour_slot(picked, pals);
 	}
 	ram(rVBK) = 0;

@@ -254,8 +254,8 @@ public:
 
 		// enable BG and OBJ
 		mem[rLCDC] = LCDC_BG_ON | LCDC_OBJ_ON;
-		routines_.call(ADDR_ClearVRAM);
-		routines_.call(ADDR_EnableDoubleSpeed);
+		home::clear_vram(gb_);
+		home::enable_double_speed(gb_);
 		if (mem.cgb()) {
 			mem[rVBK] = 0;
 			mem[rWBK] = 0;
@@ -265,13 +265,13 @@ public:
 		// .clear_wram: all WRAM but the stack, OAM, and HRAM but
 		// hDemoPowerUp, hUnused_fffd and hCGB
 		fill(gb_, 0xc000, 0, 0x0f00); // STARTOF(WRAM0), SIZEOF(WRAM0) - SIZEOF("Stack")
-		routines_.call(ADDR_ClearWRAM);
+		home::clear_wram(gb_);
 		fill(gb_, 0xfe00, 0, 0x100); // STARTOF(OAM)
 		fill(gb_, 0xff80, 0, hDemoPowerUp - 0xff80); // STARTOF(HRAM)
 
 		// clear BGMap0 and BGMap1
 		home::fill_bg_map0(gb_, 0x7f);
-		routines_.call(ADDR_ClearBGMap1);
+		home::clear_bg_map1(gb_);
 
 		// BANK("Main State Table"), which the game loop runs with: for real,
 		// as play switches no banks after it, and a save state taken there
@@ -292,11 +292,11 @@ public:
 			mem[static_cast<uint16_t>(0xff00 | at++)] = mem[src];
 
 		// init VBlank function, HRAM call function
-		routines_.call(ADDR_VBlank_Ret);
-		routines_.call(ADDR_InitHRAMCallFunc);
+		home::vblank_ret(gb_);
+		home::init_hram_call_func(gb_);
 		mem[rIF] = 0;
 		mem[rIE] = IE_VBLANK;
-		routines_.call(ADDR_InitLCD);
+		home::init_lcd(gb_);
 
 		// enable SRAM
 		mem[rRAMG] = RAMG_SRAM_ENABLE;
@@ -309,10 +309,10 @@ public:
 			mem.state() = ST_GB_INCOMPATIBLE;
 			mem.sub_state() = 0;
 		} else {
-			routines_.call(ADDR_InitGameState);
+			home::init_game_state(gb_);
 		}
 		mem.joypad_pressed() = 0;
-		routines_.call(ADDR_FillWhiteBGPal);
+		home::apply_bg_pals(gb_, ADDR_PalsWhite);
 		mem[rLCDC] = LCDC_ON;
 
 		// init audio
@@ -324,6 +324,10 @@ public:
 };
 
 } // namespace
+
+void reset(GB *gb) { gb_call(gb, ADDR_Init); }
+void debug_reset(GB *gb) { gb_call(gb, ADDR_DebugReset); }
+void reset_after_demo(GB *gb) { gb_call(gb, ADDR_InitWithoutDemoPowerUpReset); }
 
 // Start, falling through Init into the game loop (EntryPoint's jp)
 void start(GB *gb) { HomeStart(gb).port_Start(); }

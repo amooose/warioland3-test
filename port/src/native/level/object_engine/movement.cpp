@@ -2,6 +2,7 @@
 // (wCurObjVar3 is the place in it) or x (wCurObjVar2). A table ends in $80:
 // its last distance goes on, or it starts over.
 #include "shared_states.hpp"
+#include "../collisions.hpp"
 
 namespace wl3::level {
 
@@ -37,7 +38,7 @@ void SharedStates::move_platform_y_by(uint16_t table)
 		return;
 	flags() &= ~OBJFLAG_STEPPED;
 	home::move_wario_y(gb_, distance);
-	routines_.farcall(BANK_Func_19720, ADDR_Func_19720);
+	routines_.in_bank(BANK_Func_19720, ADDR_Func_19720, [&] { follow_ground(gb_); });
 }
 
 // Steps of a number of frames (wCurObjVar1 counts them), dy and dx, from

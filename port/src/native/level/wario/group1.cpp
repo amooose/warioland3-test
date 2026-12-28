@@ -73,7 +73,7 @@ void update_wario_states_group1(GB *gb, uint8_t state)
 	case WST_PIPE_GOING_UP: Entering(gb).update_pipe_up(); return;
 	}
 	if (state <= WST_TELEPORTING) // the unused states
-		Routines(gb).call_in(BANK_InvalidWarioStateReset, ADDR_InvalidWarioStateReset);
+		home::reset(gb);
 	else if (gb->test.active) // the asm jumps through whatever follows its table
 		gb->test.unrealistic = true;
 }
@@ -103,167 +103,13 @@ void update_wario_states(GB *gb)
 			[&] { update_wario_states_group4(gb); });
 }
 
-namespace {
-
-// CrouchOrSlide, SetState_Idling and StartFall as the asm leaves the
-// registers: they're reached from inside the collision checks (Func_19832
-// farcalls CrouchOrSlide; BlockFunc_WalkthroughPipe and
-// BlockFunc_LightSource the other two, through RecoverFromTransformation),
-// whose register-level callers see what they leave (ZipLineFunc reads c
-// after Func_19706), and the liveness script can't follow them all
-class StandingExact : public AsmModule {
-public:
-	explicit StandingExact(GB *gb) : AsmModule(gb, BANK_Func_1e6ea) {}
-
-	void CrouchOrSlide()
-	{
-		if (ld_and(wWarioSlopeInteraction)) {
-			SetState_Sliding();
-			return;
-		}
-		collision_box(-1, -15, -9, 9);
-		mem_.wario_state() = WST_CROUCHING;
-		static const uint16_t zero[] = {wWarioStateCounter, wWarioStateCycles, wGrabState,
-			wAttackCounter, wWalkVelIndex, wJumpVelTable, wJumpVelIndex, 0};
-		clear(zero);
-		mem_.is_crouching() = TRUE;
-		if (mem_.joypad_down() & (PAD_RIGHT | PAD_LEFT)) {
-			SetState_CrouchWalking();
-			return;
-		}
-		load_gfx(BANK_WarioWalkGfx, ADDR_WarioWalkGfx);
-		set_oam(BANK_OAM_1426c, ADDR_OAM_1426c);
-		mem_.frame_duration() = 0;
-		mem_.animation_frame() = 0;
-		ld_cp(wDirection, DIRECTION_RIGHT);
-		set_frameset(ZF ? ADDR_Frameset_14a3b : ADDR_Frameset_14a38);
-		anim(OAM1);
-	}
-
-	void get_pos_with_offset(int dy, int dx)
-	{
-		auto x = static_cast<uint16_t>(mem_.wario_x() + dx);
-		auto y = static_cast<uint16_t>(mem_.wario_y() + dy);
-		mem_.pos_x() = x;
-		mem_.pos_y() = y;
-	}
-
-	void SetState_Sliding()
-	{
-		mem_.wario_state() = WST_SLIDING;
-		static const uint16_t zero[] = {wSFXLoopCounter, wIsCrouching, wFrameDuration,
-			wAnimationFrame, wWarioStateCounter, wWarioStateCycles, wWalkVelIndex, wGrabState, 0};
-		clear(zero);
-		mem_.is_rolling() = TRUE;
-		collision_box(-1, -27, -9, 9);
-		load_gfx(BANK_WarioSlideGfx, ADDR_WarioSlideGfx);
-		set_oam(BANK_OAM_1644a, ADDR_OAM_1644a);
-		if (!ld_bit(wWarioSlopeInteraction, LEFT_SLOPE_F)) {
-			get_pos_with_offset(-0x0c, 0x0c);
-			Routines(gb_).in_bank(BANK_CreateParticle, ADDR_CreateParticle, [&] { create_particle(gb_, PARTICLE_SLIDE_DUST_LEFT); });
-			st(wDirection, DIRECTION_LEFT);
-			set_frameset(ADDR_Frameset_16708);
-		} else {
-			get_pos_with_offset(-0x0c, -0x0c);
-			Routines(gb_).in_bank(BANK_CreateParticle, ADDR_CreateParticle, [&] { create_particle(gb_, PARTICLE_SLIDE_DUST_RIGHT); });
-			st(wDirection, DIRECTION_RIGHT);
-			set_frameset(ADDR_Frameset_1671d);
-		}
-		anim(OAM1);
-	}
-
-	void SetState_CrouchWalking()
-	{
-		collision_box(-1, -15, -9, 9);
-		mem_.wario_state() = WST_CROUCH_WALKING;
-		mem_.is_crouching() = TRUE;
-		static const uint16_t zero[] = {wSFXLoopCounter, wFrameDuration, wAnimationFrame,
-			wWarioStateCounter, wWarioStateCycles, wAttackCounter, wGrabState, 0};
-		clear(zero);
-		set_oam(BANK_OAM_1426c, ADDR_OAM_1426c);
-		load_gfx(BANK_WarioWalkGfx, ADDR_WarioWalkGfx);
-		ld_cp(wDirection, DIRECTION_RIGHT);
-		set_frameset(ZF ? ADDR_Frameset_14a2f : ADDR_Frameset_14a26);
-		anim(OAM1);
-	}
-	void SetState_Idling()
-	{
-		xor_a();
-		mem_.walk_vel_index() = 0;
-		mem_.wario_state() = WST_IDLING;
-		static const uint16_t zero[] = {wFrameDuration, wAnimationFrame, wJumpVelIndex,
-			wJumpVelTable, wWarioStateCounter, wWarioStateCycles, wIsSmashAttacking,
-			wIsCrouching, wAttackCounter, wGrabState, 0};
-		clear(zero);
-		coll_box_blrt();
-		run_up_collision();
-		ld_cp(wWarioState, WST_IDLING);
-		if (!ZF) {
-			return;
-		}
-		if (b_and()) {
-			CrouchOrSlide();
-			return;
-		}
-		load_gfx(BANK_WarioIdleGfx, ADDR_WarioIdleGfx);
-		set_oam(BANK_OAM_14000, ADDR_OAM_14000);
-		frameset_by_dir(ADDR_Frameset_14252, ADDR_Frameset_1425f);
-		anim(OAM1);
-	}
-
-	void StartFall()
-	{
-		xor_a();
-		mem_.jumping_upwards() = FALSE;
-		StartFall_SkipResetJumpUpwards(); // fallthrough
-	}
-
-	void StartFall_SkipResetJumpUpwards()
-	{
-		st(wJumpVelIndex, FALLING_JUMP_VEL_INDEX);
-		StartJump(); // jr
-	}
-
-	void StartJump()
-	{
-		bool high = mem_.power_up_level() >= HIGH_JUMP_BOOTS && (mem_.joypad_down() & (1 << B_PAD_UP));
-		mem_.jump_vel_table() = high ? JUMP_VEL_HIGH_JUMP : JUMP_VEL_NORMAL;
-		SetState_Airborne(); // fallthrough
-	}
-
-	void SetState_Airborne()
-	{
-		xor_a();
-		mem_.wario_slope_interaction() = 0;
-		st(wWarioState, WST_AIRBORNE);
-		static const uint16_t zero[] = {wFrameDuration, wAnimationFrame, wWarioStateCounter,
-			wWarioStateCycles, wIsCrouching, wAttackCounter, 0};
-		clear(zero);
-		collision_box(-1, -27, -9, 9);
-		load_gfx(BANK_WarioAirborneGfx, ADDR_WarioAirborneGfx);
-		set_oam(BANK_OAM_15955, ADDR_OAM_15955);
-		set_frameset(facing_right() ? ADDR_Frameset_15f97 : ADDR_Frameset_15f94);
-		anim(OAM1);
-		move_up_if_on_steppable_object();
-	}
-
-	void move_up_if_on_steppable_object()
-	{
-		if (!ld_and(wIsOnSteppableObject))
-			return;
-		home::move_wario_y(gb_, -2);
-	}
-};
-
-} // namespace
-
 } // namespace wl3::level
 
 using namespace wl3::level;
 using namespace wl3::level::wario;
 
 // Every caller of these reads no register after them (the asm liveness
-// check): they clobber them all, but for the three of StandingExact.
+// check): they clobber them all.
 PORT_EX(Func_1e6ea, 0, ALL_REGISTERS) { OnFoot(gb).animate_walking(); }
 PORT_COVERED(SetState_Turning);
 PORT_COVERED(SetState_Attacking);
@@ -280,14 +126,14 @@ PORT_COVERED(Func_1f6c2);
 PORT_COVERED(HandleWaterSurfaceFloatingMovement);
 PORT_COVERED(StartJump);
 PORT_COVERED(SetState_Walking_ResetWalkVel);
-PORT_EX(CrouchOrSlide, 0, ALL_REGISTERS) { StandingExact(gb).CrouchOrSlide(); }
+PORT_EX(CrouchOrSlide, 0, ALL_REGISTERS) { Crouching(gb).enter(); }
 PORT_EX(StartCrouchFall, 0, ALL_REGISTERS) { Crouching(gb).fall(); }
 PORT_EX(StartCrouchJump, 0, ALL_REGISTERS) { Crouching(gb).jump(); }
 PORT_COVERED(StartFall_SkipResetJumpUpwards);
 PORT_EX(StartJump_FromInput, 0, ALL_REGISTERS) { InAir(gb).jump(); }
 PORT_EX(DiveFromSurface_SkipSplash, 0, ALL_REGISTERS) { Swimming(gb).dive_in(); }
 PORT_COVERED(SurfaceFromUnderwater);
-PORT_EX(StartFall, 0, ALL_REGISTERS) { StandingExact(gb).StartFall(); }
+PORT_EX(StartFall, 0, ALL_REGISTERS) { InAir(gb).fall(); }
 PORT_COVERED(StartJump_FromWaterSurface);
 PORT_EX(StartJump_FromSand, 0, ALL_REGISTERS) { InAir(gb).jump_out_of_sand(); }
 PORT_COVERED(DiveFromSurface);
@@ -318,7 +164,7 @@ PORT_COVERED(Func_1de3f);
 PORT_EX(DoGroundPound, 0, ALL_REGISTERS) { InAir(gb).pound_ground(); }
 PORT_EX(DoWarioGroundShake, 0, ALL_REGISTERS) { InAir(gb).shake_the_ground(); }
 PORT_COVERED(HandleGroundShake);
-PORT_EX(SetState_Idling, 0, ALL_REGISTERS) { StandingExact(gb).SetState_Idling(); }
+PORT_EX(SetState_Idling, 0, ALL_REGISTERS) { OnFoot(gb).enter_standing(); }
 PORT_EX(WalkIfPossible_Right, 0, ALL_REGISTERS) { OnFoot(gb).walk_right_if_possible(); }
 PORT_EX(WalkIfPossible_Left, 0, ALL_REGISTERS) { OnFoot(gb).walk_left_if_possible(); }
 PORT_COVERED(Func_1ec19);

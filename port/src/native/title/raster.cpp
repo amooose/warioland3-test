@@ -4,11 +4,13 @@
 // function copied to wVBlankFunc, as plain C++. The raster effects' callers
 // are the title's state table (C++, by address), which leaves a and f as
 // the asm does: their hooks set them.
-#include "../asm_module.hpp"
 #include "../flags.hpp"
 #include "../home/memory.hpp"
 #include "../home/system.hpp"
+#include "../home/vblank.hpp"
+#include "../routines.hpp"
 #include "../video/renderer.hpp"
+#include "title.hpp"
 
 namespace wl3::title {
 
@@ -23,6 +25,8 @@ void scroll_after(GB *gb, uint8_t ly, uint8_t scx, uint8_t scy)
 	mem[rSCX] = scx;
 	mem[rSCY] = scy;
 }
+
+} // namespace
 
 // PanIntroBackgroundLayers: the intro airplane scene's background, each
 // horizontal layer scrolling at its own speed (unless wceef); false if
@@ -54,26 +58,32 @@ bool adjust_japanese_time_attack_description_window(GB *gb, uint8_t *last)
 	Memory mem(gb);
 	if (mem.language())
 		return false;
+	uint8_t scy = 0;
 	static const uint8_t lines[] = {0x2f, 0x38, 0x41, 0x5a, 0x63, 0x6c};
 	for (uint8_t ly : lines) {
-		*last = mem[rSCY];
-		scroll_after(gb, ly, mem[rSCX], static_cast<uint8_t>(*last + 0x07));
+		scy = mem[rSCY];
+		scroll_after(gb, ly, mem[rSCX], static_cast<uint8_t>(scy + 0x07));
 	}
+	if (last)
+		*last = scy;
 	return true;
 }
 
-class TitleRaster : public AsmModule {
+namespace {
+
+class TitleVBlank : public home::VBlankFunction {
 public:
-	explicit TitleRaster(GB *gb) : AsmModule(gb, BANK_PanIntroBackgroundLayers) {}
+	explicit TitleVBlank(GB *gb) : VBlankFunction(gb) {}
 
 	// VBlank_Title.Func, as copied to wVBlankFunc, plain over memory: the
 	// V-Blank handler pushes and pops every register around it. The title
 	// box's two tilemap rows (wcee4 bit 7), the scroll, then
 	// hTransferVirtualOAM (a = wVirtualOAM's page).
-	void port_VBlank_Title__Func()
+	void run()
 	{
 		uint8_t bank = mem_.rom_bank();
-		bankswitch(BANK_TitleScreenBoxTilemap);
+		Routines routines(gb_);
+		routines.switch_bank(BANK_TitleScreenBoxTilemap);
 		if (mem_.unk_cee4() & 0x80) {
 			mem_[rVBK] = 0;
 			constexpr uint16_t dest = v0BGMap0 + 14 * TILEMAP_WIDTH + 4; // debgcoord 4, 14
@@ -81,11 +91,9 @@ public:
 			home::copy(gb_, ROM(gb_, TitleScreenBoxTilemap) + 12, dest + TILEMAP_WIDTH, 12);
 			mem_.unk_cee4() &= 0x7f;
 		}
-		bankswitch(bank);
-		mem_[rSCY] = mem_.scy();
-		mem_[rSCX] = mem_.scx();
-		cpu_.a = static_cast<uint8_t>(wVirtualOAM >> 8);
-		transfer_virtual_oam(gb_);
+		routines.switch_bank(bank);
+		scroll();
+		transfer_sprites();
 	}
 };
 
@@ -120,4 +128,4 @@ PORT_EX(AdjustJapaneseTimeAttackDescriptionWindow, 0, ALL_REGISTERS & ~(R_A | R_
 		gb->cpu.f = flags::and_(gb->cpu.a);
 	}
 }
-PORT_LOCAL_EX(VBlank_Title, Func, 0, ALL_REGISTERS) { TitleRaster(gb).port_VBlank_Title__Func(); }
+PORT_LOCAL_EX(VBlank_Title, Func, 0, ALL_REGISTERS) { TitleVBlank(gb).run(); }

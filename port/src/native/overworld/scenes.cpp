@@ -4,6 +4,13 @@
 // arrows appear), a level highlighted, or a side's own function (bank2d).
 // Each event's scene is a list of actions in OWSceneParams. See
 // overworld.hpp.
+#include "scenes.hpp"
+#include "animations.hpp"
+#include "side_animations.hpp"
+#include "scene_init.hpp"
+#include "map_functions.hpp"
+#include "events.hpp"
+#include "palettes.hpp"
 #include "overworld.hpp"
 
 namespace wl3::overworld {
@@ -45,12 +52,6 @@ uint16_t attr_of(uint16_t tile)
 }
 
 } // namespace
-
-void Scenes::unrealistic()
-{
-	if (gb_->test.active)
-		gb_->test.unrealistic = true;
-}
 
 // AddOffsetInPointerTable: hl + a * 2 (the carry of a * 2 into d)
 uint16_t Scenes::add_offset(uint16_t hl, uint8_t a)
@@ -127,11 +128,11 @@ void Scenes::init()
 	for (;;) {
 		wram_.unk_2d078() = 0;
 		Events::Unlocked unlocked = Events(gb_).event_unlocked(wram_.temp_event());
-		wram_.unk_2d065() = unlocked.all;
+		wram_.event_status() = unlocked.all;
 		// the asm's c, TRUE unless the last treasure is one of them: seen
 		// before
 		if (unlocked.all && !unlocked.not_last)
-			wram_.unk_2d065() = SEEN;
+			wram_.event_status() = SEEN;
 		prepare_scene();
 		uint8_t next = static_cast<uint8_t>(wram_.temp_event() + 1);
 		if (next == NUM_EVENTS)
@@ -161,10 +162,10 @@ void Scenes::init_action()
 		return;
 	case DO_OW_FUNC:
 	case SPECIAL_ACTION: // InitOWObjects
-		routines_.farcall(BANK__InitOWObjects, ADDR__InitOWObjects);
+		routines_.in_bank(BANK__InitOWObjects, ADDR__InitOWObjects, [&] { SceneInit(gb_).run(); });
 		return;
 	case HIGHLIGHT_LEVEL: // InitHighlightLevelScene: its star's palettes
-		if (wram_.unk_2d065() == SEEN)
+		if (wram_.event_status() == SEEN)
 			copy_far_bytes(BANK_Pals_848e0, ADDR_Pals_848e0, wTempPals2 + 4 * PAL_SIZE, 2 * PAL_SIZE);
 		return;
 	default: // Func_81e44: debug_nop, or past the table
@@ -176,7 +177,7 @@ void Scenes::init_action()
 // DrawUnlockedLevels: an unlocked level's path's arrows, already there
 void Scenes::draw_unlocked_levels()
 {
-	if (!static_cast<uint8_t>(wram_.unk_2d065() << 1))
+	if (!static_cast<uint8_t>(wram_.event_status() << 1))
 		return; // not unlocked
 	wram_.unk_2d072() = 0;
 	get_unlocked_level_data();
@@ -254,9 +255,9 @@ void Scenes::get_unlocked_level_data()
 	wram_.unlocked_level_arrows_ptr() = mem_.word(arrows);
 
 	uint16_t coords = map_level_coords(wram_.level1());
-	wram_.unk_2d069() = mem_[coords];
+	wram_.wario_level_y() = mem_[coords];
 	wram_.owy_coord1() = mem_[coords];
-	wram_.unk_2d06a() = mem_[static_cast<uint16_t>(coords + 1)];
+	wram_.wario_level_x() = mem_[static_cast<uint16_t>(coords + 1)];
 	wram_.owx_coord1() = mem_[static_cast<uint16_t>(coords + 1)];
 	coords = map_level_coords(wram_.level2());
 	wram_.owy_coord2() = mem_[coords];
@@ -359,16 +360,16 @@ void Scenes::place_queued_tiles()
 
 void Scenes::update()
 {
-	routines_.farcall(BANK_UpdateCommonOWAnimations, ADDR_UpdateCommonOWAnimations);
-	routines_.farcall(BANK_UpdateMapSideOWAnimations, ADDR_UpdateMapSideOWAnimations);
+	routines_.in_bank(BANK_UpdateCommonOWAnimations, ADDR_UpdateCommonOWAnimations, [&] { CommonAnimations(gb_).update(); });
+	routines_.in_bank(BANK_UpdateMapSideOWAnimations, ADDR_UpdateMapSideOWAnimations, [&] { SideAnimations(gb_).update(); });
 	if (wram_.ow_bars_state() && wram_.joypad_pressed().bit(B_PAD_B)) {
 		end(); // skipped
 		return;
 	}
-	++wram_.unk_2d014();
-	switch (wram_.unk_2d013()) {
+	++wram_.scene_frames();
+	switch (wram_.scene_step()) {
 	case 0: // Func_818e7
-		if (wram_.unk_2d014() < 4)
+		if (wram_.scene_frames() < 4)
 			return;
 		break;
 	case 1: // Func_818f6: the action, until it clears its param
@@ -377,15 +378,15 @@ void Scenes::update()
 			return;
 		break;
 	case 2: // Func_81900: the next action, here or on another side
-		if (wram_.unk_2d014() < 4)
+		if (wram_.scene_frames() < 4)
 			return;
 		if (!next_params()) {
 			end();
 			return;
 		}
 		if (wram_.ow_scene_map_side() == wram_.cur_map_side()) {
-			wram_.unk_2d014() = 0;
-			wram_.unk_2d013() = 0;
+			wram_.scene_frames() = 0;
+			wram_.scene_step() = 0;
 			return;
 		}
 		stop_sfx();
@@ -396,8 +397,8 @@ void Scenes::update()
 		return;
 	}
 	// Func_818ed
-	wram_.unk_2d014() = 0;
-	++wram_.unk_2d013();
+	wram_.scene_frames() = 0;
+	++wram_.scene_step();
 }
 
 // Func_81931: the scene is over
@@ -432,7 +433,7 @@ void Scenes::play_action()
 		return;
 	case DO_OW_FUNC:
 	case SPECIAL_ACTION: // DoOWFunction
-		routines_.farcall(BANK__DoOWFunction, ADDR__DoOWFunction);
+		routines_.in_bank(BANK__DoOWFunction, ADDR__DoOWFunction, [&] { MapFunctions(gb_).run(); });
 		return;
 	case HIGHLIGHT_LEVEL:
 		highlight_level();
@@ -447,7 +448,7 @@ void Scenes::play_action()
 void Scenes::next_step()
 {
 	wram_.ow_func_counter() = 0;
-	++wram_.unk_2d062();
+	++wram_.map_function_step();
 }
 
 // Func_82c29: the action is over
@@ -455,7 +456,7 @@ void Scenes::finish_action()
 {
 	wram_.ow_scene_action_param() = 0;
 	wram_.ow_func_counter() = 0;
-	wram_.unk_2d062() = 0;
+	wram_.map_function_step() = 0;
 }
 
 // Func_82c1d: wait until the counter passes frames
@@ -472,13 +473,10 @@ bool Scenes::common_step(uint8_t step)
 {
 	switch (step) {
 	case GREY: // fade to grey
-		routines_.farcall(BANK_OWGreyTransition, ADDR_OWGreyTransition);
+		routines_.in_bank(BANK_OWGreyTransition, ADDR_OWGreyTransition, [&] { Palettes(gb_).grey_transition(); });
 		if (wram_.ow_pal_transition_state())
 			return true;
-		gb_->cpu.ime = false; // di
-		set_vblank_ow_scene(gb_);
-		gb_->cpu.ime = true; // ei
-		gb_->cpu.ime_delay = 0;
+		without_interrupts([&] { set_vblank_ow_scene(gb_); });
 		next_step();
 		return true;
 	case GREY_DONE:
@@ -487,7 +485,7 @@ bool Scenes::common_step(uint8_t step)
 	case NAME: { // the level's name, if it isn't an exit
 		uint8_t level = wram_.level2();
 		if (level >= OW_EXITS) {
-			wram_.unk_2d062() += 2; // no name to fade in
+			wram_.map_function_step() += 2; // no name to fade in
 			wram_.ow_func_counter() = 0;
 			return true;
 		}
@@ -504,7 +502,7 @@ bool Scenes::common_step(uint8_t step)
 	case STAR_PALS:
 		if (wram_.ow_func_counter() < STAR_PALS_WAIT)
 			return true;
-		routines_.farcall(BANK_LoadOWStarIndicatorPals, ADDR_LoadOWStarIndicatorPals);
+		routines_.in_bank(BANK_LoadOWStarIndicatorPals, ADDR_LoadOWStarIndicatorPals, [&] { Palettes(gb_).star_indicator_pals(); });
 		next_step();
 		return true;
 	default:
@@ -518,7 +516,7 @@ void Scenes::unlock_level()
 	++wram_.ow_func_counter();
 	static constexpr Shared SHARED[16] = {
 		NOT_SHARED, GREY, GREY_DONE, NAME, NAME_FADE, STAR_PALS};
-	uint8_t step = wram_.unk_2d062();
+	uint8_t step = wram_.map_function_step();
 	if (step < 16 && SHARED[step]) {
 		common_step(SHARED[step]);
 		return;
@@ -593,7 +591,7 @@ void Scenes::unlock_level()
 		if (wram_.ow_func_counter() < NEW_LEVEL_WAIT)
 			return;
 		wram_.ow_scene_action_param() = 0;
-		wram_.unk_2d062() = 0;
+		wram_.map_function_step() = 0;
 		return;
 	default:
 		unrealistic();
@@ -638,7 +636,7 @@ void Scenes::highlight_level()
 	++wram_.ow_func_counter();
 	static constexpr Shared SHARED[11] = {
 		NOT_SHARED, NOT_SHARED, GREY, GREY_DONE, NAME, NAME_FADE, STAR_PALS};
-	uint8_t step = wram_.unk_2d062();
+	uint8_t step = wram_.map_function_step();
 	if (step < 11 && SHARED[step]) {
 		common_step(SHARED[step]);
 		return;
@@ -721,27 +719,14 @@ void Scenes::draw_marker()
 
 } // namespace wl3::overworld
 
+using wl3::overworld::Scenes;
+
 // The entry points init.asm calls (overworld.cpp, C++ too); what runs after
 // each loads its own registers.
-PORT_EX(Func_81dce, 0, ALL_REGISTERS)
-{
-	wl3::overworld::Scenes(gb).init();
-}
-
-PORT_EX(Func_818ad, 0, ALL_REGISTERS)
-{
-	wl3::overworld::Scenes(gb).update();
-}
-
-PORT_EX(Func_82bb8, 0, ALL_REGISTERS)
-{
-	wl3::overworld::Scenes(gb).draw_unlock_marker();
-}
-
-PORT_EX(Func_82bda, 0, ALL_REGISTERS)
-{
-	wl3::overworld::Scenes(gb).draw_highlight_marker();
-}
+PORT_EX(Func_81dce, 0, ALL_REGISTERS) { Scenes(gb).init(); }
+PORT_EX(Func_818ad, 0, ALL_REGISTERS) { Scenes(gb).update(); }
+PORT_EX(Func_82bb8, 0, ALL_REGISTERS) { Scenes(gb).draw_unlock_marker(); }
+PORT_EX(Func_82bda, 0, ALL_REGISTERS) { Scenes(gb).draw_highlight_marker(); }
 
 PORT_COVERED(Func_81e44);
 PORT_COVERED(InitOWObjects);

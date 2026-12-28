@@ -106,7 +106,7 @@ void update_wario_states_group3(GB *gb)
 	case WST_IN_BUBBLE: InBubble(gb).update(); return;
 	}
 	if (state >= WST_UNUSED_A6 && state <= WST_UNUSED_AF)
-		Routines(gb).call_in(BANK_InvalidWarioStateReset, ADDR_InvalidWarioStateReset);
+		home::reset(gb);
 	else if (gb->test.active) // the asm jumps through whatever follows its table
 		gb->test.unrealistic = true;
 }
@@ -132,7 +132,7 @@ using namespace wl3::level;
 using namespace wl3::level::wario;
 
 // Every caller of these reads no register after them (the asm liveness
-// check): they clobber them all, but for SetState_ZombieRecovering.
+// check): they clobber them all.
 PORT_COVERED(DecrementTransformationDuration);
 PORT_COVERED(Func_28c15);
 PORT_COVERED(SetState_Hot);
@@ -150,15 +150,7 @@ PORT_COVERED(SetState_ZombieWalking);
 PORT_COVERED(SetState_ZombieTurning);
 PORT_COVERED(SetState_ZombieAirborne);
 PORT_EX(SetState_ZombieKnockBack, 0, ALL_REGISTERS) { Zombie(gb).enter_knocked_back(); }
-// BlockFunc_LightSource farcalls it from inside a collision check, and the
-// check's register-level callers may read what the block function leaves:
-// it leaves b to l alone, and a and f as its xor a
-PORT_EX(SetState_ZombieRecovering, 0, ALL_REGISTERS)
-{
-	Zombie(gb).enter_recovering();
-	gb->cpu.a = 0;
-	gb->cpu.f = FLAG_Z;
-}
+PORT_EX(SetState_ZombieRecovering, 0, ALL_REGISTERS) { Zombie(gb).enter_recovering(); }
 PORT_COVERED(SetState_BouncyAirborne);
 PORT_COVERED(SetState_BouncyUpsideDown);
 PORT_COVERED(SetState_BouncyFloor);

@@ -33,8 +33,8 @@ void SharedStates::picked_up(Side facing)
 	if (grab == GRAB_IDLE) {
 		hold_above_wario(facing);
 		look_at(y(), x());
-		mem_.unk_c1ca() = FALSE;
-		if (landing_floor() && !mem_.unk_c1ca()) { // no room up there
+		mem_.touched_floor() = FALSE;
+		if (landing_floor() && !mem_.touched_floor()) { // no room up there
 			y() = static_cast<uint16_t>(y() + 16);
 			drop_held(facing);
 		} else {
@@ -176,7 +176,7 @@ void SharedStates::fly_thrown(Side side, bool fully)
 	mem_.pos_x() = x();
 	if (state_duration()) {
 		mem_.pos_y() = y();
-		mem_.unk_c1ca() = FALSE;
+		mem_.touched_floor() = FALSE;
 		next_block();
 		const bool landed = landing_floor();
 		mem_.unk_ffa0() = 3;

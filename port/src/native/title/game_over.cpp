@@ -21,9 +21,9 @@ void GameOver::run_state()
 	case 3: update(); break;
 	case 4: wake_up(); break;
 	case 5: home::fade_bg_to_white(gb_, FADE_SPEED_SLOW); break;
-	case 6: routines_.call(ADDR_Init); break; // GameOverReset
+	case 6: home::reset(gb_); break; // GameOverReset
 	case 7: case 8: case 9: case 10: case 11: case 12: case 13: case 14: case 15:
-		routines_.call(ADDR_DebugReset);
+		home::debug_reset(gb_);
 		break;
 	default: unrealistic(); break;
 	}
@@ -37,7 +37,7 @@ void GameOver::init()
 	load_pals();
 	load_gfx();
 	load_tilemap();
-	routines_.call(ADDR_VBlank_GameOver);
+	home::set_default_vblank(gb_);
 
 	ram(rSCX) = 0;
 	wram_.scx() = 0;

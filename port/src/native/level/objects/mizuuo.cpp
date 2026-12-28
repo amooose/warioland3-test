@@ -168,12 +168,12 @@ PORT_LOCAL_EX(MizuuoFunc, Update4, 0, ALL_REGISTERS) { Mizuuo(gb).diving(); }
 // MoveObjectLeft_Fast / Right_Fast leave h at wCurObj's page
 PORT_EX(MizzouProjectileFunc_Left, 0, ALL_REGISTERS)
 {
-	gb_call(gb, ADDR_MoveObjectLeft_Fast);
+	wl3::home::move_object_x(gb, -2);
 	Mizuuo(gb).spit(wCurObjFlags & 0xff00);
 }
 PORT_EX(MizzouProjectileFunc_Right, 0, ALL_REGISTERS)
 {
-	gb_call(gb, ADDR_MoveObjectRight_Fast);
+	wl3::home::move_object_x(gb, 2);
 	Mizuuo(gb).spit(wCurObjFlags & 0xff00);
 }
 PORT_EX(MizzouProjectileFunc, 0, ALL_REGISTERS) { Mizuuo(gb).spit(gb->cpu.h << 8); }

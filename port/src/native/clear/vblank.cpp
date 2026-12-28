@@ -1,14 +1,14 @@
 // clear/vblank (src/engine/clear/vblank.asm): the clear screens' V-Blank
 // functions.
-#include "../asm_module.hpp"
+#include "../home/vblank.hpp"
 
 namespace wl3::clear {
 
 namespace {
 
-class ClearVblank : public AsmModule {
+class VBlank : public home::VBlankFunction {
 public:
-	explicit ClearVblank(GB *gb) : AsmModule(gb, BANK_VBlank_ClearScreen) {}
+	explicit VBlank(GB *gb) : VBlankFunction(gb) {}
 
 	// The clear screens' V-Blank functions, as copied to wVBlankFunc,
 	// plain over memory: the V-Blank handler pushes and pops every register
@@ -31,21 +31,14 @@ public:
 		mem_[at] = last;
 	}
 
-	void transfer_oam()
-	{
-		cpu_.a = static_cast<uint8_t>(wVirtualOAM >> 8);
-		transfer_virtual_oam(gb_);
-	}
-
 	// VBlank_ClearScreen.Func: the scroll, and tile $71's rows rotated
-	void port_VBlank_ClearScreen__Func()
+	void clear_screen()
 	{
-		mem_[rSCY] = mem_.scy();
-		mem_[rSCX] = mem_.scx();
+		scroll();
 		mem_[rVBK] = 0;
 		rotate_tile_plane(v0Tiles2 + 0x71 * TILE_SIZE + (TILE_SIZE - 2));
 		rotate_tile_plane(v0Tiles2 + 0x71 * TILE_SIZE + (TILE_SIZE - 1));
-		transfer_oam();
+		transfer_sprites();
 	}
 
 	// the queue's next (big-endian address, byte) entry at at
@@ -58,10 +51,9 @@ public:
 
 	// VBlank_MusicalCoinsScreen.Func: the scroll, and the queued writes
 	// (wcee4 bit 7): an attribute (with its low bits set) or two tiles
-	void port_VBlank_MusicalCoinsScreen__Func()
+	void musical_coins()
 	{
-		mem_[rSCY] = mem_.scy();
-		mem_[rSCX] = mem_.scx();
+		scroll();
 		uint8_t queued = mem_.unk_cee4();
 		if (queued & 0x80) {
 			if (queued & 0x7f) { // .asm_d47d9
@@ -72,7 +64,7 @@ public:
 			}
 			mem_.unk_cee4() &= 0x7f;
 		}
-		transfer_oam();
+		transfer_sprites();
 	}
 };
 
@@ -80,7 +72,7 @@ public:
 
 } // namespace wl3::clear
 
-using wl3::clear::ClearVblank;
+using wl3::clear::VBlank;
 
-PORT_LOCAL_EX(VBlank_ClearScreen, Func, 0, ALL_REGISTERS) { ClearVblank(gb).port_VBlank_ClearScreen__Func(); }
-PORT_LOCAL_EX(VBlank_MusicalCoinsScreen, Func, 0, ALL_REGISTERS) { ClearVblank(gb).port_VBlank_MusicalCoinsScreen__Func(); }
+PORT_LOCAL_EX(VBlank_ClearScreen, Func, 0, ALL_REGISTERS) { VBlank(gb).clear_screen(); }
+PORT_LOCAL_EX(VBlank_MusicalCoinsScreen, Func, 0, ALL_REGISTERS) { VBlank(gb).musical_coins(); }

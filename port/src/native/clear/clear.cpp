@@ -2,6 +2,9 @@
 #include "../pause/pause.hpp"
 #include "../home/ow.hpp"
 #include "../engine/font_counts.hpp"
+#include "../home/wario.hpp"
+#include "../overworld/level_treasures.hpp"
+#include "../title/title.hpp"
 #include "clear.hpp"
 
 namespace wl3::clear {
@@ -75,7 +78,7 @@ void ClearScreen::run_state()
 	case SST_CLEAR_MUSICAL_COINS + 5: pencil_scribbles(); break;
 	case SST_CLEAR_EXIT: exit(); break;
 	case SST_CLEAR_EXIT + 1: case SST_CLEAR_EXIT + 2: case SST_CLEAR_EXIT + 3: case SST_CLEAR_EXIT + 4:
-		routines_.call(ADDR_DebugReset);
+		home::debug_reset(gb_);
 		break;
 	default: unrealistic(); break;
 	}
@@ -141,9 +144,9 @@ void ClearScreen::init()
 		routines_.load_pals_to_temp_pals1(ROM(gb_, Pals_1e0378));
 		routines_.load_pals_to_temp_pals2(ROM(gb_, Pals_1e03b8));
 	});
-	routines_.call(ADDR_LoadCollectedTreasurePal_ClearScreen);
+	home::load_collected_treasure_pal_clear_screen(gb_);
 	routines_.in_bank(BANK_LoadClearScreenGfx, ADDR_LoadClearScreenGfx, [&] { load_gfx(); });
-	routines_.farcall(BANK_LoadLevelTreasureData, ADDR_LoadLevelTreasureData);
+	routines_.in_bank(BANK_LoadLevelTreasureData, ADDR_LoadLevelTreasureData, [&] { overworld::LevelTreasures(gb_).load_for_level(); });
 	routines_.in_bank(BANK_Func_1e0045, ADDR_Func_1e0045, [&] {
 		mem_[rVBK] = VRAM1;
 		routines_.decompress(ROM(gb_, ClearScreenTreasureAttrmap), v1BGMap0);
@@ -629,10 +632,10 @@ void ClearScreen::exit()
 	mem_.timer_word().hi() = 0;
 	if (!wram_.game_mode_flags().bit(MODE_TIME_ATTACK_F) &&
 		(wram_.power_up_level() & ACTION_HELP_LEVEL_CLEAR)) {
-		routines_.call(ADDR_OpenActionHelp);
+		home::open_action_help(gb_);
 		return;
 	}
-	routines_.farcall(BANK_Func_4628, ADDR_Func_4628);
+	routines_.in_bank(BANK_Func_4628, ADDR_Func_4628, [&] { title::Title(gb_).return_from_action_help(); });
 }
 
 // The squares of the levels whose musical coins were all found, coloured.

@@ -84,7 +84,7 @@ void SaveScreen::init(bool backup)
 	routines_.disable_lcd();
 	if (backup) {
 		routines_.save_backup_vram();
-		routines_.call(ADDR_ClearBGMap1);
+		home::clear_bg_map1(gb_);
 	}
 	routines_.clear_virtual_oam();
 	routines_.in_bank(BANK_LoadSaveScreenPals, ADDR_LoadSaveScreenPals, [&] { load_pals(); });

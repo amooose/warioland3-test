@@ -24,6 +24,13 @@ public:
 	void burning(); // TorchFunc.Update
 	void ember_towards_wario(); // Func_40c19
 	void ember(); // TorchEmberCommonFunc
+	void ember_drifting(int dx) // every other frame
+	{
+		const bool odd = mem_.global_counter() & 1;
+		if (odd == (dx < 0))
+			home::move_object_x(gb_, dx);
+		ember();
+	}
 	void ember_out(); // .Destroy
 
 private:
@@ -180,9 +187,9 @@ PORT_EX(FlameBlockTorchFunc, 0, ALL_REGISTERS) { Torch(gb).flame_block_torch(); 
 PORT_EX(FlameBlockTorchUpdate, 0, ALL_REGISTERS) { Torch(gb).unlit(); }
 PORT_LOCAL_EX(FlameBlockTorchUpdate, Update, 0, ALL_REGISTERS) { Torch(gb).lit(); }
 PORT_EX(Func_40c19, 0, ALL_REGISTERS) { Torch(gb).ember_towards_wario(); }
-PORT_EX(TorchEmberLeft1Func, 0, ALL_REGISTERS) { gb_call(gb, ADDR_MoveObjectLeft); Torch(gb).ember(); }
-PORT_EX(TorchEmberRight1Func, 0, ALL_REGISTERS) { gb_call(gb, ADDR_MoveObjectRight); Torch(gb).ember(); }
-PORT_EX(TorchEmberLeft2Func, 0, ALL_REGISTERS) { gb_call(gb, ADDR_MoveObjectLeft_Slow); Torch(gb).ember(); }
-PORT_EX(TorchEmberRight2Func, 0, ALL_REGISTERS) { gb_call(gb, ADDR_MoveObjectRight_Slow); Torch(gb).ember(); }
+PORT_EX(TorchEmberLeft1Func, 0, ALL_REGISTERS) { wl3::home::move_object_x(gb, -1); Torch(gb).ember(); }
+PORT_EX(TorchEmberRight1Func, 0, ALL_REGISTERS) { wl3::home::move_object_x(gb, 1); Torch(gb).ember(); }
+PORT_EX(TorchEmberLeft2Func, 0, ALL_REGISTERS) { Torch(gb).ember_drifting(-1); }
+PORT_EX(TorchEmberRight2Func, 0, ALL_REGISTERS) { Torch(gb).ember_drifting(1); }
 PORT_EX(TorchEmberCommonFunc, 0, ALL_REGISTERS) { Torch(gb).ember(); }
 PORT_LOCAL_EX(TorchEmberCommonFunc, Destroy, 0, ALL_REGISTERS) { Torch(gb).ember_out(); }

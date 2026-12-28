@@ -4,6 +4,8 @@
 #include "../home/memory.hpp"
 #include "../home/ow.hpp"
 
+#include <initializer_list>
+
 namespace wl3::cutscenes {
 
 namespace {
@@ -27,70 +29,32 @@ void decompress_far_vram1(GB *gb, uint8_t bank, uint16_t gfx, uint16_t dest)
 	mem[rVBK] = 0;
 }
 
-void cutscenes1_gfx(GB *gb, bool vram1)
-{
-	if (vram1)
-		decompress_far_vram1(gb, BANK_Cutscenes1Gfx, ADDR_Cutscenes1Gfx, v1Tiles0);
-	else
-		decompress_far(gb, BANK_Cutscenes1Gfx, ADDR_Cutscenes1Gfx, v0Tiles0);
-}
+// The cutscenes' sprite sheets, and the tiles they go to (of either VRAM bank)
+struct Sheet {
+	uint8_t bank;
+	uint16_t gfx;
+	uint16_t dest;
+};
 
-void cutscenes2_gfx(GB *gb, bool vram1)
-{
-	(void)vram1;
-	decompress_far(gb, BANK_Cutscenes2Gfx, ADDR_Cutscenes2Gfx, v0Tiles0);
-}
+constexpr Sheet SHEET_1 = {BANK_Cutscenes1Gfx, ADDR_Cutscenes1Gfx, v0Tiles0};
+constexpr Sheet SHEET_2 = {BANK_Cutscenes2Gfx, ADDR_Cutscenes2Gfx, v0Tiles0};
+constexpr Sheet SHEET_3 = {BANK_Cutscenes3Gfx, ADDR_Cutscenes3Gfx, v0Tiles0};
+constexpr Sheet SHEET_4 = {BANK_Cutscenes4Gfx, ADDR_Cutscenes4Gfx, v0Tiles0};
+constexpr Sheet SHEET_5 = {BANK_Cutscenes5Gfx, ADDR_Cutscenes5Gfx, v0Tiles2};
+constexpr Sheet SHEET_7 = {BANK_Cutscenes7Gfx, ADDR_Cutscenes7Gfx, v0Tiles0};
+constexpr Sheet SHEET_8 = {BANK_Cutscenes8Gfx, ADDR_Cutscenes8Gfx, v0Tiles0};
+constexpr Sheet SHEET_9 = {BANK_Cutscenes9Gfx, ADDR_Cutscenes9Gfx, v0Tiles0};
+constexpr Sheet SHEET_10 = {BANK_Cutscenes10Gfx, ADDR_Cutscenes10Gfx, v0Tiles2};
+static_assert(v1Tiles0 == v0Tiles0 && v1Tiles2 == v0Tiles2);
 
-void cutscenes3_gfx(GB *gb, bool vram1)
+void load_sheets(GB *gb, bool vram1, std::initializer_list<Sheet> sheets)
 {
-	(void)vram1;
-	decompress_far(gb, BANK_Cutscenes3Gfx, ADDR_Cutscenes3Gfx, v0Tiles0);
-}
-
-void cutscenes4_gfx(GB *gb, bool vram1)
-{
-	(void)vram1;
-	decompress_far(gb, BANK_Cutscenes4Gfx, ADDR_Cutscenes4Gfx, v0Tiles0);
-}
-
-void cutscenes5_gfx(GB *gb, bool vram1)
-{
-	if (vram1)
-		decompress_far_vram1(gb, BANK_Cutscenes5Gfx, ADDR_Cutscenes5Gfx, v1Tiles2);
-	else
-		decompress_far(gb, BANK_Cutscenes5Gfx, ADDR_Cutscenes5Gfx, v0Tiles2);
-}
-
-void cutscenes7_gfx(GB *gb, bool vram1)
-{
-	if (vram1)
-		decompress_far_vram1(gb, BANK_Cutscenes7Gfx, ADDR_Cutscenes7Gfx, v1Tiles0);
-	else
-		decompress_far(gb, BANK_Cutscenes7Gfx, ADDR_Cutscenes7Gfx, v0Tiles0);
-}
-
-void cutscenes8_gfx(GB *gb, bool vram1)
-{
-	if (vram1)
-		decompress_far_vram1(gb, BANK_Cutscenes8Gfx, ADDR_Cutscenes8Gfx, v1Tiles0);
-	else
-		decompress_far(gb, BANK_Cutscenes8Gfx, ADDR_Cutscenes8Gfx, v0Tiles0);
-}
-
-void cutscenes9_gfx(GB *gb, bool vram1)
-{
-	if (vram1)
-		decompress_far_vram1(gb, BANK_Cutscenes9Gfx, ADDR_Cutscenes9Gfx, v1Tiles0);
-	else
-		decompress_far(gb, BANK_Cutscenes9Gfx, ADDR_Cutscenes9Gfx, v0Tiles0);
-}
-
-void cutscenes10_gfx(GB *gb, bool vram1)
-{
-	if (vram1)
-		decompress_far_vram1(gb, BANK_Cutscenes10Gfx, ADDR_Cutscenes10Gfx, v1Tiles2);
-	else
-		decompress_far(gb, BANK_Cutscenes10Gfx, ADDR_Cutscenes10Gfx, v0Tiles2);
+	for (const Sheet &sheet : sheets) {
+		if (vram1)
+			decompress_far_vram1(gb, sheet.bank, sheet.gfx, sheet.dest);
+		else
+			decompress_far(gb, sheet.bank, sheet.gfx, sheet.dest);
+	}
 }
 
 // LoadCutsceneBGMap: a compressed map (in "Cutscene BG Maps") to dest,
@@ -112,113 +76,25 @@ void set_top_rows_attributes(GB *gb, uint16_t bg_map, uint8_t attributes)
 
 } // namespace
 
-void load_cutscenes1_gfx_vram0(GB *gb)
-{
-	cutscenes1_gfx(gb, false);
-	cutscenes5_gfx(gb, false);
-}
-
-void load_cutscenes1_gfx_vram1(GB *gb)
-{
-	cutscenes1_gfx(gb, true);
-	cutscenes5_gfx(gb, true);
-}
-
-void load_cutscenes2_gfx(GB *gb)
-{
-	cutscenes2_gfx(gb, false);
-	cutscenes5_gfx(gb, false);
-}
-
-void load_cutscenes3_gfx(GB *gb)
-{
-	cutscenes3_gfx(gb, false);
-	cutscenes5_gfx(gb, false);
-}
-
-void load_cutscenes4_gfx(GB *gb)
-{
-	cutscenes4_gfx(gb, false);
-	cutscenes5_gfx(gb, false);
-}
-
-void load_cutscenes5_gfx_vram0(GB *gb)
-{
-	cutscenes5_gfx(gb, false);
-}
-
-void load_cutscenes5_gfx_vram1(GB *gb)
-{
-	cutscenes5_gfx(gb, true);
-}
-
-void load_cutscenes7_gfx_vram1(GB *gb)
-{
-	cutscenes7_gfx(gb, true);
-	cutscenes5_gfx(gb, true);
-}
-
-void load_cutscenes7_5_gfx(GB *gb)
-{
-	cutscenes7_gfx(gb, false);
-	cutscenes5_gfx(gb, false);
-}
-
-void load_cutscenes7_10_gfx(GB *gb)
-{
-	cutscenes7_gfx(gb, false);
-	cutscenes10_gfx(gb, false);
-}
-
-void load_cutscenes7_gfx_vram0(GB *gb)
-{
-	cutscenes7_gfx(gb, false);
-}
-
-void load_cutscenes8_gfx_vram0(GB *gb)
-{
-	cutscenes8_gfx(gb, false);
-	cutscenes5_gfx(gb, false);
-}
-
-void load_cutscenes8_5_gfx_vram1(GB *gb)
-{
-	cutscenes8_gfx(gb, true);
-	cutscenes5_gfx(gb, true);
-}
-
-void load_cutscenes8_10_gfx_vram1(GB *gb)
-{
-	cutscenes8_gfx(gb, true);
-	cutscenes10_gfx(gb, true);
-}
-
-void load_cutscenes8_gfx_vram1(GB *gb)
-{
-	cutscenes8_gfx(gb, true);
-}
-
-void load_cutscenes9_gfx_vram1(GB *gb)
-{
-	cutscenes9_gfx(gb, true);
-	cutscenes10_gfx(gb, true);
-}
-
-void load_cutscenes9_gfx_vram0(GB *gb)
-{
-	cutscenes9_gfx(gb, false);
-	cutscenes10_gfx(gb, false);
-}
-
-void load_cutscenes10_gfx_vram1(GB *gb)
-{
-	cutscenes10_gfx(gb, true);
-}
-
-void load_cutscenes10_gfx_vram0(GB *gb)
-{
-	cutscenes10_gfx(gb, false);
-}
+void load_cutscenes1_gfx_vram0(GB *gb) { load_sheets(gb, false, {SHEET_1, SHEET_5}); }
+void load_cutscenes1_gfx_vram1(GB *gb) { load_sheets(gb, true, {SHEET_1, SHEET_5}); }
+void load_cutscenes2_gfx(GB *gb) { load_sheets(gb, false, {SHEET_2, SHEET_5}); }
+void load_cutscenes3_gfx(GB *gb) { load_sheets(gb, false, {SHEET_3, SHEET_5}); }
+void load_cutscenes4_gfx(GB *gb) { load_sheets(gb, false, {SHEET_4, SHEET_5}); }
+void load_cutscenes5_gfx_vram0(GB *gb) { load_sheets(gb, false, {SHEET_5}); }
+void load_cutscenes5_gfx_vram1(GB *gb) { load_sheets(gb, true, {SHEET_5}); }
+void load_cutscenes7_gfx_vram1(GB *gb) { load_sheets(gb, true, {SHEET_7, SHEET_5}); }
+void load_cutscenes7_5_gfx(GB *gb) { load_sheets(gb, false, {SHEET_7, SHEET_5}); }
+void load_cutscenes7_10_gfx(GB *gb) { load_sheets(gb, false, {SHEET_7, SHEET_10}); }
+void load_cutscenes7_gfx_vram0(GB *gb) { load_sheets(gb, false, {SHEET_7}); }
+void load_cutscenes8_gfx_vram0(GB *gb) { load_sheets(gb, false, {SHEET_8, SHEET_5}); }
+void load_cutscenes8_5_gfx_vram1(GB *gb) { load_sheets(gb, true, {SHEET_8, SHEET_5}); }
+void load_cutscenes8_10_gfx_vram1(GB *gb) { load_sheets(gb, true, {SHEET_8, SHEET_10}); }
+void load_cutscenes8_gfx_vram1(GB *gb) { load_sheets(gb, true, {SHEET_8}); }
+void load_cutscenes9_gfx_vram1(GB *gb) { load_sheets(gb, true, {SHEET_9, SHEET_10}); }
+void load_cutscenes9_gfx_vram0(GB *gb) { load_sheets(gb, false, {SHEET_9, SHEET_10}); }
+void load_cutscenes10_gfx_vram1(GB *gb) { load_sheets(gb, true, {SHEET_10}); }
+void load_cutscenes10_gfx_vram0(GB *gb) { load_sheets(gb, false, {SHEET_10}); }
 
 void load_level_main_tiles29_vram1(GB *gb)
 {
@@ -274,12 +150,6 @@ void set_bg_priority_on_block(GB *gb)
 	for (int row = 0; row < 7; row++)
 		home::fill(gb, static_cast<uint16_t>(v1BGMap0 + (5 + row) * TILEMAP_WIDTH), BG_BANK0 | BG_PRIO, 6);
 	mem[rVBK] = 0;
-}
-
-// its .Func (0x51 bytes) to wVBlankFunc
-void set_vblank_cutscene(GB *gb)
-{
-	home::copy(gb, ROM(gb, VBlank_Cutscene) + 0x0c, wVBlankFunc, 0x51);
 }
 
 void load_cutscene_bg_maps(GB *gb, int cutscene)

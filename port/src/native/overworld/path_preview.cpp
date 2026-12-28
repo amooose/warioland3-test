@@ -4,6 +4,8 @@
 // (right, left, up, down) keeps its state in a $20-byte slot from w2d800,
 // swapped in and out of the path walking's variables (w2d880, w2d0a0,
 // wOWCoords1) to move along its path as Wario does. See overworld.hpp.
+#include "path_preview.hpp"
+#include "map_walk.hpp"
 #include "overworld.hpp"
 
 namespace wl3::overworld {
@@ -51,44 +53,38 @@ constexpr uint16_t ARROW_FRAMESETS = ADDR_Func_81714 + 0x6f; // Func_81714.frame
 
 } // namespace
 
-void PathPreview::unrealistic()
-{
-	if (gb_->test.active)
-		gb_->test.unrealistic = true;
-}
-
 // Func_81477
 void PathPreview::update()
 {
 	if (!wram_.joypad_down().bit(B_PAD_B)) {
 		// let go: Wario again, where he was
-		if (!wram_.unk_2d0e3())
+		if (!wram_.path_preview_step())
 			return;
-		if (wram_.unk_2d106() != OWWARIO_DOWN)
+		if (wram_.map_wario_pose() != OWWARIO_DOWN)
 			set_wario_oam(OWWARIO_DOWN);
 		uint8_t y = mem_[SAVED_COORDS + 0];
 		wram_.owy_coord1() = y;
-		wram_.unk_2d100() = y;
+		wram_.map_wario_y() = y;
 		uint8_t x = mem_[SAVED_COORDS + 1];
 		wram_.owx_coord1() = x;
-		wram_.unk_2d101() = x;
-		wram_.unk_2d0e3() = 0;
+		wram_.map_wario_x() = x;
+		wram_.path_preview_step() = 0;
 		return;
 	}
-	++wram_.unk_2d0e2();
-	switch (wram_.unk_2d0e3()) {
+	++wram_.path_preview_frames();
+	switch (wram_.path_preview_step()) {
 	case 0: // Func_814b2
-		mem_[SAVED_COORDS + 0] = wram_.unk_2d100();
-		mem_[SAVED_COORDS + 1] = wram_.unk_2d101();
+		mem_[SAVED_COORDS + 0] = wram_.map_wario_y();
+		mem_[SAVED_COORDS + 1] = wram_.map_wario_x();
 		break;
 	case 1: // Func_814c4: after 10 frames, the arrows on the level
-		if (wram_.unk_2d0e2() < 10)
+		if (wram_.path_preview_frames() < 10)
 			return;
 		play_sfx(mem_, SFX_113);
-		wram_.owy_coord1() = wram_.unk_2d069();
-		wram_.unk_2d100() = wram_.unk_2d069();
-		wram_.owx_coord1() = wram_.unk_2d06a();
-		wram_.unk_2d101() = wram_.unk_2d06a();
+		wram_.owy_coord1() = wram_.wario_level_y();
+		wram_.map_wario_y() = wram_.wario_level_y();
+		wram_.owx_coord1() = wram_.wario_level_x();
+		wram_.map_wario_x() = wram_.wario_level_x();
 		set_wario_oam(OWWARIO_ARROWS);
 		break;
 	case 2:
@@ -107,8 +103,8 @@ void PathPreview::update()
 // Func_814bd
 void PathPreview::next_step()
 {
-	wram_.unk_2d0e2() = 0;
-	++wram_.unk_2d0e3();
+	wram_.path_preview_frames() = 0;
+	++wram_.path_preview_step();
 }
 
 // Func_814ec: the arrows' slots and objects cleared, and the level's paths
@@ -134,14 +130,14 @@ void PathPreview::move_arrows()
 	}
 	// the trails: copies of the arrows' first 8 bytes, at 20 and 40
 	// frames, each shown from 4 frames later
-	uint8_t frames = wram_.unk_2d0e2();
+	uint8_t frames = wram_.path_preview_frames();
 	if (frames == 0x14)
 		copy_trail(wOWUIObj1); // .Func_815c1
-	if (wram_.unk_2d0e2() == 0x28)
+	if (wram_.path_preview_frames() == 0x28)
 		copy_trail(w2d160); // .Func_815e5
-	if (wram_.unk_2d0e2() == 0x2c)
+	if (wram_.path_preview_frames() == 0x2c)
 		hide_trail(wOWUIObj1State); // .Func_81609
-	if (wram_.unk_2d0e2() == 0x40)
+	if (wram_.path_preview_frames() == 0x40)
 		hide_trail(w2d160 + 6);
 	draw_arrows(); // Func_81714
 
@@ -149,7 +145,7 @@ void PathPreview::move_arrows()
 		if (mem_[static_cast<uint16_t>(SLOTS + slot * SLOT_SIZE + 7)] != DONE)
 			return;
 	}
-	--wram_.unk_2d0e3(); // all done: again from the level
+	--wram_.path_preview_step(); // all done: again from the level
 }
 
 // .Func_81576 (in) and .Func_81595 (out): an arrow's slot to the path
@@ -184,8 +180,8 @@ void PathPreview::step_arrow()
 	switch (step) {
 	case START: { // .Func_81625: a tile off the level, if there's a path
 		uint8_t index = mem_[ARROW_INDEX];
-		uint8_t y = wram_.unk_2d100();
-		uint8_t x = wram_.unk_2d101();
+		uint8_t y = wram_.map_wario_y();
+		uint8_t x = wram_.map_wario_x();
 		uint8_t n = static_cast<uint8_t>(index + 1);
 		uint8_t delta = (n & 0x02) ? 0xf8 : 0x08;
 		if (n < 3)
@@ -195,11 +191,11 @@ void PathPreview::step_arrow()
 		mem_[ARROW_Y] = y;
 		wram_.owy_coord1() = y;
 		wram_.owy_coord2() = y;
-		wram_.unk_2d06f() = y;
+		wram_.path_target_y() = y;
 		mem_[ARROW_X] = x;
 		wram_.owx_coord1() = x;
 		wram_.owx_coord2() = x;
-		wram_.unk_2d070() = x;
+		wram_.path_target_x() = x;
 		mem_[ARROW_DURATION] = 0;
 		mem_[ARROW_FRAMESET_OFFSET] = 0;
 		// rrca n times from the swapped d-pad bits: the direction's bit
@@ -227,8 +223,8 @@ void PathPreview::step_arrow()
 			return;
 		}
 		uint16_t coords = map_level_coords(gb_, level);
-		wram_.unk_2d06f() = mem_[coords];
-		wram_.unk_2d070() = mem_[static_cast<uint16_t>(coords + 1)];
+		wram_.path_target_y() = mem_[coords];
+		wram_.path_target_x() = mem_[static_cast<uint16_t>(coords + 1)];
 		++step;
 		return;
 	}
@@ -241,7 +237,7 @@ void PathPreview::step_arrow()
 		MapWalk(gb_).path_step();
 		mem_[ARROW_Y] = wram_.owy_coord1();
 		mem_[ARROW_X] = wram_.owx_coord1();
-		if (wram_.unk_2d0a1())
+		if (wram_.path_line_steps_left())
 			return;
 		if (next_path_leg() == 0xff) {
 			mem_[ARROW_COUNTER] = 0;
@@ -277,7 +273,7 @@ uint8_t PathPreview::next_path_leg()
 // 4 down), its animation from the start
 void PathPreview::face_path()
 {
-	Byte flags = wram_.unk_2d0a0();
+	Byte flags = wram_.path_line_flags();
 	uint8_t state;
 	if (flags.bit(0))
 		state = flags.bit(2) ? 2 : 1;
@@ -329,23 +325,15 @@ void PathPreview::set_wario_oam(uint8_t oam)
 
 } // namespace wl3::overworld
 
+using wl3::overworld::PathPreview;
+
 // Func_80ff7 (map_walk.cpp) calls it and reloads what it uses after.
-PORT_EX(Func_81477, 0, ALL_REGISTERS)
-{
-	wl3::overworld::PathPreview(gb).update();
-}
+PORT_EX(Func_81477, 0, ALL_REGISTERS) { PathPreview(gb).update(); }
 
 // The unreferenced Func_8143d also runs these two, through a jumptable, and
 // reloads every register after them.
-PORT_EX(Func_814ec, 0, ALL_REGISTERS)
-{
-	wl3::overworld::PathPreview(gb).start_arrows();
-}
-
-PORT_EX(Func_8150c, 0, ALL_REGISTERS)
-{
-	wl3::overworld::PathPreview(gb).move_arrows();
-}
+PORT_EX(Func_814ec, 0, ALL_REGISTERS) { PathPreview(gb).start_arrows(); }
+PORT_EX(Func_8150c, 0, ALL_REGISTERS) { PathPreview(gb).move_arrows(); }
 
 PORT_COVERED(Func_814b2);
 PORT_COVERED(Func_814bd);

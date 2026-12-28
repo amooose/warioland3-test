@@ -1,6 +1,6 @@
 // home/room_transition (src/home/room_transition.asm) as plain C++. The
 // callers are the Wario states (C++), which read no register after it.
-#include "../level/room_gfx.hpp"
+#include "../level/bg_map.hpp"
 #include "../native.hpp"
 #include "../routines.hpp"
 #include "wario.hpp"

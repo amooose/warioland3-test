@@ -2,6 +2,16 @@
 // or walking its paths to the next one, entering levels, and leaving the
 // side by its exits. w2d013 is the state, w2d014 counts its frames. See
 // overworld.hpp.
+#include "map_walk.hpp"
+#include "scene_objects.hpp"
+#include "animations.hpp"
+#include "side_animations.hpp"
+#include "level_treasures.hpp"
+#include "bottom_bar.hpp"
+#include "events.hpp"
+#include "palettes.hpp"
+#include "path_preview.hpp"
+#include "top_bar.hpp"
 #include "overworld.hpp"
 #include "../home/system.hpp"
 
@@ -34,18 +44,12 @@ constexpr uint8_t OW_ANIMATION_BANK = 0x2a;
 
 } // namespace
 
-void MapWalk::unrealistic()
-{
-	if (gb_->test.active)
-		gb_->test.unrealistic = true;
-}
-
 // Func_80e89
 void MapWalk::update()
 {
 	home::process_dpad_repeat(gb_);
-	routines_.farcall(BANK_UpdateMapSideOWAnimations, ADDR_UpdateMapSideOWAnimations);
-	routines_.farcall(BANK_UpdateCommonOWAnimations, ADDR_UpdateCommonOWAnimations);
+	routines_.in_bank(BANK_UpdateMapSideOWAnimations, ADDR_UpdateMapSideOWAnimations, [&] { SideAnimations(gb_).update(); });
+	routines_.in_bank(BANK_UpdateCommonOWAnimations, ADDR_UpdateCommonOWAnimations, [&] { CommonAnimations(gb_).update(); });
 	TopBar(gb_).update();
 	if (wram_.ow_bars_state()) {
 		update_objects();
@@ -54,9 +58,9 @@ void MapWalk::update()
 	BottomBar bottom_bar(gb_);
 	bottom_bar.handle();
 	bottom_bar.draw();
-	routines_.farcall(BANK_Func_852e5, ADDR_Func_852e5);
-	++wram_.unk_2d014();
-	switch (wram_.unk_2d013()) {
+	routines_.in_bank(BANK_Func_852e5, ADDR_Func_852e5, [&] { Palettes(gb_).fade_out_level_name(); });
+	++wram_.scene_frames();
+	switch (wram_.scene_step()) {
 	case ARRIVE: arrive(); return;
 	case START_MUSIC: start_music(); return;
 	case START_ON_LEVEL: start_on_level(); return;
@@ -74,7 +78,7 @@ void MapWalk::update()
 
 void MapWalk::next_state()
 {
-	++wram_.unk_2d013();
+	++wram_.scene_step();
 }
 
 // ---------------------------------------------------------------------------
@@ -86,12 +90,12 @@ void MapWalk::arrive()
 	get_allowed_dpad_input();
 	uint8_t level = wram_.map_side_level_id();
 	wram_.level2() = level;
-	wram_.unk_2d068() = level;
+	wram_.wario_map_level() = level;
 	wram_.pal_config1_total_steps() = 0;
-	wram_.unk_2d0e0() = 0;
+	wram_.level_name_state() = 0;
 	wram_.ow_pal_transition_state() = 0;
 	update_objects();
-	wram_.unk_2d014() = 0;
+	wram_.scene_frames() = 0;
 	next_state();
 }
 
@@ -104,14 +108,11 @@ void MapWalk::start_music()
 		next_state();
 		return;
 	}
-	routines_.farcall(BANK_DayNightTransition, ADDR_DayNightTransition);
+	routines_.in_bank(BANK_DayNightTransition, ADDR_DayNightTransition, [&] { Palettes(gb_).day_night(); });
 	update_objects();
 	if (wram_.ow_pal_transition_state())
 		return;
-	gb_->cpu.ime = false; // di
-	set_vblank_overworld(gb_);
-	gb_->cpu.ime = true; // ei
-	gb_->cpu.ime_delay = 0;
+	without_interrupts([&] { set_vblank_overworld(gb_); });
 }
 
 // On an exit Wario walks on into the next side; on a level, a d-pad
@@ -126,16 +127,16 @@ void MapWalk::start_on_level()
 		wram_.level_arrow_directions1() = level == OW_EXIT_RIGHT ? PAD_LEFT : PAD_RIGHT;
 		set_next_level();
 		update_objects();
-		wram_.unk_2d014() = 0;
-		wram_.unk_2d013() = START_WALK;
+		wram_.scene_frames() = 0;
+		wram_.scene_step() = START_WALK;
 		return;
 	}
 	load_map_level_from_level_index();
-	routines_.farcall(BANK_Func_9aab5, ADDR_Func_9aab5);
-	wram_.unk_2d014() = 0;
+	routines_.in_bank(BANK_Func_9aab5, ADDR_Func_9aab5, [&] { LevelTreasures(gb_).load_for_bottom_bar(); });
+	wram_.scene_frames() = 0;
 	uint8_t direction = dpad(wram_.joypad_down()) & wram_.ow_allowed_d_pad_input();
 	if (direction) {
-		wram_.unk_2d013() = ON_LEVEL;
+		wram_.scene_step() = ON_LEVEL;
 		walk_towards(direction);
 		return;
 	}
@@ -149,7 +150,7 @@ void MapWalk::start_on_level()
 void MapWalk::show_level_name()
 {
 	update_objects();
-	if (wram_.unk_2d0e0())
+	if (wram_.level_name_state())
 		return;
 	Events(gb_).load_level_name_if_valid();
 	next_state();
@@ -179,7 +180,7 @@ void MapWalk::on_level()
 		return;
 	}
 	PathPreview(gb_).update();
-	if (wram_.unk_2d0e3() || go_to_temple()) {
+	if (wram_.path_preview_step() || go_to_temple()) {
 		update_objects();
 		return;
 	}
@@ -199,11 +200,11 @@ void MapWalk::walk_towards(uint8_t direction)
 {
 	wram_.level_arrow_directions1() = direction;
 	set_next_level();
-	wram_.level2() = wram_.unk_2d068();
-	wram_.unk_2d0e0() = 3;
+	wram_.level2() = wram_.wario_map_level();
+	wram_.level_name_state() = 3;
 	wram_.pal_config1_total_steps() = 0;
 	update_objects();
-	wram_.unk_2d014() = 0;
+	wram_.scene_frames() = 0;
 	next_state();
 }
 
@@ -212,15 +213,15 @@ void MapWalk::start_walk()
 {
 	wram_.owy_coord2() = wram_.owy_coord1();
 	wram_.owx_coord2() = wram_.owx_coord1();
-	uint16_t coords = map_level_coords(wram_.unk_2d068());
+	uint16_t coords = map_level_coords(wram_.wario_map_level());
 	uint8_t y = mem_[coords];
 	uint8_t x = mem_[static_cast<uint16_t>(coords + 1)];
-	wram_.unk_2d06f() = static_cast<uint8_t>(mem_[static_cast<uint16_t>(coords + 2)] + y);
-	wram_.unk_2d070() = static_cast<uint8_t>(mem_[static_cast<uint16_t>(coords + 3)] + x);
+	wram_.path_target_y() = static_cast<uint8_t>(mem_[static_cast<uint16_t>(coords + 2)] + y);
+	wram_.path_target_x() = static_cast<uint8_t>(mem_[static_cast<uint16_t>(coords + 3)] + x);
 	next_path_leg();
 	path_distances();
 	update_objects();
-	wram_.unk_2d014() = 0;
+	wram_.scene_frames() = 0;
 	next_state();
 }
 
@@ -238,9 +239,9 @@ void MapWalk::walk()
 	if (run.bit(7))
 		path_step();
 
-	wram_.unk_2d100() = wram_.owy_coord1();
-	wram_.unk_2d101() = wram_.owx_coord1();
-	if (wram_.unk_2d0a1()) { // still on this leg
+	wram_.map_wario_y() = wram_.owy_coord1();
+	wram_.map_wario_x() = wram_.owx_coord1();
+	if (wram_.path_line_steps_left()) { // still on this leg
 		update_objects();
 		return;
 	}
@@ -252,14 +253,14 @@ void MapWalk::walk()
 	}
 
 	// arrived
-	uint8_t level = wram_.unk_2d068();
+	uint8_t level = wram_.wario_map_level();
 	wram_.map_side_level_id() = level;
 	if (level < OW_EXITS) {
-		wram_.unk_2d013() = START_ON_LEVEL;
+		wram_.scene_step() = START_ON_LEVEL;
 	} else {
 		stop_music2(mem_);
 		play_sfx(mem_, SFX_0EB);
-		wram_.unk_2d014() = 0;
+		wram_.scene_frames() = 0;
 		next_state();
 	}
 	update_objects();
@@ -268,14 +269,14 @@ void MapWalk::walk()
 // Func_811cf: off the side's edge, a pixel every other frame
 void MapWalk::walk_out()
 {
-	if (wram_.unk_2d014() >= 2) {
+	if (wram_.scene_frames() >= 2) {
 		// xor a / ld [hl], a with hl still the jumptable's target, this
 		// routine: a write to the MBC's RAM bank register
 		mem_[ADDR_Func_811cf] = 0;
 		uint8_t step, end;
 		if (!exit_step(step, end, 0xa8, 0xf0))
 			return;
-		Byte x = wram_.unk_2d101();
+		Byte x = wram_.map_wario_x();
 		x += step;
 		if (x == end)
 			next_state();
@@ -294,7 +295,7 @@ void MapWalk::next_side()
 	side = (side + step) & 0x03;
 	Byte level = wram_.map_side_level_id();
 	level += step;
-	wram_.unk_2d068() = level;
+	wram_.wario_map_level() = level;
 	uint8_t next = side;
 	// between the north and west sides, SST_OVERWORLD_1E
 	if (!(next & 0x02) && (static_cast<uint8_t>(next + step) & 0x02))
@@ -306,11 +307,11 @@ void MapWalk::next_side()
 // Func_81346
 void MapWalk::temple()
 {
-	routines_.farcall(BANK_Func_852e5, ADDR_Func_852e5);
+	routines_.in_bank(BANK_Func_852e5, ADDR_Func_852e5, [&] { Palettes(gb_).fade_out_level_name(); });
 	temple_step();
-	routines_.farcall(BANK_Func_b4a3d, ADDR_Func_b4a3d);
+	routines_.in_bank(BANK_Func_b4a3d, ADDR_Func_b4a3d, [&] { SceneObjects(gb_).update_before(); });
 	draw_wario();
-	routines_.farcall(BANK_Func_b4aa9, ADDR_Func_b4aa9);
+	routines_.in_bank(BANK_Func_b4aa9, ADDR_Func_b4aa9, [&] { SceneObjects(gb_).update_after(); });
 }
 
 // Func_8137a: at the temple, the hint for the next treasure: the level it
@@ -319,18 +320,18 @@ void MapWalk::temple()
 void MapWalk::temple_step()
 {
 	++wram_.unk_2d0e5();
-	switch (wram_.unk_2d0e4()) {
+	switch (wram_.temple_visit_step()) {
 	case 0: // Func_81398
 		break;
 	case 1: // Func_8139f
 	case 8:
 		if (wram_.unk_2d0e5() < 8)
 			return;
-		wram_.unk_2d0e0() = 3;
+		wram_.level_name_state() = 3;
 		break;
 	case 2: // Func_813ad
 	case 9:
-		if (wram_.unk_2d0e0())
+		if (wram_.level_name_state())
 			return;
 		break;
 	case 3: { // Func_813b4: the next treasure's level name
@@ -345,19 +346,19 @@ void MapWalk::temple_step()
 	case 5: // Func_813f6
 		if (Palettes(gb_).farcall_fade_in_level_name()) // still fading in
 			return;
-		set_scene_obj_state(wSceneObj13State, 0x1c);
+		set_state(wSceneObj13State, 0x1c);
 		break;
 	case 7: // Func_81413
 		if (wram_.joypad_pressed() & (PAD_B | PAD_RIGHT | PAD_LEFT | PAD_DOWN))
-			set_scene_obj_state(wSceneObj13State, 0);
+			set_state(wSceneObj13State, 0);
 		else if (wram_.scene_obj13_state())
 			return;
 		break;
 	case 10: // Func_8142d: back to the map
 		set_wario_oam(OWWARIO_DOWN);
-		wram_.unk_2d013() = ARRIVE;
-		wram_.unk_2d014() = 0;
-		wram_.unk_2d0e4() = 0;
+		wram_.scene_step() = ARRIVE;
+		wram_.scene_frames() = 0;
+		wram_.temple_visit_step() = 0;
 		return;
 	default:
 		unrealistic();
@@ -365,12 +366,7 @@ void MapWalk::temple_step()
 	}
 	// Func_81398: the next step
 	wram_.unk_2d0e5() = 0;
-	++wram_.unk_2d0e4();
-}
-
-void MapWalk::set_scene_obj_state(uint16_t state, uint8_t value)
-{
-	home::set_scene_obj_state(gb_, state, value);
+	++wram_.temple_visit_step();
 }
 
 // ---------------------------------------------------------------------------
@@ -435,7 +431,7 @@ bool MapWalk::go_to_temple()
 	home::fill(gb_, w2d0c0, 0, 0x10); // Func_3c76
 	set_wario_oam(OWWARIO_UP);
 	play_sfx(mem_, SFX_113);
-	wram_.unk_2d013() = TEMPLE;
+	wram_.scene_step() = TEMPLE;
 	return true;
 }
 
@@ -466,14 +462,14 @@ void MapWalk::place_on_level()
 	uint16_t coords = map_level_coords(level);
 	uint8_t y = mem_[coords];
 	uint8_t x = mem_[static_cast<uint16_t>(coords + 1)];
-	wram_.unk_2d069() = y;
-	wram_.unk_2d06a() = x;
+	wram_.wario_level_y() = y;
+	wram_.wario_level_x() = x;
 	uint8_t wario_y = static_cast<uint8_t>(mem_[static_cast<uint16_t>(coords + 2)] + y);
 	uint8_t wario_x = static_cast<uint8_t>(mem_[static_cast<uint16_t>(coords + 3)] + x);
 	wram_.owy_coord1() = wario_y;
-	wram_.unk_2d100() = wario_y;
+	wram_.map_wario_y() = wario_y;
 	wram_.owx_coord1() = wario_x;
-	wram_.unk_2d101() = wario_x;
+	wram_.map_wario_x() = wario_x;
 }
 
 // GetOWAllowedDPadInput: the directions with a path from the level (the
@@ -516,7 +512,7 @@ void MapWalk::set_next_level()
 	else if (arrows & PAD_UP)
 		i = 2;
 	uint16_t entry = static_cast<uint16_t>(paths + i);
-	wram_.unk_2d068() = mem_[entry];
+	wram_.wario_map_level() = mem_[entry];
 	wram_.ow_path_shape() = mem_[static_cast<uint16_t>(entry + 4)];
 	wram_.unk_2d072() = 0;
 }
@@ -531,21 +527,21 @@ uint8_t MapWalk::next_path_leg()
 		mem_[static_cast<uint16_t>((wOWPathShape & 0xff00) | static_cast<uint8_t>(wOWPathShape + 1))] = 0xff;
 		return 0xff;
 	case PATH_BEELINE: // to (w2d06f, w2d070)
-		wram_.owy_coord2() = wram_.unk_2d06f();
-		wram_.owx_coord2() = wram_.unk_2d070();
+		wram_.owy_coord2() = wram_.path_target_y();
+		wram_.owx_coord2() = wram_.path_target_x();
 		shape = 0;
 		return 0;
 	case PATH_Y_THEN_X:
-		wram_.owy_coord2() = wram_.unk_2d06f();
+		wram_.owy_coord2() = wram_.path_target_y();
 		shape = 1;
 		return 1;
 	case PATH_X_THEN_Y:
-		wram_.owx_coord2() = wram_.unk_2d070();
+		wram_.owx_coord2() = wram_.path_target_x();
 		shape = 1;
 		return 1;
 	case PATH_S_SHAPE: { // halfway across first
 		uint8_t x = wram_.owx_coord1();
-		int8_t half = static_cast<int8_t>(static_cast<uint8_t>(wram_.unk_2d070() - x)) >> 1;
+		int8_t half = static_cast<int8_t>(static_cast<uint8_t>(wram_.path_target_x() - x)) >> 1;
 		wram_.owx_coord2() = static_cast<uint8_t>(x + half);
 		shape = 2;
 		return 2;
@@ -562,7 +558,7 @@ uint8_t MapWalk::next_path_leg()
 // w2d0a3 the shorter axis' accumulator, w2d0a5/6 the y and x steps
 void MapWalk::path_distances()
 {
-	Byte flags = mem_.unk_2d0a0();
+	Byte flags = mem_.path_line_flags();
 	flags = 0;
 	auto distance = [&](uint8_t from, uint8_t to, uint8_t backwards) { // .CalculateDistance
 		if (to >= from)
@@ -581,7 +577,7 @@ void MapWalk::path_distances()
 		shorter = dy;
 		bits |= 1;
 	}
-	mem_.unk_2d0a1() = longer;
+	mem_.path_line_steps_left() = longer;
 	mem_.unk_2d0a2() = longer;
 	mem_.unk_2d0a3() = shorter;
 	mem_.unk_2d0a4() = shorter;
@@ -594,7 +590,7 @@ void MapWalk::path_distances()
 // shorter when its accumulator passes the longer distance
 void MapWalk::path_step()
 {
-	Byte left = mem_.unk_2d0a1();
+	Byte left = mem_.path_line_steps_left();
 	if (!left)
 		return;
 	--left;
@@ -605,7 +601,7 @@ void MapWalk::path_step()
 	uint8_t longer = mem_.unk_2d0a2();
 	Byte accumulated = mem_.unk_2d0a3();
 	accumulated = static_cast<uint8_t>(mem_.unk_2d0a4() + accumulated);
-	bool x_longer = mem_.unk_2d0a0() & 1;
+	bool x_longer = mem_.path_line_flags() & 1;
 	if (accumulated >= longer) { // .Func_82224
 		accumulated = static_cast<uint8_t>(accumulated - longer);
 		step(!x_longer);
@@ -632,7 +628,7 @@ uint16_t MapWalk::level_paths()
 // Func_81142: Wario facing along the path's leg
 void MapWalk::face_path()
 {
-	Byte flags = wram_.unk_2d0a0();
+	Byte flags = wram_.path_line_flags();
 	uint8_t direction;
 	if (flags.bit(0)) // along x: right, or left
 		direction = flags.bit(2) ? PAD_LEFT : PAD_RIGHT;
@@ -644,9 +640,9 @@ void MapWalk::face_path()
 // Func_81055: the scene objects around Wario (behind and in front of him)
 void MapWalk::update_objects()
 {
-	routines_.farcall(BANK_Func_b4a3d, ADDR_Func_b4a3d);
+	routines_.in_bank(BANK_Func_b4a3d, ADDR_Func_b4a3d, [&] { SceneObjects(gb_).update_before(); });
 	update_wario();
-	routines_.farcall(BANK_Func_b4aa9, ADDR_Func_b4aa9);
+	routines_.in_bank(BANK_Func_b4aa9, ADDR_Func_b4aa9, [&] { SceneObjects(gb_).update_after(); });
 }
 
 // Func_82041: Wario, with his footsteps' sound while he walks, and facing
@@ -654,7 +650,7 @@ void MapWalk::update_objects()
 void MapWalk::update_wario()
 {
 	Byte steps = wram_.unk_2d10d();
-	bool reset = wram_.unk_2d068() == wram_.map_side_level_id();
+	bool reset = wram_.wario_map_level() == wram_.map_side_level_id();
 	if (!reset) {
 		if (!steps)
 			play_sfx(mem_, SFX_12A);
@@ -685,34 +681,33 @@ void MapWalk::update_wario()
 void MapWalk::set_wario_oam(uint8_t oam)
 {
 	static constexpr uint16_t FRAMESETS = ADDR_SetOWWarioOAM + 0x2d; // .framesets
-	mem_.unk_2d106() = oam;
+	mem_.map_wario_pose() = oam;
 	if (!oam)
 		return;
 	uint16_t sprites = oam < 0x05 ? ADDR_OAM_aa329 : ADDR_OAM_aa0cf;
 	uint16_t frameset = mem_.word(static_cast<uint16_t>(FRAMESETS + static_cast<uint8_t>((oam - 1) * 2)));
-	mem_.unk_2d109() = frameset;
-	mem_.unk_2d107() = sprites;
-	mem_.unk_2d104() = 0;
+	mem_.map_wario_frameset() = frameset;
+	mem_.map_wario_sprites() = sprites;
+	mem_.map_wario_duration() = 0;
 	mem_[w2d104 + 1] = 0;
 }
 
 // Func_8208d: Wario's animation and sprite
 void MapWalk::draw_wario()
 {
-	if (!wram_.unk_2d106())
+	if (!wram_.map_wario_pose())
 		return;
-	home::update_ow_animation(gb_, OW_ANIMATION_BANK, w2d104, mem_.unk_2d109());
-	home::load_ow_sprite_with_scroll(gb_, OW_ANIMATION_BANK, mem_.unk_2d107(), w2d100);
+	home::update_ow_animation(gb_, OW_ANIMATION_BANK, w2d104, mem_.map_wario_frameset());
+	home::load_ow_sprite_with_scroll(gb_, OW_ANIMATION_BANK, mem_.map_wario_sprites(), w2d100);
 }
 
 } // namespace wl3::overworld
 
+using wl3::overworld::MapWalk;
+
 // The overworld's state Func_805d7 calls it, then LoadCompassSprite, which
 // loads its own registers.
-PORT_EX(Func_80e89, 0, ALL_REGISTERS)
-{
-	wl3::overworld::MapWalk(gb).update();
-}
+PORT_EX(Func_80e89, 0, ALL_REGISTERS) { MapWalk(gb).update(); }
 
 // Called from InitMapSide (init.asm, now C++ too) and from here only.
 PORT_COVERED(Func_80ee7);

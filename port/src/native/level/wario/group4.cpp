@@ -78,41 +78,10 @@ void update_wario_states_group4(GB *gb)
 	case WST_BALL_TURNING: Ball(gb).update_turning(); return;
 	}
 	if (state >= WST_ICE_SKATIN_START && state < WST_ICE_SKATIN_START + 0x43) // the unused states
-		Routines(gb).call_in(BANK_InvalidWarioStateReset, ADDR_InvalidWarioStateReset);
+		home::reset(gb);
 	else if (gb->test.active) // the asm jumps through whatever follows its table
 		gb->test.unrealistic = true;
 }
-
-namespace {
-
-// SetState_FanStart as the asm leaves the registers: BlockFunc_AirCurrent
-// farcalls it from inside a collision check, and the block function's
-// registers reach the check's register-level callers (the liveness script
-// can't rule them out)
-class FanStartExact : public AsmModule {
-public:
-	explicit FanStartExact(GB *gb) : AsmModule(gb, BANK_SetState_FanStart) {}
-
-	void run()
-	{
-		st(wWarioState, WST_FAN_START);
-		collision_box(-1, -27, -9, 9);
-		static const uint16_t zero[] = {wSFXLoopCounter, wWarioStateCounter, wWarioStateCycles,
-			wGrabState, wAttackCounter, wIsCrouching, wIsRolling, wIsSmashAttacking,
-			wJumpVelIndex, 0};
-		clear(zero);
-		cpu_.a = alu_.inc(cpu_.a);
-		mem_.jump_vel_table() = cpu_.a;
-		home::update_level_music(gb_);
-		reset_anim();
-		load_gfx(BANK_WarioFanGfx, ADDR_WarioFanGfx);
-		set_oam(BANK_OAM_1dc000, ADDR_OAM_1dc000);
-		frameset_by_dir(ADDR_Frameset_1dc37f, ADDR_Frameset_1dc3c3);
-		anim(OAM3);
-	}
-};
-
-} // namespace
 
 } // namespace wl3::level
 
@@ -120,7 +89,7 @@ using namespace wl3::level;
 using namespace wl3::level::wario;
 
 // Every caller of these reads no register after them (the asm liveness
-// check): they clobber them all, but for SetState_FanStart (see above).
+// check): they clobber them all.
 PORT_COVERED(SetState_Splitting);
 PORT_COVERED(UpdateState_SplitHit);
 PORT_EX(SetState_BlindIdling, 0, ALL_REGISTERS) { Blind(gb).enter_standing(); }
@@ -160,7 +129,7 @@ PORT_COVERED(Func_1edaf8);
 PORT_COVERED(SetState_SnowmanAirborne_Fall);
 PORT_COVERED(SetState_SnowmanAirborne_Jump);
 PORT_EX(SetState_Swallowed, 0, ALL_REGISTERS) { Swallowed(gb).enter(); }
-PORT_EX(SetState_FanStart, 0, ALL_REGISTERS) { FanStartExact(gb).run(); }
+PORT_EX(SetState_FanStart, 0, ALL_REGISTERS) { OnFan(gb).enter_start(); }
 PORT_EX(SetState_IceSkatinStart, 0, ALL_REGISTERS) { IceSkating(gb).enter_start(); }
 PORT_COVERED(HandleWarioOwlInput);
 PORT_EX(SetState_SplitHit, 0, ALL_REGISTERS) { Split(gb).enter_hit(); }

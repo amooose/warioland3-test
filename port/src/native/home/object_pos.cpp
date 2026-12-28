@@ -29,7 +29,7 @@ void obj_map_block_to_hpos(GB *gb, ObjMapBlock block)
 {
 	Memory mem(gb);
 	uint8_t y = static_cast<uint8_t>(block.row - SRAM_HI);
-	mem.pos_y() = static_cast<uint16_t>(static_cast<uint8_t>((mem.unk_ccec() - 1) * 2 + (y >> 4)) * 0x100u + ((y & 0x0f) << 4) + 0x10);
+	mem.pos_y() = static_cast<uint16_t>(static_cast<uint8_t>((mem.object_map_bank() - 1) * 2 + (y >> 4)) * 0x100u + ((y & 0x0f) << 4) + 0x10);
 	uint8_t x = static_cast<uint8_t>((block.col - 0xb0) * 2);
 	mem.pos_x() = static_cast<uint16_t>((x >> 4) * 0x100u + ((x & 0x0f) << 4) + static_cast<uint8_t>((block.parity ^ 1) * 16 + 8));
 }
@@ -53,7 +53,7 @@ uint8_t level_col(uint8_t col, uint8_t parity)
 ObjMapBlock obj_map_col(GB *gb, uint8_t row, uint8_t l)
 {
 	Memory mem(gb);
-	mem.unk_ccec() = mem.block_ptr_bank();
+	mem.object_map_bank() = mem.block_ptr_bank();
 	return {row, static_cast<uint8_t>((l >> 1) + 0xb0), static_cast<uint8_t>((l & 1) ^ 1)};
 }
 

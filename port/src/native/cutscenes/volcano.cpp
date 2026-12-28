@@ -1,6 +1,5 @@
-// Cutscene14Func: the volcano erupts. See cutscenes.hpp.
+#include "cutscene.hpp"
 #include "loaders.hpp"
-#include "cutscenes.hpp"
 
 namespace wl3::cutscenes {
 
@@ -14,22 +13,33 @@ static_assert(wPalFade1Colour1RedSign == wPalFade1 + 2 && wPalFade1Colour1RedUnk
 
 constexpr uint16_t VOLCANO_FRAMESETS = ADDR_Func_9fba9 + 0x45; // Func_9fba9.framesets
 
-} // namespace
+
+// Cutscene14Func: the item rises with three rocks bobbing around it, and
+// sinks; the volcano rumbles, erupts and the eruption rises
+class VolcanoEruption final : public Cutscene {
+public:
+	using Cutscene::Cutscene;
+
+	void load() override;
+	void play() override;
+
+private:
+	bool bob_rocks();
+	void draw_scene();
+};
 
 // InitCutscene14
-void Cutscenes::init_volcano()
+void VolcanoEruption::load()
 {
 	load_pals1(BANK_Pals_b8200, ADDR_Pals_b8200);
 	load_pals2(BANK_Pals_b8a40, ADDR_Pals_b8a40);
 	wram_.lcdc_flags_to_flip() = LCDC_BG_MAP;
-	cutscenes::load_cutscenes2_gfx(gb_);
-	cutscenes::load_cutscene_bg_maps(gb_, 1);
-	cutscenes::load_cutscene_bg_maps(gb_, 5);
+	load_cutscenes2_gfx(gb_);
+	load_cutscene_bg_maps(gb_, 1);
+	load_cutscene_bg_maps(gb_, 5);
 }
 
-// Cutscene14Func: the item rises with three rocks bobbing around it, and
-// sinks; the volcano rumbles, erupts and the eruption rises
-void Cutscenes::volcano()
+void VolcanoEruption::play()
 {
 	auto set_bob_pointers = [&](std::initializer_list<uint8_t> bytes) {
 		uint16_t at = wPalFade1;
@@ -45,7 +55,7 @@ void Cutscenes::volcano()
 		c = 0;
 		play_sfx(mem_, mem_.scene_obj5_frame() < 0x09 ? SFX_110 : SFX_111);
 	};
-	switch (wram_.unk_2d013()) {
+	switch (wram_.scene_step()) {
 	case 0:
 		wait(30);
 		break;
@@ -144,7 +154,7 @@ void Cutscenes::volcano()
 		break;
 	case 14: { // .Func_9edf9: the eruption down, faster and faster
 		rumble();
-		uint8_t f = wram_.unk_2d014();
+		uint8_t f = wram_.scene_frames();
 		uint8_t dy = f < 0x08 ? 1 : f < 0x10 ? 2 : 3;
 		Byte y = mem_.scene_obj5();
 		y += dy;
@@ -166,7 +176,7 @@ void Cutscenes::volcano()
 			play_sfx(mem_, SFX_115);
 		else if (c == 0x1e)
 			play_sfx(mem_, SFX_116);
-		fade_in();
+		whiten();
 		break;
 	}
 	case 17: // .Func_9ee57
@@ -176,12 +186,12 @@ void Cutscenes::volcano()
 		unrealistic();
 		return;
 	}
-	draw_volcano();
+	draw_scene();
 }
 
 // .Func_9ee5b: wSceneObj4, 3 and 2 each a step along their path
 // (.Func_9ee77); whether wSceneObj2's path came round (the asm's carry)
-bool Cutscenes::bob_rocks()
+bool VolcanoEruption::bob_rocks()
 {
 	auto step = [&](uint16_t ptr, uint16_t obj) {
 		uint16_t hi = static_cast<uint16_t>((ptr & 0xff00) | static_cast<uint8_t>(ptr + 1)); // inc c
@@ -203,7 +213,7 @@ bool Cutscenes::bob_rocks()
 
 // Func_9fba9: the shadow, then wSceneObj4, 2, 3 and 5; state 5 (the volcano
 // erupting) ends in 6
-void Cutscenes::draw_volcano()
+void VolcanoEruption::draw_scene()
 {
 	if (mem_.scene_obj1_y_coord() == 0x02) { // Func_9fb87
 		mem_.cur_scene_obj_frame() = 0x04;
@@ -214,9 +224,8 @@ void Cutscenes::draw_volcano()
 		ADDR_OAM_bcfb3, {{0x05, 0x06}});
 }
 
-} // namespace wl3::cutscenes
+} // namespace
 
-PORT_COVERED(InitCutscene14);
-PORT_COVERED(Cutscene14Func);
-PORT_COVERED(Func_9fba9);
-PORT_COVERED(Func_9fb87);
+const Scene volcano_eruption = scene<VolcanoEruption>();
+
+} // namespace wl3::cutscenes

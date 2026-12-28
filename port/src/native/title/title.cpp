@@ -1,5 +1,6 @@
 // The title screen; see title.hpp.
 #include "../engine/font_counts.hpp"
+#include "../home/wario.hpp"
 #include "title.hpp"
 
 #include <initializer_list>
@@ -42,7 +43,7 @@ void Title::run_state()
 	case SST_START_MENU + 2: init_time_attack_description(); break;
 	case SST_START_MENU + 3: time_attack_description(); break;
 	case 11: case 12: case 13: case 14: case 15: case 16:
-		routines_.call(ADDR_DebugReset);
+		home::debug_reset(gb_);
 		break;
 	default: unrealistic(); break;
 	}
@@ -381,7 +382,7 @@ void Title::draw_intro(MenuObject first, MenuObject second, MenuObject third)
 	load_intro_sprite(second);
 	load_intro_sprite(third);
 	routines_.clear_unused_virtual_oam();
-	routines_.call_in(BANK_PanIntroBackgroundLayers, ADDR_PanIntroBackgroundLayers);
+	pan_intro_background_layers(gb_);
 }
 
 // ---------------------------------------------------------------------------
@@ -556,7 +557,7 @@ void Title::start_menu()
 	if (timer)
 		return;
 	wram_.power_up_level() |= ACTION_HELP_TITLE_SCREEN;
-	routines_.call(ADDR_OpenActionHelp);
+	home::open_action_help(gb_);
 }
 
 void Title::select_menu_option()
@@ -573,8 +574,8 @@ void Title::select_menu_option()
 	case STARTMENU_CONTINUE:
 		if (wram_.game_mode_flags().bit(MODE_TIME_ATTACK_F)) {
 			routines_.disable_lcd();
-			routines_.call(ADDR_FillWhiteBGPal);
-			routines_.call(ADDR_FillWhiteOBPal);
+			home::apply_bg_pals(gb_, ADDR_PalsWhite);
+			home::apply_ob_pals(gb_, ADDR_PalsWhite);
 			ram(rLCDC) = LCDC_DEFAULT;
 			++wram_.sub_state();
 		} else if (!(wram_.unk_ceef() & 0x3c)) {
@@ -592,7 +593,8 @@ void Title::select_menu_option()
 		selection = STARTMENU_CLEAR_DATA_NO;
 		break;
 	case STARTMENU_CLEAR_DATA_YES:
-		routines_.call(ADDR_ClearSaveData); // and resets
+		home::clear_save_data(gb_);
+		home::reset(gb_);
 		return;
 	default: // no: back to the menu
 		obj2.y() = 134;
@@ -721,10 +723,10 @@ void Title::init_time_attack_description()
 	home::fill_bg_map0(gb_, 0x7f);
 	routines_.clear_virtual_oam();
 	routines_.load_pals_to_temp_pals1(ROM(gb_, Pals_71b0));
-	routines_.call(ADDR_ApplyTempPals1ToBGPals);
+	home::apply_bg_pals(gb_, wTempPals1);
 	load_time_attack_tiles();
 	load_time_attack_text();
-	routines_.call(ADDR_VBlank_TimeAttackDescription);
+	home::set_default_vblank(gb_);
 
 	wram_.scy() = 0;
 	ram(rSCY) = 0;
@@ -737,11 +739,11 @@ void Title::init_time_attack_description()
 
 void Title::time_attack_description()
 {
-	routines_.call_in(BANK_AdjustJapaneseTimeAttackDescriptionWindow, ADDR_AdjustJapaneseTimeAttackDescriptionWindow);
+	adjust_japanese_time_attack_description_window(gb_);
 	if (!(wram_.joypad_pressed() & PAD_A))
 		return;
 	routines_.disable_lcd();
-	routines_.call(ADDR_FillWhiteBGPal);
+	home::apply_bg_pals(gb_, ADDR_PalsWhite);
 	ram(rLCDC) = LCDC_DEFAULT;
 	start_overworld();
 }

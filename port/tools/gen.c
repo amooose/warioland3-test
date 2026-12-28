@@ -85,10 +85,49 @@ static int gen_syms(const char *in, const char *out)
 	return fclose(o) != 0;
 }
 
+// Names for labels the disassembly has only by address
+static const char *const names[][2] = {
+	{"w2d011", "is_night"},
+	{"w2d013", "scene_step"},
+	{"w2d014", "scene_frames"},
+	{"w2d890", "scene_sub_step"},
+	{"w2d891", "scene_sub_frames"},
+	{"w2d062", "map_function_step"},
+	{"w2d065", "event_status"},
+	{"w2d068", "wario_map_level"},
+	{"w2d069", "wario_level_y"},
+	{"w2d06a", "wario_level_x"},
+	{"w2d06f", "path_target_y"},
+	{"w2d070", "path_target_x"},
+	{"w2d0a0", "path_line_flags"},
+	{"w2d0a1", "path_line_steps_left"},
+	{"w2d0e0", "level_name_state"},
+	{"w2d0e2", "path_preview_frames"},
+	{"w2d0e3", "path_preview_step"},
+	{"w2d0e4", "temple_visit_step"},
+	{"w2d100", "map_wario_y"},
+	{"w2d101", "map_wario_x"},
+	{"w2d104", "map_wario_duration"},
+	{"w2d106", "map_wario_pose"},
+	{"w2d107", "map_wario_sprites"},
+	{"w2d109", "map_wario_frameset"},
+	{"w2d809", "pal_transition_delay"},
+	{"wc1ca", "touched_floor"},
+	{"wc0e1", "swim_direction"},
+	{"wc0dc", "feet_block_row"},
+	{"wccec", "object_map_bank"},
+};
+
 // wFooBar -> foo_bar (VBlank counts as one word; an unnamed label such as
 // w3d50d -> unk_3d50d). Returns 0 if the result isn't usable.
 static int snake_name(const char *label, char *out, size_t size)
 {
+	for (size_t i = 0; i < sizeof(names) / sizeof(*names); i++) {
+		if (!strcmp(names[i][0], label)) {
+			snprintf(out, size, "%s", names[i][1]);
+			return 1;
+		}
+	}
 	char buf[400];
 	snprintf(buf, sizeof(buf), "%s", label + 1); // drop the w / h
 	for (char *p = strstr(buf, "VBlank"); p; p = strstr(p + 1, "VBlank"))

@@ -3,6 +3,7 @@
 // See overworld.hpp.
 #include "../home/ow.hpp"
 #include "../engine/font_counts.hpp"
+#include "treasure_collection.hpp"
 #include "overworld.hpp"
 #include "../home/system.hpp"
 
@@ -37,7 +38,7 @@ uint16_t scene_obj_state(int n)
 
 } // namespace
 
-TreasureCollection::TreasureCollection(GB *gb) : gb_(gb), mem_(gb, BANK__TreasureCollection), wram_(gb), routines_(gb, BANK__TreasureCollection) {}
+TreasureCollection::TreasureCollection(GB *gb) : MapPart(gb, BANK__TreasureCollection) {}
 
 // InitTreasureCollection: farcall _InitTreasureCollection
 void TreasureCollection::init_far()
@@ -49,17 +50,6 @@ void TreasureCollection::init_far()
 void TreasureCollection::update_far()
 {
 	routines_.in_bank(BANK__TreasureCollection, ADDR__TreasureCollection, [&] { update(); });
-}
-
-void TreasureCollection::set_scene_obj_state(uint16_t state, uint8_t value)
-{
-	home::set_scene_obj_state(gb_, state, value);
-}
-
-void TreasureCollection::decompress(uint8_t bank, uint16_t src, uint16_t dest)
-{
-	wram_.temp_bank() = bank;
-	routines_.in_bank(bank, ADDR_Decompress, [&] { home::decompress(gb_, RomPtr(gb_, bank, src), dest); });
 }
 
 void TreasureCollection::init()
@@ -119,7 +109,7 @@ void TreasureCollection::init()
 	mem_[rVBK] = 0;
 		routines_.in_bank(BANK_PrintNumCollectedTreasures, ADDR_PrintNumCollectedTreasures, [&] { engine::print_num_collected_treasures(gb_, v0BGMap1 + 1 * TILEMAP_WIDTH + 2); });
 
-	set_scene_obj_state(wSceneObj1State, 0x01); // the cursor
+	set_state(wSceneObj1State, 0x01); // the cursor
 	// the page arrows
 	mem_.scene_obj9_x_coord() = 0x08;
 	mem_[wSceneObj9XCoord - 1] = 0x10;
@@ -231,8 +221,8 @@ void TreasureCollection::handle_input()
 	if (held.bit(B_PAD_A)) {
 		if (!wram_.collection_scroll_mode()) {
 			wram_.collection_scroll_mode() = TRUE;
-			set_scene_obj_state(wSceneObj9State, 0x03);
-			set_scene_obj_state(wSceneObj10State, 0x04);
+			set_state(wSceneObj9State, 0x03);
+			set_state(wSceneObj10State, 0x04);
 		}
 		if (held.bit(B_PAD_RIGHT))
 			page = page == 0x04 ? 0 : static_cast<uint8_t>(page + 1);
@@ -366,7 +356,7 @@ void TreasureCollection::place_link_markers()
 			continue;
 		uint16_t marker = MARKERS[i];
 		set_row_and_column(marker, cell);
-		set_scene_obj_state(static_cast<uint16_t>(marker + 6), 0x02);
+		set_state(static_cast<uint16_t>(marker + 6), 0x02);
 		// row and column to y and x
 		Byte y = mem_[marker];
 		Byte x = mem_[static_cast<uint16_t>((marker & 0xff00) | static_cast<uint8_t>(marker + 1))];
@@ -396,12 +386,6 @@ void TreasureCollection::animate()
 		int frame = home::update_ow_animation(gb_, COLLECTION_BANK, duration, FRAMESETS[s - 1]);
 		home::load_ow_sprite_with_scroll(gb_, COLLECTION_BANK, ADDR_OAM_9ac5d, home::ow_anim_object(duration, frame));
 	}
-}
-
-void TreasureCollection::unrealistic()
-{
-	if (gb_->test.active)
-		gb_->test.unrealistic = true;
 }
 
 } // namespace wl3::overworld

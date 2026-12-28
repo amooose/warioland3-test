@@ -3,6 +3,7 @@
 // some going on to a next state when their animation ends. The objects
 // before Wario (Func_b4a3d: 1 to 4) and after (Func_b4aa9) are drawn
 // around him. See overworld.hpp.
+#include "scene_objects.hpp"
 #include "overworld.hpp"
 
 #include <iterator>
@@ -220,12 +221,6 @@ constexpr uint16_t BG_PAL5_LIT = ADDR_Func_b4f58 + 0x22; // Func_b4f58.pal
 
 } // namespace
 
-void SceneObjects::unrealistic()
-{
-	if (gb_->test.active)
-		gb_->test.unrealistic = true;
-}
-
 // Func_b4a3d
 void SceneObjects::update_before()
 {
@@ -285,7 +280,7 @@ void SceneObjects::run_state(uint8_t side, uint16_t state, uint8_t s)
 		if (anim.special == Special::Palette) {
 			// pop hl / set 0, l / res 2, l: from the state to the attributes
 			uint16_t attr = static_cast<uint16_t>((state | 1) & ~(1 << 2));
-			mem_[attr] = wram_.unk_2d011() ? 0x06 : 0x00;
+			mem_[attr] = wram_.is_night() ? 0x06 : 0x00;
 		}
 		if (anim.special == Special::SoundAtEnd && finished)
 			play_sfx(mem_, SFX_12F); // Func_b4dd4
@@ -335,24 +330,11 @@ void SceneObjects::after(uint8_t special)
 
 } // namespace wl3::overworld
 
-// Only farcalled (MapWalk, Overworld, Scenes: C++, which reload what they
-// use).
-PORT_EX(Func_b4a37, 0, ALL_REGISTERS)
-{
-	wl3::overworld::SceneObjects objects(gb);
-	objects.update_before();
-	objects.update_after();
-}
+using wl3::overworld::SceneObjects;
 
-PORT_EX(Func_b4a3d, 0, ALL_REGISTERS)
-{
-	wl3::overworld::SceneObjects(gb).update_before();
-}
-
-PORT_EX(Func_b4aa9, 0, ALL_REGISTERS)
-{
-	wl3::overworld::SceneObjects(gb).update_after();
-}
+PORT_EX(Func_b4a37, 0, ALL_REGISTERS) { SceneObjects(gb).update(); }
+PORT_EX(Func_b4a3d, 0, ALL_REGISTERS) { SceneObjects(gb).update_before(); }
+PORT_EX(Func_b4aa9, 0, ALL_REGISTERS) { SceneObjects(gb).update_after(); }
 
 // The scripts' routines (bank2d.asm, Func_b4b99 to _DoOWFunction) and their
 // helpers, all in the tables above.

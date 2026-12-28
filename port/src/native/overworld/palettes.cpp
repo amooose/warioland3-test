@@ -1,4 +1,5 @@
 // The map's palettes and tile updates (bank21.asm). See overworld.hpp.
+#include "palettes.hpp"
 #include "overworld.hpp"
 
 namespace wl3::overworld {
@@ -33,12 +34,6 @@ constexpr uint8_t HIGH_TEMP_PALS1 = wTempPals1 >> 8;
 constexpr uint8_t HIGH_TEMP_BG_PALS = wTempBGPals >> 8; // and wTempOBPals
 
 } // namespace
-
-void Palettes::unrealistic()
-{
-	if (gb_->test.active)
-		gb_->test.unrealistic = true;
-}
 
 // ---------------------------------------------------------------------------
 // Fading a PalConfig
@@ -86,9 +81,7 @@ bool Palettes::fade_pal_config(uint16_t steps)
 			uint8_t g = (mem_.cur_green() & 0x18) >> 3;
 			mem_[at(HIGH_TEMP_BG_PALS, static_cast<uint8_t>(e + 1))] =
 				static_cast<uint8_t>(rotate_left(mem_.cur_blue(), 2) | g);
-			gb_->cpu.c = g;
 			e = static_cast<uint8_t>(e + 2);
-			gb_->cpu.e = e;
 			target_hi = HIGH_TEMP_PALS1; // the asm resets d to wTempPals1's page
 		} while (--colours);
 		++total;
@@ -98,16 +91,7 @@ bool Palettes::fade_pal_config(uint16_t steps)
 			break;
 	} while (true);
 	mem_[steps] = total;
-	// the registers as the asm leaves them (_PrologueFade's C caller
-	// passes them on): c from the last colour, de past it
-	uint8_t steps_done = total;
-	gb_->cpu.a = steps_done;
-	gb_->cpu.f = static_cast<uint8_t>(FLAG_N | (steps_done == 0x20 ? FLAG_Z : 0) | (steps_done < 0x20 ? FLAG_C : 0)
-		| ((steps_done & 0x0f) < (0x20 & 0x0f) ? FLAG_H : 0));
-	gb_->cpu.b = 0;
-	gb_->cpu.d = HIGH_TEMP_PALS1;
-	SET_HL(gb_, steps);
-	return steps_done < 0x20;
+	return total < 0x20;
 }
 
 // FadeBGPalConfig: wPalConfig1, fast (4 steps a frame) outside events
@@ -150,18 +134,18 @@ bool Palettes::fade_in_level_name()
 {
 	bool going = true;
 	if (!wram_.pal_config1_total_steps()) { // start it
-		mem_.unk_2d0e0() = 0x02;
+		mem_.level_name_state() = 0x02;
 		routines_.copy(wTempPals1 + 7 * PAL_SIZE, wTempBGPals + 7 * PAL_SIZE, PAL_SIZE);
-		if (mem_.unk_2d0e4())
+		if (mem_.temple_visit_step())
 			routines_.copy(ROM(gb_, Pals_852dd) + COLOR_SIZE, wTempPals1 + 7 * PAL_SIZE + COLOR_SIZE, 6);
 		else
-			routines_.copy(OW_ROM((mem_.unk_2d011() ? ADDR_Pals_840c0 : ADDR_Pals_84000) + 7 * PAL_SIZE),
+			routines_.copy(OW_ROM((mem_.is_night() ? ADDR_Pals_840c0 : ADDR_Pals_84000) + 7 * PAL_SIZE),
 				wTempPals1 + 7 * PAL_SIZE, PAL_SIZE);
 		config(wPalConfig1, wTempBGPals + 7 * PAL_SIZE, OBPI_AUTOINC | (7 * PAL_SIZE), 1);
 		++wram_.pal_config1_total_steps();
 	} else if (!fade_bg()) { // done
 		wram_.pal_config1_total_steps() = 0;
-		mem_.unk_2d0e0() = 0x01;
+		mem_.level_name_state() = 0x01;
 		going = false;
 	}
 	return going;
@@ -171,7 +155,7 @@ bool Palettes::fade_in_level_name()
 // bar's busy
 void Palettes::fade_out_level_name()
 {
-	if (mem_.unk_2d0e0() != 0x03 || wram_.bottom_bar_action())
+	if (mem_.level_name_state() != 0x03 || wram_.bottom_bar_action())
 		return;
 	if (!wram_.pal_config1_total_steps()) {
 		routines_.copy(wTempPals1 + 7 * PAL_SIZE + COLOR_SIZE, wTempBGPals + 7 * PAL_SIZE + COLOR_SIZE, 6);
@@ -184,7 +168,7 @@ void Palettes::fade_out_level_name()
 	if (fade_bg())
 		return;
 	wram_.pal_config1_total_steps() = 0;
-	mem_.unk_2d0e0() = 0;
+	mem_.level_name_state() = 0;
 }
 
 // The fades of all the palettes (Func_84e43, Func_84fff, Func_85145,
@@ -205,9 +189,8 @@ bool Palettes::fade_all(bool ob)
 }
 
 // Func_84e43
-void Palettes::func_84e43()
+void Palettes::fade()
 {
-	SET_HL(gb_, wPalConfig1TotalSteps); // as the asm leaves it (Func_ac9ca, in C, passes it on)
 	if (fade_all(true)) {
 		wram_.pal_config1_total_steps() = 0;
 		mem_.pal_config2_total_steps() = 0;
@@ -216,26 +199,26 @@ void Palettes::func_84e43()
 
 // Func_84fff, Func_85046, Func_850ff: when done, the next of w2d013's
 // steps
-void Palettes::next_w2d013()
+void Palettes::next_step()
 {
 	wram_.pal_config1_total_steps() = 0;
-	mem_.unk_2d014() = 0;
-	++mem_.unk_2d013();
+	mem_.scene_frames() = 0;
+	++mem_.scene_step();
 }
 
-void Palettes::func_84fff()
+void Palettes::fade_to_next_step()
 {
 	if (fade_all(true))
-		next_w2d013();
+		next_step();
 }
 
-// Func_85046: palettes 1 to 7 and the objects' from white (0xff)
-void Palettes::func_85046()
+// Func_85046: palettes 1 to 7 and the objects' to white (0xff)
+void Palettes::whiten_to_next_step()
 {
 	if (wram_.pal_config1_total_steps()) {
 		fade_ob_slow();
 		if (!fade_bg_slow())
-			next_w2d013();
+			next_step();
 		return;
 	}
 	routines_.copy(wTempPals1 + 1 * PAL_SIZE, wTempBGPals + 1 * PAL_SIZE, 7 * PAL_SIZE);
@@ -249,15 +232,15 @@ void Palettes::func_85046()
 	config(wPalConfig2, wTempOBPals, OBPI_AUTOINC | 0, 8);
 }
 
-// Func_850b9: the objects' palettes from white
-void Palettes::func_850b9()
+// Func_850b9: the objects' palettes to white
+void Palettes::whiten_objects_to_next_step()
 {
 	if (mem_.pal_config2_total_steps()) {
 		if (fade_ob_slow())
 			return;
 		mem_.pal_config2_total_steps() = 0;
-		mem_.unk_2d014() = 0;
-		++mem_.unk_2d013();
+		mem_.scene_frames() = 0;
+		++mem_.scene_step();
 		return;
 	}
 	routines_.copy(wTempPals2, wTempOBPals, 8 * PAL_SIZE);
@@ -267,12 +250,12 @@ void Palettes::func_850b9()
 	config(wPalConfig2, wTempOBPals, OBPI_AUTOINC | 0, 8);
 }
 
-// Func_850ff: BG palettes 1 to 7 from white
-void Palettes::func_850ff()
+// Func_850ff: BG palettes 1 to 7 to white
+void Palettes::whiten_bg_to_next_step()
 {
 	if (wram_.pal_config1_total_steps()) {
 		if (!fade_bg_slow())
-			next_w2d013();
+			next_step();
 		return;
 	}
 	routines_.copy(wTempPals1 + 1 * PAL_SIZE, wTempBGPals + 1 * PAL_SIZE, 7 * PAL_SIZE);
@@ -283,17 +266,17 @@ void Palettes::func_850ff()
 }
 
 // Func_85145: for the map functions, then their next step
-void Palettes::func_85145()
+void Palettes::fade_to_next_map_step()
 {
 	if (fade_all(true)) {
 		wram_.pal_config1_total_steps() = 0;
 		wram_.ow_func_counter() = 0;
-		++wram_.unk_2d062();
+		++wram_.map_function_step();
 	}
 }
 
 // Func_8518c: the BG palettes only (with OBPI's index, as the asm)
-void Palettes::func_8518c()
+void Palettes::fade_bg_to_next_map_step()
 {
 	if (!wram_.pal_config1_total_steps()) {
 		config(wPalConfig1, wTempBGPals, OBPI_AUTOINC | 0, 8);
@@ -304,7 +287,7 @@ void Palettes::func_8518c()
 		return;
 	wram_.pal_config1_total_steps() = 0;
 	wram_.ow_func_counter() = 0;
-	++wram_.unk_2d062();
+	++wram_.map_function_step();
 }
 
 // LoadOWStarIndicatorPals
@@ -408,7 +391,7 @@ uint16_t Palettes::ow_pals(uint8_t which)
 			side = 5;
 	}
 	uint8_t e = rotate_left(side, 4);
-	uint8_t time = rotate_right(rotate_left(mem_.unk_2d011(), 4), 1);
+	uint8_t time = rotate_right(rotate_left(mem_.is_night(), 4), 1);
 	return static_cast<uint16_t>(ADDR_OWPals + static_cast<uint8_t>(time | e | c));
 }
 
@@ -423,17 +406,14 @@ void Palettes::load_base_and_target(uint8_t which)
 	init_fade_structs();
 	routines_.copy(OW_ROM(base), wTempBGPals, 8 * PAL_SIZE);
 	mem_.day_night_transistion_steps() = TRANSITION_STEPS;
-	mem_.unk_2d809() = 0;
+	mem_.pal_transition_delay() = 0;
 }
 
 // VBlank_OWPalTransition: its V-Blank function, the palettes each frame,
 // copied to wVBlankFunc (it runs from there)
 void Palettes::transition_vblank()
 {
-	gb_->cpu.ime = false; // di
-	routines_.copy(ROM(gb_, VBlank_OWPalTransition) + 0xc, wVBlankFunc, 0x63 - 0xc);
-	gb_->cpu.ime = true; // ei
-	gb_->cpu.ime_delay = 0;
+	without_interrupts([&] { routines_.copy(ROM(gb_, VBlank_OWPalTransition) + 0xc, wVBlankFunc, 0x63 - 0xc); });
 }
 
 // DayNightTransition.LoadBaseAndTargetPals: the night's last palettes as
@@ -458,7 +438,7 @@ void Palettes::fade_colours()
 			return;
 		}
 	}
-	if (mem_.ow_pal_transition_counter() < mem_.unk_2d809())
+	if (mem_.ow_pal_transition_counter() < mem_.pal_transition_delay())
 		return;
 	mem_.ow_pal_transition_counter() = 0;
 	Byte count = mem_.unk_2d807();
@@ -497,18 +477,18 @@ void Palettes::skip_transition()
 	routines_.copy(wTempPals1, wTempBGPals, 8 * PAL_SIZE);
 	mem_.day_night_transistion_steps() = 0;
 	mem_.ow_pal_transition_counter() = 0;
-	mem_.ow_pal_transition_state() = mem_.unk_2d011() ? 0x04 : 0x06;
+	mem_.ow_pal_transition_state() = mem_.is_night() ? 0x04 : 0x06;
 }
 
 // DayNightTransition.SwitchDayNight
 void Palettes::switch_day_night()
 {
-	uint8_t night = mem_.unk_2d011() ^ 1;
-	mem_.unk_2d011() = night;
+	uint8_t night = mem_.is_night() ^ 1;
+	mem_.is_night() = night;
 	Byte day_night = mem_.day_night();
 	day_night = static_cast<uint8_t>(((day_night >> 1) << 1 | (night & 1)) & 0x7f);
 	home::play_overworld_music(gb_);
-	mem_.unk_2d0e3() = 0;
+	mem_.path_preview_step() = 0;
 	mem_.ow_pal_transition_state() = 0;
 	mem_.ow_pal_transition_counter() = 0;
 }
@@ -520,18 +500,18 @@ void Palettes::day_night()
 	auto fade_until = [this](uint8_t steps) { // and from there, every frame
 		fade_colours();
 		if (mem_.day_night_transistion_steps() == steps)
-			mem_.unk_2d809() = 0;
+			mem_.pal_transition_delay() = 0;
 	};
 
 	++mem_.ow_pal_transition_counter();
 	uint8_t state = mem_.ow_pal_transition_state();
-	if (mem_.unk_2d011()) { // .NightToDayTable
+	if (mem_.is_night()) { // .NightToDayTable
 		switch (state) {
 		case 0: // .InitNightToDay
 			start_transition();
 			mem_.unk_2d07c() = 0;
 			mem_.unk_2d07d() = 0;
-			mem_.unk_2d809() = 0;
+			mem_.pal_transition_delay() = 0;
 			return;
 		case 1: fade_until(10); return; // .FadeDayToPal1
 		case 2: load_base_and_target(1); next_transition(); return; // .LoadPal1
@@ -545,7 +525,7 @@ void Palettes::day_night()
 		start_transition();
 		mem_.unk_2d07c() = 0x01;
 		mem_.unk_2d07d() = 0;
-		mem_.unk_2d809() = 0;
+		mem_.pal_transition_delay() = 0;
 		return;
 	case 1: case 5: fade_colours(); return;
 	case 2: load_base_and_target(1); next_transition(); return; // .LoadPal1_Day
@@ -569,31 +549,31 @@ void Palettes::to_daytime()
 	switch (mem_.ow_pal_transition_state()) {
 	case 0: // .Func_84bad
 		start_transition();
-		mem_.unk_2d809() = 0x03;
+		mem_.pal_transition_delay() = 0x03;
 		return;
 	case 1: wait(4); return; // .Func_84bb6
 	case 2: // .Func_84bbf
 		fade_colours();
 		if (mem_.day_night_transistion_steps() == 0x0a)
-			mem_.unk_2d809() = 0;
+			mem_.pal_transition_delay() = 0;
 		return;
 	case 3: wait(6); return; // .Func_84bcd
 	case 4: // .Func_84bd6
 		load_base_and_target(1);
 		next_transition();
-		mem_.unk_2d809() = 0x02;
+		mem_.pal_transition_delay() = 0x02;
 		home::set_scene_obj_state(gb_, wSceneObj7State, 0x13);
 		return;
 	case 5: // .Func_84be7
 		fade_colours();
 		if (mem_.day_night_transistion_steps() == 0x16)
-			mem_.unk_2d809() = 0x03;
+			mem_.pal_transition_delay() = 0x03;
 		return;
 	case 6: // .Func_84bf6
 		if (!wram_.ow_bars_state())
 			mem_.day_night() = 0;
-		mem_.unk_2d011() = 0;
-		mem_.unk_2d0e3() = 0;
+		mem_.is_night() = 0;
+		mem_.path_preview_step() = 0;
 		mem_.ow_pal_transition_state() = 0;
 		mem_.ow_pal_transition_counter() = 0;
 		return;
@@ -617,8 +597,8 @@ void Palettes::spell_transition()
 	case 2: load_base_and_target(1); next_transition(); return;
 	case 4: load_base_and_target(2); next_transition(); return;
 	case 6: // .SwitchDayNight
-		mem_.unk_2d011() = mem_.unk_2d011() ^ 0x01;
-		mem_.unk_2d0e3() = 0;
+		mem_.is_night() = mem_.is_night() ^ 0x01;
+		mem_.path_preview_step() = 0;
 		mem_.ow_pal_transition_state() = 0;
 		mem_.ow_pal_transition_counter() = 0;
 		return;
@@ -640,13 +620,13 @@ void Palettes::grey_transition()
 		to_fade_structs(wTempPals1, wFadePals + FADE_TARGET);
 		init_fade_structs();
 		mem_.day_night_transistion_steps() = TRANSITION_STEPS;
-		mem_.unk_2d809() = 0;
+		mem_.pal_transition_delay() = 0;
 		transition_vblank();
 		next_transition();
 		return;
 	case 1: fade_colours(); return;
 	case 2: // .Finish
-		mem_.unk_2d0e3() = 0;
+		mem_.path_preview_step() = 0;
 		mem_.ow_pal_transition_state() = 0;
 		mem_.ow_pal_transition_counter() = 0;
 		return;
@@ -677,15 +657,14 @@ void Palettes::load_grey()
 void Palettes::prologue_fade()
 {
 	// hl as the asm leaves it (PrologueFade, in C, passes it on)
-	SET_HL(gb_, wPalConfig1TotalSteps);
 	if (wram_.pal_config1_total_steps()) { // .do_fade
 		fade_ob_slow();
 		if (fade_bg_slow())
 			return;
 		wram_.pal_config1_total_steps() = 0;
 		mem_.pal_config2_total_steps() = 0;
-		mem_.unk_2d014() = 0;
-		++mem_.unk_2d013();
+		mem_.scene_frames() = 0;
+		++mem_.scene_step();
 		SET_HL(gb_, w2d013);
 		return;
 	}
@@ -737,7 +716,6 @@ void Palettes::prologue_fade()
 	config(wPalConfig1, wTempBGPals, BGPI_AUTOINC | 0, 8); // .set_pal_configs
 	config(wPalConfig2, wTempOBPals, OBPI_AUTOINC | 0, 8);
 	++wram_.pal_config1_total_steps();
-	SET_HL(gb_, wPalConfig1TotalSteps);
 }
 
 // ---------------------------------------------------------------------------
@@ -781,29 +759,34 @@ void Palettes::update_tiles(uint16_t data)
 
 } // namespace wl3::overworld
 
+using wl3::overworld::Palettes;
+
 // Farcalled by the map's C++ (and _PrologueFade, Func_84e43 by bank2b's C,
 // which reads no registers after); FadeInLevelName leaves c (1 while
 // fading).
-PORT_EX(DayNightTransition, 0, ALL_REGISTERS) { wl3::overworld::Palettes(gb).day_night(); }
-PORT_EX(Func_84b97, 0, ALL_REGISTERS) { wl3::overworld::Palettes(gb).to_daytime(); }
-PORT_EX(Func_84c0d, 0, ALL_REGISTERS) { wl3::overworld::Palettes(gb).spell_transition(); }
-PORT_EX(OWGreyTransition, 0, ALL_REGISTERS) { wl3::overworld::Palettes(gb).grey_transition(); }
-PORT_EX(LoadGreyOWPals, 0, ALL_REGISTERS) { wl3::overworld::Palettes(gb).load_grey(); }
-PORT_EX(FadeInLevelName, 0, R_A | R_F | R_B | R_D | R_E | R_H | R_L) { gb->cpu.c = wl3::overworld::Palettes(gb).fade_in_level_name(); }
-PORT_EX(Func_852e5, 0, ALL_REGISTERS) { wl3::overworld::Palettes(gb).fade_out_level_name(); }
-PORT_EX(Func_84e43, 0, ALL_REGISTERS) { wl3::overworld::Palettes(gb).func_84e43(); }
-PORT_EX(Func_84fff, 0, ALL_REGISTERS) { wl3::overworld::Palettes(gb).func_84fff(); }
-PORT_EX(Func_85046, 0, ALL_REGISTERS) { wl3::overworld::Palettes(gb).func_85046(); }
-PORT_EX(Func_850b9, 0, ALL_REGISTERS) { wl3::overworld::Palettes(gb).func_850b9(); }
-PORT_EX(Func_850ff, 0, ALL_REGISTERS) { wl3::overworld::Palettes(gb).func_850ff(); }
-PORT_EX(Func_85145, 0, ALL_REGISTERS) { wl3::overworld::Palettes(gb).func_85145(); }
-PORT_EX(Func_8518c, 0, ALL_REGISTERS) { wl3::overworld::Palettes(gb).func_8518c(); }
-PORT_EX(_PrologueFade, 0, ALL_REGISTERS) { wl3::overworld::Palettes(gb).prologue_fade(); }
-PORT_EX(LoadOWStarIndicatorPals, 0, ALL_REGISTERS) { wl3::overworld::Palettes(gb).star_indicator_pals(); }
-PORT_EX(Func_854ee, 0, ALL_REGISTERS) { wl3::overworld::Palettes(gb).update_tiles(REG_HL(gb)); }
-PORT_EX(Func_85a68, 0, ALL_REGISTERS) { wl3::overworld::Palettes(gb).freeze_column(wOWUIObj1Attributes); }
-PORT_EX(Func_85aa2, 0, ALL_REGISTERS) { wl3::overworld::Palettes(gb).freeze_column(wOWUIObj2Attributes); }
-PORT_EX(Func_85acb, 0, ALL_REGISTERS) { wl3::overworld::Palettes(gb).freeze_column(wd153); }
+PORT_EX(DayNightTransition, 0, ALL_REGISTERS) { Palettes(gb).day_night(); }
+PORT_EX(Func_84b97, 0, ALL_REGISTERS) { Palettes(gb).to_daytime(); }
+PORT_EX(Func_84c0d, 0, ALL_REGISTERS) { Palettes(gb).spell_transition(); }
+PORT_EX(OWGreyTransition, 0, ALL_REGISTERS) { Palettes(gb).grey_transition(); }
+PORT_EX(LoadGreyOWPals, 0, ALL_REGISTERS) { Palettes(gb).load_grey(); }
+PORT_EX(FadeInLevelName, 0, R_A | R_F | R_B | R_D | R_E | R_H | R_L) { gb->cpu.c = Palettes(gb).fade_in_level_name(); }
+PORT_EX(Func_852e5, 0, ALL_REGISTERS) { Palettes(gb).fade_out_level_name(); }
+PORT_EX(Func_84e43, 0, ALL_REGISTERS) { Palettes(gb).fade(); }
+PORT_EX(Func_84fff, 0, ALL_REGISTERS) { Palettes(gb).fade_to_next_step(); }
+PORT_EX(Func_85046, 0, ALL_REGISTERS) { Palettes(gb).whiten_to_next_step(); }
+PORT_EX(Func_850b9, 0, ALL_REGISTERS) { Palettes(gb).whiten_objects_to_next_step(); }
+PORT_EX(Func_850ff, 0, ALL_REGISTERS) { Palettes(gb).whiten_bg_to_next_step(); }
+PORT_EX(Func_85145, 0, ALL_REGISTERS) { Palettes(gb).fade_to_next_map_step(); }
+PORT_EX(Func_8518c, 0, ALL_REGISTERS) { Palettes(gb).fade_bg_to_next_map_step(); }
+PORT_EX(_PrologueFade, 0, ALL_REGISTERS) { Palettes(gb).prologue_fade(); }
+PORT_EX(ApplyPalConfig_Bank21, 0, ALL_REGISTERS) { wl3::home::apply_pal_config(gb, REG_HL(gb)); }
+PORT_EX(ApplyPalConfig1, 0, ALL_REGISTERS) { wl3::home::apply_pal_config(gb, wPalConfig1); }
+PORT_EX(ApplyPalConfig2, 0, ALL_REGISTERS) { wl3::home::apply_pal_config(gb, wPalConfig2); }
+PORT_EX(LoadOWStarIndicatorPals, 0, ALL_REGISTERS) { Palettes(gb).star_indicator_pals(); }
+PORT_EX(Func_854ee, 0, ALL_REGISTERS) { Palettes(gb).update_tiles(REG_HL(gb)); }
+PORT_EX(Func_85a68, 0, ALL_REGISTERS) { Palettes(gb).freeze_column(wOWUIObj1Attributes); }
+PORT_EX(Func_85aa2, 0, ALL_REGISTERS) { Palettes(gb).freeze_column(wOWUIObj2Attributes); }
+PORT_EX(Func_85acb, 0, ALL_REGISTERS) { Palettes(gb).freeze_column(wd153); }
 
 // Only the routines above run these.
 PORT_COVERED(LoadBaseAndTargetOWPals);
@@ -821,3 +804,4 @@ PORT_COVERED(FadePalConfig);
 PORT_COVERED(Func_85a91);
 PORT_COVERED(GetMapSidePalGroup1);
 PORT_COVERED(GetMapSidePalGroup2);
+PORT_COVERED(Func_84fd5); // unreferenced

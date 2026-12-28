@@ -1,13 +1,9 @@
 // The map's events and their treasures (bank20.asm). See overworld.hpp.
+#include "events.hpp"
+#include "level_treasures.hpp"
 #include "overworld.hpp"
 
 namespace wl3::overworld {
-
-void Events::unrealistic()
-{
-	if (gb_->test.active)
-		gb_->test.unrealistic = true;
-}
 
 bool Events::collected(uint8_t treasure)
 {
@@ -176,7 +172,7 @@ void Events::show_missing_treasure_indicators()
 	bool skip = !wram_.ow_level(); // the temple
 	do {
 		if (!skip) {
-			routines_.farcall(BANK_GetOWLevelCollectedTreasures, ADDR_GetOWLevelCollectedTreasures);
+			LevelTreasures(gb_).farcall_load_flags();
 			if ((wram_.key_and_treasure_flags() & TREASURES_MASK) != TREASURES_MASK) {
 				// .PlaceTreasureMissingIndicator
 				uint16_t coords = map_level_coords(gb_, mem_.unk_2dffe());
@@ -257,10 +253,12 @@ void Events::load_level_name_if_valid()
 
 } // namespace wl3::overworld
 
+using wl3::overworld::Events;
+
 // Called by the map's C++, which reads only what these return.
-PORT_EX(CheckIfTreasureUnlocksEvent, 0, ALL_REGISTERS) { wl3::overworld::Events(gb).treasure_unlocks_event(); }
-PORT_EX(GetNextTreasureToCollect, 0, ALL_REGISTERS) { wl3::overworld::Events(gb).next_treasure_to_collect(); }
-PORT_EX(ShowMissingTreasureIndicators, 0, ALL_REGISTERS) { wl3::overworld::Events(gb).show_missing_treasure_indicators(); }
+PORT_EX(CheckIfTreasureUnlocksEvent, 0, ALL_REGISTERS) { Events(gb).treasure_unlocks_event(); }
+PORT_EX(GetNextTreasureToCollect, 0, ALL_REGISTERS) { Events(gb).next_treasure_to_collect(); }
+PORT_EX(ShowMissingTreasureIndicators, 0, ALL_REGISTERS) { Events(gb).show_missing_treasure_indicators(); }
 
 // Only the routines above and the map's C++ run these.
 PORT_COVERED(CheckIfEventIsUnlocked);

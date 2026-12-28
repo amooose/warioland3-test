@@ -1,47 +1,12 @@
-// Loading and creating objects (src/engine/level/load_objects.asm): a room's
-// object group (its object data, enemy graphics and palette), spawning the
-// objects placed in the level map, the objects other objects create, and
-// despawning them all.
-//
-// Nothing reads a register these leave (full fuzz tier).
-#include "../flags.hpp"
-#include "../native.hpp"
-#include "../routines.hpp"
+// A room's objects (load_objects.asm). See load_objects.hpp.
+#include "load_objects.hpp"
 #include "../home/pals.hpp"
-#include "object.hpp"
 
 namespace wl3::level {
 
-namespace {
+// ---- A new object ----
 
-constexpr uint16_t HIDDEN_FIGURE_POINTERS = ADDR_LoadHiddenFigureData + 0x1e; // .pointers
-constexpr uint8_t ENEMY_GFX_1_SLOT_1 = 0x68; // BANK("Enemy Gfx 1 Slot 1"), the 3 others after it
-constexpr uint8_t VRAM1 = BANK_v1Tiles0;
-
-class ObjectLoader {
-public:
-	explicit ObjectLoader(GB *gb) : gb_(gb), mem_(gb, BANK_SpawnObject), routines_(gb, BANK_SpawnObject) {}
-
-	void spawn(uint8_t index, uint16_t at); // SpawnObject
-	void create_got_pos(uint8_t x_hi, uint16_t slot_pos, uint16_t data); // CreateObject_GotPos
-	void create_from_cur_obj_pos(uint16_t data); // _CreateObjectFromCurObjPos
-	void create_at_relative_pos(uint16_t data); // _CreateObjectAtRelativePos
-	void despawn_all(); // DespawnAllObjects
-	void load_group(); // LoadObjectGroupData
-	void load_hidden_figure_data(); // LoadHiddenFigureData
-
-private:
-	int free_slot();
-	uint8_t relative(uint16_t pos, uint8_t offset, uint16_t &at);
-	RomPtr load_data_pointers(RomPtr from, uint8_t count);
-
-	GB *gb_;
-	Memory mem_;
-	Routines routines_;
-};
-
-// the first slot without OBJFLAG_ACTIVE, or -1
-int ObjectLoader::free_slot()
+int ObjectLoader::free_slot() const
 {
 	for (int n = 0; n < NUM_OBJECTS; n++) {
 		if (!mem_.object_slot(n).active())
@@ -50,34 +15,24 @@ int ObjectLoader::free_slot()
 	return -1;
 }
 
-// index = its entry in wObjDataPointers, block = its place in the object
-// map. Spawns the block's object (bit 7 of the block set: not spawned yet)
-// in the first free slot, if it's on screen.
-void ObjectLoader::spawn(uint8_t index, uint16_t at)
+void ObjectLoader::spawn(uint8_t object, uint16_t block)
 {
-	uint8_t x_hi = mem_.pos_x().hi();
-	if (x_hi >= 0x0a)
+	const uint8_t x_screen = mem_.pos_x().hi();
+	if (x_screen >= LEVEL_WIDTH / 16)
 		return;
-	int n = free_slot();
-	if (n < 0)
+	const int n = free_slot();
+	if (n < 0 || !(mem_[block] & BLOCK_HAS_OBJECT))
 		return;
-
-	Byte block = mem_[at];
-	uint8_t v = block;
-	if (!(v & 0x80))
-		return;
-	block = v & 0x7f; // spawned now
+	mem_[block] &= ~BLOCK_HAS_OBJECT;
 
 	ObjectSlot obj = mem_.object_slot(n);
-	obj.unk01() = static_cast<uint8_t>(at);
-	obj.unk02() = static_cast<uint8_t>(((mem_.unk_ccec() - 1) << 5) + (at >> 8));
-	obj.y().lo() = mem_.pos_y().lo();
-	obj.y().hi() = mem_.pos_y().hi();
+	obj.unk01() = static_cast<uint8_t>(block);
+	obj.unk02() = static_cast<uint8_t>(((mem_.object_map_bank() - 1) << 5) + (block >> 8));
+	obj.y() = mem_.pos_y();
 	obj.x().lo() = mem_.pos_x().lo();
-	obj.x().hi() = x_hi;
+	obj.x().hi() = x_screen;
 
-	// the object data, in the object loader's bank (as is all the creation data)
-	RomPtr data(gb_, BANK_SpawnObject, Word(gb_, wObjDataPointers + static_cast<uint8_t>((index - 1) << 1)));
+	const RomPtr data(gb_, BANK_SpawnObject, Word(gb_, wObjDataPointers + static_cast<uint8_t>((object - 1) << 1)));
 	obj.id() = data[0];
 	obj.interaction_type() = data[1];
 	obj.coll_box_top() = data[2];
@@ -85,192 +40,159 @@ void ObjectLoader::spawn(uint8_t index, uint16_t at)
 	obj.frame() = 0;
 	obj.oam_ptr() = data.word(3);
 	obj.frame_duration() = 0x7f;
-	obj.sub_state() = 0x1 | OBJSUBFLAG_UNINITIALISED;
-	obj.state() = 0; // OBJSTATE_00
+	obj.sub_state() = 1 | OBJSUBFLAG_UNINITIALISED;
+	obj.state() = OBJSTATE_00;
 	obj.action() = 2 | (1 << 7);
 	obj.update_function() = data.word(5);
 	obj.flags() = data[7] | OBJFLAG_ACTIVE | OBJFLAG_INVISIBLE;
 }
 
-// The rest of an object made by another: x_hi to slot_pos (the slot's
-// OBJ_X_POS + 1), then the creation data at bc (left in bc)
-void ObjectLoader::create_got_pos(uint8_t x_hi, uint16_t slot_pos, uint16_t data)
+// (the asm goes through the fields with inc e, so they stay in a page)
+void ObjectLoader::fill_in(uint8_t x_hi, uint16_t x_at, uint16_t data)
 {
-	mem_[slot_pos] = x_hi;
-	// ld [hli], a (16-bit), then ld e, l / ld d, h and inc e (8-bit) along
-	// the fields from OBJ_ID
-	uint16_t id_at = static_cast<uint16_t>(slot_pos + 1);
-	auto field = [&](uint8_t f) {
-		return static_cast<uint16_t>((id_at & 0xff00) | static_cast<uint8_t>(id_at + f - OBJ_ID));
-	};
+	mem_[x_at] = x_hi;
+	const uint16_t id_at = static_cast<uint16_t>(x_at + 1);
 	RomPtr src(gb_, BANK__CreateObjectFromCurObjPos, data);
-	auto next = [&] {
-		uint8_t v = *src;
-		++src;
-		return v;
+	auto set = [&](uint8_t field, uint8_t value) {
+		mem_[static_cast<uint16_t>((id_at & 0xff00) | static_cast<uint8_t>(id_at + field - OBJ_ID))] = value;
 	};
-	for (uint8_t f = OBJ_ID; f <= OBJ_COLLBOX_RIGHT; f++)
-		mem_[field(f)] = next();
-	for (uint8_t f = OBJ_OAM_PTR; f < OBJ_OAM_PTR + 4; f++) // and OBJ_FRAMESET_PTR
-		mem_[field(f)] = next();
-	mem_[field(OBJ_FRAME_DURATION)] = 0;
-	mem_[field(OBJ_FRAMESET_OFFSET)] = 0;
-	for (uint8_t f = OBJ_STATE_DURATION; f <= OBJ_STATE; f++)
-		mem_[field(f)] = next();
-	mem_[field(OBJ_ACTION)] = 0; // OBJACTION_NONE
-	mem_[field(OBJ_UPDATE_FUNCTION + 0)] = next();
-	mem_[field(OBJ_UPDATE_FUNCTION + 1)] = next();
-	mem_[field(OBJ_FLAGS)] = *src | OBJFLAG_ACTIVE | OBJFLAG_TRANSIENT;
+	auto copy = [&](uint8_t first, uint8_t last) {
+		for (uint8_t field = first; field <= last; field++, ++src)
+			set(field, *src);
+	};
+	copy(OBJ_ID, OBJ_COLLBOX_RIGHT);
+	copy(OBJ_OAM_PTR, OBJ_OAM_PTR + 3); // and its frameset
+	set(OBJ_FRAME_DURATION, 0);
+	set(OBJ_FRAMESET_OFFSET, 0);
+	copy(OBJ_STATE_DURATION, OBJ_STATE);
+	set(OBJ_ACTION, OBJACTION_NONE);
+	copy(OBJ_UPDATE_FUNCTION, OBJ_UPDATE_FUNCTION + 1);
+	set(OBJ_FLAGS, *src | OBJFLAG_ACTIVE | OBJFLAG_TRANSIENT);
 }
 
-// bc = the creation data: at wCurObj's position
-void ObjectLoader::create_from_cur_obj_pos(uint16_t data)
+bool ObjectLoader::new_object(ObjectSlot &object)
 {
-	int n = free_slot();
+	const int n = free_slot();
 	if (n < 0)
-		return;
-	ObjectSlot obj = mem_.object_slot(n);
-	obj.flags() = OBJFLAG_ACTIVE | OBJFLAG_TRANSIENT;
-	obj.unk01() = mem_.cur_obj_unk01();
-	obj.unk02() = mem_.cur_obj_unk02();
-	obj.y() = mem_.cur_obj_y();
-	obj.x().lo() = mem_.cur_obj_x().lo();
-	create_got_pos(mem_.cur_obj_x().hi(), obj.addr() + OBJ_X_POS + 1, data);
+		return false;
+	object = mem_.object_slot(n);
+	object.flags() = OBJFLAG_ACTIVE | OBJFLAG_TRANSIENT;
+	object.unk01() = mem_.cur_obj_unk01();
+	object.unk02() = mem_.cur_obj_unk02();
+	return true;
 }
 
-// pos + the signed offset: its low byte to `at`, the high byte returned
-uint8_t ObjectLoader::relative(uint16_t pos, uint8_t offset, uint16_t &at)
+void ObjectLoader::create_here(uint16_t data)
 {
-	uint8_t lo = mem_[pos];
-	unsigned sum = lo + offset;
-	mem_[at++] = static_cast<uint8_t>(sum);
-	uint8_t hi = mem_[pos + 1];
-	bool carry = sum > 0xff;
-	if (offset & 0x80)
-		return carry ? hi : static_cast<uint8_t>(hi - 1);
-	return carry ? static_cast<uint8_t>(hi + 1) : hi;
-}
-
-// bc = the creation data, starting with the y and x offsets from wCurObj
-void ObjectLoader::create_at_relative_pos(uint16_t data)
-{
-	int n = free_slot();
-	if (n < 0)
+	ObjectSlot object = mem_.object_slot(0);
+	if (!new_object(object))
 		return;
-	ObjectSlot obj = mem_.object_slot(n);
-	obj.flags() = OBJFLAG_ACTIVE | OBJFLAG_TRANSIENT;
-	obj.unk01() = mem_.cur_obj_unk01();
-	obj.unk02() = mem_.cur_obj_unk02();
-	uint16_t at = obj.addr() + OBJ_Y_POS;
-	uint8_t y_hi = relative(wCurObjYPos, RomPtr(gb_, BANK__CreateObjectAtRelativePos, data)[0], at);
-	mem_[at++] = y_hi;
-	uint8_t x_hi = relative(wCurObjXPos, RomPtr(gb_, BANK__CreateObjectAtRelativePos, data)[1], at);
-	create_got_pos(x_hi, at, data + 2);
+	object.y() = mem_.cur_obj_y();
+	object.x().lo() = mem_.cur_obj_x().lo();
+	fill_in(mem_.cur_obj_x().hi(), object.addr() + OBJ_X_POS + 1, data);
 }
 
-// despawns every object: the transient ones are cleared, the others go
-// back to their place in the level map (DespawnObject)
+void ObjectLoader::create_nearby(uint16_t data)
+{
+	ObjectSlot object = mem_.object_slot(0);
+	if (!new_object(object))
+		return;
+	const RomPtr offset(gb_, BANK__CreateObjectAtRelativePos, data);
+	object.y() = static_cast<uint16_t>(mem_.cur_obj_y() + static_cast<int8_t>(offset[0]));
+	const auto x = static_cast<uint16_t>(mem_.cur_obj_x() + static_cast<int8_t>(offset[1]));
+	object.x().lo() = static_cast<uint8_t>(x);
+	fill_in(static_cast<uint8_t>(x >> 8), object.addr() + OBJ_X_POS + 1, data + 2);
+}
+
+// Those from the object map go back to it
 void ObjectLoader::despawn_all()
 {
 	for (int n = 0; n < NUM_OBJECTS; n++) {
-		uint16_t obj = static_cast<uint16_t>(wObjects + OBJ_STRUCT_LENGTH * n);
-		uint8_t obj_flags = mem_[obj];
-		if (!(obj_flags & 1))
-			continue; // not active
-		if (obj_flags & OBJFLAG_TRANSIENT) {
-			mem_[obj] = 0;
+		ObjectSlot object = mem_.object_slot(n);
+		if (!object.active())
+			continue;
+		if (object.flags() & OBJFLAG_TRANSIENT) {
+			object.flags() = 0;
 			continue;
 		}
-		routines_.in_bank(BANK_DespawnObject, ADDR_DespawnObject, [&] { despawn_object(gb_, static_cast<uint16_t>(obj + 2)); });
+		routines_.in_bank(BANK_DespawnObject, ADDR_DespawnObject,
+			[&] { despawn_object(gb_, static_cast<uint16_t>(object.addr() + OBJ_UNK_02)); });
 	}
 }
 
-// wObjDataPtr01 on: up to count of the pointers at from, until a $ffxx
-// one (hffa0 counts down); returns where the reading stopped
-RomPtr ObjectLoader::load_data_pointers(RomPtr from, uint8_t count)
+// ---- A room's object group ----
+
+// Up to count pointers into wObjDataPointers, or to a $ffxx one; returns
+// what follows them
+RomPtr ObjectLoader::load_pointers(RomPtr from, uint8_t count)
 {
-	mem_.unk_ffa0() = count;
-	uint8_t dest = static_cast<uint8_t>(wObjDataPtr01); // inc e: within the page
-	RomPtr src = from;
-	for (;;) {
-		uint8_t lo = *src;
-		++src;
-		uint8_t hi = *src;
-		++src;
-		if (hi == 0xff)
+	const uint16_t page = wObjDataPtr01 & 0xff00;
+	uint8_t at = static_cast<uint8_t>(wObjDataPtr01);
+	Byte left = mem_.unk_ffa0();
+	for (left = count; left; --left) {
+		const uint16_t object = from.word();
+		from += 2;
+		if (object >> 8 == 0xff)
 			break;
-		mem_[static_cast<uint16_t>((wObjDataPtr01 & 0xff00) | dest++)] = lo;
-		mem_[static_cast<uint16_t>((wObjDataPtr01 & 0xff00) | dest++)] = hi;
-		if (!--mem_.unk_ffa0())
-			break;
+		mem_[static_cast<uint16_t>(page | at++)] = static_cast<uint8_t>(object);
+		mem_[static_cast<uint16_t>(page | at++)] = static_cast<uint8_t>(object >> 8);
 	}
-	return src;
+	return from;
 }
 
-// the Hidden Figure's room: its object data alone
-void ObjectLoader::load_hidden_figure_data()
+void ObjectLoader::load_hidden_figure()
 {
-	load_data_pointers(RomPtr(gb_, BANK_LoadHiddenFigureData, HIDDEN_FIGURE_POINTERS), 0x0d);
+	load_pointers(ROM(gb_, LoadHiddenFigureData) + 0x1e, 13); // .pointers
 }
 
-// the room's object group: the object data pointers (the dummy object in
-// every unused slot), the chest, key and musical coin data and their
-// palette, the 4 enemy graphics slots, then the object palettes after the
-// pointers (LoadObjPals)
+// A group: the data of the chest, the key and the musical coin, and the
+// palette they share; the enemies' graphics, their data and palettes
 void ObjectLoader::load_group()
 {
-	for (int i = 0; i < 0x10; i++)
+	constexpr uint8_t BANK_ENEMY_GFX = 0x68; // of the first slot; one for each
+	static constexpr uint16_t SLOTS[] = {v1Tiles0, v1Tiles0 + 0x40 * TILE_SIZE, v1Tiles1, v1Tiles1 + 0x40 * TILE_SIZE};
+
+	for (int i = 0; i < 16; i++)
 		Word(gb_, wObjDataPointers + 2 * i) = ADDR_DummyObjectData;
-	uint8_t group = mem_.object_group();
+	const uint8_t group = mem_.object_group();
 	if (group == OBJECT_GROUP_HIDDEN_FIGURE) {
-		load_hidden_figure_data();
+		load_hidden_figure();
 		return;
 	}
 
-	RomPtr entry = ROM(gb_, ObjectGroups) + group * 4;
-	RomPtr items = entry.with_addr(entry.word());
-	for (int i = 0; i < 6; i++) // chest, key and musical coin
+	const RomPtr entry = ROM(gb_, ObjectGroups) + group * 4;
+	const RomPtr items = entry.with_addr(entry.word(0)), enemies = entry.with_addr(entry.word(2));
+	for (int i = 0; i < 6; i++)
 		mem_[wChestObjDataPtr + i] = items[i];
 	home::copy_short(gb_, items + 6, wTempPals2 + 3 * PAL_SIZE, PAL_SIZE);
 
-	RomPtr enemies = entry.with_addr(entry.word(2));
-	mem_[rVBK] = VRAM1;
-	mem_.unk_ffa0() = *enemies;
-	static constexpr uint16_t dest[4] = {
-		v1Tiles0, v1Tiles0 + 0x40 * TILE_SIZE, v1Tiles1, v1Tiles1 + 0x40 * TILE_SIZE,
-	};
-	RomPtr ptrs = enemies + 1;
+	mem_[rVBK] = 1;
+	Byte set = mem_.unk_ffa0();
+	set = enemies[0];
 	for (int i = 0; i < 4; i++) {
-		uint16_t src = ptrs.word();
-		ptrs += 2;
-		uint8_t bank = static_cast<uint8_t>(mem_.unk_ffa0() + ENEMY_GFX_1_SLOT_1 + i);
-		routines_.in_bank(bank, ADDR_Decompress, [&] { routines_.decompress(RomPtr(gb_, bank, src), dest[i]); }); // hcall Decompress
+		const uint8_t bank = static_cast<uint8_t>(BANK_ENEMY_GFX + set + i);
+		const RomPtr tiles(gb_, bank, enemies.word(1 + 2 * i));
+		routines_.in_bank(bank, ADDR_Decompress, [&] { routines_.decompress(tiles, SLOTS[i]); });
 	}
-	mem_[rVBK] = 0; // VRAM0
-	home::load_obj_pals(gb_, load_data_pointers(ptrs, 13));
+	mem_[rVBK] = 0;
+	home::load_obj_pals(gb_, load_pointers(enemies + 9, 13));
 }
 
-} // namespace
-
 void spawn_object(GB *gb, uint8_t index, uint16_t at) { ObjectLoader(gb).spawn(index, at); }
-void create_object_from_cur_obj_pos(GB *gb, uint16_t params) { ObjectLoader(gb).create_from_cur_obj_pos(params); }
-void create_object_at_relative_pos(GB *gb, uint16_t params) { ObjectLoader(gb).create_at_relative_pos(params); }
+void create_object_from_cur_obj_pos(GB *gb, uint16_t params) { ObjectLoader(gb).create_here(params); }
+void create_object_at_relative_pos(GB *gb, uint16_t params) { ObjectLoader(gb).create_nearby(params); }
+void despawn_all_objects(GB *gb) { ObjectLoader(gb).despawn_all(); }
+void load_object_group(GB *gb) { ObjectLoader(gb).load_group(); }
 
 } // namespace wl3::level
 
-using namespace wl3::level;
+using wl3::level::ObjectLoader;
 
-// c = the entry, de = the object map entry
-PORT_EX(SpawnObject, 0, ALL_REGISTERS) { spawn_object(gb, gb->cpu.c, REG_DE(gb)); }
-
-// a = OBJ_X_POS + 1's byte, hl = where it goes, bc = the creation data
-PORT_EX(CreateObject_GotPos, 0, ALL_REGISTERS) { ObjectLoader(gb).create_got_pos(gb->cpu.a, REG_HL(gb), REG_BC(gb)); }
-
-PORT_EX(_CreateObjectFromCurObjPos, 0, ALL_REGISTERS) { ObjectLoader(gb).create_from_cur_obj_pos(REG_BC(gb)); }
-PORT_EX(_CreateObjectAtRelativePos, 0, ALL_REGISTERS) { ObjectLoader(gb).create_at_relative_pos(REG_BC(gb)); }
+// No caller reads a register these leave
+PORT_EX(SpawnObject, 0, ALL_REGISTERS) { ObjectLoader(gb).spawn(gb->cpu.c, REG_DE(gb)); }
+PORT_EX(CreateObject_GotPos, 0, ALL_REGISTERS) { ObjectLoader(gb).fill_in(gb->cpu.a, REG_HL(gb), REG_BC(gb)); }
+PORT_EX(_CreateObjectFromCurObjPos, 0, ALL_REGISTERS) { ObjectLoader(gb).create_here(REG_BC(gb)); }
+PORT_EX(_CreateObjectAtRelativePos, 0, ALL_REGISTERS) { ObjectLoader(gb).create_nearby(REG_BC(gb)); }
 PORT_EX(DespawnAllObjects, 0, ALL_REGISTERS) { ObjectLoader(gb).despawn_all(); }
-PORT_EX(LoadHiddenFigureData, 0, ALL_REGISTERS) { ObjectLoader(gb).load_hidden_figure_data(); }
-
-// ends in jp LoadObjPals (or LoadHiddenFigureData's ret)
-// LoadRoom farcalls it and reads no registers after
+PORT_EX(LoadHiddenFigureData, 0, ALL_REGISTERS) { ObjectLoader(gb).load_hidden_figure(); }
 PORT_EX(LoadObjectGroupData, 0, ALL_REGISTERS) { ObjectLoader(gb).load_group(); }

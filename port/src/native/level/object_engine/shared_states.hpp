@@ -84,15 +84,8 @@ protected:
 	void move_y(uint8_t distance) { y() = static_cast<uint16_t>(y() + static_cast<int8_t>(distance)); }
 	uint8_t next_y_speed(Speeds speeds);
 	uint8_t next_distance(Byte index, uint16_t table, bool loop);
-	// The tables are in the engine's bank, whichever the object's is. (Not a
-	// RomPtr: under test that wants its bank mapped, as the asm's homejp to a
-	// shared state does, or the sample counts as garbage and checks nothing.)
-	uint8_t table_byte(uint16_t addr) const
-	{
-		if (addr < 0x4000 || addr >= 0x8000) // a fuzzed table
-			return mem_[addr];
-		return gb_->rom[BANK_UpdateObjects * 0x4000 + (addr - 0x4000)];
-	}
+	// The tables are in the engine's bank, whichever the object's is
+	uint8_t table_byte(uint16_t addr) const { return RomPtr::unmapped(gb_, BANK_UpdateObjects, addr)[0]; }
 
 	// Where it is
 	uint16_t top() const { return static_cast<uint16_t>(y() - static_cast<uint8_t>(-mem_.cur_obj_coll_box_top())); }

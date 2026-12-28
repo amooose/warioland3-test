@@ -1,5 +1,13 @@
 // The epilogue (bank2b.asm, _InitEpilogue and Func_af13c). See
 // overworld.hpp.
+#include "epilogue.hpp"
+#include "../title/title.hpp"
+#include "temple_notes.hpp"
+#include "scene_wario.hpp"
+#include "scene_sprites.hpp"
+#include "palettes.hpp"
+#include "prologue.hpp"
+#include "scene_common.hpp"
 #include "overworld.hpp"
 
 namespace wl3::overworld {
@@ -8,42 +16,11 @@ namespace {
 
 constexpr uint16_t PALS_AF35E = ADDR_Func_af13c + 0x222; // .Pals_af35e: the gifts'
 
-// the sub-steps' counter (w2d891, after the sub-step w2d890)
-constexpr uint16_t SUB_STEP = w2d890;
-constexpr uint16_t SUB_FRAMES = w2d891;
-
 } // namespace
-
-void Epilogue::unrealistic()
-{
-	if (gb_->test.active)
-		gb_->test.unrealistic = true;
-}
-
-void Epilogue::wario_state(uint8_t state)
-{
-	SceneWario(gb_).set_state(state);
-}
-
-void Epilogue::set_state(uint16_t state, uint8_t value)
-{
-	home::set_scene_obj_state(gb_, state, value);
-}
 
 void Epilogue::far_pals(uint8_t bank, uint16_t src, uint16_t dest)
 {
 	home::copy_far_bytes(gb_, bank, src, dest, 8 * PAL_SIZE);
-}
-
-// The decompress_* macros
-void Epilogue::decompress(uint8_t bank, uint16_t src, uint16_t dest, bool vram1)
-{
-	if (vram1)
-		mem_[rVBK] = 1;
-	wram_.temp_bank() = bank;
-	routines_.in_bank(bank, ADDR_Decompress, [&] { home::decompress(gb_, RomPtr(gb_, bank, src), dest); });
-	if (vram1)
-		mem_[rVBK] = 0;
 }
 
 // _InitEpilogue: the epilogue's graphics (the crowd, the old man and the
@@ -81,8 +58,8 @@ void Epilogue::init()
 	SceneCommon(gb_).fill_cleared_text_buffer();
 	decompress(BANK_TextJP_OldManThankYou,
 		wram_.language() ? ADDR_TextEN_OldManThankYou : ADDR_TextJP_OldManThankYou, wTextBuffer, false);
-	wram_.unk_2d013() = 0;
-	wram_.unk_2d014() = 0;
+	scene_step() = 0;
+	scene_frames() = 0;
 	wram_.pal_config1_total_steps() = 0;
 	mem_.pal_config2_total_steps() = 0;
 	uint8_t lcdc = LCDC_BG_ON | LCDC_OBJ_ON | LCDC_OBJ_16 | LCDC_WIN_9C00 | LCDC_ON;
@@ -95,52 +72,16 @@ void Epilogue::init()
 void Epilogue::update()
 {
 	step();
-	routines_.call_in(BANK_Func_ac074, ADDR_Func_ac074);
-	routines_.call_in(BANK_UpdateSceneWario, ADDR_UpdateSceneWario);
-	routines_.call_in(BANK_Func_ac080, ADDR_Func_ac080);
+	SceneSprites(gb_).epilogue_front_objs();
+	SceneWario(gb_).update();
+	SceneSprites(gb_).epilogue_back_objs();
 	routines_.clear_unused_virtual_oam();
-}
-
-// Func_af135
-void Epilogue::next_step()
-{
-	wram_.unk_2d014() = 0;
-	++wram_.unk_2d013();
-}
-
-// Func_af130: after frames
-void Epilogue::wait(uint8_t frames)
-{
-	if (wram_.unk_2d014() >= frames)
-		next_step();
-}
-
-// .asm_af40c
-void Epilogue::next_sub()
-{
-	mem_[SUB_FRAMES] = 0;
-	++mem_[SUB_STEP];
-}
-
-// .asm_af413: the sub-steps done, the next step
-void Epilogue::end_sub()
-{
-	mem_[SUB_STEP] = 0;
-	mem_[SUB_FRAMES] = 0;
-	next_step();
-}
-
-// .asm_af400: once Wario's in the state
-void Epilogue::wait_wario(uint8_t state)
-{
-	if (mem_.owui_obj1_state() == state)
-		next_sub();
 }
 
 // .Func_af41c: the fade (Func_84e43) done
 void Epilogue::wait_fade()
 {
-	routines_.farcall(BANK_Func_84e43, ADDR_Func_84e43);
+	routines_.in_bank(BANK_Func_84e43, ADDR_Func_84e43, [&] { Palettes(gb_).fade(); });
 	if (!wram_.pal_config1_total_steps())
 		next_sub();
 }
@@ -172,8 +113,8 @@ void Epilogue::load_gift_pals()
 void Epilogue::step()
 {
 	crowd();
-	++wram_.unk_2d014();
-	switch (wram_.unk_2d013()) {
+	++scene_frames();
+	switch (scene_step()) {
 	case 0: next_step(); return;
 	case 1: wait(0x3c); return; // .Func_af197
 	case 2: // .Func_af19c: the old man
@@ -225,7 +166,7 @@ void Epilogue::step()
 		set_state(wSceneObj9State, 0x13);
 		mem_.owui_obj1_y_coord() = 0x3c;
 		mem_.owui_obj1_x_coord() = 0xc8;
-		wario_state(0x1c);
+		set_wario_state(0x1c);
 		for (uint16_t state : {wSceneObj10State, wSceneObj11State, wSceneObj12State, wSceneObj13State})
 			mem_[state] = 0;
 		mem_.collection_row() = 0x08;
@@ -238,11 +179,11 @@ void Epilogue::step()
 		return;
 	case 28: thrown_out(); return; // .Func_af436
 	case 30: // .Func_af34a: a fade step every 4 frames
-		if (!(wram_.unk_2d014() & 0x03))
+		if (!(scene_frames() & 0x03))
 			SceneCommon(gb_).prologue_fade();
 		return;
 	case 31: // .Func_af353
-		if (wram_.unk_2d014() >= 0x3c)
+		if (scene_frames() >= 0x3c)
 			++wram_.sub_state();
 		return;
 	default:
@@ -282,7 +223,7 @@ void Epilogue::crowd_start()
 	mem_.owui_obj1_y_coord() = 0x60;
 	mem_.owui_obj1_x_coord() = 0x5c;
 	mem_.owui_obj2_y_coord() = 0xff;
-	wario_state(0x0c);
+	set_wario_state(0x0c);
 	static constexpr struct {
 		uint16_t obj;
 		uint8_t y, x, state;
@@ -299,8 +240,8 @@ void Epilogue::crowd_start()
 	far_pals(BANK_Pals_86add, ADDR_Pals_86b1d, wTempPals2);
 	wram_.pal_config1_total_steps() = 0;
 	mem_.pal_config2_total_steps() = 0;
-	mem_.unk_2d890() = 0;
-	mem_.unk_2d891() = 0;
+	sub_step() = 0;
+	sub_frames() = 0;
 	next_step();
 }
 
@@ -365,7 +306,7 @@ void Epilogue::music_boxes()
 		next_sub();
 	};
 	auto face = [this](uint8_t state, uint8_t x) { // .Func_af843 / .Func_af871
-		if (mem_[SUB_FRAMES] < 0x50)
+		if (sub_frames() < 0x50)
 			return;
 		set_state(wSceneObj9State, state);
 		mem_.scene_obj9_x_coord() = x;
@@ -374,9 +315,9 @@ void Epilogue::music_boxes()
 		next_sub();
 	};
 
-	routines_.farcall(BANK_Func_15848a, ADDR_Func_15848a);
-	uint8_t s = mem_[SUB_STEP];
-	++mem_[SUB_FRAMES];
+	routines_.in_bank(BANK_Func_15848a, ADDR_Func_15848a, [&] { TempleNotes(gb_).update_notes(); });
+	uint8_t s = sub_step();
+	++sub_frames();
 	switch (s) {
 	case 0: // .Func_af7ee
 		play_music2(mem_, MUSIC_EPILOGUE);
@@ -400,7 +341,7 @@ void Epilogue::music_boxes()
 	case 13: boxes(0x03, true); return; // .Func_af88e
 	case 16: turn(0x04, 2); return; // .Func_af893
 	case 18: // .Func_af8a2
-		if (mem_[SUB_FRAMES] >= 0x50)
+		if (sub_frames() >= 0x50)
 			next_sub();
 		return;
 	case 19: // .Func_af8a9
@@ -422,8 +363,8 @@ void Epilogue::transformation()
 		++x;
 		return static_cast<uint8_t>(x & 0xfe);
 	};
-	uint8_t s = mem_[SUB_STEP];
-	uint8_t frames = ++mem_[SUB_FRAMES];
+	uint8_t s = sub_step();
+	uint8_t frames = ++sub_frames();
 	switch (s) {
 	case 0: // .Func_af755
 		if (frames < 0x3c)
@@ -471,8 +412,8 @@ void Epilogue::transformation()
 void Epilogue::leave_on_gift()
 {
 	Prologue(gb_).wario_flicker(); // Func_ae523
-	uint8_t s = mem_[SUB_STEP];
-	uint8_t frames = ++mem_[SUB_FRAMES];
+	uint8_t s = sub_step();
+	uint8_t frames = ++sub_frames();
 	switch (s) {
 	case 0: // .Func_af68b: the text arrow
 		if (frames < 0x1e)
@@ -507,7 +448,7 @@ void Epilogue::leave_on_gift()
 	case 4: // .Func_af6ee
 		if (frames < 0x14)
 			return;
-		wario_state(0);
+		set_wario_state(0);
 		next_sub();
 		return;
 	case 5: // .Func_af6f9
@@ -524,8 +465,8 @@ void Epilogue::leave_on_gift()
 		y -= 3;
 		if (y < 0x18) {
 			mem_.cur_scene_obj_state() = 0;
-			mem_.unk_2d891() = 0; // Func_ae1ce: the next step
-			++mem_.unk_2d890();
+			sub_frames() = 0; // Func_ae1ce: the next step
+			++sub_step();
 			return;
 		}
 		if (y >= 0x40 || mem_.cur_scene_obj_state() == 0x12)
@@ -550,12 +491,12 @@ void Epilogue::thrown_out()
 {
 	bounce_treasure(); // .Func_af60d
 	bounce_wario(); // .Func_af57b
-	uint8_t s = mem_[SUB_STEP];
-	uint8_t frames = ++mem_[SUB_FRAMES];
+	uint8_t s = sub_step();
+	uint8_t frames = ++sub_frames();
 	auto after = [&](uint8_t wait, uint8_t state) {
 		if (frames < wait)
 			return;
-		wario_state(state);
+		set_wario_state(state);
 		next_sub();
 	};
 	auto treasure_at = [this](uint8_t dy, uint8_t dx) { // .asm_af50a
@@ -595,7 +536,7 @@ void Epilogue::thrown_out()
 	case 8: // .Func_af4cf: he grabs it
 		if (frames < 0x2d)
 			return;
-		wario_state(0x0b);
+		set_wario_state(0x0b);
 		mem_.scene_obj9_unk7() = 0;
 		play_sfx(mem_, SFX_GRAB);
 		next_sub();
@@ -625,7 +566,7 @@ void Epilogue::thrown_out()
 	case 14: // .Func_af54a
 		if (frames < 0x32)
 			return;
-		wario_state(0x09);
+		set_wario_state(0x09);
 		mem_.scene_obj9_unk7() = 0;
 		next_sub();
 		return;
@@ -654,7 +595,7 @@ void Epilogue::thrown_out()
 // and his bounces (w2d892's steps)
 void Epilogue::bounce_wario()
 {
-	if (mem_.pal_fade2_colour2_green_unk1() && (mem_[SUB_FRAMES] & 0x03)) {
+	if (mem_.pal_fade2_colour2_green_unk1() && (sub_frames() & 0x03)) {
 		if (home::apply_ow_movement(gb_, wOWUIObj1YCoord, ADDR_Data_aed06, true, mem_.code_bank()).finished)
 			mem_.pal_fade2_colour2_green_unk1() = 0;
 	}
@@ -675,7 +616,7 @@ void Epilogue::bounce_wario()
 	case 2: case 4: case 6: // .Func_af5c5: landing
 		if (mem_.owui_obj1_y_coord() != 0x60)
 			return;
-		wario_state(0x1b);
+		set_wario_state(0x1b);
 		play_sfx(mem_, SFX_BUMP);
 		next();
 		return;
@@ -690,7 +631,7 @@ void Epilogue::bounce_wario()
 	case 8: // .Func_af5e7
 		if (++mem_.unk_2d893() < 0x42)
 			return;
-		wario_state(0x0c);
+		set_wario_state(0x0c);
 		play_sfx(mem_, SFX_12A);
 		next();
 		return;
@@ -737,8 +678,31 @@ void Epilogue::bounce_treasure()
 
 } // namespace wl3::overworld
 
+using wl3::overworld::Epilogue;
+
 // Farcalled by the map's sub-state table (C++).
-PORT_EX(_InitEpilogue, 0, ALL_REGISTERS) { wl3::overworld::Epilogue(gb).init(); }
-PORT_EX(Func_af13c, 0, ALL_REGISTERS) { wl3::overworld::Epilogue(gb).update(); }
+PORT_EX(_InitEpilogue, 0, ALL_REGISTERS) { Epilogue(gb).init(); }
+PORT_EX(Func_af13c, 0, ALL_REGISTERS) { Epilogue(gb).update(); }
+
+// The epilogue's state table (epilogue/state_table.asm): a fade to white every
+// fourth frame, then the title's Func_4628.
+// MainStateTable calls it; the main loop sets every register it uses after.
+PORT_EX(EpilogueStateTable, 0, ALL_REGISTERS)
+{
+	wl3::Memory mem(gb);
+	switch (mem.sub_state()) {
+	case 0: // .FadeToWhite
+		if (!(mem.global_counter() & 0b11))
+			wl3::home::fade_bg_to_white(gb, FADE_SPEED_SLOW); // FastFadeToWhite
+		return;
+	case 1: // .Func_473c
+		wl3::Routines(gb).in_bank(BANK_Func_4628, ADDR_Func_4628, [&] { wl3::title::Title(gb).return_from_action_help(); });
+		return;
+	default: // past the table: the asm jumps through whatever follows
+		if (gb->test.active)
+			gb->test.unrealistic = true;
+		return;
+	}
+}
 
 PORT_COVERED(Func_ae1ce); // done inline

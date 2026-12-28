@@ -15,6 +15,17 @@ bool level_musical_coins_collected(GB *gb)
 	return collected;
 }
 
+void resume_normal_volume(GB *gb)
+{
+	gb->cpu.a = AUDIOMOD_VOLUME;
+	gb->cpu.b = 0x40; // 1.0q6, volume modifier
+	gb->cpu.d = SFX_CHANNELS;
+	gb->cpu.e = MUSIC_CHANNELS >> 4;
+	Routines routines(gb);
+	routines.call(ADDR_ExecuteAudioMod);
+	routines.call(ADDR_UpdateAudio);
+}
+
 } // namespace wl3::home
 
 // nz if collected (Func_9aaf4, C++, reads nothing else)
@@ -24,14 +35,4 @@ PORT_EX(CheckLevelMusicalCoinFlag, 0, ALL_REGISTERS & ~(R_A | R_F))
 	gb->cpu.f = wl3::flags::and_(gb->cpu.a);
 }
 
-PORT_EX(ResumeNormalVolume, 0, 0)
-{
-	// resume normal volume level
-	gb->cpu.a = AUDIOMOD_VOLUME;
-	gb->cpu.b = 0x40; // 1.0q6, volume modifier
-	gb->cpu.d = SFX_CHANNELS;
-	gb->cpu.e = MUSIC_CHANNELS >> 4;
-	wl3::Routines r(gb);
-	r.call(ADDR_ExecuteAudioMod);
-	r.call(ADDR_UpdateAudio);
-}
+PORT_EX(ResumeNormalVolume, 0, 0) { wl3::home::resume_normal_volume(gb); }

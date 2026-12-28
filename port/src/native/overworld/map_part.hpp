@@ -1,0 +1,55 @@
+// What the parts of the overworld share: the map's memory and routines (its
+// variables are in WRAM bank 2), and its scene objects.
+#pragma once
+
+#include "../menu_object.hpp"
+#include "../home/ow.hpp"
+#include "../routines.hpp"
+
+#include <initializer_list>
+
+namespace wl3::overworld {
+
+class MapPart {
+protected:
+	// bank: where the part's code is, and its ROM data
+	MapPart(GB *gb, uint8_t bank) : gb_(gb), mem_(gb, bank), wram_(gb), routines_(gb, bank) {}
+
+	// A state or an index the game never has: only the fuzz gets there
+	void unrealistic()
+	{
+		if (gb_->test.active)
+			gb_->test.unrealistic = true;
+	}
+
+	// Starts a scene object's state (its animation from the beginning)
+	void set_state(uint16_t state, uint8_t value) { home::set_scene_obj_state(gb_, state, value); }
+	void set_wario_state(uint8_t state); // scene Wario's
+
+	template <class F>
+	void without_interrupts(F fn)
+	{
+		gb_->cpu.ime = false;
+		fn();
+		gb_->cpu.ime = true;
+		gb_->cpu.ime_delay = 0;
+	}
+
+	void set_vram1(bool on) { mem_[rVBK] = on ? 1 : 0; }
+	void decompress(uint8_t bank, uint16_t src, uint16_t dest, bool vram1 = false)
+	{
+		if (vram1)
+			set_vram1(true);
+		wram_.temp_bank() = bank;
+		routines_.in_bank(bank, ADDR_Decompress, [&] { home::decompress(gb_, RomPtr(gb_, bank, src), dest); });
+		if (vram1)
+			set_vram1(false);
+	}
+
+	GB *gb_;
+	Memory mem_;
+	Wram wram_;
+	Routines routines_;
+};
+
+} // namespace wl3::overworld

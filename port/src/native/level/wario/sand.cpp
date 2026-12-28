@@ -65,7 +65,7 @@ void InSand::update_jumping()
 
 void InSand::drift()
 {
-	routines_.farcall(BANK_Func_2b17a, ADDR_Func_2b17a);
+	steer();
 	limit_speed();
 	if (mem_.is_turning())
 		animate_afloat();

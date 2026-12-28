@@ -3,15 +3,19 @@
 // treasures, and its state table.
 //
 // The save screens and saving (save.asm) are `SaveScreen`, the checksums
-// and save validation `SaveData`. Still register-level: the V-Blank
-// functions' bodies run from wVBlankFunc (save/vblank.cpp), and
-// DrawLevelObjectsAfterLevelReturn, which home code calls.
+// and save validation `SaveData`.
 #pragma once
 
 #include "../menu_object.hpp"
 #include "../routines.hpp"
 
 namespace wl3::pause {
+
+// DrawLevelObjectsAfterLevelReturn: the level's objects, Wario and V-Blank
+// function again
+void draw_level(GB *gb);
+
+void return_from_action_help(GB *gb); // ReturnToPauseMenuFromActionHelp
 
 class PauseMenu {
 public:

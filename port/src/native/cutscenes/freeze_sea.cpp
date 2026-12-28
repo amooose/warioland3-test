@@ -1,9 +1,7 @@
-// Cutscene0eFunc and Cutscene11Func, one script: an item rises, the sky
-// changes, and a cloud (the freeze) or the lightning comes. And
-// Cutscene18Func, drawn the same way. See cutscenes.hpp.
+#include "cutscene.hpp"
+
 #include "../home/ow.hpp"
 #include "loaders.hpp"
-#include "cutscenes.hpp"
 
 namespace wl3::cutscenes {
 
@@ -12,20 +10,30 @@ namespace {
 constexpr uint16_t FUNC_9F1F3_FRAMESETS = ADDR_Func_9f1f3 + 0x2a; // Func_9f1f3.framesets
 constexpr uint8_t LIGHTNING_STEPS = 0x09; // the script's second list, less 1
 
-} // namespace
+class FreezeSea final : public Cutscene {
+public:
+	explicit FreezeSea(GB *gb, uint16_t pals1, uint16_t pals2) : Cutscene(gb), pals1_(pals1), pals2_(pals2) {}
+
+	void load() override;
+	void play() override;
+
+private:
+	uint16_t pals1_;
+	uint16_t pals2_;
+};
 
 // InitCutscene0e, InitCutscene11
-void Cutscenes::init_freeze_sea(uint16_t pals1, uint16_t pals2)
+void FreezeSea::load()
 {
 	static_assert(BANK_Pals_b8200 == BANK_Pals_b8040 && BANK_Pals_b8980 == BANK_Pals_b8c40);
-	load_pals1(BANK_Pals_b8200, pals1);
-	load_pals2(BANK_Pals_b8980, pals2);
-	cutscenes::load_cutscenes1_gfx_vram0(gb_);
-	cutscenes::load_cutscene_bg_maps(gb_, 3);
-	cutscenes::load_cutscene_bg_maps(gb_, 21);
+	load_pals1(BANK_Pals_b8200, pals1_);
+	load_pals2(BANK_Pals_b8980, pals2_);
+	load_cutscenes1_gfx_vram0(gb_);
+	load_cutscene_bg_maps(gb_, 3);
+	load_cutscene_bg_maps(gb_, 21);
 }
 
-void Cutscenes::freeze_sea()
+void FreezeSea::play()
 {
 	// .asm_9d3aa: the sky's palettes, from pals
 	auto change_sky = [&](uint16_t pals) {
@@ -36,13 +44,13 @@ void Cutscenes::freeze_sea()
 		set_bg_pals_to_load();
 		advance();
 	};
-	switch (wram_.unk_2d013()) {
+	switch (wram_.scene_step()) {
 	case 0:
 		wait(30);
 		break;
 	case 1: // .Func_9d36a: the lightning has its own steps
 		if (wram_.event_with_cutscene() == EVENT_SUMMON_LIGHTNING)
-			wram_.unk_2d013() = LIGHTNING_STEPS;
+			wram_.scene_step() = LIGHTNING_STEPS;
 		advance();
 		break;
 	case 2: // .Func_9d37a
@@ -110,66 +118,12 @@ void Cutscenes::freeze_sea()
 		unrealistic();
 		return;
 	}
-	draw_func_9f1f3();
+	draw_with_shadows();
 }
 
-// Func_9f1f3: wSceneObj2 with its shadows
-void Cutscenes::draw_func_9f1f3()
-{
-	draw_shadow(wSceneObj2, wCurSceneObjDuration, 0x01, 0x02); // Func_9fb75
-	draw_shadow(wSceneObj2, wCurSceneObj, 0x03, 0x05); // Func_9fb97
-	animate_all({wSceneObj2State}, FUNC_9F1F3_FRAMESETS, ADDR_OAM_bd7a1);
-	draw_shadow(wSceneObj2, wCurSceneObjDuration, 0x01, 0x03); // Func_9fb7e
-}
+} // namespace
 
-// InitCutscene18
-void Cutscenes::init_purify_water()
-{
-	load_pals1(BANK_Pals_b8200, ADDR_Pals_b8200);
-	load_pals2(BANK_Pals_b8d80, ADDR_Pals_b8d80);
-	cutscenes::load_cutscenes1_gfx_vram0(gb_);
-	cutscenes::load_cutscene_bg_maps(gb_, 1);
-	cutscenes::load_cutscene_bg_maps(gb_, 2);
-}
-
-// Cutscene18Func: the item rises
-void Cutscenes::purify_water()
-{
-	switch (wram_.unk_2d013()) {
-	case 0:
-		wait(30);
-		break;
-	case 1: // .Func_9d87f
-		place(wSceneObj2, 164, 112, 0x04);
-		mem_.scene_obj1_y_coord() = 3;
-		advance();
-		break;
-	case 2: // .Func_9d897: up and left
-		rise(wSceneObj2, 0x8a, 0x64, 0xff);
-		break;
-	case 3: // .Func_9d8a8
-		wait(20);
-		break;
-	case 4: // .Func_9d8ad
-		wram_.collection_row() = 0x08;
-		advance();
-		break;
-	case 5:
-		end(60);
-		break;
-	default:
-		unrealistic();
-		return;
-	}
-	draw_func_9f1f3();
-}
+const Scene freeze_sea = scene<FreezeSea, ADDR_Pals_b8200, ADDR_Pals_b8980>();
+const Scene summon_lightning = scene<FreezeSea, ADDR_Pals_b8040, ADDR_Pals_b8c40>();
 
 } // namespace wl3::cutscenes
-
-PORT_COVERED(InitCutscene0e);
-PORT_COVERED(InitCutscene11);
-PORT_COVERED(Cutscene0eFunc);
-PORT_COVERED(Cutscene11Func);
-PORT_COVERED(InitCutscene18);
-PORT_COVERED(Cutscene18Func);
-PORT_COVERED(Func_9f1f3);

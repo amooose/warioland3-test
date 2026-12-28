@@ -113,7 +113,7 @@ using Cart = wl3::level::Cart;
 PORT_EX(CartFunc, 0, ALL_REGISTERS) { Cart(gb).init(); }
 PORT_LOCAL_EX(CartFunc, Waiting, 0, ALL_REGISTERS) { Cart(gb).waiting(); }
 PORT_LOCAL_EX(CartFunc, Moving, 0, ALL_REGISTERS) { Cart(gb).moving(); }
-PORT_EX(CartStoppedFunc, 0, ALL_REGISTERS) { gb_call(gb, ADDR_SetOneWayPlatformAction); }
+PORT_EX(CartStoppedFunc, 0, ALL_REGISTERS) { wl3::home::set_one_way_platform_action(gb); }
 PORT_EX(CartVariableFunc, 0, ALL_REGISTERS) { Cart(gb).variable(); }
 PORT_LOCAL_EX(CartVariableFunc, Waiting, 0, ALL_REGISTERS) { Cart(gb).variable_waiting(); }
 PORT_LOCAL_EX(CartVariableFunc, Moving, 0, ALL_REGISTERS) { Cart(gb).variable_moving(); }

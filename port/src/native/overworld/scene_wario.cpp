@@ -1,5 +1,6 @@
 // Wario in the overworld's scenes (bank2b.asm, UpdateSceneWario and
 // SetSceneWarioState). See overworld.hpp.
+#include "scene_wario.hpp"
 #include "overworld.hpp"
 
 namespace wl3::overworld {
@@ -103,40 +104,26 @@ constexpr uint16_t SPRITE_POINTERS = ADDR_SetSceneWarioState + 0x8e; // .WarioSp
 
 } // namespace
 
-void SceneWario::unrealistic()
-{
-	if (gb_->test.active)
-		gb_->test.unrealistic = true;
-}
-
 // SetSceneWarioState: the state; a new group of states loads its sprites'
-// OAM and (by HDMA) tiles. The registers as the asm leaves them: C calls it.
+// OAM and (by HDMA) tiles.
 void SceneWario::set_state(uint8_t state)
 {
 	mem_.scene_wario_state() = state;
 	uint8_t group = 0;
 	while (group < 13 && state >= GROUPS[group])
 		++group;
-	gb_->cpu.b = group;
 	if (mem_.scene_wario_state_group() != group) { // .LoadGfx
 		mem_.scene_wario_state_group() = group;
-		gb_->cpu.c = static_cast<uint8_t>(group * 2);
 		uint16_t entry = static_cast<uint16_t>(SPRITE_POINTERS + static_cast<uint8_t>(group * 6));
 		mem_.scene_wario_oam_ptr() = mem_.word(entry); // dab: the sprites
 		mem_.scene_wario_oam_bank() = mem_[entry + 2];
 		mem_.hdma_bank() = mem_[entry + 3]; // dba: the tiles
-		uint8_t lo = mem_[entry + 4];
 		mem_.hdma_config(wHDMA).set(mem_.word(static_cast<uint16_t>(entry + 4)), 0, 0x80 - 1); // $80 dma_tiles
 		mem_.hdma_dest_vram_bank() = 0;
-		gb_->cpu.b = lo;
-		SET_DE(gb_, static_cast<uint16_t>(entry + 5));
 	}
 	mem_.scene_wario_duration() = 0;
 	mem_.owui_obj1_frameset_offset() = 0;
 	mem_.unk_2d14c() = 0;
-	SET_HL(gb_, static_cast<uint16_t>(wSceneWarioDuration + 1));
-	gb_->cpu.a = 0;
-	gb_->cpu.f = FLAG_Z;
 }
 
 // UpdateSceneWario: his animation, and his sprite (with the scroll, or
@@ -144,15 +131,8 @@ void SceneWario::set_state(uint8_t state)
 void SceneWario::update()
 {
 	animate();
-	if (!mem_.scene_wario_state()) {
-		// as the asm leaves them (InitTempleScene, in C, passes them on):
-		// JumpTable's to .None, then and a
-		SET_DE(gb_, 0x0000);
-		SET_HL(gb_, ADDR_UpdateSceneWario + 0x9d); // .None
-		gb_->cpu.a = 0;
-		gb_->cpu.f = FLAG_Z | FLAG_H;
+	if (!mem_.scene_wario_state())
 		return;
-	}
 	bool scroll = !mem_.scene_wario_ignore_scroll();
 	uint8_t oam_bank = mem_.scene_wario_oam_bank();
 	uint16_t oam = mem_.scene_wario_oam_ptr();
@@ -280,13 +260,17 @@ void SceneWario::look_up_sounds()
 	}
 }
 
+void MapPart::set_wario_state(uint8_t state) { SceneWario(gb_).set_state(state); }
+
 } // namespace wl3::overworld
+
+using wl3::overworld::SceneWario;
 
 // UpdateSceneWario: called by the scenes (C++), nothing reads its
 // registers. SetSceneWarioState: still called by C, so it leaves them as
 // the asm does.
-PORT_EX(UpdateSceneWario, 0, ALL_REGISTERS) { wl3::overworld::SceneWario(gb).update(); }
-PORT_EX(SetSceneWarioState, 0, 0) { wl3::overworld::SceneWario(gb).set_state(gb->cpu.a); }
+PORT_EX(UpdateSceneWario, 0, ALL_REGISTERS) { SceneWario(gb).update(); }
+PORT_EX(SetSceneWarioState, 0, ALL_REGISTERS) { SceneWario(gb).set_state(gb->cpu.a); }
 
 // Only UpdateSceneWario runs these.
 PORT_COVERED(Func_ac4fa);

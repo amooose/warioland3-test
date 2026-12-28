@@ -127,7 +127,7 @@ void Swimming::enter_on_surface()
 
 void Swimming::update_on_surface()
 {
-	mem_.unk_c0e1() = 0;
+	mem_.swim_direction() = 0;
 	look_at_ankles();
 	if (!still_in(WST_WATER_SURFACE_IDLING))
 		return;
@@ -199,7 +199,7 @@ void Swimming::enter_moving_on_surface()
 
 void Swimming::update_moving_on_surface()
 {
-	mem_.unk_c0e1() = 0;
+	mem_.swim_direction() = 0;
 	if (room_transition_check())
 		return;
 	sfx_loop(28, SFX_WATER_SURFACE);
@@ -258,7 +258,7 @@ void Swimming::enter_submerged()
 
 void Swimming::update_submerged()
 {
-	mem_.unk_c0e1() = 0;
+	mem_.swim_direction() = 0;
 	if (room_transition_check() || !still_in(WST_SUBMERGED))
 		return;
 	drift_with_currents();
@@ -293,7 +293,7 @@ void Swimming::handle_submerged_input()
 void Swimming::float_up()
 {
 	if (up_collision()) {
-		mem_.unk_c0e1() = PAD_UP;
+		mem_.swim_direction() = PAD_UP;
 		return;
 	}
 	if (out_of_water()) {
@@ -342,7 +342,7 @@ void Swimming::swim_sideways(bool right)
 		return;
 	}
 	if (front_collision())
-		mem_.unk_c0e1() = right ? PAD_RIGHT : PAD_LEFT;
+		mem_.swim_direction() = right ? PAD_RIGHT : PAD_LEFT;
 	else if (!carried(CURRENT_RIGHT | CURRENT_LEFT))
 		move_by_dir(1);
 }
@@ -361,7 +361,7 @@ void Swimming::swim_down()
 {
 	if (centre_collision()) {
 		update_pos_y();
-		mem_.unk_c0e1() = PAD_DOWN;
+		mem_.swim_direction() = PAD_DOWN;
 	} else if (!carried(CURRENT_UP | CURRENT_DOWN)) {
 		move_y(1);
 	}
@@ -384,7 +384,7 @@ void Swimming::thrust(uint8_t ways)
 
 void Swimming::update_thrusting()
 {
-	mem_.unk_c0e1() = 0;
+	mem_.swim_direction() = 0;
 	if (room_transition_check() || !still_in(WST_UNDERWATER_THRUSTING))
 		return;
 	sfx_loop(15, SFX_00F);
@@ -479,10 +479,10 @@ void Swimming::drift_vertically()
 uint8_t Swimming::thrust_speed(uint8_t other_ways, uint16_t diagonal) const
 {
 	const uint16_t speeds = mem_.swimming_direction_input() & other_ways ? diagonal : ADDR_SwimStraightVelTable;
-	return rd8(static_cast<uint16_t>(speeds + mem_.swim_vel_index()));
+	return mem_[static_cast<uint16_t>(speeds + mem_.swim_vel_index())];
 }
 
-void Swimming::rise(uint16_t index) { move_y(-rd8(static_cast<uint16_t>(ADDR_SwimStraightVelTable + index))); }
+void Swimming::rise(uint16_t index) { move_y(-mem_[static_cast<uint16_t>(ADDR_SwimStraightVelTable + index)]); }
 
 // -- Hurt -------------------------------------------------------------------
 
@@ -528,7 +528,7 @@ void Swimming::update_stung()
 	const bool over = inc_counter() >= STING_FRAMES;
 	if (up_collision()) {
 		if (over) {
-			mem_.unk_c0e1() = PAD_UP;
+			mem_.swim_direction() = PAD_UP;
 			recover_from_sting(&Swimming::enter_submerged);
 		}
 		return;
@@ -610,7 +610,7 @@ void Swimming::drift_with_last_current()
 // the prince frog's gloves, against it. False if something's in the way.
 bool Swimming::push(uint8_t way, int distance)
 {
-	if (mem_.unk_c0e1() & way || blocked(way))
+	if (mem_.swim_direction() & way || blocked(way))
 		return false;
 	const uint8_t ways = mem_.swimming_direction_input();
 	const bool holds_against_it = ways & opposite(way) && has(PRINCE_FROGS_GLOVES);

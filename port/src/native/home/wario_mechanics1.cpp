@@ -10,6 +10,7 @@
 #include "memory.hpp"
 #include "pals.hpp"
 #include "system.hpp"
+#include "../level/wario/transitions.hpp"
 
 namespace wl3::home {
 
@@ -82,15 +83,12 @@ void trigger_floor_transition(GB *gb, bool update_y)
 	handle_floor_transition(gb);
 }
 
-static void reset_level_music_wario_pals_and_state(GB *gb)
+static void back_to_normal(GB *gb)
 {
 	Memory mem(gb);
 	update_level_music(gb);
 	set_wario_pal(gb, ADDR_WarioDefaultPal);
-	if (mem.jump_vel_table())
-		Routines(gb).farcall(BANK_StartFall, ADDR_StartFall);
-	else
-		Routines(gb).farcall(BANK_SetState_Idling, ADDR_SetState_Idling);
+	level::wario::go(gb, mem.jump_vel_table() ? level::wario::FALL : level::wario::STAND);
 	play_sfx(mem, SFX_RECOVERY); // PlayRecoverySFX
 }
 
@@ -100,11 +98,8 @@ void recover_from_transformation(GB *gb, bool invincible)
 	clear_transformation_values(gb);
 	if (invincible)
 		mem.invincible_counter() = 0x10;
-	reset_level_music_wario_pals_and_state(gb);
+	back_to_normal(gb);
 }
-
-// callable by the hooks below
-static void reset_level_music_wario_pals(GB *gb) { reset_level_music_wario_pals_and_state(gb); }
 
 } // namespace wl3::home
 
@@ -121,7 +116,7 @@ PORT_EX(TriggerDownwardsFloorTransition, 0, ALL_REGISTERS) { handle_downwards_fl
 PORT_EX(TriggerFloorTransition_SkipUpdateYPos, 0, ALL_REGISTERS) { trigger_floor_transition(gb, false); }
 PORT_EX(TriggerFloorTransition, 0, ALL_REGISTERS) { trigger_floor_transition(gb, true); }
 
-PORT_EX(ResetLevelMusicWarioPalsAndState, 0, ALL_REGISTERS) { reset_level_music_wario_pals(gb); }
+PORT_EX(ResetLevelMusicWarioPalsAndState, 0, ALL_REGISTERS) { back_to_normal(gb); }
 PORT_EX(RecoverFromTransformation, 0, ALL_REGISTERS) { recover_from_transformation(gb, true); }
 PORT_EX(RecoverFromTransformation_WithoutInvincibility, 0, ALL_REGISTERS) { recover_from_transformation(gb, false); }
 PORT_EX(InvalidWarioStateReset, HOOK_MANUAL_RET, 0) { JUMP_TO(ADDR_Init); }

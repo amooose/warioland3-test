@@ -57,7 +57,7 @@ void update_wario_states_group2(GB *gb)
 	case WST_SLEEPING: Sleeping(gb).update(); return;
 	}
 	if (state >= WST_UNUSED_52 && state <= WST_UNUSED_5F)
-		Routines(gb).call_in(BANK_InvalidWarioStateReset, ADDR_InvalidWarioStateReset);
+		home::reset(gb);
 	else if (gb->test.active) // the asm jumps through whatever follows its table
 		gb->test.unrealistic = true;
 }

@@ -1,5 +1,7 @@
 // The pause menu; see pause.hpp.
 #include "../engine/font_counts.hpp"
+#include "../home/return_level.hpp"
+#include "../home/wario.hpp"
 #include "pause.hpp"
 
 namespace wl3::pause {
@@ -21,7 +23,7 @@ void PauseMenu::run_state()
 	case 4: home::fade_bg_to_white(gb_, FADE_SPEED_FAST); return;
 	case 5: exit(); return;
 	case 6: home::darken_bg_to_pal(gb_, FADE_SPEED_FAST); return;
-	case 7: routines_.call(ADDR_ReturnToPendingLevelState); return;
+	case 7: home::return_to_pending_level_state(gb_); return;
 	}
 	// the three ways to save: from the pause menu (the level in progress),
 	// and the game's (SST_PAUSE_18 then a transition, SST_PAUSE_28 then a
@@ -47,7 +49,7 @@ void PauseMenu::run_state()
 		case 7: save.handle_complete_box(); return;
 		case 8:
 			if (level)
-				routines_.call(ADDR_Init); // ResetAfterPauseMenuSave
+				home::reset(gb_); // ResetAfterPauseMenuSave
 			else
 				home::fade_bg_to_white(gb_, FADE_SPEED_FAST);
 			return;
@@ -55,11 +57,11 @@ void PauseMenu::run_state()
 			if (i == 1)
 				save.transition_after_save();
 			else if (i == 2)
-				routines_.call(ADDR_Init); // ResetAfterSave
+				home::reset(gb_); // ResetAfterSave
 			else
-				routines_.call(ADDR_DebugReset);
+				home::debug_reset(gb_);
 			return;
-		default: routines_.call(ADDR_DebugReset); return;
+		default: home::debug_reset(gb_); return;
 		}
 	}
 	unrealistic();
@@ -113,7 +115,7 @@ void PauseMenu::init_menu()
 	routines_.in_bank(BANK_Func_1f403f, ADDR_Func_1f403f, [&] { draw_maps(); });
 	print_music_coins();
 		routines_.in_bank(BANK_PrintNumberCoins, ADDR_PrintNumberCoins, [&] { engine::print_number_coins(gb_, v0BGMap1 + 15 * TILEMAP_WIDTH + 14); });
-	routines_.call(ADDR_VBlank_PauseMenu);
+	home::set_default_vblank(gb_);
 	mem_[rSCY] = 0;
 	mem_[rSCX] = 0;
 	wram_.scy() = 0;
@@ -178,14 +180,14 @@ void PauseMenu::update()
 		return;
 	switch (selection & 0x0f) {
 	case PAUSEMENU_TO_MAP:
-		routines_.call(ADDR_ReturnToMapFromLevel);
+		home::return_to_map_from_level(gb_);
 		break;
 	case PAUSEMENU_SAVE:
 		wram_.reset_disabled() = TRUE;
 		wram_.sub_state() = SST_PAUSE_MENU_SAVE;
 		break;
 	case PAUSEMENU_ACTION_HELP:
-		routines_.call(ADDR_OpenActionHelp);
+		home::open_action_help(gb_);
 		break;
 	default: // back to the level
 		++wram_.sub_state();
@@ -197,7 +199,7 @@ void PauseMenu::exit()
 {
 	routines_.disable_lcd();
 	routines_.clear_virtual_oam();
-	routines_.call_in(BANK_DrawLevelObjectsAfterLevelReturn, ADDR_DrawLevelObjectsAfterLevelReturn);
+	draw_level(gb_);
 	routines_.load_backup_vram();
 	wram_.unused_is_paused() = 0;
 	wram_.animated_tiles_frame_duration() = wram_.temp_animated_tiles_frame_duration();
@@ -368,6 +370,12 @@ void PauseMenu::draw_time(uint16_t coord, uint16_t time)
 	}
 }
 
+void return_from_action_help(GB *gb)
+{
+	run_state_table(gb, 0x03, BANK__ReturnToPauseMenuFromActionHelp, ADDR__ReturnToPauseMenuFromActionHelp,
+		[&] { PauseMenu(gb).return_from_action_help(); });
+}
+
 } // namespace wl3::pause
 
 using wl3::pause::PauseMenu;
@@ -382,8 +390,7 @@ PORT_EX(PauseMenuStateTable, 0, R_B | R_C | R_D | R_E | R_H | R_L)
 // _ReturnToPauseMenuFromActionHelp) and uses no register after it.
 PORT_EX(ReturnToPauseMenuFromActionHelp, 0, R_B | R_C | R_D | R_E | R_H | R_L)
 {
-	wl3::run_state_table(gb, 0x03, BANK__ReturnToPauseMenuFromActionHelp, ADDR__ReturnToPauseMenuFromActionHelp,
-		[&] { PauseMenu(gb).return_from_action_help(); });
+	wl3::pause::return_from_action_help(gb);
 }
 
 // hl = the object; farcalled from the musical coins screen too, which uses

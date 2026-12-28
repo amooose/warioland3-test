@@ -32,7 +32,7 @@ void Credits::run_state()
 	case 7: wind_key(true); break;
 	case 8: last_state(); break;
 	case 9: case 10: case 11: case 12: case 13: case 14: case 15: case 16: case 17:
-		routines_.call(ADDR_DebugReset);
+		home::debug_reset(gb_);
 		break;
 	default: unrealistic(); break;
 	}
@@ -282,7 +282,7 @@ void Credits::last_state()
 	if (wram_.transition_param() != TRANSITION_EPILOGUE_PERFECT)
 		return;
 	if (wram_.joypad_pressed() || !--wram_.timer())
-		routines_.call(ADDR_SetPerfectState);
+		home::set_perfect_state(gb_);
 }
 
 } // namespace wl3::screens

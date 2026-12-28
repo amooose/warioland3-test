@@ -142,6 +142,7 @@ public:
 	{
 		RomPtr p(gb_, bank_, addr);
 		p.mapped_ = mapped_;
+		p.any_bank_ = any_bank_;
 		return p;
 	}
 	// a little-endian word (dw), and a big-endian one (dbw's hi, lo)
@@ -157,6 +158,15 @@ public:
 		p.mapped_ = true;
 		return p;
 	}
+	// data in a bank the original maps itself to read it, which native code
+	// needn't: under test too, where the bank of another RomPtr must be the
+	// one mapped
+	static RomPtr unmapped(GB *gb, uint8_t bank, uint16_t addr)
+	{
+		RomPtr p(gb, bank, addr);
+		p.any_bank_ = true;
+		return p;
+	}
 
 private:
 	uint8_t at(uint16_t addr) const
@@ -166,7 +176,7 @@ private:
 		// Checked against the asm, which reads the bank mapped: the same bank
 		// unless garbage input remapped it mid-routine (a copy running into
 		// the MBC's registers), which play never does
-		if (gb_switches_banks(gb_)) {
+		if (!any_bank_ && gb_switches_banks(gb_)) {
 			if (addr >= 0x4000 && gb_->rom_bank % gb_->rom_banks != bank_ % gb_->rom_banks)
 				gb_->test.unrealistic = true;
 			return gb_read(gb_, addr);
@@ -182,6 +192,7 @@ private:
 	uint8_t bank_;
 	uint16_t addr_;
 	bool mapped_ = false;
+	bool any_bank_ = false;
 };
 
 inline uint8_t rom_read(GB *gb, uint8_t bank, uint16_t addr) { return RomPtr(gb, bank, addr)[0]; }

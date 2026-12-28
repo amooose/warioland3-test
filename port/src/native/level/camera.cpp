@@ -1,291 +1,325 @@
-// The level camera (src/engine/level/camera.asm): scrolling it after Wario
-// within the room's limits, the edges it reaches, and Wario's position on
-// the screen.
-//
-// Plain C++ over memory. The callers (update_level.cpp and start_room.cpp,
-// with ProcessInteractions, Func_8ed9 and Func_bb85 after) read no
-// register these leave (live.py over every call site, and the entry
-// liveness of what follows), so the hooks clobber them all.
-#include "frame.hpp"
-#include "../native.hpp"
-#include "../routines.hpp"
+// The level's camera (camera.asm, and its start in start_room.asm). See
+// camera.hpp.
+#include "camera.hpp"
 
 namespace wl3::level {
 
-namespace {
-
-constexpr uint8_t SCROLL_RIGHT_MAX = TILEMAP_WIDTH_PX - SCREEN_WIDTH_PX;
-constexpr uint8_t SCROLL_RIGHT_MAX_BORDER = TILEMAP_WIDTH_PX - (SCREEN_WIDTH_PX + CAMERA_BORDER_RIGHT_W);
-constexpr uint8_t SCROLL_DOWN_MAX = TILEMAP_HEIGHT_PX - (SCREEN_HEIGHT_PX + 8);
-constexpr uint8_t SCROLL_DOWN_MAX_BORDER = TILEMAP_HEIGHT_PX - (SCREEN_HEIGHT_PX + CAMERA_BORDER_LOWER_H + 8);
-
-class Camera {
-public:
-	explicit Camera(GB *gb) : mem_(gb, BANK_ScrollCameraRight) {}
-
-	void scroll_right(uint8_t by); // ScrollCameraRight
-	void scroll_left(uint8_t by); // ScrollCameraLeft
-	void scroll_down(uint8_t by); // ScrollCameraDown
-	void scroll_up(uint8_t by); // ScrollCameraUp
-	void set_wario_screen_pos(); // SetWarioScreenPos
-	void level_scroll_vertical(); // LevelScroll_Vertical
-	void level_scroll_horizontal(); // LevelScroll_Horizontal
-
-private:
-	bool config_bit(int n) const { return mem_.camera_config_flags() & (1 << n); }
-	// the camera's spacing on Wario's side
-	uint8_t spacing() const { return mem_[mem_.direction() ? wCamRightSpacing : wCamLeftSpacing]; }
-	bool transitions() const { return (mem_.camera_config_flags() & CAM_SCROLLING_MASK) >= CAM_TRANSITIONS; }
-	// the lowest y scroll, the bottom block row's
-	uint8_t lower_y_scroll() const { return config_bit(CAM_BORDER_DOWN_F) ? SCROLL_DOWN_MAX_BORDER : SCROLL_DOWN_MAX; }
-	uint8_t right_x_scroll() const { return config_bit(CAM_BORDER_RIGHT_F) ? SCROLL_RIGHT_MAX_BORDER : SCROLL_RIGHT_MAX; }
-	// the scroll moved by v
-	void add_scroll(WordBE scroll, int v)
-	{
-		scroll = static_cast<uint16_t>(scroll + v);
-	}
-	// the low byte 16 pixels on from the scroll, and whether its high byte's
-	// then at `limit` (the room's left or top), with the low byte under min,
-	// or under the limit
-	bool near_limit(WordBE scroll, uint8_t limit, uint8_t min) const
-	{
-		unsigned ahead = scroll.lo() + 0x10;
-		uint8_t hi = static_cast<uint8_t>(scroll.hi() + (ahead > 0xff));
-		return hi < limit || (hi == limit && static_cast<uint8_t>(ahead) < min);
-	}
-	void scroll_and_flag(void (Camera::*scroll)(uint8_t), uint8_t by, uint16_t edge, int flag_bit, uint16_t delta);
-	bool count_up_was_zero(uint16_t counter);
-
-	Memory mem_;
-};
+// ---- Scrolling ----
 
 void Camera::scroll_right(uint8_t by)
 {
-	mem_.scroll_right_edge() = 0;
-	uint8_t right = static_cast<uint8_t>(mem_.room_right_x_limit() - 1);
-	add_scroll(mem_.camera_scx(), by);
-	uint8_t max = right_x_scroll();
-	if (mem_.camera_scx().hi() >= right && mem_.camera_scx().lo() >= max) { // at the most it scrolls
-		mem_.camera_scx().lo() = max;
-		mem_.scroll_right_edge() = 1;
+	mem_.scroll_right_edge() = NOT_AT_EDGE;
+	const uint8_t last = static_cast<uint8_t>(mem_.room_right_x_limit() - 1);
+	mem_.camera_scx() = static_cast<uint16_t>(mem_.camera_scx() + by);
+	if (mem_.camera_scx().hi() >= last && mem_.camera_scx().lo() >= furthest_right()) {
+		mem_.camera_scx().lo() = furthest_right();
+		mem_.scroll_right_edge() = AT_EDGE;
 		return;
 	}
-	// .not_on_limit: Wario at the room's left: the camera follows him back
+	// Wario's by the room's left: back to that edge
 	if (mem_.wario_x().hi() != mem_.room_left_x_limit())
 		return;
-	uint8_t c = static_cast<uint8_t>(spacing() - 8);
-	if (config_bit(CAM_BORDER_LEFT_F))
-		c = static_cast<uint8_t>(c + CAMERA_BORDER_LEFT_W);
-	if (mem_.wario_x().lo() >= c)
-		return; // nothing to do
-	mem_.camera_scx().lo() = config_bit(CAM_BORDER_LEFT_F) ? CAMERA_BORDER_LEFT_W : 0;
-	mem_.scroll_right_edge() = 2;
+	if (mem_.wario_x().lo() >= static_cast<uint8_t>(spacing() - 8 + left_border()))
+		return;
+	mem_.camera_scx().lo() = left_border();
+	mem_.scroll_right_edge() = TURNED_BACK;
 }
 
 void Camera::scroll_left(uint8_t by)
 {
-	mem_.scroll_left_edge() = 0;
-	uint8_t left = mem_.room_left_x_limit();
-	add_scroll(mem_.camera_scx(), -by);
-	uint8_t min = config_bit(CAM_BORDER_LEFT_F) ? CAMERA_BORDER_LEFT_W + 0x10 : 0x10;
-	// (16 pixels on, at the room's left: only the high byte's equality
-	// counts, as the asm's jr nz)
-	unsigned ahead = mem_.camera_scx().lo() + 0x10;
-	uint8_t hi = static_cast<uint8_t>(mem_.camera_scx().hi() + (ahead > 0xff));
-	if (hi == left && static_cast<uint8_t>(ahead) < min) { // at the room's left
-		mem_.camera_scx().hi() = left;
-		mem_.camera_scx().lo() = static_cast<uint8_t>(min - 0x10);
-		mem_.scroll_left_edge() = 1;
+	mem_.scroll_left_edge() = NOT_AT_EDGE;
+	const uint8_t first = mem_.room_left_x_limit();
+	mem_.camera_scx() = static_cast<uint16_t>(mem_.camera_scx() - by);
+	// (16 pixels on, as it may have gone past the edge)
+	const uint16_t ahead = static_cast<uint16_t>(mem_.camera_scx() + 0x10);
+	if (ahead >> 8 == first && static_cast<uint8_t>(ahead) < left_border() + 0x10) {
+		mem_.camera_scx().hi() = first;
+		mem_.camera_scx().lo() = left_border();
+		mem_.scroll_left_edge() = AT_EDGE;
 		return;
 	}
-	// .not_on_limit: Wario at the room's right: the camera follows him back
-	uint8_t right = static_cast<uint8_t>(mem_.room_right_x_limit() - 1);
-	if (mem_.wario_x().hi() != right)
+	// Wario's by the room's right: back to that edge
+	const uint8_t last = static_cast<uint8_t>(mem_.room_right_x_limit() - 1);
+	if (mem_.wario_x().hi() != last)
 		return;
-	uint8_t c = static_cast<uint8_t>(-(SCREEN_WIDTH_PX + 8 - spacing()));
-	if (config_bit(CAM_BORDER_RIGHT_F))
-		c = static_cast<uint8_t>(c - CAMERA_BORDER_RIGHT_W);
-	if (mem_.wario_x().lo() < c)
-		return; // nothing to do
-	mem_.scroll_left_edge() = 2;
-	mem_.camera_scx().hi() = right;
-	mem_.camera_scx().lo() = right_x_scroll();
+	if (mem_.wario_x().lo() < static_cast<uint8_t>(-(SCREEN_WIDTH_PX + 8 - spacing()) - right_border()))
+		return;
+	mem_.scroll_left_edge() = TURNED_BACK;
+	mem_.camera_scx().hi() = last;
+	mem_.camera_scx().lo() = furthest_right();
 }
 
 void Camera::scroll_down(uint8_t by)
 {
-	uint8_t lower = static_cast<uint8_t>(mem_.room_lower_y_limit() - 1);
-	add_scroll(mem_.camera_scy(), by);
-	uint8_t max = lower_y_scroll();
-	if (mem_.camera_scy().hi() >= lower && mem_.camera_scy().lo() >= max) { // at the most it scrolls
-		mem_.camera_scy().lo() = max;
-		mem_.scroll_down_edge() = 1;
+	const uint8_t last = static_cast<uint8_t>(mem_.room_lower_y_limit() - 1);
+	mem_.camera_scy() = static_cast<uint16_t>(mem_.camera_scy() + by);
+	if (mem_.camera_scy().hi() >= last && mem_.camera_scy().lo() >= furthest_down()) {
+		mem_.camera_scy().lo() = furthest_down();
+		mem_.scroll_down_edge() = AT_EDGE;
 		return;
 	}
-	// .not_on_limit: Wario at the room's top: the camera follows him back
-	if (transitions())
+	if (floor_by_floor())
 		return;
-	uint8_t upper = mem_.room_upper_y_limit();
-	if (mem_.wario_y().hi() >= upper) {
-		if (mem_.wario_y().hi() != upper)
-			return;
-		uint8_t c = static_cast<uint8_t>(mem_.prev_wario_screen_y_pos() - 0x10);
-		if (config_bit(CAM_BORDER_UP_F))
-			c = static_cast<uint8_t>(c + CAMERA_BORDER_UPPER_H);
-		if (mem_.wario_y().lo() >= c)
-			return; // nothing to do
-	}
-	mem_.camera_scy().lo() = config_bit(CAM_BORDER_UP_F) ? CAMERA_BORDER_UPPER_H : 0;
-	mem_.camera_scy().hi() = upper;
-	mem_.scroll_down_edge() = 2;
+	// Wario's by the room's top, or above it: back to that edge
+	const uint8_t first = mem_.room_upper_y_limit();
+	if (mem_.wario_y().hi() > first)
+		return;
+	if (mem_.wario_y().hi() == first
+		&& mem_.wario_y().lo() >= static_cast<uint8_t>(mem_.prev_wario_screen_y_pos() - 0x10 + top_border()))
+		return;
+	mem_.camera_scy().lo() = top_border();
+	mem_.camera_scy().hi() = first;
+	mem_.scroll_down_edge() = TURNED_BACK;
 }
 
 void Camera::scroll_up(uint8_t by)
 {
-	uint8_t upper = mem_.room_upper_y_limit();
-	add_scroll(mem_.camera_scy(), -by);
-	uint8_t min = config_bit(CAM_BORDER_UP_F) ? CAMERA_BORDER_UPPER_H + 0x10 : 0x10;
-	if (near_limit(mem_.camera_scy(), upper, min)) { // at the room's top
-		mem_.camera_scy().hi() = upper;
-		mem_.camera_scy().lo() = static_cast<uint8_t>(min - 0x10);
-		mem_.scroll_up_edge() = 1;
+	const uint8_t first = mem_.room_upper_y_limit();
+	mem_.camera_scy() = static_cast<uint16_t>(mem_.camera_scy() - by);
+	const uint16_t ahead = static_cast<uint16_t>(mem_.camera_scy() + 0x10);
+	if (ahead >> 8 < first || (ahead >> 8 == first && static_cast<uint8_t>(ahead) < top_border() + 0x10)) {
+		mem_.camera_scy().hi() = first;
+		mem_.camera_scy().lo() = top_border();
+		mem_.scroll_up_edge() = AT_EDGE;
 		return;
 	}
-	// .not_on_limit: Wario at the room's bottom: the camera follows him back
-	if (transitions())
+	if (floor_by_floor())
 		return;
+	// Wario's by the room's bottom: back to that edge
 	if (mem_.wario_y().hi() != static_cast<uint8_t>(mem_.room_lower_y_limit() - 1))
 		return;
-	uint8_t c = static_cast<uint8_t>(-(SCREEN_HEIGHT_PX + 0x10 - mem_.prev_wario_screen_y_pos()));
-	if (config_bit(CAM_BORDER_DOWN_F))
-		c = static_cast<uint8_t>(c - CAMERA_BORDER_LOWER_H);
-	if (mem_.wario_y().lo() < c)
+	if (mem_.wario_y().lo() < static_cast<uint8_t>(-(SCREEN_HEIGHT_PX + 0x10 - mem_.prev_wario_screen_y_pos()) - bottom_border()))
 		return;
-	mem_.scroll_up_edge() = 2;
-	mem_.camera_scy().lo() = lower_y_scroll();
+	mem_.scroll_up_edge() = TURNED_BACK;
+	mem_.camera_scy().lo() = furthest_down();
 }
 
-// Wario's position on the screen (the Hidden Figure's battle scrolls by
-// wc08a / wc08c and the shake)
-void Camera::set_wario_screen_pos()
-{
-	bool hidden_figure = mem_.camera_config_flags() == HIDDEN_FIGURE_CAMCONFIG;
-	uint8_t scy = hidden_figure ? static_cast<uint8_t>(mem_.unk_c08a() + mem_.scy_shake()) : mem_.scy();
-	mem_.wario_screen_y_pos() = static_cast<uint8_t>(mem_.wario_y().lo() + OAM_Y_OFS - scy);
-	uint8_t scx = mem_[hidden_figure ? wc08c : wSCX];
-	mem_.wario_screen_x_pos() = static_cast<uint8_t>(mem_.wario_x().lo() + OAM_X_OFS - scx);
-}
+// ---- Following Wario ----
 
-// scrolls; with no edge reached, the edge's row or column is to be drawn;
-// then the delta's cleared
-void Camera::scroll_and_flag(void (Camera::*scroll)(uint8_t), uint8_t by, uint16_t edge, int flag_bit, uint16_t delta)
+// Scrolls; unless it reached the room's edge, there's a new row or column
+// to draw
+void Camera::scroll(void (Camera::*to)(uint8_t), uint8_t by, uint16_t edge, int new_edge, uint16_t delta)
 {
-	(this->*scroll)(by);
+	(this->*to)(by);
 	if (!mem_[edge])
-		mem_.level_edge_update_flags() = mem_.level_edge_update_flags() | (1 << flag_bit);
+		mem_.level_edge_update_flags() |= 1 << new_edge;
 	mem_[delta] = 0;
 }
 
-// counts up: true if it was 0
-bool Camera::count_up_was_zero(uint16_t counter)
+// Counts the frames he's been still
+bool Camera::first_frame(Byte counter)
 {
-	uint8_t was = mem_[counter];
-	mem_[counter] = static_cast<uint8_t>(was + 1);
-	return !was;
+	const uint8_t frames = counter;
+	counter = static_cast<uint8_t>(frames + 1);
+	return !frames;
 }
 
-// scrolls up or down by wCameraYDelta, or towards Wario
-void Camera::level_scroll_vertical()
+void Camera::follow_vertically()
 {
-	auto down = [&](uint8_t by) { scroll_and_flag(&Camera::scroll_down, by, wScrollDownEdge, LEVEL_EDGE_UPDATE_DOWN_F, wCameraYDelta); };
-	auto up = [&](uint8_t by) { scroll_and_flag(&Camera::scroll_up, by, wScrollUpEdge, LEVEL_EDGE_UPDATE_UP_F, wCameraYDelta); };
-	uint8_t delta = mem_.camera_y_delta();
-	uint8_t prev = mem_.prev_wario_screen_y_pos(), now = mem_.wario_screen_y_pos();
-	if (delta) {
-		// a pixel faster while Wario's moving further from the camera
+	auto down = [&](uint8_t by) { scroll(&Camera::scroll_down, by, wScrollDownEdge, LEVEL_EDGE_UPDATE_DOWN_F, wCameraYDelta); };
+	auto up = [&](uint8_t by) { scroll(&Camera::scroll_up, by, wScrollUpEdge, LEVEL_EDGE_UPDATE_UP_F, wCameraYDelta); };
+	const uint8_t before = mem_.prev_wario_screen_y_pos(), now = mem_.wario_screen_y_pos();
+
+	if (const uint8_t moved = mem_.camera_y_delta()) {
+		// A pixel faster while he's still getting away from it
 		mem_.unk_c0d4() = 0;
-		if (!(delta & 0x80))
-			down(static_cast<uint8_t>(delta + (prev < now)));
+		if (moved & 0x80)
+			up(static_cast<uint8_t>(-moved + (before > now)));
 		else
-			up(static_cast<uint8_t>(-delta + (prev > now)));
+			down(static_cast<uint8_t>(moved + (before < now)));
 		return;
 	}
 
-	// .no_y_offset: in water, jumping or on a ladder, it stays
 	if (mem_.water_interaction() || mem_.jump_vel_index())
 		return;
-	uint8_t state = mem_.wario_state();
+	const uint8_t state = mem_.wario_state();
 	if (state == WST_LADDER_SCRATCHING || (state >= WST_LADDER_CLIMBING && state <= WST_LADDER_SLIDING))
 		return;
-	if (count_up_was_zero(wc0d4))
+	if (first_frame(mem_.unk_c0d4()))
 		return;
 
-	// towards Wario: 7 pixels at a time off slopes, from 8 away
-	uint8_t distance = prev < now ? static_cast<uint8_t>(now - prev) : static_cast<uint8_t>(prev - now);
+	// Off slopes only once he's 8 pixels off, and then by 7
+	uint8_t off = static_cast<uint8_t>(before < now ? now - before : before - now);
 	if (!mem_.wario_slope_interaction()) {
-		if (distance < 8)
-			return; // less than 8 pixels
-		distance = 7;
+		if (off < 8)
+			return;
+		off = 7;
 	}
-	// .on_slope
-	if (prev < now)
-		down(distance);
-	else if (prev != now)
-		up(distance);
+	if (before < now)
+		down(off);
+	else if (before > now)
+		up(off);
 }
 
-// scrolls right or left by wCameraXDelta, or towards Wario's spacing
-void Camera::level_scroll_horizontal()
+void Camera::follow_horizontally()
 {
-	auto right = [&](uint8_t by) { scroll_and_flag(&Camera::scroll_right, by, wScrollRightEdge, LEVEL_EDGE_UPDATE_RIGHT_F, wCameraXDelta); };
-	auto left = [&](uint8_t by) { scroll_and_flag(&Camera::scroll_left, by, wScrollLeftEdge, LEVEL_EDGE_UPDATE_LEFT_F, wCameraXDelta); };
-	uint8_t delta = mem_.camera_x_delta();
-	uint8_t space = spacing(), now = mem_.wario_screen_x_pos();
-	if (delta) {
+	auto right = [&](uint8_t by) { scroll(&Camera::scroll_right, by, wScrollRightEdge, LEVEL_EDGE_UPDATE_RIGHT_F, wCameraXDelta); };
+	auto left = [&](uint8_t by) { scroll(&Camera::scroll_left, by, wScrollLeftEdge, LEVEL_EDGE_UPDATE_LEFT_F, wCameraXDelta); };
+	const uint8_t wanted = spacing(), now = mem_.wario_screen_x_pos();
+
+	if (const uint8_t moved = mem_.camera_x_delta()) {
+		// A pixel faster while it brings him to his spacing, else slower
 		mem_.unk_c0d5() = 0;
-		bool going_left = delta & 0x80;
-		uint8_t by = going_left ? static_cast<uint8_t>(-delta) : delta;
-		if (space != now) {
-			// past the spacing: faster towards it, slower away
-			bool faster = space < now ? !going_left : going_left;
-			by = static_cast<uint8_t>(faster ? by + 1 : by - 1);
-		}
-		if (going_left)
+		const bool leftwards = moved & 0x80;
+		uint8_t by = leftwards ? static_cast<uint8_t>(-moved) : moved;
+		if (now != wanted)
+			by = static_cast<uint8_t>((now > wanted) != leftwards ? by + 1 : by - 1);
+		if (leftwards)
 			left(by);
 		else
 			right(by);
 		return;
 	}
 
-	// .no_x_offset: towards the spacing a pixel at a time (not while Flat
-	// Wario's jumping)
 	if (mem_.transformation() == TRANSFORMATION_FLAT_WARIO && mem_.jump_vel_table())
-		return; // jumping
-	if (count_up_was_zero(wc0d5))
+		return; // drifting down
+	if (first_frame(mem_.unk_c0d5()))
 		return;
-	if (space < now)
+	if (now > wanted)
 		right(1);
-	else if (space != now)
+	else if (now < wanted)
 		left(1);
 }
 
-} // namespace
+// (against the Hidden Figure the screen scrolls by itself, and shakes)
+void Camera::update_wario_screen_pos()
+{
+	const bool hidden_figure = mem_.camera_config_flags() == HIDDEN_FIGURE_CAMCONFIG;
+	const uint8_t scy = hidden_figure ? static_cast<uint8_t>(mem_.unk_c08a() + mem_.scy_shake()) : mem_.scy();
+	const uint8_t scx = hidden_figure ? mem_.unk_c08c() : mem_.scx();
+	mem_.wario_screen_y_pos() = static_cast<uint8_t>(mem_.wario_y().lo() + OAM_Y_OFS - scy);
+	mem_.wario_screen_x_pos() = static_cast<uint8_t>(mem_.wario_x().lo() + OAM_X_OFS - scx);
+}
+
+// ---- A room's start ----
+
+// If the scroll (view: less its border) is before the room, it stops there
+bool Camera::stop_at_near(WordBE scroll, uint16_t view, uint8_t limit, Byte at_limit)
+{
+	const uint8_t hi = static_cast<uint8_t>(view >> 8);
+	if (!(hi & 0x80) && hi >= limit && view != limit << 8)
+		return false;
+	scroll.hi() = limit;
+	at_limit = AT_NEAR_LIMIT;
+	return true;
+}
+
+// If what's in view reaches the room's end, it stops at the last screen
+bool Camera::stop_at_far(WordBE scroll, uint8_t view, uint8_t limit, Byte at_limit)
+{
+	if (static_cast<uint8_t>((scroll + view) >> 8) < limit)
+		return false;
+	scroll.hi() = static_cast<uint8_t>(limit - 1);
+	at_limit = AT_FAR_LIMIT;
+	return true;
+}
+
+void Camera::place()
+{
+	const uint8_t how = scrolling();
+	mem_.camera_room_x_scroll_limit() = 0;
+	if (how == (CAM_XSCROLL2 | CAM_TRANSITIONS) || how == CAM_YSCROLL) { // it doesn't scroll sideways
+		mem_.camera_scx().hi() = mem_.wario_x().hi();
+		mem_.camera_scx().lo() = 0x30;
+	} else {
+		mem_.camera_scx() = static_cast<uint16_t>(mem_.wario_x() - static_cast<uint8_t>(spacing() - 8));
+		const uint16_t view = static_cast<uint16_t>(mem_.camera_scx() - (has_border(CAM_BORDER_LEFT_F) ? 0x20 : 0));
+		if (!stop_at_near(mem_.camera_scx(), view, mem_.room_left_x_limit(), mem_.camera_room_x_scroll_limit()))
+			stop_at_far(mem_.camera_scx(), has_border(CAM_BORDER_RIGHT_F) ? 0xc0 : 0xa0, mem_.room_right_x_limit(),
+				mem_.camera_room_x_scroll_limit());
+	}
+
+	if (resuming() && how >= CAM_TRANSITIONS)
+		return; // it's on its floor
+
+	mem_.camera_room_y_scroll_limit() = 0;
+	mem_.camera_scy() = static_cast<uint16_t>(mem_.wario_y() - 0x60);
+	const uint16_t view = static_cast<uint16_t>(mem_.camera_scy() - (has_border(CAM_BORDER_UP_F) ? 0x20 : 0));
+	if (stop_at_near(mem_.camera_scy(), view, mem_.room_upper_y_limit(), mem_.camera_room_y_scroll_limit()))
+		return;
+	if (stop_at_far(mem_.camera_scy(), has_border(CAM_BORDER_DOWN_F) ? 0xb0 : 0x90, mem_.room_lower_y_limit(),
+			mem_.camera_room_y_scroll_limit()))
+		return;
+	if (how >= CAM_TRANSITIONS)
+		place_on_floor();
+}
+
+// Each screen's height has two floors
+void Camera::place_on_floor()
+{
+	if (mem_.wario_y().lo() >= 0x80) {
+		mem_.camera_scy().lo() = 0x68;
+		return;
+	}
+	const uint8_t top = mem_.room_upper_y_limit();
+	const uint8_t above = static_cast<uint8_t>(mem_.wario_y().hi() - 1);
+	mem_.camera_scy().hi() = above;
+	if (above < top) {
+		mem_.camera_scy().hi() = top;
+		mem_.camera_room_y_scroll_limit() = AT_NEAR_LIMIT;
+	} else if (above & 0x80) {
+		mem_.camera_scy().hi() = 0;
+		mem_.camera_room_y_scroll_limit() = AT_NEAR_LIMIT;
+	} else {
+		mem_.camera_scy().lo() = 0xe8;
+	}
+}
+
+void Camera::show_axis(uint16_t scroll, uint16_t reg, uint16_t copy, uint8_t low)
+{
+	mem_.word_be(scroll).lo() = low;
+	mem_[reg] = low;
+	mem_[copy] = low;
+}
+
+void Camera::show()
+{
+	const uint16_t scy = mem_.camera_scy();
+	switch (mem_.camera_room_y_scroll_limit()) {
+	case AT_NEAR_LIMIT:
+		show_axis(wCameraSCY, rSCY, wSCY, top_border());
+		mem_.block_y() = mem_.camera_scy();
+		break;
+	case AT_FAR_LIMIT:
+		show_axis(wCameraSCY, rSCY, wSCY, furthest_down());
+		mem_.block_y() = static_cast<uint16_t>(mem_.camera_scy() - 0x20);
+		break;
+	default:
+		show_axis(wCameraSCY, rSCY, wSCY, static_cast<uint8_t>(scy));
+		mem_.block_y() = static_cast<uint16_t>(scy - 0x18);
+		break;
+	}
+
+	const uint16_t scx = mem_.camera_scx();
+	switch (mem_.camera_room_x_scroll_limit()) {
+	case AT_NEAR_LIMIT:
+		show_axis(wCameraSCX, rSCX, wSCX, left_border());
+		mem_.block_x() = mem_.camera_scx();
+		break;
+	case AT_FAR_LIMIT:
+		show_axis(wCameraSCX, rSCX, wSCX, furthest_right());
+		mem_.block_x() = static_cast<uint16_t>(mem_.camera_scx() - 0x28);
+		break;
+	default:
+		show_axis(wCameraSCX, rSCX, wSCX, static_cast<uint8_t>(scx));
+		mem_.block_x() = static_cast<uint16_t>(scx >= 0x10 && scx < 0x8010 ? scx - 0x10 : 0);
+		break;
+	}
+}
+
+void set_wario_screen_pos(GB *gb) { Camera(gb).update_wario_screen_pos(); }
 
 } // namespace wl3::level
 
 using wl3::level::Camera;
 
-// ScrollCamera*: b = how far
+// No caller reads a register these leave
 PORT_EX(ScrollCameraRight, 0, ALL_REGISTERS) { Camera(gb).scroll_right(gb->cpu.b); }
 PORT_EX(ScrollCameraLeft, 0, ALL_REGISTERS) { Camera(gb).scroll_left(gb->cpu.b); }
 PORT_EX(ScrollCameraDown, 0, ALL_REGISTERS) { Camera(gb).scroll_down(gb->cpu.b); }
 PORT_EX(ScrollCameraUp, 0, ALL_REGISTERS) { Camera(gb).scroll_up(gb->cpu.b); }
-PORT_EX(SetWarioScreenPos, 0, ALL_REGISTERS) { wl3::level::set_wario_screen_pos(gb); }
-PORT_EX(LevelScroll_Vertical, 0, ALL_REGISTERS) { wl3::level::level_scroll_vertical(gb); }
-PORT_EX(LevelScroll_Horizontal, 0, ALL_REGISTERS) { wl3::level::level_scroll_horizontal(gb); }
-
-namespace wl3::level {
-void set_wario_screen_pos(GB *gb) { Camera(gb).set_wario_screen_pos(); }
-void level_scroll_vertical(GB *gb) { Camera(gb).level_scroll_vertical(); }
-void level_scroll_horizontal(GB *gb) { Camera(gb).level_scroll_horizontal(); }
-} // namespace wl3::level
+PORT_EX(SetWarioScreenPos, 0, ALL_REGISTERS) { Camera(gb).update_wario_screen_pos(); }
+PORT_EX(LevelScroll_Vertical, 0, ALL_REGISTERS) { Camera(gb).follow_vertically(); }
+PORT_EX(LevelScroll_Horizontal, 0, ALL_REGISTERS) { Camera(gb).follow_horizontally(); }
+PORT_EX(SetInitialCameraScroll, 0, ALL_REGISTERS) { Camera(gb).place(); }
+PORT_EX(ApplyInitialCameraScroll, 0, ALL_REGISTERS) { Camera(gb).show(); }

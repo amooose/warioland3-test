@@ -2,6 +2,7 @@
 // shakes left and right, rocks fall from the ceiling, and others bounce
 // along the floor. Each rock has a 4-byte struct (wTempleRock1..10: action,
 // counter, size, respawn time) and a scene object. See overworld.hpp.
+#include "temple_rocks.hpp"
 #include "overworld.hpp"
 
 namespace wl3::overworld {
@@ -99,12 +100,6 @@ constexpr ShakeStep SHAKE_STEPS[20] = {
 constexpr uint8_t SHAKE_INIT = 0;
 
 } // namespace
-
-void TempleRocks::unrealistic()
-{
-	if (gb_->test.active)
-		gb_->test.unrealistic = true;
-}
 
 // _HandleTempleShakeAndRocks
 void TempleRocks::update()
@@ -288,12 +283,11 @@ bool TempleRocks::move(uint16_t obj, uint16_t data, bool left)
 
 } // namespace wl3::overworld
 
+using wl3::overworld::TempleRocks;
+
 // Only farcalled, by HandleTempleShakeAndRocks, whose callers reload every
 // register they use.
-PORT_EX(_HandleTempleShakeAndRocks, 0, ALL_REGISTERS)
-{
-	wl3::overworld::TempleRocks(gb).update();
-}
+PORT_EX(_HandleTempleShakeAndRocks, 0, ALL_REGISTERS) { TempleRocks(gb).update(); }
 
 PORT_COVERED(HandleTempleScreenShake);
 PORT_COVERED(Func_1580c8);

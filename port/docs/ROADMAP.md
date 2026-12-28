@@ -108,8 +108,9 @@ game, not as translated assembly. In this order:
 2. Object interactions (level/interaction/) and the object engine
    (level/object_engine/), the level objects, enemies and bosses
    (level/objects/, enemies/, bosses/): done.
-3. The level engine: rooms, camera, scrolling, collisions, blocks.
-4. The overworld, cutscenes and menus; golf, action help, audio, saves.
+3. The level engine: rooms, camera, scrolling, collisions, blocks: done.
+4. The overworld, cutscenes and menus; golf, action help, audio, saves:
+   done.
 5. Game state in structs of its own instead of RAM addresses, with a mapping
    to the original's RAM for the tests.
 6. The game build without hooks or registers.

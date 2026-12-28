@@ -1,19 +1,10 @@
 // The map sides' scene objects between scenes (bank2d.asm). See
 // overworld.hpp.
+#include "side_animations.hpp"
+#include "map_functions.hpp"
 #include "overworld.hpp"
 
 namespace wl3::overworld {
-
-void SideAnimations::unrealistic()
-{
-	if (gb_->test.active)
-		gb_->test.unrealistic = true;
-}
-
-void SideAnimations::set_state(uint16_t state, uint8_t value)
-{
-	home::set_scene_obj_state(gb_, state, value);
-}
 
 // UpdateMapSideOWAnimations: each of the side's objects, by its state
 void SideAnimations::update()
@@ -347,10 +338,12 @@ void SideAnimations::east(uint8_t state)
 
 } // namespace wl3::overworld
 
+using wl3::overworld::SideAnimations;
+
 // Farcalled by the map's walking and scenes (C++), which read no registers
 // after.
-PORT_EX(UpdateMapSideOWAnimations, 0, ALL_REGISTERS) { wl3::overworld::SideAnimations(gb).update(); }
-PORT_EX(Func_b542e, 0, ALL_REGISTERS) { wl3::overworld::SideAnimations(gb).fall_leaves(); }
+PORT_EX(UpdateMapSideOWAnimations, 0, ALL_REGISTERS) { SideAnimations(gb).update(); }
+PORT_EX(Func_b542e, 0, ALL_REGISTERS) { SideAnimations(gb).fall_leaves(); }
 
 // Only UpdateMapSideOWAnimations runs these.
 PORT_COVERED(Func_b7984);

@@ -1,6 +1,7 @@
 // Mad Scienstein (mad_scienstein.asm), and the potions he throws, which
 // make Wario invisible.
 #include "thrower.hpp"
+#include "../object_engine/shared_states.hpp"
 
 namespace wl3::level {
 
@@ -45,7 +46,7 @@ public:
 
 	void fly(uint16_t page); // InvisibilityPotionFunc
 	void fly_after(uint16_t move) { call_home(move); fly(wCurObjFlags & 0xff00); } // InvisibilityPotionFunc_Left / _Right
-	void destroy() { routines_.farcall(BANK_VanishObject_NoSFX, ADDR_VanishObject_NoSFX); } // DestroyInvisibilityPotion
+	void destroy() { routines_.in_bank(BANK_VanishObject_NoSFX, ADDR_VanishObject_NoSFX, [&] { SharedStates(gb_).vanish(false); }); } // DestroyInvisibilityPotion
 	void land(); // Func_45453
 	void drop(); // InvisibilityPotionFunc_Drop
 	void dropping(); // InvisibilityPotionFunc_Drop.Update

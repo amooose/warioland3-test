@@ -7,7 +7,8 @@
 // to another.
 #pragma once
 
-#include "../wario_state_base.hpp"
+#include "moves.hpp"
+#include "transitions.hpp"
 
 namespace wl3::level::wario {
 
@@ -42,45 +43,9 @@ struct Animation {
 inline constexpr uint8_t STANDING_TOP = static_cast<uint8_t>(-27);
 inline constexpr uint8_t CROUCHING_TOP = static_cast<uint8_t>(-15);
 
-// A routine of another part of the game that takes over from a state
-struct Transition {
-	uint8_t bank;
-	uint16_t addr;
-};
-
-#define WARIO_TRANSITION(routine) {BANK_##routine, ADDR_##routine}
-inline constexpr Transition STAND = WARIO_TRANSITION(SetState_Idling);
-inline constexpr Transition CROUCH_OR_SLIDE = WARIO_TRANSITION(CrouchOrSlide);
-inline constexpr Transition JUMP = WARIO_TRANSITION(StartJump_FromInput);
-inline constexpr Transition JUMP_OUT_OF_SAND = WARIO_TRANSITION(StartJump_FromSand);
-inline constexpr Transition CROUCH_JUMP = WARIO_TRANSITION(StartCrouchJump);
-inline constexpr Transition FALL = WARIO_TRANSITION(StartFall);
-inline constexpr Transition CROUCH_FALL = WARIO_TRANSITION(StartCrouchFall);
-inline constexpr Transition FALL_ROLLING = WARIO_TRANSITION(Func_1e174);
-inline constexpr Transition CATCH_FIRE = WARIO_TRANSITION(SetState_OnFire);
-inline constexpr Transition DIVE = WARIO_TRANSITION(DiveFromSurface_SkipSplash);
-inline constexpr Transition SUBMERGE = WARIO_TRANSITION(SetState_Submerged);
-inline constexpr Transition SLIP_STANDING = WARIO_TRANSITION(SetState_Slipping);
-inline constexpr Transition SLIP_CROUCHED = WARIO_TRANSITION(SetState_CrouchSlipping);
-inline constexpr Transition SLIP_HOLDING = WARIO_TRANSITION(SetState_GrabSlipping);
-inline constexpr Transition SINK_IN_SAND = WARIO_TRANSITION(SetState_SandFalling);
-inline constexpr Transition CLIMB_LADDER = WARIO_TRANSITION(SetState_LadderClimbing);
-inline constexpr Transition CLIMB_FENCE = WARIO_TRANSITION(SetState_FenceMovingVertical);
-inline constexpr Transition FALL_ASLEEP = WARIO_TRANSITION(SetState_Sleeping);
-inline constexpr Transition HOLD_IDLE = WARIO_TRANSITION(SetState_GrabIdling); // holding an object
-inline constexpr Transition HOLD_JUMP = WARIO_TRANSITION(Func_1ede9);
-inline constexpr Transition HOLD_FALL = WARIO_TRANSITION(Func_1edd3);
-inline constexpr Transition GROUND_POUND = WARIO_TRANSITION(DoGroundPound);
-inline constexpr Transition GROUND_SHAKE = WARIO_TRANSITION(DoWarioGroundShake);
-// Back to normal from a transformation, hurt
-inline constexpr Transition RECOVER_STUNG = WARIO_TRANSITION(Func_206eb);
-inline constexpr Transition WALK_IF_POSSIBLE_RIGHT = WARIO_TRANSITION(WalkIfPossible_Right);
-inline constexpr Transition WALK_IF_POSSIBLE_LEFT = WARIO_TRANSITION(WalkIfPossible_Left);
-#undef WARIO_TRANSITION
-
-class WarioState : protected WarioStateBase {
+class WarioState : protected WarioMoves {
 protected:
-	WarioState(GB *gb, uint8_t code_bank) : WarioStateBase(gb, code_bank) {}
+	WarioState(GB *gb, uint8_t code_bank) : WarioMoves(gb, code_bank) {}
 
 	bool pressed(uint8_t buttons) const { return mem_.joypad_pressed() & buttons; }
 	bool held(uint8_t buttons) const { return mem_.joypad_down() & buttons; }
@@ -90,7 +55,7 @@ protected:
 	bool held_ahead() const { return held(facing_right() ? PAD_RIGHT : PAD_LEFT); }
 	bool held_back() const { return held(facing_right() ? PAD_LEFT : PAD_RIGHT); }
 
-	void go(Transition next) { routines_.farcall(next.bank, next.addr); }
+	void go(const Transition &next) { wario::go(gb_, next); }
 
 	// Starts an animation, in the look Wario already has or a new one
 	void animate(Animation animation, uint8_t frameset_bank = OAM1)
@@ -117,11 +82,11 @@ protected:
 
 	// What's at a point of his body: sets the flags for the blocks there
 	// (ladders, fences, sand, room transitions)
-	void look_at_feet() { collision(BANK_Func_19b12, ADDR_Func_19b12, check_func_19b12); }
-	void look_at_ankles() { collision(BANK_Func_19b25, ADDR_Func_19b25, check_func_19b25); } // 4 pixels up
-	void look_at_middle() { collision(BANK_Func_19acd, ADDR_Func_19acd, check_func_19acd); } // 12 up
-	void look_at_head() { collision(BANK_Func_19afb, ADDR_Func_19afb, check_func_19afb); } // 24 up
-	void look_above_head() { collision(BANK_Func_19ae4, ADDR_Func_19ae4, check_func_19ae4); } // 26 up
+	void look_at_feet() { collision(BANK_Func_19b12, ADDR_Func_19b12, check_body<0>); }
+	void look_at_ankles() { collision(BANK_Func_19b25, ADDR_Func_19b25, check_body<4>); } // 4 pixels up
+	void look_at_middle() { collision(BANK_Func_19acd, ADDR_Func_19acd, check_body<12>); } // 12 up
+	void look_at_head() { collision(BANK_Func_19afb, ADDR_Func_19afb, check_body<24>); } // 24 up
+	void look_above_head() { collision(BANK_Func_19ae4, ADDR_Func_19ae4, check_body<26>); } // 26 up
 
 	// hPos, kept over a collision check
 	void back_up_pos()
@@ -215,17 +180,14 @@ protected:
 	// from another bank, the original's farcall leaves hCallFuncBank.)
 	void steer()
 	{
-		if (code_bank_ != BANK_Func_2b17a)
-			routines_.farcall(BANK_Func_2b17a, ADDR_Func_2b17a);
-		else if (held(PAD_RIGHT | PAD_LEFT))
-			walk(held(PAD_RIGHT));
+		from_bank(BANK_Func_2b17a, ADDR_Func_2b17a, [&] {
+			if (held(PAD_RIGHT | PAD_LEFT))
+				walk(held(PAD_RIGHT));
+		});
 	}
 	void coast()
 	{
-		if (code_bank_ != BANK_HandleWalk)
-			routines_.farcall(BANK_HandleWalk, ADDR_HandleWalk);
-		else
-			walk(facing_right());
+		from_bank(BANK_HandleWalk, ADDR_HandleWalk, [&] { walk(facing_right()); });
 	}
 
 	// Towards a way of the d-pad
@@ -275,16 +237,18 @@ protected:
 	}
 
 	// The walking animation (Func_1e6ea)
-	void animate_walking() { routines_.farcall(BANK_Func_1e6ea, ADDR_Func_1e6ea); }
+	void animate_walking() { go(ANIMATE_WALKING); }
 
 private:
-	void walk(bool right)
+	template <class F>
+	void from_bank(uint8_t bank, uint16_t addr, F fn)
 	{
-		if (right)
-			routines_.farcall(BANK_WalkRight, ADDR_WalkRight);
+		if (code_bank_ == bank)
+			fn();
 		else
-			routines_.farcall(BANK_WalkLeft, ADDR_WalkLeft);
+			routines_.in_bank(bank, addr, fn);
 	}
+	void walk(bool right) { go(right ? AIR_WALK_RIGHT : AIR_WALK_LEFT); }
 };
 
 } // namespace wl3::level::wario

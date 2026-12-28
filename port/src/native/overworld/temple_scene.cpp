@@ -1,35 +1,12 @@
 // The temple, inside (bank2b.asm, _InitTempleScene and _UpdateTempleScene).
 // See overworld.hpp.
+#include "temple_scene.hpp"
+#include "scene_wario.hpp"
+#include "scene_sprites.hpp"
+#include "scene_common.hpp"
 #include "overworld.hpp"
 
 namespace wl3::overworld {
-
-void TempleScene::unrealistic()
-{
-	if (gb_->test.active)
-		gb_->test.unrealistic = true;
-}
-
-void TempleScene::wario_state(uint8_t state)
-{
-	SceneWario(gb_).set_state(state);
-}
-
-void TempleScene::set_state(uint16_t state, uint8_t value)
-{
-	home::set_scene_obj_state(gb_, state, value);
-}
-
-// The decompress_* macros
-void TempleScene::decompress(uint8_t bank, uint16_t src, uint16_t dest, bool vram1)
-{
-	if (vram1)
-		mem_[rVBK] = 1;
-	wram_.temp_bank() = bank;
-	routines_.in_bank(bank, ADDR_Decompress, [&] { home::decompress(gb_, RomPtr(gb_, bank, src), dest); });
-	if (vram1)
-		mem_[rVBK] = 0;
-}
 
 // _InitTempleScene: the temple, and the hidden figure's words: the next
 // objective's, or with the gold music box (once the game's cleared, in
@@ -82,10 +59,10 @@ void TempleScene::init()
 	mem_.scene_wario_y_coord() = 0x60;
 	mem_.scene_wario_x_coord() = 0xe8;
 	mem_.scene_wario_state_group() = SCENEWARIO_GROUP_NONE;
-	wario_state(SCENEWARIO_NONE);
-	routines_.call_in(BANK_UpdateSceneWario, ADDR_UpdateSceneWario);
-	wram_.unk_2d013() = 0;
-	wram_.unk_2d014() = 0;
+	set_wario_state(SCENEWARIO_NONE);
+	SceneWario(gb_).update();
+	scene_step() = 0;
+	scene_frames() = 0;
 	uint8_t lcdc = LCDC_BG_ON | LCDC_OBJ_ON | LCDC_OBJ_16 | LCDC_WIN_9C00 | LCDC_ON;
 	mem_[rLCDC] = static_cast<uint8_t>(lcdc ^ mem_.lcdc_flags_to_flip());
 	mem_.lcdc_flags_to_flip() = 0;
@@ -97,9 +74,9 @@ void TempleScene::init()
 void TempleScene::update()
 {
 	step(); // .UpdateScene
-	routines_.call_in(BANK_Func_ac2b2, ADDR_Func_ac2b2);
-	routines_.call_in(BANK_UpdateSceneWario, ADDR_UpdateSceneWario);
-	routines_.call_in(BANK_UpdateTempleSceneObjs, ADDR_UpdateTempleSceneObjs);
+	SceneSprites(gb_).temple_front_objs();
+	SceneWario(gb_).update();
+	SceneSprites(gb_).temple_back_objs();
 	routines_.clear_unused_virtual_oam();
 }
 
@@ -120,20 +97,20 @@ void TempleScene::step()
 	case TEMPLE_SCENE_ENTERING: // .Entering
 		switch (state) {
 		case 0: // .start
-			wario_state(SCENEWARIO_WALK_RIGHT);
+			set_wario_state(SCENEWARIO_WALK_RIGHT);
 			next_state();
 			return;
 		case 1: // .walk_right
 			if (SceneCommon(gb_).walk(true) != 0x50)
 				return;
 			mem_.scene_wario_x_coord() = 0x50;
-			wario_state(SCENEWARIO_IDLE_RIGHT);
+			set_wario_state(SCENEWARIO_IDLE_RIGHT);
 			next_state();
 			return;
 		case 2: // .turn
 			if (counter < 8)
 				return;
-			wario_state(SCENEWARIO_TURN_BACK_RIGHT);
+			set_wario_state(SCENEWARIO_TURN_BACK_RIGHT);
 			next_state();
 			return;
 		case 3: // .look_back
@@ -143,7 +120,7 @@ void TempleScene::step()
 		case 4: // .nod: then the words
 			if (counter < 50)
 				return;
-			wario_state(SCENEWARIO_NOD);
+			set_wario_state(SCENEWARIO_NOD);
 			mem_.temple_scene_counter() = 0;
 			mem_.unk_2da04() = 0;
 			mem_.cur_text_line() = 0;
@@ -167,7 +144,7 @@ void TempleScene::step()
 	case TEMPLE_SCENE_EXITING: // .Exiting
 		switch (state) {
 		case 0: // .turn_left
-			wario_state(SCENEWARIO_TURN_BACK_TO_LEFT);
+			set_wario_state(SCENEWARIO_TURN_BACK_TO_LEFT);
 			next_state();
 			return;
 		case 1: // .idle_left
@@ -177,7 +154,7 @@ void TempleScene::step()
 		case 2: // .start_walk
 			if (counter < 4)
 				return;
-			wario_state(SCENEWARIO_WALK_LEFT);
+			set_wario_state(SCENEWARIO_WALK_LEFT);
 			next_state();
 			return;
 		case 3: // .walk_left (B: straight out)
@@ -187,7 +164,7 @@ void TempleScene::step()
 			}
 			if (SceneCommon(gb_).walk(false) != 0xf0)
 				return;
-			wario_state(SCENEWARIO_NONE);
+			set_wario_state(SCENEWARIO_NONE);
 			next_state();
 			return;
 		case 4: // .outside
@@ -233,20 +210,6 @@ void TempleScene::temple_music()
 // ---------------------------------------------------------------------------
 // The hidden figure's reveal
 
-// Func_ad016
-void TempleScene::next_step()
-{
-	wram_.unk_2d014() = 0;
-	++wram_.unk_2d013();
-}
-
-// Func_ad011: after frames
-void TempleScene::wait(uint8_t frames)
-{
-	if (wram_.unk_2d014() >= frames)
-		next_step();
-}
-
 // SetFightAgainstAHiddenFigure: to the level
 void TempleScene::fight()
 {
@@ -278,14 +241,14 @@ void TempleScene::panic_then_next()
 // skips to it once fought before)
 void TempleScene::reveal()
 {
-	if (wram_.unk_2d013() >= 0x02 && (wram_.game_mode_flags() & (1 << MODE_FOUGHT_A_HIDDEN_FIGURE_F))
+	if (scene_step() >= 0x02 && (wram_.game_mode_flags() & (1 << MODE_FOUGHT_A_HIDDEN_FIGURE_F))
 		&& (wram_.joypad_pressed() & (1 << B_PAD_B))) {
 		fight();
 		return;
 	}
 	left_hand(); // DoHiddenFigureLeftHandMovement
 	right_hand(); // DoHiddenFigureRightHandMovement
-	uint8_t frames = ++wram_.unk_2d014();
+	uint8_t frames = ++scene_frames();
 	auto panic = [this] { wario_panic(); }; // HandleTempleWarioPanic
 	auto shake = [this] { SceneCommon(gb_).temple_shake(); };
 	auto fade = [this](uint8_t mode) { // the next PrologueFade
@@ -293,7 +256,7 @@ void TempleScene::reveal()
 		wram_.pal_config1_total_steps() = 0;
 		mem_.pal_config2_total_steps() = 0;
 	};
-	switch (wram_.unk_2d013()) {
+	switch (scene_step()) {
 	case 0: next_step(); return;
 	case 1: enter_with_music_boxes(); return; // HandleEnterTempleWithAllMusicBoxesScene
 	case 2: wait(40); return; // .Wait1
@@ -327,7 +290,7 @@ void TempleScene::reveal()
 	case 15: // .Func_ad0f6: a fade step every 16 frames
 		panic();
 		shake();
-		if (!(wram_.unk_2d014() & 0x0f))
+		if (!(scene_frames() & 0x0f))
 			SceneCommon(gb_).prologue_fade();
 		return;
 	case 16: // .InitShakeAndRocks
@@ -373,7 +336,7 @@ void TempleScene::reveal()
 	case 22: { // .Func_ad1e3: a fade step every 8 frames, then every 4
 		panic();
 		uint8_t mask = wram_.pal_config1_total_steps() >= 0x14 ? 0x03 : 0x07;
-		if (!(wram_.unk_2d014() & mask))
+		if (!(scene_frames() & mask))
 			SceneCommon(gb_).prologue_fade();
 		return;
 	}
@@ -438,10 +401,10 @@ void TempleScene::reveal()
 		if (mem_.scene_obj7_state() != 0x0d)
 			return;
 		if (!SceneCommon(gb_).next_page())
-			--mem_.unk_2d013();
+			--scene_step();
 		return;
 	case 38: // .Func_ad300
-		wario_state(SCENEWARIO_PANIC_JUMP);
+		set_wario_state(SCENEWARIO_PANIC_JUMP);
 		next_step();
 		return;
 	case 40: // .Func_ad319
@@ -476,56 +439,27 @@ void TempleScene::close_mouth()
 // ---------------------------------------------------------------------------
 // The reveal's sub-scenes, their steps in w2d890 (frames in w2d891)
 
-// Func_ad335
-void TempleScene::next_sub()
-{
-	mem_.unk_2d891() = 0;
-	++mem_.unk_2d890();
-}
-
-// Func_ad330: after frames
-void TempleScene::wait_sub(uint8_t frames)
-{
-	if (mem_.unk_2d891() >= frames)
-		next_sub();
-}
-
-// Func_ad329: once Wario is in the state
-void TempleScene::wait_wario(uint8_t state)
-{
-	if (mem_.scene_wario_state() == state)
-		next_sub();
-}
-
-// Func_ad33c: the sub-scene done, the next step
-void TempleScene::end_sub()
-{
-	mem_.unk_2d890() = 0;
-	mem_.unk_2d891() = 0;
-	next_step();
-}
-
 // HandleEnterTempleWithAllMusicBoxesScene: Wario walks in; in time attack
 // he bows, and A goes on (B or left leaves)
 void TempleScene::enter_with_music_boxes()
 {
-	uint8_t frames = ++mem_.unk_2d891();
-	switch (mem_.unk_2d890()) {
+	uint8_t frames = ++sub_frames();
+	switch (sub_step()) {
 	case 0: wait_sub(8); return; // .Wait1
 	case 1: // .WalkRight
-		wario_state(SCENEWARIO_WALK_RIGHT);
+		set_wario_state(SCENEWARIO_WALK_RIGHT);
 		next_sub();
 		return;
 	case 2: // .MoveRight
 		if (SceneCommon(gb_).walk(true) != 0x50)
 			return;
 		mem_.scene_wario_x_coord() = 0x50;
-		wario_state(SCENEWARIO_IDLE_RIGHT);
+		set_wario_state(SCENEWARIO_IDLE_RIGHT);
 		next_sub();
 		return;
 	case 3: wait_sub(30); return; // .Wait2
 	case 4: // .TurnToBack
-		wario_state(SCENEWARIO_TURN_BACK_RIGHT);
+		set_wario_state(SCENEWARIO_TURN_BACK_RIGHT);
 		next_sub();
 		return;
 	case 5: wait_wario(SCENEWARIO_LOOK_BACK); return; // .LookBack
@@ -538,7 +472,7 @@ void TempleScene::enter_with_music_boxes()
 	case 7: // .Bow, with the text arrow
 		if (frames < 20)
 			return;
-		wario_state(SCENEWARIO_BOW);
+		set_wario_state(SCENEWARIO_BOW);
 		mem_.scene_obj1() = 0x8e;
 		mem_.scene_obj1_x_coord() = 0x98;
 		set_state(wSceneObj1State, 0x01);
@@ -547,7 +481,7 @@ void TempleScene::enter_with_music_boxes()
 	case 8: { // .WaitInput
 		uint8_t pressed = wram_.joypad_pressed();
 		if (pressed & (1 << B_PAD_A)) { // .a_btn
-			wario_state(SCENEWARIO_LOOK_BACK);
+			set_wario_state(SCENEWARIO_LOOK_BACK);
 			mem_.scene_obj1_state() = 0;
 			end_sub();
 		} else if (pressed & (PAD_B | PAD_LEFT)) {
@@ -566,11 +500,11 @@ void TempleScene::enter_with_music_boxes()
 void TempleScene::show_music_boxes()
 {
 	music_boxes(); // HandleTempleMusicBoxes
-	uint8_t frames = ++mem_.unk_2d891();
-	switch (mem_.unk_2d890()) {
+	uint8_t frames = ++sub_frames();
+	switch (sub_step()) {
 	case 0: wait_sub(60); return; // .Wait1
 	case 1: // .ShowMusicBoxes
-		wario_state(SCENEWARIO_SHOW_MUSIC_BOXES_1);
+		set_wario_state(SCENEWARIO_SHOW_MUSIC_BOXES_1);
 		next_sub();
 		return;
 	case 2: wait_wario(SCENEWARIO_SHOW_MUSIC_BOXES_3); return; // .WaitUntilRaiseHands
@@ -587,7 +521,7 @@ void TempleScene::show_music_boxes()
 	case 5: // .LowerHands
 		if (frames < 60)
 			return;
-		wario_state(SCENEWARIO_SHOW_MUSIC_BOXES_4);
+		set_wario_state(SCENEWARIO_SHOW_MUSIC_BOXES_4);
 		next_sub();
 		return;
 	case 6: wait_wario(SCENEWARIO_LOOK_BACK); return; // .WaitUntilLookBack
@@ -606,8 +540,8 @@ void TempleScene::show_music_boxes()
 void TempleScene::figure_appears()
 {
 	wario_panic(); // HandleTempleWarioPanic
-	uint8_t frames = ++mem_.unk_2d891();
-	switch (mem_.unk_2d890()) {
+	uint8_t frames = ++sub_frames();
+	switch (sub_step()) {
 	case 0: // .PlayHiddenFigureRevealMusic
 		play_music2(mem_, MUSIC_HIDDEN_FIGURE_REVEAL);
 		next_sub();
@@ -623,7 +557,7 @@ void TempleScene::figure_appears()
 	case 3: // .SetWarioPanic
 		if (frames < 20)
 			return;
-		wario_state(SCENEWARIO_PANIC);
+		set_wario_state(SCENEWARIO_PANIC);
 		next_sub();
 		return;
 	case 4: // .SetWarioPanicJump
@@ -751,8 +685,8 @@ void TempleScene::shake_scene()
 
 	wario_panic(); // HandleTempleWarioPanic
 	SceneCommon(gb_).temple_shake();
-	uint8_t frames = ++mem_.unk_2d891();
-	uint8_t s = mem_.unk_2d890();
+	uint8_t frames = ++sub_frames();
+	uint8_t s = sub_step();
 	auto rock = [](int i) { return static_cast<uint16_t>(wTempleRocks + i * TEMPLE_ROCK_STRUCT_LENGTH); };
 	auto drop = [&](int i, uint8_t size) { // .InitTempleRock
 		mem_[rock(i)] = 0x01; // action
@@ -796,7 +730,7 @@ void TempleScene::shake_scene()
 		return;
 	case 9: wait_sub(45); return; // .Wait
 	case 10: // .LookAround
-		wario_state(SCENEWARIO_LOOK_AROUND);
+		set_wario_state(SCENEWARIO_LOOK_AROUND);
 		next_sub();
 		return;
 	case 11: wait_wario(SCENEWARIO_LOOK_FORWARD); return; // .WaitUntilLookForward
@@ -820,7 +754,7 @@ void TempleScene::shake_scene()
 		return;
 	case 25: // .PanicJump
 		mem_.scene_wario_ignore_scroll() = TRUE;
-		wario_state(SCENEWARIO_PANIC_JUMP);
+		set_wario_state(SCENEWARIO_PANIC_JUMP);
 		next_sub();
 		return;
 	case 26: wait_wario(SCENEWARIO_LOOK_BACK); return; // .LookBack
@@ -852,12 +786,12 @@ void TempleScene::wario_panic()
 		if (SceneCommon(gb_).walk(right) != x)
 			return false;
 		mem_.scene_wario_x_coord() = x;
-		wario_state(state);
+		set_wario_state(state);
 		return true;
 	};
 	switch (step) {
 	case 0: // .PanicRunRight
-		wario_state(SCENEWARIO_PANIC_RUN_RIGHT);
+		set_wario_state(SCENEWARIO_PANIC_RUN_RIGHT);
 		next();
 		return;
 	case 1: case 4: // .MoveRight
@@ -887,7 +821,7 @@ void TempleScene::wario_panic()
 	case 6: // .TurnBack
 		if (frames < 20)
 			return;
-		wario_state(SCENEWARIO_TURN_BACK_LEFT);
+		set_wario_state(SCENEWARIO_TURN_BACK_LEFT);
 		next();
 		return;
 	case 7: // .WaitUntilLookBackThenFinish
@@ -922,16 +856,18 @@ void TempleScene::right_hand()
 
 } // namespace wl3::overworld
 
+using wl3::overworld::TempleScene;
+
 // Farcalled by the map's sub-state table.
-PORT_EX(HandleEnterTempleWithAllMusicBoxesScene, 0, ALL_REGISTERS) { wl3::overworld::TempleScene(gb).enter_with_music_boxes(); }
-PORT_EX(Func_ad445, 0, ALL_REGISTERS) { wl3::overworld::TempleScene(gb).show_music_boxes(); }
-PORT_EX(HandleHiddenFigureReveal, 0, ALL_REGISTERS) { wl3::overworld::TempleScene(gb).figure_appears(); }
-PORT_EX(HandleTempleMusicBoxes, 0, ALL_REGISTERS) { wl3::overworld::TempleScene(gb).music_boxes(); }
-PORT_EX(HandleTempleShakeScene, 0, ALL_REGISTERS) { wl3::overworld::TempleScene(gb).shake_scene(); }
-PORT_EX(HandleTempleWarioPanic, 0, ALL_REGISTERS) { wl3::overworld::TempleScene(gb).wario_panic(); }
-PORT_EX(DoHiddenFigureLeftHandMovement, 0, ALL_REGISTERS) { wl3::overworld::TempleScene(gb).left_hand(); }
-PORT_EX(DoHiddenFigureRightHandMovement, 0, ALL_REGISTERS) { wl3::overworld::TempleScene(gb).right_hand(); }
-PORT_EX(HiddenFigureRevealScene, 0, ALL_REGISTERS) { wl3::overworld::TempleScene(gb).reveal(); }
+PORT_EX(HandleEnterTempleWithAllMusicBoxesScene, 0, ALL_REGISTERS) { TempleScene(gb).enter_with_music_boxes(); }
+PORT_EX(Func_ad445, 0, ALL_REGISTERS) { TempleScene(gb).show_music_boxes(); }
+PORT_EX(HandleHiddenFigureReveal, 0, ALL_REGISTERS) { TempleScene(gb).figure_appears(); }
+PORT_EX(HandleTempleMusicBoxes, 0, ALL_REGISTERS) { TempleScene(gb).music_boxes(); }
+PORT_EX(HandleTempleShakeScene, 0, ALL_REGISTERS) { TempleScene(gb).shake_scene(); }
+PORT_EX(HandleTempleWarioPanic, 0, ALL_REGISTERS) { TempleScene(gb).wario_panic(); }
+PORT_EX(DoHiddenFigureLeftHandMovement, 0, ALL_REGISTERS) { TempleScene(gb).left_hand(); }
+PORT_EX(DoHiddenFigureRightHandMovement, 0, ALL_REGISTERS) { TempleScene(gb).right_hand(); }
+PORT_EX(HiddenFigureRevealScene, 0, ALL_REGISTERS) { TempleScene(gb).reveal(); }
 
 // Only the reveal runs this.
 PORT_COVERED(SetFightAgainstAHiddenFigure);

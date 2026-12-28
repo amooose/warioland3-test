@@ -946,12 +946,12 @@ PORT_LOCAL_EX(SilkPlatformsFunc, Wait, 0, ALL_REGISTERS) { AnonsterHelper(gb).pl
 PORT_EX(SilkPlatformFunc, 0, ALL_REGISTERS) { AnonsterHelper(gb).platform(); }
 PORT_EX(AnonsteWaveLFunc_Left, 0, ALL_REGISTERS)
 {
-	wl3::Routines(gb).call(ADDR_MoveObjectLeft_Fast);
+	wl3::home::move_object_x(gb, -2);
 	AnonsterHelper(gb).wave();
 }
 PORT_EX(AnonsterWaveFunc_Right, 0, ALL_REGISTERS)
 {
-	wl3::Routines(gb).call(ADDR_MoveObjectRight_Fast);
+	wl3::home::move_object_x(gb, 2);
 	AnonsterHelper(gb).wave();
 }
 PORT_EX(AnonsteWaveFunc, 0, ALL_REGISTERS) { AnonsterHelper(gb).wave(); }

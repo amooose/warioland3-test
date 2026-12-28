@@ -187,9 +187,9 @@ void Pneumo::walking()
 		--state_duration();
 		return;
 	}
-	mem_.unk_c1ca() = 0;
+	mem_.touched_floor() = 0;
 	hpos(0, 0);
-	bool on_floor = landing_floor() ? mem_.unk_c1ca() : !mem_.is_in_water_or_sand();
+	bool on_floor = landing_floor() ? mem_.touched_floor() : !mem_.is_in_water_or_sand();
 	if (!on_floor) {
 		set_floating();
 		return;
@@ -309,10 +309,10 @@ void Pneumo::rising()
 			move_up();
 		return;
 	}
-	mem_.unk_c1ca() = 0;
+	mem_.touched_floor() = 0;
 	hpos(0, 0);
 	if (landing_floor()) {
-		if (mem_.unk_c1ca())
+		if (mem_.touched_floor())
 			move_down_slowly();
 		else
 			reset();

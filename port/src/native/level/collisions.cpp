@@ -1,465 +1,328 @@
-// Wario's collisions with blocks (src/engine/level/collisions.asm); see
-// collisions.hpp. The points around his collision box go to hPos, are
-// looked up in the level map (GetBlockPtr) and handed to ProcessBlock,
-// which runs the block's function.
-//
-// The block functions are whatever the level's block function table
-// points at. In the game their pushes and pops balance and they come back
-// in this bank: only a fuzzed table makes ProcessBlock pop past its caller
-// or return with another bank mapped (no recording does), which the
-// emulated call (gb_call) and process_block flag unrealistic under test.
-// The block functions are still register-level and see the registers the
-// asm leaves them: b and c (hl, de and a they load themselves), so those
-// two are set where the asm sets them, and after a check the CPU holds the
-// registers of its last ProcessBlock, as in the asm.
+// Wario's collisions with the level's blocks (collisions.asm). See
+// collisions.hpp.
 #include "collisions.hpp"
-#include "block_functions.hpp"
+#include "block_types.hpp"
+#include "wario/transitions.hpp"
 #include "../home/level_map.hpp"
+#include "../home/floor_transition.hpp"
 #include "../home/wario.hpp"
-
-#include "../flags.hpp"
-#include "../routines.hpp"
-
-#include <initializer_list>
 
 namespace wl3::level {
 
 namespace {
 
-class Collisions {
+class Collisions : public LevelPart {
 public:
-	explicit Collisions(GB *gb) : gb_(gb), cpu_(gb->cpu), mem_(gb, BANK_Func_19b51), routines_(gb, BANK_Func_19b51), b_(gb->cpu.b) {}
+	explicit Collisions(GB *gb) : LevelPart(gb, BANK_Func_19b51), last_(gb->cpu.b) {}
 
-	uint8_t block(uint8_t points); // Func_19b51, Func_19b7b, ...: the block at hPos
-	uint8_t process_block(); // Func_19b5c, Func_19bce: ProcessBlock / ld b, a
-	bool process_adjacent(bool right); // _ProcessBlockOnLeft, _ProcessBlockOnRight
-	uint8_t at_y_offset(uint8_t dy); // Func_19acd, Func_19ae4, Func_19afb, Func_19b12, Func_19b25
-	uint8_t below(); // Func_198c7
-	uint8_t centre(); // CheckCentreCollision
-	uint8_t front(); // CheckFrontCollision
-	uint8_t bottom(bool right); // CheckBottomRightCollision, CheckBottomLeftCollision
-	uint8_t up(); // CheckUpCollision
-	uint8_t airborne(); // CheckAirborneCollision
-	uint8_t sides(); // Func_19a77
-	template <typename F> uint8_t as_wario(F check);
+	uint8_t at_hpos(uint8_t point);
+	uint8_t beside(bool right);
+	uint8_t touch(); // the block at wBlockPtr
+	uint8_t body(int height, int right = 0);
+	uint8_t ground();
+	uint8_t standing();
+	uint8_t landing();
+	uint8_t side(bool right);
+	uint8_t front() { return side(mem_.direction()); }
+	uint8_t head();
+	uint8_t both_sides();
 
-	// CheckCentreCollision's result is the steppable object (get_pos_y ran)
-	bool on_steppable_ = false;
-
-	void set_break_flag() { mem_.block_func_break_flag() = TRUE; }
+	template <class F>
+	uint8_t for_wario(F check)
+	{
+		mem_.block_func_wario_flag() = TRUE;
+		const uint8_t result = check();
+		mem_.block_func_wario_flag() = FALSE;
+		return result;
+	}
 
 private:
-	void set_hpos(int dy, int dx);
-	uint8_t edge_dx(bool right, uint8_t in);
-	void at_edge(bool right);
-	uint8_t reset_and_process(); // Func_19b3a
-	uint8_t up_row(); // Func_19bd3
-	uint8_t break_up(); // Func_19823
-	uint8_t slide_under(); // Func_19832
-	uint8_t above(); // Func_19942
-	void break_if_smash_attacking();
-	void break_unless_puffy();
+	void can_break() { mem_.block_func_break_flag() = TRUE; }
+	void can_break_with_head()
+	{
+		if (mem_.transformation() != TRANSFORMATION_PUFFY_WARIO)
+			can_break();
+	}
+	void can_break_landing()
+	{
+		if (mem_.is_smash_attacking())
+			can_break();
+	}
 
-	GB *gb_;
-	CPU &cpu_;
-	Memory mem_;
-	Routines routines_;
-	// the asm's b going into ProcessBlock: the last block's result, its
-	// SRAM bank (GetBlockPtr's), or a row
-	uint8_t b_;
+	// Points from Wario's position. A side's is `in` pixels inside his box,
+	// and the box's offsets are bytes.
+	void look(int up, int right = 0);
+	int side_of_box(bool right, uint8_t in) const;
+	int above_box(uint8_t by) const { return static_cast<uint8_t>(by - mem_.collision_box_top()); }
+
+	uint8_t touch_above();
+	uint8_t under_gap();
+
+	// The last result, or what else the asm has in b there: a block that
+	// breaks with no replacement of its own becomes that
+	uint8_t last_;
 };
 
-// hPos = Wario's position + (dy, dx)
-void Collisions::set_hpos(int dy, int dx)
+void Collisions::look(int up, int right)
 {
-	mem_.pos_y() = static_cast<uint16_t>(mem_.wario_y() + dy);
-	mem_.pos_x() = static_cast<uint16_t>(mem_.wario_x() + dx);
+	mem_.pos_y() = static_cast<uint16_t>(mem_.wario_y() - up);
+	mem_.pos_x() = static_cast<uint16_t>(mem_.wario_x() + right);
 }
 
-// how far the collision box's right (or left) edge is, less `in`, as the
-// asm's 8-bit offset
-uint8_t Collisions::edge_dx(bool right, uint8_t in)
+int Collisions::side_of_box(bool right, uint8_t in) const
 {
 	return right ? static_cast<uint8_t>(mem_.collision_box_right() - in)
-		     : static_cast<uint8_t>(-mem_.collision_box_left() - in);
+		     : -static_cast<uint8_t>(-mem_.collision_box_left() - in);
 }
 
-// hPos = the collision box's right (or left) edge, 3 pixels in, at Wario's y
-void Collisions::at_edge(bool right)
+uint8_t Collisions::touch()
 {
-	uint8_t dx = edge_dx(right, 3);
-	set_hpos(0, right ? dx : -dx);
+	last_ = process_block(gb_, last_);
+	gb_->cpu.b = last_;
+	return last_;
 }
 
-uint8_t Collisions::process_block()
+uint8_t Collisions::at_hpos(uint8_t point)
 {
-	uint8_t r = level::process_block(gb_, b_);
-	if (gb_->test.active && gb_->rom_bank != BANK_ProcessBlock)
-		gb_->test.unrealistic = true; // the asm would go on in that bank
-	cpu_.b = b_ = r;
-	return r;
+	last_ = home::block_ptr(gb_, hPos).bank;
+	mem_.collision_points() = point;
+	return touch();
 }
 
-uint8_t Collisions::block(uint8_t points)
+uint8_t Collisions::beside(bool right)
 {
-	b_ = home::block_ptr(gb_, hPos).bank; // GetBlockPtr's b
-	mem_.collision_points() = points;
-	return process_block();
+	Byte column = mem_.block_pointer().lo();
+	column += right ? 1 : -1;
+	return column == (right ? 0x00 : 0xff) ? last_ : touch();
 }
 
-// the block left (or right) of wBlockPtr, unless that wraps its low byte
-// around (to $ff, or $00): false
-bool Collisions::process_adjacent(bool right)
+// The block a row up from the last one
+uint8_t Collisions::touch_above()
 {
-	Byte lo = mem_.block_pointer().lo();
-	if (right ? ++lo == 0x00 : --lo == 0xff)
-		return false;
-	process_block();
-	return true;
+	Byte row = mem_.block_pointer().hi();
+	--row;
+	if (row == MAP_TOP - 1) {
+		row = MAP_END - 1;
+		--mem_.block_ptr_bank();
+	}
+	return touch();
 }
 
-// clears the interactions the blocks set, then the block at hPos
-uint8_t Collisions::reset_and_process()
+// ---- What he's in ----
+
+uint8_t Collisions::body(int height, int right)
 {
-	for (uint16_t addr : {wWaterInteraction, wLadderInteraction, wRoomTransitionParam, wIsInSand, wIsNearFence,
-		     wIsInAirCurrent})
-		mem_[addr] = 0;
-	return block(COLLISION_UNK7);
+	look(height, right);
+	for (uint16_t var : {wWaterInteraction, wLadderInteraction, wRoomTransitionParam, wIsInSand, wIsNearFence, wIsInAirCurrent})
+		mem_[var] = 0;
+	return at_hpos(BODY);
 }
 
-uint8_t Collisions::at_y_offset(uint8_t dy)
+uint8_t Collisions::both_sides()
 {
-	set_hpos(-dy, 0);
-	return reset_and_process();
+	mem_.touched_floor() = FALSE;
+	if (body(0, side_of_box(false, 3)) && !mem_.touched_floor())
+		return last_;
+	mem_.touched_floor() = FALSE;
+	if (!body(0, side_of_box(true, 3)))
+		mem_.touched_floor() = TRUE;
+	return last_;
 }
 
-// resets wWarioSlopeInteraction; the block under Wario
-uint8_t Collisions::below()
+// ---- Under him ----
+
+uint8_t Collisions::ground()
 {
 	mem_.wario_slope_interaction() = 0;
-	set_hpos(0, 0);
-	return block(COLLISION_DOWN);
+	look(0);
+	return at_hpos(FEET);
 }
 
-// the checks in the centre, then on the left and right edges; then the
-// steppable object Wario stands on, with hYPos = his y
-uint8_t Collisions::centre()
+uint8_t Collisions::standing()
 {
 	mem_.unused_ced3() = 1;
-	if (uint8_t r = below())
-		return r;
+	if (ground())
+		return last_;
 	mem_.unused_ced3() = 0;
 	for (bool right : {false, true}) {
-		at_edge(right);
-		if (uint8_t r = block(COLLISION_UNK2))
-			return r;
+		look(0, side_of_box(right, 3));
+		if (at_hpos(FEET_SIDE))
+			return last_;
 	}
-	uint8_t steppable = mem_.is_on_steppable_object();
-	if (!steppable)
-		return 0;
-	mem_.pos_y() = static_cast<uint16_t>(mem_.wario_y()); // get_pos_y
-	on_steppable_ = true;
-	return steppable;
+	const uint8_t object = mem_.is_on_steppable_object();
+	if (object)
+		mem_.pos_y() = static_cast<uint16_t>(mem_.wario_y());
+	return object;
 }
 
-// the block a row up from wBlockPtr (in the SRAM bank before, past the top)
-uint8_t Collisions::up_row()
+uint8_t Collisions::landing()
 {
-	Byte hi = mem_.block_pointer().hi();
-	if (--hi == 0xa0 - 1) {
-		--mem_.block_ptr_bank();
-		hi = 0xc0 - 1;
+	mem_.wario_slope_interaction() = 0;
+	can_break_landing();
+	look(0);
+	if (at_hpos(LANDING))
+		return last_;
+	for (bool right : {false, true}) {
+		can_break_landing();
+		look(0, side_of_box(right, 3));
+		if (at_hpos(LANDING_SIDE))
+			return last_;
+		if (const uint8_t object = mem_.is_on_steppable_object())
+			return object;
 	}
-	return process_block();
+	return 0;
 }
 
-// breaks the block a row up
-uint8_t Collisions::break_up()
+// ---- Beside him ----
+
+// Low on his side; and an attack there also breaks the block above
+uint8_t Collisions::side(bool right)
 {
-	set_break_flag();
-	up_row();
+	can_break();
+	const bool flat = mem_.transformation() == TRANSFORMATION_FLAT_WARIO;
+	look(static_cast<uint8_t>((flat ? 1 : 7) - mem_.collision_box_bottom()), side_of_box(right, 1));
+	mem_.feet_block_row() = mem_.pos_y().lo() & 0xf0;
+	const uint8_t wall = at_hpos(FRONT);
+	if (!(wall & 0x0f))
+		return under_gap();
+	if (!mem_.attack_counter())
+		return wall;
+	can_break();
+	touch_above();
 	mem_.unused_c18d() = 1;
 	return 1;
 }
 
-// a gap a block high ahead: crouch or slide under it
-uint8_t Collisions::slide_under()
+// Nothing's in the way low down. If his head's a block higher and that one
+// stops him, he crouches (or slides) under it.
+uint8_t Collisions::under_gap()
 {
-	if (!mem_.is_crouching()) {
-		uint8_t row = static_cast<uint8_t>(mem_.wario_y().lo() + mem_.collision_box_top() + 2) & 0xf0;
-		if (mem_.unk_c0dc() != row) {
-			set_break_flag();
-			b_ = row;
-			uint8_t r = up_row();
-			if (!(r & 0x0f))
-				return r;
-			for (uint16_t addr : {wJumpVelTable, wAttackCounter, wWaterInteraction, wIsCrouching,
-				     wIsOnSteppableObject, wTransformation, wIsInSand})
-				if (mem_[addr])
-					return r;
-			uint8_t pad = mem_.joypad_down();
-			bool right = (pad & PAD_RIGHT) || (!(pad & PAD_LEFT) && mem_.direction());
-			home::move_wario_x(gb_, right ? 2 : -2);
-			routines_.farcall(BANK_CrouchOrSlide, ADDR_CrouchOrSlide);
+	const uint8_t head_row = static_cast<uint8_t>(mem_.wario_y().lo() + mem_.collision_box_top() + 2) & 0xf0;
+	if (!mem_.is_crouching() && mem_.feet_block_row() != head_row) {
+		can_break();
+		last_ = head_row;
+		const uint8_t wall = touch_above();
+		if (!(wall & 0x0f))
+			return wall;
+		for (uint16_t busy : {wJumpVelTable, wAttackCounter, wWaterInteraction, wIsCrouching, wIsOnSteppableObject, wTransformation,
+			     wIsInSand}) {
+			if (mem_[busy])
+				return wall;
 		}
+		const uint8_t pad = mem_.joypad_down();
+		const bool right = (pad & PAD_RIGHT) || (!(pad & PAD_LEFT) && mem_.direction());
+		home::move_wario_x(gb_, right ? 2 : -2);
+		wario::go(gb_, wario::CROUCH_OR_SLIDE);
 	}
 	mem_.unused_c18d() = 0;
 	return 0;
 }
 
-// the block at the collision box's bottom right (or left) corner, a pixel
-// in and 7 pixels up (1 when flat); a gap above it is slid under, and an
-// attack breaks the block a row up
-uint8_t Collisions::bottom(bool right)
-{
-	bool flat = mem_.transformation() == TRANSFORMATION_FLAT_WARIO;
-	uint8_t dx = edge_dx(right, 1);
-	uint8_t dy = static_cast<uint8_t>(-mem_.collision_box_bottom() + (flat ? 1 : 7));
-	cpu_.c = dy;
-	set_hpos(-dy, right ? dx : -dx);
-	mem_.unk_c0dc() = mem_.pos_y().lo() & 0xf0;
-	uint8_t r = block(COLLISION_UNK4);
-	if (!(r & 0x0f))
-		return slide_under();
-	if (mem_.attack_counter())
-		return break_up();
-	return r;
-}
+// ---- Above him ----
 
-// the side Wario's facing
-uint8_t Collisions::front()
-{
-	set_break_flag();
-	return bottom(mem_.direction());
-}
-
-void Collisions::break_unless_puffy()
-{
-	if (mem_.transformation() != TRANSFORMATION_PUFFY_WARIO)
-		set_break_flag(); // can break the blocks above
-}
-
-// the block 2 pixels above the collision box
-uint8_t Collisions::above()
-{
-	break_unless_puffy();
-	uint8_t dy = static_cast<uint8_t>(-mem_.collision_box_top() + 2);
-	cpu_.c = dy;
-	set_hpos(-dy, 0);
-	return block(COLLISION_UNK5);
-}
-
-// above the centre, then above the left and right edges, 3 pixels in
-uint8_t Collisions::up()
+uint8_t Collisions::head()
 {
 	mem_.jump_collision() = TRUE;
-	if (uint8_t r = above())
-		return r;
-	mem_.jump_collision() = 0;
+	can_break_with_head();
+	look(above_box(2));
+	if (at_hpos(HEAD))
+		return last_;
+	mem_.jump_collision() = FALSE;
 	for (bool right : {false, true}) {
-		break_unless_puffy();
-		uint8_t dx = edge_dx(right, 3);
-		uint8_t dy = static_cast<uint8_t>(-mem_.collision_box_top() + 2);
-		cpu_.c = dy;
-		set_hpos(-dy, right ? dx : -dx);
-		if (uint8_t r = block(COLLISION_UNK3))
-			return r;
+		can_break_with_head();
+		look(above_box(2), side_of_box(right, 3));
+		if (at_hpos(HEAD_SIDE))
+			return last_;
 	}
 	return 0;
-}
-
-void Collisions::break_if_smash_attacking()
-{
-	if (mem_.is_smash_attacking())
-		set_break_flag();
-}
-
-// in the air: the block under the centre, then the left and right edges
-// (each followed by the steppable object)
-uint8_t Collisions::airborne()
-{
-	mem_.wario_slope_interaction() = 0;
-	break_if_smash_attacking();
-	set_hpos(0, 0);
-	if (uint8_t r = block(COLLISION_UNK1))
-		return r;
-	for (bool right : {false, true}) {
-		break_if_smash_attacking();
-		at_edge(right);
-		if (uint8_t r = block(COLLISION_UNK6))
-			return r;
-		if (uint8_t steppable = mem_.is_on_steppable_object())
-			return steppable;
-	}
-	return 0;
-}
-
-// the blocks at the box's left and right edges; wc1ca is set when the right
-// one's clear (the left one is skipped over when its block set wc1ca)
-uint8_t Collisions::sides()
-{
-	mem_.unk_c1ca() = FALSE;
-	at_edge(false);
-	if (uint8_t r = reset_and_process(); r && !mem_.unk_c1ca())
-		return r;
-	mem_.unk_c1ca() = FALSE;
-	at_edge(true);
-	uint8_t r = reset_and_process();
-	if (!r)
-		mem_.unk_c1ca() = TRUE;
-	return r;
-}
-
-// with wBlockFuncWarioFlag set: the block functions act for Wario
-template <typename F> uint8_t Collisions::as_wario(F check)
-{
-	mem_.block_func_wario_flag() = TRUE;
-	uint8_t r = check();
-	mem_.block_func_wario_flag() = FALSE;
-	return r;
 }
 
 } // namespace
 
-uint8_t check_centre_collision(GB *gb) { return Collisions(gb).centre(); }
+uint8_t check_centre_collision(GB *gb) { return Collisions(gb).standing(); }
 uint8_t check_front_collision(GB *gb) { return Collisions(gb).front(); }
-uint8_t check_up_collision(GB *gb) { return Collisions(gb).up(); }
-uint8_t check_airborne_collision(GB *gb) { return Collisions(gb).airborne(); }
-uint8_t check_block_below(GB *gb) { return Collisions(gb).block(COLLISION_DOWN); }
-uint8_t check_func_19741(GB *gb) { Collisions c(gb); c.set_break_flag(); return c.bottom(true); }
-uint8_t check_func_197b1(GB *gb) { Collisions c(gb); c.set_break_flag(); return c.bottom(false); }
-uint8_t check_func_198c7(GB *gb) { return Collisions(gb).below(); }
-uint8_t check_func_19a77(GB *gb) { return Collisions(gb).sides(); }
-uint8_t check_func_19acd(GB *gb) { return Collisions(gb).at_y_offset(0x0c); }
-uint8_t check_func_19ae4(GB *gb) { return Collisions(gb).at_y_offset(0x1a); }
-uint8_t check_func_19afb(GB *gb) { return Collisions(gb).at_y_offset(0x18); }
-uint8_t check_func_19b12(GB *gb) { return Collisions(gb).at_y_offset(0); }
-uint8_t check_func_19b25(GB *gb) { return Collisions(gb).at_y_offset(4); }
-
-void asm_centre_collision(GB *gb)
+uint8_t check_up_collision(GB *gb) { return Collisions(gb).head(); }
+uint8_t check_airborne_collision(GB *gb) { return Collisions(gb).landing(); }
+static uint8_t check_landing(GB *gb)
 {
-	Collisions c(gb);
-	gb->cpu.b = c.centre();
+	Collisions collisions(gb);
+	return collisions.for_wario([&] { return collisions.landing(); });
 }
-void asm_front_collision(GB *gb) { gb->cpu.b = check_front_collision(gb); }
-void asm_up_collision(GB *gb) { gb->cpu.b = check_up_collision(gb); }
-void asm_airborne_collision(GB *gb) { gb->cpu.b = check_airborne_collision(gb); }
-
-} // namespace wl3::level
-
-using wl3::level::Collisions;
-
-// The result goes to b. Nothing reads c, d, e, h or l after a block check
-// (poisoning them passed the full fuzz tier; Octohon, which writes 0 through
-// the hl, works out that value itself). a and
-// f are clobbered: every caller farcalls or homecalls these (the Wario
-// states, the objects, home's object mechanics), and hCallFunc / homecall
-// pop af after the call. (Never a macro around PORT_EX: tools/gen.c finds the
-// hooks by their text.)
-
-namespace {
-
-void result(GB *gb, uint8_t b) { gb->cpu.b = b; }
-
-} // namespace
-
-namespace wl3::level {
-
-uint8_t check_block(GB *gb, uint8_t points) { return Collisions(gb).block(points); }
-
+void follow_ground(GB *gb)
+{
+	if (check_landing(gb))
+		home::trigger_floor_transition(gb);
+	else
+		home::handle_downwards_floor_transition(gb);
+}
+uint8_t check_right_collision(GB *gb) { return Collisions(gb).side(true); }
+uint8_t check_left_collision(GB *gb) { return Collisions(gb).side(false); }
+uint8_t check_ground(GB *gb) { return Collisions(gb).ground(); }
+uint8_t check_sides(GB *gb) { return Collisions(gb).both_sides(); }
+template <int height> uint8_t check_body(GB *gb) { return Collisions(gb).body(height); }
+template uint8_t check_body<0>(GB *);
+template uint8_t check_body<4>(GB *);
+template uint8_t check_body<12>(GB *);
+template uint8_t check_body<24>(GB *);
+template uint8_t check_body<26>(GB *);
+uint8_t check_block(GB *gb, uint8_t points) { return Collisions(gb).at_hpos(points); }
+uint8_t check_block_beside(GB *gb, bool right) { return Collisions(gb).beside(right); }
 uint8_t check_wario_bottom(GB *gb, bool right)
 {
-	Collisions c(gb);
-	return c.as_wario([&] {
-		c.set_break_flag();
-		return c.bottom(right);
-	});
-}
-
-uint8_t check_block_beside(GB *gb, bool right)
-{
-	Collisions(gb).process_adjacent(right);
-	return gb->cpu.b;
+	Collisions collisions(gb);
+	return collisions.for_wario([&] { return collisions.side(right); });
 }
 
 } // namespace wl3::level
 
-PORT_EX(Func_19b51, 0, ALL_REGISTERS & ~R_B) { Collisions(gb).block(COLLISION_DOWN); }
-PORT_EX(Func_19b7b, 0, ALL_REGISTERS & ~R_B) { Collisions(gb).block(COLLISION_UNK1); }
-PORT_EX(Func_19b8b, 0, ALL_REGISTERS & ~R_B) { Collisions(gb).block(COLLISION_UNK2); }
-PORT_EX(Func_19b9b, 0, ALL_REGISTERS & ~R_B) { Collisions(gb).block(COLLISION_UNK3); }
-PORT_EX(Func_19bc3, 0, ALL_REGISTERS & ~R_B) { Collisions(gb).block(COLLISION_UNK4); }
-PORT_EX(_ProcessBlockOnLeft, 0, ALL_REGISTERS & ~R_B)
-{
-	Collisions(gb).process_adjacent(false);
-}
-PORT_EX(_ProcessBlockOnRight, 0, ALL_REGISTERS & ~R_B)
-{
-	Collisions(gb).process_adjacent(true);
-}
-// unreferenced: the block left (or right) of wBlockPtr, with no check for
-// its low byte wrapping around
+using namespace wl3::level;
+
+// The result goes to b. No caller reads another register these leave.
+PORT_EX(CheckCentreCollision, 0, ALL_REGISTERS & ~R_B) { gb->cpu.b = check_centre_collision(gb); }
+PORT_EX(CheckFrontCollision, 0, ALL_REGISTERS & ~R_B) { gb->cpu.b = check_front_collision(gb); }
+PORT_EX(CheckUpCollision, 0, ALL_REGISTERS & ~R_B) { gb->cpu.b = check_up_collision(gb); }
+PORT_EX(CheckAirborneCollision, 0, ALL_REGISTERS & ~R_B) { gb->cpu.b = check_airborne_collision(gb); }
+PORT_EX(Func_19741, 0, ALL_REGISTERS & ~R_B) { gb->cpu.b = check_right_collision(gb); }
+PORT_EX(Func_197b1, 0, ALL_REGISTERS & ~R_B) { gb->cpu.b = check_left_collision(gb); }
+PORT_EX(Func_19706, 0, ALL_REGISTERS & ~R_B) { gb->cpu.b = check_wario_bottom(gb, true); }
+PORT_EX(Func_19713, 0, ALL_REGISTERS & ~R_B) { gb->cpu.b = check_wario_bottom(gb, false); }
+PORT_EX(Func_198c7, 0, ALL_REGISTERS & ~R_B) { gb->cpu.b = check_ground(gb); }
+PORT_EX(Func_19a77, 0, ALL_REGISTERS & ~R_B) { gb->cpu.b = check_sides(gb); }
+PORT_EX(Func_19acd, 0, ALL_REGISTERS & ~R_B) { gb->cpu.b = check_body<12>(gb); }
+PORT_EX(Func_19ae4, 0, ALL_REGISTERS & ~R_B) { gb->cpu.b = check_body<26>(gb); }
+PORT_EX(Func_19afb, 0, ALL_REGISTERS & ~R_B) { gb->cpu.b = check_body<24>(gb); }
+PORT_EX(Func_19b12, 0, ALL_REGISTERS & ~R_B) { gb->cpu.b = check_body<0>(gb); }
+PORT_EX(Func_19b25, 0, ALL_REGISTERS & ~R_B) { gb->cpu.b = check_body<4>(gb); }
+
+PORT_EX(Func_19b51, 0, ALL_REGISTERS & ~R_B) { gb->cpu.b = check_block(gb, FEET); }
+PORT_EX(Func_19b7b, 0, ALL_REGISTERS & ~R_B) { gb->cpu.b = check_block(gb, LANDING); }
+PORT_EX(Func_19b8b, 0, ALL_REGISTERS & ~R_B) { gb->cpu.b = check_block(gb, FEET_SIDE); }
+PORT_EX(Func_19b9b, 0, ALL_REGISTERS & ~R_B) { gb->cpu.b = check_block(gb, HEAD_SIDE); }
+PORT_EX(Func_19bc3, 0, ALL_REGISTERS & ~R_B) { gb->cpu.b = check_block(gb, FRONT); }
+PORT_EX(_ProcessBlockOnLeft, 0, ALL_REGISTERS & ~R_B) { gb->cpu.b = check_block_beside(gb, false); }
+PORT_EX(_ProcessBlockOnRight, 0, ALL_REGISTERS & ~R_B) { gb->cpu.b = check_block_beside(gb, true); }
+// unreferenced: the same, with no check for the map's edge
 PORT_EX(Func_19bab, 0, ALL_REGISTERS & ~R_B)
 {
 	--wl3::Memory(gb).block_pointer().lo();
-	Collisions(gb).process_block();
+	gb->cpu.b = Collisions(gb).touch();
 }
 PORT_EX(Func_19bb7, 0, ALL_REGISTERS & ~R_B)
 {
 	++wl3::Memory(gb).block_pointer().lo();
-	Collisions(gb).process_block();
+	gb->cpu.b = Collisions(gb).touch();
 }
-PORT_EX(Func_19acd, 0, ALL_REGISTERS & ~R_B) { Collisions(gb).at_y_offset(0x0c); }
-PORT_EX(Func_19ae4, 0, ALL_REGISTERS & ~R_B) { Collisions(gb).at_y_offset(0x1a); }
-PORT_EX(Func_19afb, 0, ALL_REGISTERS & ~R_B) { Collisions(gb).at_y_offset(0x18); }
-PORT_EX(Func_19b12, 0, ALL_REGISTERS & ~R_B) { Collisions(gb).at_y_offset(0); }
-PORT_EX(Func_19b25, 0, ALL_REGISTERS & ~R_B) { Collisions(gb).at_y_offset(4); }
-PORT_EX(Func_198c7, 0, ALL_REGISTERS & ~R_B) { Collisions(gb).below(); }
-PORT_EX(CheckCentreCollision, 0, ALL_REGISTERS & ~R_B) { wl3::level::asm_centre_collision(gb); }
-PORT_EX(CheckFrontCollision, 0, ALL_REGISTERS & ~R_B) { wl3::level::asm_front_collision(gb); }
-PORT_EX(Func_19741, 0, ALL_REGISTERS & ~R_B)
-{
-	Collisions c(gb);
-	c.set_break_flag();
-	result(gb, c.bottom(true));
-}
-PORT_EX(Func_197b1, 0, ALL_REGISTERS & ~R_B)
-{
-	Collisions c(gb);
-	c.set_break_flag();
-	result(gb, c.bottom(false));
-}
-PORT_EX(Func_19706, 0, ALL_REGISTERS & ~R_B)
-{
-	Collisions c(gb);
-	result(gb, c.as_wario([&] {
-		c.set_break_flag();
-		return c.bottom(true);
-	}));
-}
-PORT_EX(Func_19713, 0, ALL_REGISTERS & ~R_B)
-{
-	Collisions c(gb);
-	result(gb, c.as_wario([&] {
-		c.set_break_flag();
-		return c.bottom(false);
-	}));
-}
-PORT_EX(CheckUpCollision, 0, ALL_REGISTERS & ~R_B) { wl3::level::asm_up_collision(gb); }
-PORT_EX(CheckAirborneCollision, 0, ALL_REGISTERS & ~R_B) { wl3::level::asm_airborne_collision(gb); }
-// ld a, b / and a / jp nz, TriggerFloorTransition / jp TriggerDownwardsFloorTransition
+// He's landed on the floor of a floor transition, or falls to the next:
+// jumps on to the home routine, with a = b
 PORT_EX(Func_19720, HOOK_MANUAL_RET, ALL_REGISTERS & ~(R_A | R_F | R_B))
 {
-	Collisions c(gb);
-	uint8_t b = c.as_wario([&] { return c.airborne(); });
-	result(gb, b);
-	gb->cpu.a = b;
-	gb->cpu.f = wl3::flags::and_(b);
-	JUMP_TO(b ? ADDR_TriggerFloorTransition : ADDR_TriggerDownwardsFloorTransition);
+	const uint8_t landed = check_landing(gb);
+	gb->cpu.b = landed;
+	gb->cpu.a = landed;
+	gb->cpu.f = static_cast<uint8_t>((landed ? 0 : FLAG_Z) | FLAG_H); // and a
+	JUMP_TO(landed ? ADDR_TriggerFloorTransition : ADDR_TriggerDownwardsFloorTransition);
 }
-PORT_EX(Func_19a77, 0, ALL_REGISTERS & ~R_B) { Collisions(gb).sides(); }
 
-// The routines only this file calls, now plain members.
 PORT_COVERED(Func_19b3a);
 PORT_COVERED(Func_19b5c);
 PORT_COVERED(Func_19bce);

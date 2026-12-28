@@ -4,12 +4,26 @@ namespace wl3::level::wario {
 
 namespace {
 
+constexpr Look FAN_LOOK = {BANK_WarioFanGfx, ADDR_WarioFanGfx, BANK_OAM_1dc000, ADDR_OAM_1dc000, OAM3};
+constexpr Animation START{ADDR_Frameset_1dc37f, ADDR_Frameset_1dc3c3};
 constexpr Animation LIFT{ADDR_Frameset_1dc374, ADDR_Frameset_1dc3b8};
 constexpr Animation TURN{ADDR_Frameset_1dc38e, ADDR_Frameset_1dc389};
 constexpr Animation SPIN{ADDR_Frameset_1dc393};
 constexpr Animation RECOVER{ADDR_Frameset_1dc384, ADDR_Frameset_1dc3c8};
 
 } // namespace
+
+void OnFan::enter_start()
+{
+	mem_.wario_state() = WST_FAN_START;
+	stand_collision_box();
+	stop_moves();
+	mem_.sfx_loop_counter() = 0;
+	mem_.jump_vel_index() = 0;
+	mem_.jump_vel_table() = JUMP_VEL_KNOCK_BACK;
+	home::update_level_music(gb_);
+	animate(FAN_LOOK, START);
+}
 
 void OnFan::update_start()
 {

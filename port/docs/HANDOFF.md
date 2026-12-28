@@ -1187,155 +1187,43 @@ Modules so far:
   rLY-timed raster effects and the V-Blank function stay C
   (title/raster.c).
 - **screens** (src/native/screens): the GB incompatible notice, the
-  language selection, "Perfect" and the credits (`GBIncompatible`,
-  `LanguageSelection`, `Perfect`, `Credits` on a shared `Screen`). Their
-  state tables are entries that clobber every register: MainStateTable
-  returns to the main loop, which reloads them all (`ld a, [...]` right
-  after the call). No recording reaches Perfect or the GB incompatible
-  notice; the fuzzer's synthetic calls check them. The V-Blank functions
-  stay C.
-- **overworld, part 1** (src/native/overworld): the outer layer.
-  `HandleOverworld` (entry, every register clobbered) with its state table
-  and level selection, and init.asm: the map's setup (InitOverworld and its
-  `.after_cutscene` entry, the map sides, the scenes, the graphics and BG
-  map loading). The map's workings (bank20 to bank76, cutscene/, epilogue/,
-  temple/, best_times/, treasure_collection/) are still C, called by
-  address; so are Func_803e6 and Func_80bd9 (init.c), which that C calls.
-  HandleOverworld dispatches through a jump table, so the fuzzer is always
-  inconclusive on it: the traces check it.
-- **overworld, part 2**: the treasure collection (`TreasureCollection`,
-  bank26.asm's screen): pages, the cursor, links between treasures. Checked
-  by `tests/inputs/collection.input` (n1_full_clear, then the top bar and
-  the collection: moving, turning pages, closing). bank26.c keeps the
-  treasure data routines the map and levels call.
-- **overworld, part 3**: the map's common animations (`CommonAnimations`,
-  bank76.asm: clouds, sea, cliffs; entries `UpdateCommonOWAnimations` and
-  `_LoadCloudAndSeaGfx`, only farcalled, so they clobber every register)
-  and the map side palettes (bank21's `_LoadMapSidePals` and
-  `_LoadPalsForOWScene`, now `Overworld::load_map_side_pals`).
-  Lesson: write rotates as rotates (`rlca`, `rra` through the carry a
-  `sla` just set), not shifts. Only the fuzzer's out-of-range inputs show
-  the difference; the traces never do.
-- **overworld, part 4**: most of bank20, the map itself.
-  - `TopBar` (top_bar.cpp, entry `UpdateTopBar`): the Select bar, its
-    buttons and their states. Its later states (.CloseTopBar, .Cutscene,
-    .Collection, .NextMap, the day/night ones) had never been ported: the
-    collection recording ran them on the interpreter (`--asm-profile`
-    showed it). Check `--asm-profile` after a module goes in.
-  - `BottomBar` (bottom_bar.cpp, entries `HandleBottomBar`,
-    `DrawBottomBar`): the magnifying glass bar. .SetVisibleTreasures was
-    never ported either. It spins on rDIV until it picks a hidden
-    treasure; native code takes no time, so each retry calls `idle()` (as
-    ported.h's) to let DIV move.
-  - `MapWalk` (map_walk.cpp, entry `Func_80e89`): Wario on a side, by
-    w2d013's states (arriving, entering levels, walking paths, the exits,
-    the temple hint, Func_8137a's steps).
-  - `PathPreview` (path_preview.cpp, entries `Func_81477`, and `Func_814ec`
-    and `Func_8150c` that the unreferenced Func_8143d jumps to): B held on
-    a level, arrows along its paths.
-  - `Scenes` (scenes.cpp, entries `Func_81dce`, `Func_818ad`,
-    `Func_82bb8`, `Func_82bda`): every event's scene on the map, set up and
-    played (UnlockLevel, Func_82c33's highlight).
-  All the entries clobber every register: their callers reload what they
-  use. The helpers other C still calls stay C and are called by address:
-  Func_810fc, Func_821a1, Func_82208, GetMapLevelCoords, SetOWWarioOAM,
-  Func_82111, the event and treasure checks.
-  Quirks kept: Func_811cf's `ld [hl], a` writes 0 to its own address, the
-  MBC's RAM bank register, since hl is still the jumptable's target; a
-  `debug_nop` (an endless loop) marks the run unrealistic.
-- **cutscenes** (src/native/cutscenes, bank27's event cutscenes, all
-  50). `Cutscenes` hooks `DoCutsceneFunc` and `InitEventCutscene` (both
-  clobber every register: their callers, UpdateCutscene and
-  _InitCutscene, are annotated `PORT_EX` B..L). Each cutscene is a step
-  method (switch on w2d013, frames in w2d014) plus its init and its draw
-  routine. Only `PrologueFunc` (a farcall into bank2b's prologue) is
-  still called by address, with the registers the jumptable leaves (a and
-  hl the target, de the offset, bc w2d014). bank27.c keeps the loaders
-  (LoadCutscenesNGfx, LoadCutsceneBGMapsNN, ...), which the C++ calls,
-  and VBlank_Cutscene. Helpers: `wait`/`advance`/`end` (WaitCutsceneFunc,
-  AdvanceCutsceneFunc, EndCutscene), `place` (y, x, SetSceneObjState),
-  `rise` (the item-rises step with Func_9ce1f's whoosh), `animate`/`draw`/
-  `next_state_when_done` (Func_9f0ae/0bc/0d0), `animate_all`,
-  `draw_shadow` (Func_9fb53), `shake_screen` (Func_9cdcd). Read framesets
-  tables at their local labels' addresses (look the offsets up in
-  warioland3.sym: guessing them cost two bugs).
-- **overworld, part 5**: bank56. `BestTimes` (best_times.cpp, entries
-  `_InitBestTimeList`, `_BestTimeList`: the time attack's best time list;
-  its V-Blank function stays C as RAM code) and `TempleRocks`
-  (temple_rocks.cpp, entry `_HandleTempleShakeAndRocks`: the screen shake
-  and the falling and bouncing rocks), and `TempleNotes` (temple_notes.cpp,
-  entries `Func_15848a`, the music box notes, and `Func_15868e`, the
-  prologue's six objects). All are only farcalled. bank56.c keeps only the
-  best time list's V-Blank function (RAM code). Watch for
-  names constants.h already defines as macros (`OBJ_STATE`): a C++
-  constant of the same name won't compile.
-- **overworld, part 6**: bank2d. `SceneObjects` (scene_objects.cpp,
-  entries `Func_b4a37`, `Func_b4a3d`, `Func_b4aa9`: the map scene objects'
-  per-state animation scripts, as tables of `ObjAnim` rows decoded from
-  the asm jumptables, with the few specials: palette, next object, BG
-  palette 5, a sound at the end). `MapFunctions` (map_functions.cpp: the
-  45 scenes the four sides' events play, entry `_DoOWFunction` and each
-  N/W/S/EOWFunc_* hooked with every register clobbered for the fuzzer;
-  the shared steps AdvanceOWFunc, WaitOWFunc, WaitOWObjState, EndOWFunc,
-  LoadOWSceneLevelName and the falling offsets are covered; the quakes'
-  shaking Func_b71fc is a table of scroll steps). The magic seed and the
-  snake are one routine each with per-side parameters. `SceneInit`
-  (scene_init.cpp, entry `_InitOWObjects`: every scene's objects, tiles
-  and graphics by w2d065, the InitOWObjects_* tables and the
-  LoadOverworld*Gfx loaders) and `SideAnimations` (side_animations.cpp,
-  entries `UpdateMapSideOWAnimations` and `Func_b542e`: the objects'
-  idle animations between scenes, Func_b7984 and the like). bank2d.c
-  keeps only the unreferenced Func_b4895.
-- **overworld, part 7**: bank21 and the rest of bank20. `Palettes`
-  (palettes.cpp): the day and night transitions (DayNightTransition,
-  Func_84b97, Func_84c0d, OWGreyTransition: each colour stepped in a
-  ColourFadeStruct), FadePalConfig and the fades built on it (the level
-  name's, _PrologueFade, Func_84e43 ...), and the tile blocks (Func_854ee,
-  the frozen sea's columns). FadePalConfig reads and writes in the asm's
-  order (a source in wTargetRGB's page sees its own writes) and leaves
-  b to e and hl as the asm: _PrologueFade and Func_84e43 are farcalled by
-  bank2b's C, and the farcall passes bc, de and hl back. bank21.c keeps
-  the RAM V-Blank function and ApplyPalConfig*. `Events` (events.cpp): the
-  event and treasure checks (CheckIfEventIsUnlocked and the like, the next
-  treasure, the missing-treasure marks, the top bar's selectable
-  buttons), called directly by the C++ that used them by address. The
-  path helpers (Func_810fc, Func_821a1, Func_82208, Func_82111) and
-  SetOWWarioOAM are MapWalk's; bank20.c keeps GetMapLevelCoords (C calls
-  it) and unreferenced routines.
-- **overworld, part 8**: bank2b, top down (the scenes first; their shared
-  helpers, scene Wario and the text printing stay C, called by address,
-  until their last C caller goes). `GolfBuilding` (golf_building.cpp,
-  entries `_GolfBuilding` and `Func_adbfe`: the building outside, its
-  palettes by crayon); its V-Blank function stays C (RAM code).
-  `Epilogue` (epilogue.cpp, entries `_InitEpilogue`, `Func_af13c`: the old
-  man's thanks, the music boxes, the transformation, the crowd, the gift,
-  Wario thrown out of the castle; no recording reaches its later steps, so
-  they're checked by the fuzzer alone). `Prologue` (prologue.cpp, entry
-  `Prologue`, which PrologueFunc's C farcalls: its registers are left by
-  Func_ac3fd, as the asm's; every sub-scene hooked for the fuzzer, the
-  plane's four falling parts one table-driven routine). bank2b_2.c keeps
-  Prologue_Delay/Next/Finish, the sub-step helpers and Func_af130/5 (C
-  still uses them) and the unreferenced Func_af01f.
-  `TempleScene` (temple_scene.cpp, entries `_InitTempleScene`,
-  `_UpdateTempleScene` and every sub-scene of the hidden figure's reveal:
-  the music boxes, the shake and the rocks' drops, Wario's panic run, the
-  hands). `SceneWario` (scene_wario.cpp, entries `UpdateSceneWario` and
-  `SetSceneWarioState`: the 61 states' animations as a table, each group's
-  sprites and tiles). SetSceneWarioState leaves every register as the asm
-  (C still calls it); UpdateSceneWario with no state leaves de, hl, a and f
-  as JumpTable to .None does (InitTempleScene's C passes them on).
-  `SceneSprites` (scene_sprites.cpp: the epilogue's, temple's and
-  prologue's object machines, Func_ac0b6, UpdateTempleSceneObjAnimation,
-  Func_ac409, as tables; they find the object by UpdateOWAnimation's hl and
-  its counter by inc c, as the asm, and call a state address outside the
-  scene objects unrealistic). `SceneCommon` (scene_common.cpp: bank2b's
-  shared helpers, called directly by the scenes' C++: the text box's
-  printing, a character per few frames through wPendingCharDest, its
-  pages and clearing by HDMA, the next objective's text, scene Wario's
-  walking, clearing the scenes' RAM, the palette configs). Its hooks
-  clobber every register: only the fuzzer and _InitPrologue's C call them
-  by address, and that C reads no register after them. bank2b_1.c keeps
-  the unreferenced routines and the V-Blank functions copied to RAM.
+  language selection, "Perfect" and the credits, on a shared `Screen`. No
+  recording reaches Perfect or the GB incompatible notice; the fuzzer's
+  synthetic calls check them.
+- **V-Blank functions**: a class over `home::VBlankFunction`
+  (home/vblank.hpp: the scroll, the sprites), run where the game copied
+  them, wVBlankFunc.
+- **overworld** (src/native/overworld): one class per part of the map, on
+  `MapPart` (map_part.hpp), each with a header.
+  - `Overworld` (setup, state table, level select), `VBlank` (its V-Blank
+    functions), `Palettes` (day and night, fades), `Events` (which event
+    or treasure is next), `LevelTreasures` (a level's, for the map and the
+    levels), `TreasureCollection` (its screen).
+  - The map: `MapWalk` (Wario on a side), `TopBar`, `BottomBar`,
+    `PathPreview` (B held on a level), `Scenes` (an event's scene set up
+    and played), `CommonAnimations` (clouds, sea).
+  - Scenes on the map: `MapFunctions` (the 45 the events play),
+    `SceneInit` (their objects and graphics), `SceneObjects` (the objects'
+    animation scripts, as tables), `SideAnimations` (between scenes).
+  - Whole-screen scenes, on `SteppedScene` (steps and sub-steps):
+    `Prologue`, `TempleScene`, `Epilogue`, `GolfBuilding`, with
+    `SceneCommon` (text box), `SceneWario` (his 61 states' animations),
+    `SceneSprites` (the other objects), `BestTimes`, `TempleRocks`,
+    `TempleNotes`.
+  Lessons: write rotates as rotates, not shifts (only the fuzzer's
+  out-of-range inputs show the difference). BottomBar spins on rDIV until
+  it picks a hidden treasure, so each retry calls `idle()`. Func_811cf's
+  `ld [hl], a` writes 0 to the MBC's RAM bank register. FadePalConfig
+  reads and writes in the asm's order (a source in wTargetRGB's page sees
+  its own writes). No recording reaches the epilogue's later steps.
+- **cutscenes** (src/native/cutscenes, the event cutscenes): a `Cutscene`
+  class each, in a file each, with `load()` (its graphics and objects) and
+  `play()` (a frame of it: a switch on scene_step). cutscenes.cpp has the
+  table by event; one a few events share takes what differs as template
+  arguments. `Cutscene` has the steps they're made of (`wait`, `advance`,
+  `end`, `place`, `rise`, `animate`, `shake_screen`...); loaders.cpp loads
+  their sheets. Read frameset tables at their local labels' addresses
+  (look the offsets up in warioland3.sym: guessing them cost two bugs).
 - Testing gotcha: TaskStop on a background test job kills only its outer
   shell; the MSYS bash, ctest, fuzz_batch's sh and their wl3 runs go on and
   hold build/wl3.exe (the next link fails with "Permission denied", and a
@@ -1352,15 +1240,11 @@ Modules so far:
   (ALL_REGISTERS: Start reads none after it). The save screen's loaders
   (bank7d.asm) and V-Blank setters are `SaveScreen` methods, and
   `PauseMenuStateTable` (a and f as pop_wram leaves them) calls
-  `PauseMenu` directly. Still register-level: the V-Blank functions'
-  bodies, run from wVBlankFunc (save/vblank.cpp), and
-  DrawLevelObjectsAfterLevelReturn (home code calls it; it farcalls
-  level-engine hooks).
+  `PauseMenu` directly. `draw_level` (draw_level.cpp) draws the level again
+  on the way back.
 - **clear** (src/native/clear): the level clear screens (`ClearScreen`):
   treasure and music boxes, the time attack result, the musical coins tally
-  with the pencil. The bank-$78 loaders run through `in_bank`. Still C: the
-  V-Blank functions, and `_CheckLevelMusicalCoinFlag` (home code calls it
-  with registers).
+  with the pencil. The bank-$78 loaders run through `in_bank`.
 - **action help** (src/native/action_help): the whole screen. `ActionHelp`
   is the screen itself (state table, the power-up shown, the power-up bar,
   input, loaders); the 13 demonstrations are `Demo` subclasses (demo.hpp),
@@ -1370,8 +1254,8 @@ Modules so far:
   machine on wActionHelpState; what they show (prompts, Wario's looks,
   enemies, debris, sprites: common1.asm and common2.asm) is in helpers.cpp.
   Entered through `_ActionHelpStateTable` (every register clobbered).
-  Still C (action_help/pals.c): the palette loaders, which copy a palette
-  per HBlank waiting on rSTAT, and the V-Blank function.
+  Its palette loaders (pals.cpp) copy a palette per HBlank, waiting on
+  rSTAT.
   `tests/inputs/title_demos.input` (no input, 80000 frames from boot) lets
   the title screen's demo cycle through all 13 demonstrations: its trace is
   what checks them.
@@ -1426,36 +1310,31 @@ Modules so far:
   are hooked now. Never wrap PORT_EX / PORT_LOCAL_EX in a macro:
   tools/gen.c finds hooks by their text, and a macro's hooks compile but
   are never registered (fuzz_batch reports them NOT FOUND).
-- **level engine** (src/native/level/*.cpp): the state table and
-  InitLevel (level.cpp), particles, object loading, room graphics, the
-  camera, the edge drawing and room-start row queues (scroll.cpp), the
-  block queue and edge spawning, room starts and the level's frame.
-  Unlike the objects, their callers are still register-level C (Wario's
-  states, object interactions, home), so every entry point leaves the
-  original's registers and flags; `src/native/flags.hpp` computes the
-  flags an instruction leaves. They keep the asm's pushes, and the room
-  starts and the frame keep its return addresses (`Routines::call_ret`,
-  `farcall_ret`), since the room drawing's queue overrun reads the stack.
-  Pitfalls seen: `sla e / sla e / rl d` is block * 4 with bit 7 lost; a
-  `ld [hli]` steps across a page where the `inc e` after it doesn't
-  (CreateObject_GotPos); `NONE` and `OWL` are macros (constants.h), so
-  enum values can't use them. Collisions and the block functions are C++
-  too (collisions.cpp, block_functions.cpp): the block functions keep
-  every jump between them; the collision checks are plain (see the level
-  engine plan).
-  The object engine (update_objects.cpp, object_interactions.cpp) was
-  converted with tools/c2cpp.py: it turns a register-level C file into a
-  class over `AsmModule` (src/native/asm_module.hpp, the C helpers
-  as members on the real CPU state, `Alu` in src/native/alu.hpp for the
-  flags), with the same logic, then gets reviewed and fuzzed like any
-  port. Never wrap PORT_EX in a macro; the tool writes each hook out.
-  Every other register-level C file (home/, the overworld leftovers,
-  pause/save, golf, action help, title, the small screens) went through
-  the same tool into src/native/<subsystem>/ (class named after the
-  path, e.g. `HomeFade`). The only C left in src/ported is
-  home/ram_code.c, the emulator's RAM-code hooks, which stays C. A
-  routine taking a C function pointer becomes a member-function pointer
-  (`fade_to_pals1(&HomeFade::darken)`).
+- **level engine** (src/native/level/*.cpp): a class per part, on
+  `LevelPart` (level_part.hpp).
+  - `LevelState` (level.cpp, the state table), `RoomStart` (start_room),
+    `LevelFrame` (update_level: a frame, in the order things happen),
+    `LevelClock` (the time attack's).
+  - `Camera`; `TileQueue` (what the next V-Blank draws: edges that
+    scrolled in, changed blocks); `BgMap` (where a block is on it);
+    `RoomLoader`, `RoomAnimation`, `MapLoader` (the level's block and
+    object maps); `ObjectMap` (which block has an object, spawning at the
+    edges); `ObjectLoader` (load_objects); `SwitchBlocks`; `Particles`.
+  - `Collisions` (Wario's checks: points around his box, until one stops
+    him) and `BlockTypes` (block_types.hpp: what each kind of block does
+    when touched). block_table.cpp says which kind each block function
+    is; block_hooks.cpp has their 269 hooks, for the tests alone.
+  - A replaced block stays the caller's `b` for the kinds that have none
+    of their own.
+- **From one of Wario's states to another**: `go(STAND)`. The
+  `Transition`s are in level/wario/transitions.hpp (his own) and
+  level/interaction/transitions.hpp (what objects do to him); each calls a
+  state's enter function, and leaves hCallFunc's bank as the original's
+  farcall did.
+- **Register-level code left** (`AsmModule`): home's boot code, interrupt
+  handlers, main loop, level V-Blank queue and object wrappers. They go
+  with the game build without hooks. The only C left is
+  ported/home/ram_code.c, the emulator's RAM-code hooks.
 
 `src/native/routines.hpp` wraps the register-level C routines a module calls
 (DisableLCD, FarDecompress, the golf sprite helpers...): each sets the
@@ -1474,9 +1353,6 @@ Init routines usually start with DisableLCD, which waits for V-Blank, so
 the fuzzer's checks of them are inconclusive and only the traces check them
 (golf part 1's course menu had its score digits in the wrong rows; only the
 golf trace caught it). Make sure a recording reaches each new module.
-
-Next candidates: subsystems with a narrow boundary, like the audio engine
-had. Check a candidate's entry points and their callers' register use first.
 
 ## Open issues
 

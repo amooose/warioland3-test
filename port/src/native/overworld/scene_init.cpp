@@ -1,4 +1,6 @@
 // The map scenes' objects at their start (bank2d.asm). See overworld.hpp.
+#include "scene_init.hpp"
+#include "palettes.hpp"
 #include "overworld.hpp"
 
 namespace wl3::overworld {
@@ -9,12 +11,6 @@ constexpr uint8_t PLAY = 0x80; // w2d065: the event's playing
 constexpr uint8_t DONE = 0x01; // and after it
 
 } // namespace
-
-void SceneInit::unrealistic()
-{
-	if (gb_->test.active)
-		gb_->test.unrealistic = true;
-}
 
 // InitSceneObjParams: the scene object's place and state, from the start
 void SceneInit::place(uint16_t obj, Place place)
@@ -39,17 +35,6 @@ void SceneInit::priority(uint16_t attrs, uint8_t count)
 	} while (--count);
 }
 
-// The decompress_tilemap and decompress_attrmap macros
-void SceneInit::decompress(uint8_t bank, uint16_t src, uint16_t dest, bool vram1)
-{
-	if (vram1)
-		mem_[rVBK] = 1;
-	wram_.temp_bank() = bank;
-	routines_.in_bank(bank, ADDR_Decompress, [&] { home::decompress(gb_, RomPtr(gb_, bank, src), dest); });
-	if (vram1)
-		mem_[rVBK] = 0;
-}
-
 // decompress_tiles0: the scene's tiles, from tile
 void SceneInit::gfx(uint8_t bank, uint16_t src, uint8_t tile)
 {
@@ -64,7 +49,7 @@ bool SceneInit::unlockable() const
 
 void SceneInit::run()
 {
-	uint8_t c = wram_.unk_2d065();
+	uint8_t c = wram_.event_status();
 	uint8_t param = wram_.ow_scene_action_param();
 	switch (wram_.ow_scene_map_side()) {
 	case NORTH: north(param, c); return;
@@ -90,7 +75,7 @@ void SceneInit::north(uint8_t param, uint8_t c)
 		if (!wram_.cur_event()) { // .Func_b4055
 			place(wSceneObj15, {0x56, 0x1c, 0x19});
 			place(wSceneObj14, {0x36, 0x50, 0x1b});
-			if (wram_.unk_2d011()) {
+			if (wram_.is_night()) {
 				mem_.scene_obj15_state() = 0x18;
 				mem_.scene_obj14_state() = 0x1a;
 			}
@@ -248,7 +233,7 @@ void SceneInit::west(uint8_t param, uint8_t c)
 		if (!static_cast<uint8_t>(c * 2) || wram_.cur_event())
 			return;
 		place(wSceneObj7, {0x3b, 0x80, 0x00});
-		mem_.scene_obj8_state() = wram_.unk_2d011() ? 0x08 : 0x06;
+		mem_.scene_obj8_state() = wram_.is_night() ? 0x08 : 0x06;
 		return;
 	case WOWFUNC_MAGIC_SEED: // Func_b438f
 		if (!c)
@@ -366,7 +351,7 @@ void SceneInit::south(uint8_t param, uint8_t c)
 			if (wram_.cur_event())
 				return;
 			place(wSceneObj15, {0x29, 0x78, 0x1f});
-			if (wram_.unk_2d011())
+			if (wram_.is_night())
 				mem_.scene_obj15_state() = 0x1e;
 			return;
 		}
@@ -420,7 +405,7 @@ void SceneInit::south(uint8_t param, uint8_t c)
 		if (!c)
 			return;
 		place(wSceneObj14, {0x25, 0x70, 0x20});
-		if (c == PLAY || !wram_.unk_2d011())
+		if (c == PLAY || !wram_.is_night())
 			return;
 		mem_.scene_obj14_x_coord() = 0x80;
 		mem_.scene_obj14_y_coord() = 0x15;
@@ -473,7 +458,7 @@ void SceneInit::east(uint8_t param, uint8_t c)
 			return;
 		if (wram_.temp_ow_scene_action() != UNLOCK_LEVEL) { // .Func_b4757: the castle
 			place(wSceneObj7, {0x28, 0x28, 0x12});
-			if (!wram_.unk_2d011())
+			if (!wram_.is_night())
 				mem_.scene_obj7_state() = 0x13;
 		}
 		if (c == PLAY) {
@@ -546,8 +531,10 @@ void SceneInit::east(uint8_t param, uint8_t c)
 
 } // namespace wl3::overworld
 
+using wl3::overworld::SceneInit;
+
 // Farcalled by the scenes (C++), which read no registers after.
-PORT_EX(_InitOWObjects, 0, ALL_REGISTERS) { wl3::overworld::SceneInit(gb).run(); }
+PORT_EX(_InitOWObjects, 0, ALL_REGISTERS) { SceneInit(gb).run(); }
 
 // Only _InitOWObjects runs these (Func_b4000, the bank's first byte, is a
 // lone ret).

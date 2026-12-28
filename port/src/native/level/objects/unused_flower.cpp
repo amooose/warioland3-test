@@ -159,12 +159,12 @@ PORT_LOCAL_EX(UnusedFlowerFunc, Attack, 0, ALL_REGISTERS) { UnusedFlower(gb).att
 // MoveObjectRight / Left leave h at wCurObj's page
 PORT_EX(UnusedFlowerProjectileRightFunc, 0, ALL_REGISTERS)
 {
-	gb_call(gb, ADDR_MoveObjectRight);
+	wl3::home::move_object_x(gb, 1);
 	UnusedFlower(gb).projectile(wCurObjXPos & 0xff00);
 }
 PORT_EX(UnusedFlowerProjectileLeftFunc, 0, ALL_REGISTERS)
 {
-	gb_call(gb, ADDR_MoveObjectLeft);
+	wl3::home::move_object_x(gb, -1);
 	UnusedFlower(gb).projectile(wCurObjXPos & 0xff00);
 }
 PORT_EX(UnusedFlowerProjectileCommonFunc, 0, ALL_REGISTERS) { UnusedFlower(gb).projectile(gb->cpu.h << 8); }

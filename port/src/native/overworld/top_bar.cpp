@@ -2,6 +2,9 @@
 // day/night spell, the cutscene, the treasure collection or the next map
 // side. Two UI objects draw it: the selected button, and the NEXT MAP
 // indicator. See overworld.hpp.
+#include "top_bar.hpp"
+#include "bottom_bar.hpp"
+#include "palettes.hpp"
 #include "overworld.hpp"
 
 #include <initializer_list>
@@ -65,12 +68,6 @@ constexpr uint8_t OW_ANIMATION_BANK = 0x2a;
 
 } // namespace
 
-void TopBar::unrealistic()
-{
-	if (gb_->test.active)
-		gb_->test.unrealistic = true;
-}
-
 void TopBar::update()
 {
 	++wram_.ow_bars_state_counter();
@@ -96,7 +93,7 @@ void TopBar::update()
 
 void TopBar::start_close_bottom_bar()
 {
-	routines_.call_in(BANK_DrawBottomBar, ADDR_DrawBottomBar);
+	BottomBar(gb_).draw();
 	wram_.bottom_bar_action() = BOTBAR_CLOSING;
 	wram_.bottom_bar_state() = 0;
 	wram_.magnifying_glass_counter() = 0;
@@ -105,8 +102,8 @@ void TopBar::start_close_bottom_bar()
 
 void TopBar::handle_bottom_bar_close()
 {
-	routines_.call_in(BANK_HandleBottomBar, ADDR_HandleBottomBar);
-	routines_.call_in(BANK_DrawBottomBar, ADDR_DrawBottomBar);
+	BottomBar(gb_).handle();
+	BottomBar(gb_).draw();
 	if (wram_.bottom_bar_action())
 		return;
 	play_sfx(mem_, SFX_0E9);
@@ -155,7 +152,7 @@ void TopBar::close()
 	Byte scy = wram_.scy();
 	scy += 2;
 	if (scy == 0x04) {
-		wram_.unk_2d013() = 0;
+		wram_.scene_step() = 0;
 		wram_.ow_bars_state() = OWBARS_NONE;
 		// the map side's object palettes, back from the top bar's
 		uint16_t pals = static_cast<uint16_t>(ADDR_Pals_84900 + 4 * PAL_SIZE + wram_.cur_map_side() * 8 * PAL_SIZE);
@@ -200,10 +197,10 @@ void TopBar::next_map()
 		side = (side + (prev ? 0xff : 1)) & 0x03;
 		uint8_t level = MAP_SIDE_ENTRIES[side][prev ? 1 : 0];
 		wram_.map_side_level_id() = level;
-		wram_.unk_2d068() = level;
+		wram_.wario_map_level() = level;
 		stop_music2(mem_);
-		wram_.unk_2d013() = 0;
-		wram_.unk_2d014() = 0;
+		wram_.scene_step() = 0;
+		wram_.scene_frames() = 0;
 		wram_.sub_state() = SST_OVERWORLD_08;
 	}
 	draw();
@@ -232,12 +229,9 @@ void TopBar::delay_day_night_transition()
 
 void TopBar::do_day_night_transition()
 {
-	routines_.farcall(BANK_DayNightTransition, ADDR_DayNightTransition);
+	routines_.in_bank(BANK_DayNightTransition, ADDR_DayNightTransition, [&] { Palettes(gb_).day_night(); });
 	if (!wram_.ow_pal_transition_state()) {
-		gb_->cpu.ime = false; // di
-		set_vblank_overworld(gb_);
-		gb_->cpu.ime = true; // ei
-		gb_->cpu.ime_delay = 0;
+		without_interrupts([&] { set_vblank_overworld(gb_); });
 		wram_.ow_bars_state() = OWBARS_INPUT_TOP;
 	}
 	draw();
@@ -344,7 +338,7 @@ void TopBar::show_selected_button()
 	Byte selection = wram_.top_bar_selection();
 	int button;
 	if (selection.bit(TOPBAR_DAY_NIGHT_F))
-		button = wram_.unk_2d011() ? 5 : 0; // the night spell
+		button = wram_.is_night() ? 5 : 0; // the night spell
 	else if (selection.bit(TOPBAR_CUTSCENE_F))
 		button = 1;
 	else if (selection.bit(TOPBAR_COLLECTION_F))
@@ -485,12 +479,11 @@ void TopBar::set_obj_pals_to_load()
 
 } // namespace wl3::overworld
 
+using wl3::overworld::TopBar;
+
 // Func_80e89 calls it, and reloads every register it uses after it (a from
 // wOWBarsState, and the bottom bar and scene objects theirs).
-PORT_EX(UpdateTopBar, 0, ALL_REGISTERS)
-{
-	wl3::overworld::TopBar(gb).update();
-}
+PORT_EX(UpdateTopBar, 0, ALL_REGISTERS) { TopBar(gb).update(); }
 
 PORT_COVERED(HandleTopBarDPad);
 PORT_COVERED(ShowTopBarSelectedButton);

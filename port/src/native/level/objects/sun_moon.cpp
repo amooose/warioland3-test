@@ -178,8 +178,8 @@ void SunMoon::shooting()
 {
 	follow_x();
 	hpos(0, 0);
-	mem_.unk_c1ca() = 0;
-	if (!landing_floor() || mem_.unk_c1ca()) {
+	mem_.touched_floor() = 0;
+	if (!landing_floor() || mem_.touched_floor()) {
 		apply_y_movement(ADDR_Data_60690);
 	}
 	if (count_down()) {
@@ -254,8 +254,8 @@ void SunMoon::move_x(bool right)
 void SunMoon::move_down_()
 {
 	hpos(0, 0);
-	mem_.unk_c1ca() = 0;
-	if (landing_floor() && !mem_.unk_c1ca())
+	mem_.touched_floor() = 0;
+	if (landing_floor() && !mem_.touched_floor())
 		return;
 	move_down_by_var2();
 }

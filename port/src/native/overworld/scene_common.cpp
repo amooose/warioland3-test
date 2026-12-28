@@ -1,5 +1,9 @@
 // bank2b's helpers shared by its scenes: the text box, scene Wario's
 // walking, the scenes' RAM and palette configs. See overworld.hpp.
+#include "scene_common.hpp"
+#include "temple_rocks.hpp"
+#include "palettes.hpp"
+#include "events.hpp"
 #include "overworld.hpp"
 
 namespace wl3::overworld {
@@ -23,16 +27,11 @@ void SceneCommon::fill(uint16_t addr, uint16_t size, uint8_t value)
 		mem_[static_cast<uint16_t>(addr + i)] = value;
 }
 
-void SceneCommon::set_state(uint16_t state, uint8_t value)
-{
-	home::set_scene_obj_state(gb_, state, value);
-}
-
 // Func_aca6d
 void SceneCommon::next_step()
 {
-	mem_.unk_2d014() = 0;
-	++mem_.unk_2d013();
+	mem_.scene_frames() = 0;
+	++mem_.scene_step();
 }
 
 // ApplySceneWarioMovementRight: 1 pixel, and another every other frame
@@ -75,16 +74,16 @@ void SceneCommon::white_pals(uint16_t pals)
 
 void SceneCommon::fade()
 {
-	routines_.farcall(BANK_Func_84e43, ADDR_Func_84e43);
+	routines_.in_bank(BANK_Func_84e43, ADDR_Func_84e43, [&] { Palettes(gb_).fade(); });
 	if (!mem_.pal_config1_total_steps())
 		next_step();
 }
 
-void SceneCommon::prologue_fade() { routines_.farcall(BANK__PrologueFade, ADDR__PrologueFade); }
+void SceneCommon::prologue_fade() { routines_.in_bank(BANK__PrologueFade, ADDR__PrologueFade, [&] { Palettes(gb_).prologue_fade(); }); }
 
 void SceneCommon::temple_shake()
 {
-	routines_.farcall(BANK__HandleTempleShakeAndRocks, ADDR__HandleTempleShakeAndRocks);
+	routines_.in_bank(BANK__HandleTempleShakeAndRocks, ADDR__HandleTempleShakeAndRocks, [&] { TempleRocks(gb_).update(); });
 }
 
 // The text
@@ -127,8 +126,8 @@ bool SceneCommon::next_page()
 		return true;
 	}
 	set_state(wSceneObj1State, 0x01);
-	mem_.unk_2d013() = static_cast<uint8_t>(mem_.unk_2d013() - 3);
-	mem_.unk_2d014() = 0;
+	mem_.scene_step() = static_cast<uint8_t>(mem_.scene_step() - 3);
+	mem_.scene_frames() = 0;
 	return false;
 }
 

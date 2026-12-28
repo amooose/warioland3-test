@@ -110,7 +110,7 @@ void vblank_ret(GB *gb)
 	copy(gb, VBLANK_RET_FUNC, wVBlankFunc, VBLANK_RET_SIZE);
 }
 
-void vblank_time_attack_description(GB *gb)
+void set_default_vblank(GB *gb)
 {
 	copy(gb, VBLANK_TA_FUNC, wVBlankFunc, VBLANK_TA_SIZE);
 }
@@ -354,7 +354,7 @@ PORT_EX(VBlank_Ret, 0, 0)
 
 PORT_EX(VBlank_TimeAttackDescription, 0, 0)
 {
-	vblank_time_attack_description(gb);
+	set_default_vblank(gb);
 	vblank_func_regs(gb, VBLANK_TA_FUNC, VBLANK_TA_SIZE);
 }
 

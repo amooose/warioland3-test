@@ -1,6 +1,7 @@
 // bank56.asm's small scene object scripts: the music box's notes (Func_15848a,
 // a cutscene of bank2b's) and the six objects of the prologue's map
 // function (Func_15868e, bank2d's). See overworld.hpp.
+#include "temple_notes.hpp"
 #include "overworld.hpp"
 
 namespace wl3::overworld {
@@ -68,17 +69,6 @@ constexpr uint8_t PROLOGUE_OBJ_STATE = 0x29;
 
 } // namespace
 
-void TempleNotes::unrealistic()
-{
-	if (gb_->test.active)
-		gb_->test.unrealistic = true;
-}
-
-void TempleNotes::set_scene_obj_state(uint16_t state, uint8_t value)
-{
-	home::set_scene_obj_state(gb_, state, value);
-}
-
 // ---------------------------------------------------------------------------
 // Func_15848a: the notes
 
@@ -105,7 +95,7 @@ void TempleNotes::staff()
 	case 1:
 		mem_.scene_obj1() = 0x18;
 		mem_.scene_obj1_x_coord() = mem_.scene_obj9_x_coord();
-		set_scene_obj_state(wSceneObj1State, STAFF_STATE);
+		set_state(wSceneObj1State, STAFF_STATE);
 		counter = 0;
 		++action;
 		return;
@@ -163,7 +153,7 @@ void TempleNotes::note(uint16_t note, uint16_t obj, bool waits, uint8_t dy, uint
 	case 1:
 		mem_.scene_object(obj).y() = static_cast<uint8_t>(mem_.scene_obj1() + dy);
 		mem_.scene_object(obj).x() = static_cast<uint8_t>(mem_.scene_obj1_x_coord() + dx);
-		set_scene_obj_state(state, NOTE_STATE);
+		set_state(state, NOTE_STATE);
 		next();
 		return;
 	case 2: { // .Func_15864a / .Func_15866e: the rise
@@ -214,7 +204,7 @@ void TempleNotes::update_prologue_objects()
 			// ld [hli], a / set 2, l: the state, 4 bytes on
 			uint16_t state = static_cast<uint16_t>(o.obj + 2);
 			state = static_cast<uint16_t>(state | 1 << 2);
-			set_scene_obj_state(state, static_cast<uint8_t>((mem_[rDIV] & 1) + PROLOGUE_OBJ_STATE));
+			set_state(state, static_cast<uint8_t>((mem_[rDIV] & 1) + PROLOGUE_OBJ_STATE));
 			++step;
 			break;
 		}
@@ -231,13 +221,8 @@ void TempleNotes::update_prologue_objects()
 
 } // namespace wl3::overworld
 
-// Only farcalled; their callers reload what they use after.
-PORT_EX(Func_15848a, 0, ALL_REGISTERS)
-{
-	wl3::overworld::TempleNotes(gb).update_notes();
-}
+using wl3::overworld::TempleNotes;
 
-PORT_EX(Func_15868e, 0, ALL_REGISTERS)
-{
-	wl3::overworld::TempleNotes(gb).update_prologue_objects();
-}
+// Only farcalled; their callers reload what they use after.
+PORT_EX(Func_15848a, 0, ALL_REGISTERS) { TempleNotes(gb).update_notes(); }
+PORT_EX(Func_15868e, 0, ALL_REGISTERS) { TempleNotes(gb).update_prologue_objects(); }

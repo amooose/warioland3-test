@@ -1,5 +1,8 @@
 // The map's functions (bank2d.asm): the scenes each side's events play
 // (_DoOWFunction runs them). See overworld.hpp.
+#include "map_functions.hpp"
+#include "temple_notes.hpp"
+#include "palettes.hpp"
 #include "overworld.hpp"
 
 namespace wl3::overworld {
@@ -13,12 +16,6 @@ constexpr uint8_t SCENE_OBJ_FRAME_OFFSET = 2;
 constexpr uint8_t SCENE_OBJ_STATE_OFFSET = 6;
 
 } // namespace
-
-void MapFunctions::unrealistic()
-{
-	if (gb_->test.active)
-		gb_->test.unrealistic = true;
-}
 
 // _DoOWFunction: a frame of the scene in wOWSceneActionParam, by side
 // (NorthOWFunctions, WestOWFunctions, SouthOWFunctions, EastOWFunctions)
@@ -78,7 +75,7 @@ void MapFunctions::run()
 void MapFunctions::next_step()
 {
 	wram_.ow_func_counter() = 0;
-	++wram_.unk_2d062();
+	++wram_.map_function_step();
 }
 
 // WaitOWFunc: past frames, the next step
@@ -101,7 +98,7 @@ void MapFunctions::finish()
 {
 	wram_.ow_scene_action_param() = 0;
 	wram_.ow_func_counter() = 0;
-	wram_.unk_2d062() = 0;
+	wram_.map_function_step() = 0;
 }
 
 // LoadOWSceneLevelName: the name of the level the function happens at
@@ -141,11 +138,6 @@ uint8_t MapFunctions::falling_offset(uint16_t counter)
 bool MapFunctions::move(uint16_t obj, uint16_t data)
 {
 	return !home::apply_ow_movement(gb_, obj, data, false, mem_.code_bank()).finished;
-}
-
-void MapFunctions::set_state(uint16_t state, uint8_t value)
-{
-	home::set_scene_obj_state(gb_, state, value);
 }
 
 // ---------------------------------------------------------------------------
@@ -420,7 +412,7 @@ void MapFunctions::crayon()
 			next_step();
 			return;
 		}
-		wram_.unk_2d062() = 0x0c;
+		wram_.map_function_step() = 0x0c;
 		wram_.ow_func_counter() = 0;
 		return;
 	case 10: // .LoadNewOWPal
@@ -431,7 +423,7 @@ void MapFunctions::crayon()
 		return;
 	case 11: // .FadePal: every 8 frames (Func_b587d)
 		if (!(wram_.ow_func_counter() & 0x07))
-			routines_.farcall(BANK_Func_8518c, ADDR_Func_8518c);
+			routines_.in_bank(BANK_Func_8518c, ADDR_Func_8518c, [&] { Palettes(gb_).fade_bg_to_next_map_step(); });
 		return;
 	case 12: wait(20); return; // .Wait4
 	case 13: finish(); return;
@@ -554,13 +546,10 @@ void MapFunctions::day_night_spell()
 		next_step();
 	};
 	auto transition = [this] { // .DayNightTransition
-		routines_.farcall(BANK_Func_84c0d, ADDR_Func_84c0d);
+		routines_.in_bank(BANK_Func_84c0d, ADDR_Func_84c0d, [&] { Palettes(gb_).spell_transition(); });
 		if (mem_.ow_pal_transition_state())
 			return;
-		gb_->cpu.ime = false; // di
-		routines_.in_bank(BANK_VBlank_Overworld, ADDR_VBlank_Overworld, [&] { set_vblank_overworld(gb_); });
-		gb_->cpu.ime = true; // ei
-		gb_->cpu.ime_delay = 0;
+		without_interrupts([&] { routines_.in_bank(BANK_VBlank_Overworld, ADDR_VBlank_Overworld, [&] { set_vblank_overworld(gb_); }); });
 		next_step();
 	};
 
@@ -608,7 +597,7 @@ void MapFunctions::prologue()
 	};
 
 	shake();
-	routines_.farcall(BANK_Func_15868e, ADDR_Func_15868e);
+	routines_.in_bank(BANK_Func_15868e, ADDR_Func_15868e, [&] { TempleNotes(gb_).update_prologue_objects(); });
 	if (mem_.owui_obj2_attributes()) { // .Func_b59e5
 		Byte wind = mem_.owui_obj2_duration();
 		++wind;
@@ -1376,7 +1365,7 @@ void MapFunctions::canyon_thunder()
 		next_step();
 		return;
 	case 13: // Func_b588d
-		routines_.farcall(BANK_Func_85145, ADDR_Func_85145);
+		routines_.in_bank(BANK_Func_85145, ADDR_Func_85145, [&] { Palettes(gb_).fade_to_next_map_step(); });
 		return;
 	case 14: // .Func_b6836
 		set_state(wSceneObj5State, 0x0a);
@@ -1391,7 +1380,7 @@ void MapFunctions::canyon_thunder()
 		return;
 	case 17: // .Func_b6968: every other frame
 		if (wram_.ow_func_counter() & 1)
-			routines_.farcall(BANK_Func_85145, ADDR_Func_85145);
+			routines_.in_bank(BANK_Func_85145, ADDR_Func_85145, [&] { Palettes(gb_).fade_to_next_map_step(); });
 		return;
 	case 18: wait(90); return; // .Func_b67cc
 	case 19: finish(); return;
@@ -1780,7 +1769,7 @@ void MapFunctions::explosives()
 		if (wram_.cur_map_side() == SOUTH)
 			next_step();
 		else
-			wram_.unk_2d062() = 0x0e;
+			wram_.map_function_step() = 0x0e;
 		return;
 	// the south
 	case 6: blast(wSceneObj2State, 0x1c); return; // .Func_b6d5a
@@ -1795,9 +1784,9 @@ void MapFunctions::explosives()
 	case 14: blast(wSceneObj2State, 0x08); return; // .Func_b6d88
 	case 16: wait(20); return; // .Func_b6d92
 	case 17: // .Func_b6dcd: the hole's tiles
-		mem_.unk_2d0e0() = 0x03;
-		routines_.farcall(BANK_Func_852e5, ADDR_Func_852e5);
-		if (!mem_.unk_2d0e0())
+		mem_.level_name_state() = 0x03;
+		routines_.in_bank(BANK_Func_852e5, ADDR_Func_852e5, [&] { Palettes(gb_).fade_out_level_name(); });
+		if (!mem_.level_name_state())
 			next_step();
 		return;
 	case 18: wait(10); return; // .Func_b6d97
@@ -1934,8 +1923,8 @@ void MapFunctions::send_seeds()
 // the ice's tile updates, laid out like a scene object at base: every 4
 // frames (counted at base), the next 5 bytes of the list (its pointer at
 // base + 1) go to base + 3 and on, the last two a word plus offset, for
-// update to apply; 0x80 ends it.
-void MapFunctions::freeze_tiles(uint16_t base, uint16_t offset, uint8_t bank, uint16_t update)
+// Palettes::freeze_column to apply (update is its asm address); 0x80 ends it.
+void MapFunctions::freeze_tiles(uint16_t base, uint16_t offset, uint16_t update, uint16_t attributes)
 {
 	Byte frames = mem_[base];
 	if (!frames)
@@ -1960,7 +1949,7 @@ void MapFunctions::freeze_tiles(uint16_t base, uint16_t offset, uint8_t bank, ui
 	target = static_cast<uint16_t>(target + offset);
 	mem_[base + 6] = static_cast<uint8_t>(target);
 	mem_[base + 7] = static_cast<uint8_t>(target >> 8);
-	routines_.farcall(bank, update);
+	routines_.in_bank(BANK_Func_85a68, update, [&] { Palettes(gb_).freeze_column(attributes); });
 	mem_.ow_pending_tile_update() = TRUE;
 }
 
@@ -1986,9 +1975,9 @@ void MapFunctions::freeze_sea()
 		else if (right >= 0x78 && !(frame & 0x03))
 			--mem_.scene_obj1_y_coord();
 	}
-	freeze_tiles(wOWUIObj1, 0, BANK_Func_85a68, ADDR_Func_85a68); // .Func_b6fae
-	freeze_tiles(w2d150, 0x280, BANK_Func_85acb, ADDR_Func_85acb); // .Func_b7056
-	freeze_tiles(wOWUIObj2, 0x140, BANK_Func_85aa2, ADDR_Func_85aa2); // .Func_b6ffe
+	freeze_tiles(wOWUIObj1, 0, ADDR_Func_85a68, wOWUIObj1Attributes); // .Func_b6fae
+	freeze_tiles(w2d150, 0x280, ADDR_Func_85acb, wd153); // .Func_b7056
+	freeze_tiles(wOWUIObj2, 0x140, ADDR_Func_85aa2, wOWUIObj2Attributes); // .Func_b6ffe
 
 	// .asm_b6f31
 	auto start_tiles = [this](uint16_t base) {
@@ -2196,13 +2185,10 @@ void MapFunctions::daytime()
 	case 0: next_step(); return;
 	case 1: wait(60); return; // .Func_b78eb
 	case 2: // .Func_b78f5
-		routines_.farcall(BANK_Func_84b97, ADDR_Func_84b97);
+		routines_.in_bank(BANK_Func_84b97, ADDR_Func_84b97, [&] { Palettes(gb_).to_daytime(); });
 		if (mem_.ow_pal_transition_state())
 			return;
-		gb_->cpu.ime = false; // di
-		routines_.in_bank(BANK_VBlank_OWScene, ADDR_VBlank_OWScene, [&] { set_vblank_ow_scene(gb_); });
-		gb_->cpu.ime = true; // ei
-		gb_->cpu.ime_delay = 0;
+		without_interrupts([&] { routines_.in_bank(BANK_VBlank_OWScene, ADDR_VBlank_OWScene, [&] { set_vblank_ow_scene(gb_); }); });
 		next_step();
 		return;
 	case 3: wait(60); return; // .Func_b78f0
@@ -2465,51 +2451,53 @@ void MapFunctions::east_volcano()
 
 } // namespace wl3::overworld
 
+using wl3::overworld::MapFunctions;
+
 // Each run by _DoOWFunction's jumptable (only farcalled, by the scenes'
 // play_action: C++); nothing reads registers after.
-PORT_EX(NOWFunc_CutTree, 0, ALL_REGISTERS) { wl3::overworld::MapFunctions(gb).cut_tree(); }
-PORT_EX(NOWFunc_OpenGate, 0, ALL_REGISTERS) { wl3::overworld::MapFunctions(gb).open_gate(); }
-PORT_EX(NOWFunc_Garlic, 0, ALL_REGISTERS) { wl3::overworld::MapFunctions(gb).finish(); }
-PORT_EX(NOWFunc_MagicSeed, 0, ALL_REGISTERS) { wl3::overworld::MapFunctions(gb).north_magic_seed(); }
-PORT_EX(NOWFunc_SummonSnake, 0, ALL_REGISTERS) { wl3::overworld::MapFunctions(gb).north_summon_snake(); }
-PORT_EX(NOWFunc_FallLeaves, 0, ALL_REGISTERS) { wl3::overworld::MapFunctions(gb).fall_leaves(); }
-PORT_EX(NOWFunc_PlayMusicBox, 0, ALL_REGISTERS) { wl3::overworld::MapFunctions(gb).play_music_box(); }
-PORT_EX(NOWFunc_Crayon, 0, ALL_REGISTERS) { wl3::overworld::MapFunctions(gb).crayon(); }
-PORT_EX(WOWFunc_Rain, 0, ALL_REGISTERS) { wl3::overworld::MapFunctions(gb).rain(); }
-PORT_EX(WOWFunc_ClearTornado, 0, ALL_REGISTERS) { wl3::overworld::MapFunctions(gb).clear_tornado(); }
-PORT_EX(WOWFunc_ElevatorWorking, 0, ALL_REGISTERS) { wl3::overworld::MapFunctions(gb).elevator_working(); }
-PORT_EX(WOWFunc_MagicSeed, 0, ALL_REGISTERS) { wl3::overworld::MapFunctions(gb).west_magic_seed(); }
-PORT_EX(WOWFunc_SummonSnake, 0, ALL_REGISTERS) { wl3::overworld::MapFunctions(gb).west_summon_snake(); }
-PORT_EX(SOWFunc_MagicSeed, 0, ALL_REGISTERS) { wl3::overworld::MapFunctions(gb).south_magic_seed(); }
-PORT_EX(SOWFunc_YellowMusicBox, 0, ALL_REGISTERS) { wl3::overworld::MapFunctions(gb).yellow_music_box(); }
-PORT_EX(SOWFunc_SummonSnake, 0, ALL_REGISTERS) { wl3::overworld::MapFunctions(gb).south_summon_snake(); }
-PORT_EX(WOWFunc_VulcanoEruption, 0, ALL_REGISTERS) { wl3::overworld::MapFunctions(gb).west_volcano(); }
-PORT_EX(WOWFunc_RedMusicBox, 0, ALL_REGISTERS) { wl3::overworld::MapFunctions(gb).red_music_box(); }
-PORT_EX(WOWFunc_Earthquake, 0, ALL_REGISTERS) { wl3::overworld::MapFunctions(gb).west_earthquake(); }
-PORT_EX(SOWFunc_CanyonThunder, 0, ALL_REGISTERS) { wl3::overworld::MapFunctions(gb).canyon_thunder(); }
-PORT_EX(SOWFunc_RaiseTower, 0, ALL_REGISTERS) { wl3::overworld::MapFunctions(gb).raise_tower(); }
-PORT_EX(SOWFunc_Fan, 0, ALL_REGISTERS) { wl3::overworld::MapFunctions(gb).fan(); }
-PORT_EX(SOWFunc_Earthquake, 0, ALL_REGISTERS) { wl3::overworld::MapFunctions(gb).south_earthquake(); }
-PORT_EX(SOWFunc_GreenMusicBox, 0, ALL_REGISTERS) { wl3::overworld::MapFunctions(gb).green_music_box(); }
-PORT_EX(EOWFunc_Explosives, 0, ALL_REGISTERS) { wl3::overworld::MapFunctions(gb).explosives(); }
-PORT_EX(SOWFunc_FullMoon, 0, ALL_REGISTERS) { wl3::overworld::MapFunctions(gb).full_moon(); }
-PORT_EX(SOWFunc_SendSeeds, 0, ALL_REGISTERS) { wl3::overworld::MapFunctions(gb).send_seeds(); }
-PORT_EX(EOWFunc_FreezeSea, 0, ALL_REGISTERS) { wl3::overworld::MapFunctions(gb).freeze_sea(); }
-PORT_EX(EOWFunc_Earthquake, 0, ALL_REGISTERS) { wl3::overworld::MapFunctions(gb).east_earthquake(); }
-PORT_EX(EOWFunc_BurnVines, 0, ALL_REGISTERS) { wl3::overworld::MapFunctions(gb).burn_vines(); }
-PORT_EX(EOWFunc_ShowWarpedVoid, 0, ALL_REGISTERS) { wl3::overworld::MapFunctions(gb).show_warped_void(); }
-PORT_EX(EOWFunc_RaisePipe, 0, ALL_REGISTERS) { wl3::overworld::MapFunctions(gb).raise_pipe(); }
-PORT_EX(EOWFunc_Daytime, 0, ALL_REGISTERS) { wl3::overworld::MapFunctions(gb).daytime(); }
-PORT_EX(EOWFunc_FormCastle, 0, ALL_REGISTERS) { wl3::overworld::MapFunctions(gb).form_castle(); }
-PORT_EX(EOWFunc_VulcanoEruption, 0, ALL_REGISTERS) { wl3::overworld::MapFunctions(gb).east_volcano(); }
-PORT_EX(NOWFunc_BottomBar, 0, ALL_REGISTERS) { wl3::overworld::MapFunctions(gb).north_bottom_bar(); }
-PORT_EX(NOWFunc_DayNightSpell, 0, ALL_REGISTERS) { wl3::overworld::MapFunctions(gb).day_night_spell(); }
-PORT_EX(NOWFunc_Prologue, 0, ALL_REGISTERS) { wl3::overworld::MapFunctions(gb).prologue(); }
+PORT_EX(NOWFunc_CutTree, 0, ALL_REGISTERS) { MapFunctions(gb).cut_tree(); }
+PORT_EX(NOWFunc_OpenGate, 0, ALL_REGISTERS) { MapFunctions(gb).open_gate(); }
+PORT_EX(NOWFunc_Garlic, 0, ALL_REGISTERS) { MapFunctions(gb).finish(); }
+PORT_EX(NOWFunc_MagicSeed, 0, ALL_REGISTERS) { MapFunctions(gb).north_magic_seed(); }
+PORT_EX(NOWFunc_SummonSnake, 0, ALL_REGISTERS) { MapFunctions(gb).north_summon_snake(); }
+PORT_EX(NOWFunc_FallLeaves, 0, ALL_REGISTERS) { MapFunctions(gb).fall_leaves(); }
+PORT_EX(NOWFunc_PlayMusicBox, 0, ALL_REGISTERS) { MapFunctions(gb).play_music_box(); }
+PORT_EX(NOWFunc_Crayon, 0, ALL_REGISTERS) { MapFunctions(gb).crayon(); }
+PORT_EX(WOWFunc_Rain, 0, ALL_REGISTERS) { MapFunctions(gb).rain(); }
+PORT_EX(WOWFunc_ClearTornado, 0, ALL_REGISTERS) { MapFunctions(gb).clear_tornado(); }
+PORT_EX(WOWFunc_ElevatorWorking, 0, ALL_REGISTERS) { MapFunctions(gb).elevator_working(); }
+PORT_EX(WOWFunc_MagicSeed, 0, ALL_REGISTERS) { MapFunctions(gb).west_magic_seed(); }
+PORT_EX(WOWFunc_SummonSnake, 0, ALL_REGISTERS) { MapFunctions(gb).west_summon_snake(); }
+PORT_EX(SOWFunc_MagicSeed, 0, ALL_REGISTERS) { MapFunctions(gb).south_magic_seed(); }
+PORT_EX(SOWFunc_YellowMusicBox, 0, ALL_REGISTERS) { MapFunctions(gb).yellow_music_box(); }
+PORT_EX(SOWFunc_SummonSnake, 0, ALL_REGISTERS) { MapFunctions(gb).south_summon_snake(); }
+PORT_EX(WOWFunc_VulcanoEruption, 0, ALL_REGISTERS) { MapFunctions(gb).west_volcano(); }
+PORT_EX(WOWFunc_RedMusicBox, 0, ALL_REGISTERS) { MapFunctions(gb).red_music_box(); }
+PORT_EX(WOWFunc_Earthquake, 0, ALL_REGISTERS) { MapFunctions(gb).west_earthquake(); }
+PORT_EX(SOWFunc_CanyonThunder, 0, ALL_REGISTERS) { MapFunctions(gb).canyon_thunder(); }
+PORT_EX(SOWFunc_RaiseTower, 0, ALL_REGISTERS) { MapFunctions(gb).raise_tower(); }
+PORT_EX(SOWFunc_Fan, 0, ALL_REGISTERS) { MapFunctions(gb).fan(); }
+PORT_EX(SOWFunc_Earthquake, 0, ALL_REGISTERS) { MapFunctions(gb).south_earthquake(); }
+PORT_EX(SOWFunc_GreenMusicBox, 0, ALL_REGISTERS) { MapFunctions(gb).green_music_box(); }
+PORT_EX(EOWFunc_Explosives, 0, ALL_REGISTERS) { MapFunctions(gb).explosives(); }
+PORT_EX(SOWFunc_FullMoon, 0, ALL_REGISTERS) { MapFunctions(gb).full_moon(); }
+PORT_EX(SOWFunc_SendSeeds, 0, ALL_REGISTERS) { MapFunctions(gb).send_seeds(); }
+PORT_EX(EOWFunc_FreezeSea, 0, ALL_REGISTERS) { MapFunctions(gb).freeze_sea(); }
+PORT_EX(EOWFunc_Earthquake, 0, ALL_REGISTERS) { MapFunctions(gb).east_earthquake(); }
+PORT_EX(EOWFunc_BurnVines, 0, ALL_REGISTERS) { MapFunctions(gb).burn_vines(); }
+PORT_EX(EOWFunc_ShowWarpedVoid, 0, ALL_REGISTERS) { MapFunctions(gb).show_warped_void(); }
+PORT_EX(EOWFunc_RaisePipe, 0, ALL_REGISTERS) { MapFunctions(gb).raise_pipe(); }
+PORT_EX(EOWFunc_Daytime, 0, ALL_REGISTERS) { MapFunctions(gb).daytime(); }
+PORT_EX(EOWFunc_FormCastle, 0, ALL_REGISTERS) { MapFunctions(gb).form_castle(); }
+PORT_EX(EOWFunc_VulcanoEruption, 0, ALL_REGISTERS) { MapFunctions(gb).east_volcano(); }
+PORT_EX(NOWFunc_BottomBar, 0, ALL_REGISTERS) { MapFunctions(gb).north_bottom_bar(); }
+PORT_EX(NOWFunc_DayNightSpell, 0, ALL_REGISTERS) { MapFunctions(gb).day_night_spell(); }
+PORT_EX(NOWFunc_Prologue, 0, ALL_REGISTERS) { MapFunctions(gb).prologue(); }
 
 // Only the map functions above run these; hooked for the fuzzer.
-PORT_EX(Func_b71fc, 0, ALL_REGISTERS) { wl3::overworld::MapFunctions(gb).shake(); }
-PORT_EX(Func_b6055, 0, ALL_REGISTERS) { wl3::overworld::MapFunctions(gb).rumble(); }
-PORT_EX(_DoOWFunction, 0, ALL_REGISTERS) { wl3::overworld::MapFunctions(gb).run(); }
+PORT_EX(Func_b71fc, 0, ALL_REGISTERS) { MapFunctions(gb).shake(); }
+PORT_EX(Func_b6055, 0, ALL_REGISTERS) { MapFunctions(gb).rumble(); }
+PORT_EX(_DoOWFunction, 0, ALL_REGISTERS) { MapFunctions(gb).run(); }
 
 // Only run by the scenes above.
 PORT_COVERED(NorthOWFunctions);

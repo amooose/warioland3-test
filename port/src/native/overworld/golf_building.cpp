@@ -1,4 +1,7 @@
 // The golf building, outside (bank2b.asm). See overworld.hpp.
+#include "golf_building.hpp"
+#include "scene_wario.hpp"
+#include "scene_common.hpp"
 #include "overworld.hpp"
 
 namespace wl3::overworld {
@@ -11,17 +14,6 @@ constexpr uint16_t STEP = wPalFade6Colour2GreenTarget;
 constexpr uint16_t FRAMES = wPalFade6Colour2GreenSign;
 
 } // namespace
-
-void GolfBuilding::unrealistic()
-{
-	if (gb_->test.active)
-		gb_->test.unrealistic = true;
-}
-
-void GolfBuilding::wario_state(uint8_t state)
-{
-	SceneWario(gb_).set_state(state);
-}
 
 // ApplySceneWarioMovementLeft / Right: Wario's x after the step
 uint8_t GolfBuilding::walk(bool right)
@@ -52,20 +44,9 @@ void GolfBuilding::init()
 	decompress(BANK_GolfBuildingAttrmap, ADDR_GolfBuildingAttrmap, v1BGMap0, true);
 	decompress(BANK_GolfBuildingTilemap, ADDR_GolfBuildingTilemap, v0BGMap0, false);
 	place_wario();
-	routines_.call_in(BANK_UpdateSceneWario, ADDR_UpdateSceneWario);
+	SceneWario(gb_).update();
 	mem_[rLCDC] = LCDC_DEFAULT;
 	++wram_.sub_state();
-}
-
-// The decompress_tilemap and decompress_attrmap macros
-void GolfBuilding::decompress(uint8_t bank, uint16_t src, uint16_t dest, bool vram1)
-{
-	if (vram1)
-		mem_[rVBK] = 1;
-	wram_.temp_bank() = bank;
-	routines_.in_bank(bank, ADDR_Decompress, [&] { home::decompress(gb_, RomPtr(gb_, bank, src), dest); });
-	if (vram1)
-		mem_[rVBK] = 0;
 }
 
 // _GolfBuilding.Func_ada43: Wario walking in from the north (left) or
@@ -80,7 +61,7 @@ void GolfBuilding::place_wario()
 		mem_.owui_obj1_x_coord() = RomPtr(gb_, BANK__GolfBuilding, side)[0];
 		mem_[PHASE] = RomPtr(gb_, BANK__GolfBuilding, side)[2];
 		mem_.owui_obj2_y_coord() = 0xff;
-		wario_state(0);
+		set_wario_state(0);
 	};
 	if (wram_.crayon_flags() != ALL_CRAYONS) {
 		walk_in();
@@ -91,7 +72,7 @@ void GolfBuilding::place_wario()
 		mem_.owui_obj1_x_coord() = 0x50;
 		mem_[PHASE] = 0x04;
 		mem_.owui_obj2_y_coord() = 0xff;
-		wario_state(1);
+		set_wario_state(1);
 		return;
 	}
 	walk_in();
@@ -145,7 +126,7 @@ void GolfBuilding::update()
 		step();
 	else
 		leave();
-	routines_.call_in(BANK_UpdateSceneWario, ADDR_UpdateSceneWario);
+	SceneWario(gb_).update();
 	routines_.clear_unused_virtual_oam();
 }
 
@@ -180,11 +161,11 @@ void GolfBuilding::step()
 		// the right, then off back to the map
 		bool right = p == 0;
 		switch (s) {
-		case 0: wario_state(right ? 0x08 : 0x07); next(); return;
+		case 0: set_wario_state(right ? 0x08 : 0x07); next(); return;
 		case 1:
 			if (walk(right) != (right ? 0x90 : 0x10))
 				return;
-			wario_state(0);
+			set_wario_state(0);
 			next();
 			return;
 		case 2:
@@ -198,17 +179,17 @@ void GolfBuilding::step()
 	case 2: case 3: { // .Func_adca9 / .Func_adcda: up to the door
 		bool right = p == 2;
 		switch (s) {
-		case 0: wario_state(right ? 0x08 : 0x07); next(); return;
+		case 0: set_wario_state(right ? 0x08 : 0x07); next(); return;
 		case 1:
 			if (walk(right) != 0x50)
 				return;
-			wario_state(right ? 0x0d : 0x0c);
+			set_wario_state(right ? 0x0d : 0x0c);
 			next();
 			return;
 		case 2:
 			if (frames < 0x08)
 				return;
-			wario_state(right ? 0x34 : 0x35);
+			set_wario_state(right ? 0x34 : 0x35);
 			phase(0x04);
 			return;
 		default: return;
@@ -226,7 +207,7 @@ void GolfBuilding::step()
 		case 1: // .Func_add2a
 			if (frames < 0x10)
 				return;
-			wario_state(0x3c);
+			set_wario_state(0x3c);
 			next();
 			return;
 		case 2: { // .Func_add36: in, or off to a side
@@ -234,19 +215,19 @@ void GolfBuilding::step()
 			if (pressed & (1 << B_PAD_RIGHT)) {
 				wram_.next_map_side() = WEST;
 				wram_.map_side_level_id() = OW_EXIT_LEFT;
-				wram_.unk_2d068() = OW_EXIT_LEFT;
-				wario_state(0x37);
+				wram_.wario_map_level() = OW_EXIT_LEFT;
+				set_wario_state(0x37);
 				frames = 0;
 				mem_[STEP] = 0x07;
 			} else if (pressed & (1 << B_PAD_LEFT)) {
 				wram_.next_map_side() = NORTH;
 				wram_.map_side_level_id() = OW_EXIT_RIGHT;
-				wram_.unk_2d068() = OW_EXIT_RIGHT;
-				wario_state(0x36);
+				wram_.wario_map_level() = OW_EXIT_RIGHT;
+				set_wario_state(0x36);
 				frames = 0;
 				mem_[STEP] = 0x05;
 			} else if (pressed & (PAD_A | PAD_UP)) {
-				wario_state(0x30);
+				set_wario_state(0x30);
 				play_sfx(mem_, SFX_12A);
 				next();
 			}
@@ -279,6 +260,8 @@ void GolfBuilding::step()
 
 } // namespace wl3::overworld
 
+using wl3::overworld::GolfBuilding;
+
 // Farcalled by the map's sub-state table (C++).
-PORT_EX(_GolfBuilding, 0, ALL_REGISTERS) { wl3::overworld::GolfBuilding(gb).init(); }
-PORT_EX(Func_adbfe, 0, ALL_REGISTERS) { wl3::overworld::GolfBuilding(gb).update(); }
+PORT_EX(_GolfBuilding, 0, ALL_REGISTERS) { GolfBuilding(gb).init(); }
+PORT_EX(Func_adbfe, 0, ALL_REGISTERS) { GolfBuilding(gb).update(); }

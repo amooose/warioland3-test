@@ -211,7 +211,7 @@ void Zombie::enter_landing()
 
 bool Zombie::on_thin_floor()
 {
-	collision(BANK_Func_19a77, ADDR_Func_19a77, check_func_19a77);
+	collision(BANK_Func_19a77, ADDR_Func_19a77, check_sides);
 	return mem_[wc1ca];
 }
 

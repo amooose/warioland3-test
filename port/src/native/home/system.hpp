@@ -25,7 +25,16 @@ void clear_save_data(GB *gb);
 void wait_next_hblank(GB *gb); // WaitNextHBlank
 void init_lcd(GB *gb); // InitLCD: no LCD interrupt, wLCDFunc a reti
 void vblank_ret(GB *gb); // VBlank_Ret: wVBlankFunc a ret
-void vblank_time_attack_description(GB *gb); // VBlank_TimeAttackDescription: its .Func to wVBlankFunc
+// VBlank_TimeAttackDescription and its other names (VBlank_GameOver...): the
+// menus' V-Blank function, the scroll and the sprites
+void set_default_vblank(GB *gb);
+
+// Restarting the game: these don't return
+void reset(GB *gb); // Init
+void debug_reset(GB *gb); // DebugReset, of the states never used
+void reset_after_demo(GB *gb); // InitWithoutDemoPowerUpReset: the next demo stays
+
+void resume_normal_volume(GB *gb); // ResumeNormalVolume
 
 // UpdateLevelMusic: hMusicID by the boss fight, the transformation (if it
 // has music) or the level

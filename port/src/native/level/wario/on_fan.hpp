@@ -9,6 +9,7 @@ class OnFan : Transformed {
 public:
 	explicit OnFan(GB *gb) : Transformed(gb, BANK_UpdateWarioStates_Group4) {}
 
+	void enter_start();
 	void update_start();
 	void update_lifting();
 	void update_turning();

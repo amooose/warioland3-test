@@ -1,4 +1,6 @@
 // The golf building, lobby and clear cutscene; see golf.hpp.
+#include "../home/vblank.hpp"
+#include "../home/return_level.hpp"
 #include "golf.hpp"
 
 #include <initializer_list>
@@ -37,7 +39,7 @@ void Golf::run_golf_state()
 	case SST_GOLF_HOLE + 2: home::darken_bg_to_pal(gb_, FADE_SPEED_SLOW); break;
 	case SST_GOLF_HOLE + 3: GolfHole(gb_).handle(); break;
 	case SST_GOLF_EXIT: home::fade_bg_to_white(gb_, FADE_SPEED_SLOW); break;
-	case SST_GOLF_EXIT + 1: routines_.call(ADDR_ReturnToLevelFromGolf); break;
+	case SST_GOLF_EXIT + 1: home::return_to_level_from_golf(gb_); break;
 	case SST_GOLF_CLEAR: home::fade_bg_to_white(gb_, FADE_SPEED_SLOW); break;
 	case SST_GOLF_CLEAR + 1: init_clear_cutscene(); break;
 	case SST_GOLF_CLEAR + 2: home::darken_bg_to_pal(gb_, FADE_SPEED_SLOW); break;
@@ -57,7 +59,7 @@ void Golf::run_building_state()
 	case 5: GolfHole(gb_).init(); break;
 	case 6: home::darken_bg_to_pal(gb_, FADE_SPEED_SLOW); break;
 	case 7: GolfHole(gb_).handle(); break;
-	case 8: routines_.call(ADDR_ReturnToMap); break;
+	case 8: home::return_to_map(gb_); break;
 	default: unrealistic(); break;
 	}
 }
@@ -739,15 +741,12 @@ PORT_EX(GolfBuildingStateTable, 0, R_B | R_C | R_D | R_E | R_H | R_L)
 
 // VBlank_1c84e0.Func, run from wVBlankFunc (see ram_code.c): sets the golf
 // RAM bank and the scroll, then the OAM DMA.
-PORT_LOCAL_EX(VBlank_1c84e0, Func, 0, 0)
+PORT_LOCAL_EX(VBlank_1c84e0, Func, 0, ALL_REGISTERS)
 {
 	wl3::Memory mem(gb);
-	gb->cpu.a = 0x01; // BANK("Golf RAM")
-	mem[rWBK] = gb->cpu.a;
-	gb->cpu.a = mem.scx();
-	mem[rSCX] = gb->cpu.a;
-	gb->cpu.a = static_cast<uint8_t>(wVirtualOAM >> 8);
-	gb_tail_jump(gb, hTransferVirtualOAM);
+	mem[rWBK] = 0x01; // BANK("Golf RAM")
+	mem[rSCX] = mem.scx();
+	wl3::home::transfer_sprites(gb);
 }
 
 // The routines implemented inside this module (they have no hooks).

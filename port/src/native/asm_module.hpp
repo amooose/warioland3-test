@@ -98,19 +98,19 @@ protected:
 	// the ld a, b / and a that tests their result in b
 	bool centre_collision()
 	{
-		return collision_check(BANK_CheckCentreCollision, ADDR_CheckCentreCollision, level::asm_centre_collision);
+		return collision_check(BANK_CheckCentreCollision, ADDR_CheckCentreCollision, level::check_centre_collision);
 	}
 	bool front_collision()
 	{
-		return collision_check(BANK_CheckFrontCollision, ADDR_CheckFrontCollision, level::asm_front_collision);
+		return collision_check(BANK_CheckFrontCollision, ADDR_CheckFrontCollision, level::check_front_collision);
 	}
-	bool up_collision() { return collision_check(BANK_CheckUpCollision, ADDR_CheckUpCollision, level::asm_up_collision); }
+	bool up_collision() { return collision_check(BANK_CheckUpCollision, ADDR_CheckUpCollision, level::check_up_collision); }
 	bool airborne_collision()
 	{
 		return collision_check(BANK_CheckAirborneCollision, ADDR_CheckAirborneCollision,
-			level::asm_airborne_collision);
+			level::check_airborne_collision);
 	}
-	bool collision_check(uint8_t bank, uint16_t addr, void (*check)(GB *))
+	bool collision_check(uint8_t bank, uint16_t addr, uint8_t (*check)(GB *))
 	{
 		run_check(bank, addr, check);
 		return b_and();
@@ -118,16 +118,16 @@ protected:
 	// The same farcalls with no test after them, for callers that set a and
 	// f before they read them (a and f are left as the check leaves them,
 	// not as hCallFunc's pop af would): the result in b
-	void run_centre_collision() { run_check(BANK_CheckCentreCollision, ADDR_CheckCentreCollision, level::asm_centre_collision); }
-	void run_front_collision() { run_check(BANK_CheckFrontCollision, ADDR_CheckFrontCollision, level::asm_front_collision); }
-	void run_up_collision() { run_check(BANK_CheckUpCollision, ADDR_CheckUpCollision, level::asm_up_collision); }
+	void run_centre_collision() { run_check(BANK_CheckCentreCollision, ADDR_CheckCentreCollision, level::check_centre_collision); }
+	void run_front_collision() { run_check(BANK_CheckFrontCollision, ADDR_CheckFrontCollision, level::check_front_collision); }
+	void run_up_collision() { run_check(BANK_CheckUpCollision, ADDR_CheckUpCollision, level::check_up_collision); }
 	void run_airborne_collision()
 	{
-		run_check(BANK_CheckAirborneCollision, ADDR_CheckAirborneCollision, level::asm_airborne_collision);
+		run_check(BANK_CheckAirborneCollision, ADDR_CheckAirborneCollision, level::check_airborne_collision);
 	}
-	void run_check(uint8_t bank, uint16_t addr, void (*check)(GB *))
+	void run_check(uint8_t bank, uint16_t addr, uint8_t (*check)(GB *))
 	{
-		routines_.in_bank(bank, addr, [&] { check(gb_); });
+		routines_.in_bank(bank, addr, [&] { cpu_.b = check(gb_); });
 	}
 	// ld a, [addr] / bit n, a
 	bool ld_bit(uint16_t addr, int n) { return alu_.bit(ld(addr), n); }

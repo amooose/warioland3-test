@@ -1,33 +1,34 @@
-// home/return_level (src/home/return_level.asm) as plain C++. The callers
-// are the golf and pause state tables (C++, by address), whose hooks leave
-// b to l as they please but a and f as the asm does: these leave a and f
-// too.
-#include "../flags.hpp"
-#include "../native.hpp"
+// Leaving a menu or the golf game for the level or the map
+// (src/home/return_level.asm).
 #include "../routines.hpp"
+#include "../pause/pause.hpp"
+#include "../title/title.hpp"
 #include "memory.hpp"
+#include "return_level.hpp"
 #include "sprites.hpp"
 
 namespace wl3::home {
 
-namespace {
-
 // ReturnToPendingLevelState: back to the level's pending sub-state
-uint8_t return_to_pending_level_state(Memory mem)
+void return_to_pending_level_state(GB *gb)
 {
+	Memory mem(gb);
 	mem.state() = ST_LEVEL;
-	uint8_t sub_state = mem.pending_sub_state();
-	mem.sub_state() = sub_state;
-	return sub_state;
+	mem.sub_state() = mem.pending_sub_state();
 }
 
-// ReturnToMap: the overworld, by its "return to map" transition (a and f
-// as the farcall leaves them)
+// ReturnToMap: the overworld, by its "return to map" transition
 void return_to_map(GB *gb)
 {
 	Memory mem(gb);
 	mem.transition_param() = TRANSITION_RETURN_TO_MAP;
-	Routines(gb).farcall(BANK_StartOverworldState, ADDR_StartOverworldState);
+	Routines(gb).in_bank(BANK_StartOverworldState, ADDR_StartOverworldState, [&] { title::Title(gb).start_overworld(); });
+}
+
+void return_to_map_from_level(GB *gb)
+{
+	Memory(gb).day_night() |= 0x80;
+	return_to_map(gb);
 }
 
 // ReturnToLevelFromGolf: the level's animated tiles and VRAM back, Wario
@@ -45,33 +46,18 @@ void return_to_level_from_golf(GB *gb)
 	mem.animated_tiles_frame() = 0;
 	mem.room_animated_tiles_enabled() = TRUE;
 	load_backup_vram(gb);
-	uint8_t param = (mem.room_transition_param() & ROOMTRANSITION_FLAGS_MASK) | ROOMTRANSITION_DOOR;
-	mem.room_transition_param() = param;
-	gb->cpu.f = flags::or_(param); // the or's flags survive the farcall, for the state table
-	Routines(gb).farcall(BANK_DrawLevelObjectsAfterLevelReturn, ADDR_DrawLevelObjectsAfterLevelReturn);
+	mem.room_transition_param() = (mem.room_transition_param() & ROOMTRANSITION_FLAGS_MASK) | ROOMTRANSITION_DOOR;
+	Routines(gb).in_bank(BANK_DrawLevelObjectsAfterLevelReturn, ADDR_DrawLevelObjectsAfterLevelReturn, [&] { pause::draw_level(gb); });
 	mem[rLCDC] = LCDC_DEFAULT;
+	return_to_pending_level_state(gb);
 }
-
-} // namespace
 
 } // namespace wl3::home
 
 using namespace wl3::home;
 
-PORT_EX(ReturnToPendingLevelState, 0, ALL_REGISTERS & ~(R_A | R_F))
-{
-	gb->cpu.a = return_to_pending_level_state(wl3::Memory(gb));
-}
-PORT_EX(ReturnToMap, 0, ALL_REGISTERS & ~(R_A | R_F)) { return_to_map(gb); }
-PORT_EX(ReturnToMapFromLevel, 0, ALL_REGISTERS & ~(R_A | R_F))
-{
-	wl3::Memory mem(gb);
-	mem.day_night() = mem.day_night() | 0x80;
-	return_to_map(gb);
-}
-// f from the or before the farcall
-PORT_EX(ReturnToLevelFromGolf, 0, ALL_REGISTERS & ~(R_A | R_F))
-{
-	return_to_level_from_golf(gb);
-	gb->cpu.a = return_to_pending_level_state(wl3::Memory(gb));
-}
+// State handlers: they return to the game loop, which reads no register
+PORT_EX(ReturnToPendingLevelState, 0, ALL_REGISTERS) { return_to_pending_level_state(gb); }
+PORT_EX(ReturnToMap, 0, ALL_REGISTERS) { return_to_map(gb); }
+PORT_EX(ReturnToMapFromLevel, 0, ALL_REGISTERS) { return_to_map_from_level(gb); }
+PORT_EX(ReturnToLevelFromGolf, 0, ALL_REGISTERS) { return_to_level_from_golf(gb); }

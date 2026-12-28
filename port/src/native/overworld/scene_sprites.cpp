@@ -1,6 +1,7 @@
 // The scenes' objects in bank2b (the epilogue's, the temple's and the
 // prologue's), each a state machine over a table of animations. See
 // overworld.hpp.
+#include "scene_sprites.hpp"
 #include "overworld.hpp"
 
 namespace wl3::overworld {
@@ -107,21 +108,13 @@ constexpr ObjAnim PROLOGUE_ANIMS[] = {
 struct Machine {
 	const ObjAnim *anims;
 	uint8_t count;
-	uint16_t none; // its state 0's ret (JumpTable's target)
 };
 
-constexpr Machine EPILOGUE_MACHINE = {EPILOGUE_ANIMS, sizeof(EPILOGUE_ANIMS) / sizeof(EPILOGUE_ANIMS[0]), ADDR_Func_ac0b6 + 0x66};
-constexpr Machine TEMPLE_MACHINE = {TEMPLE_ANIMS, sizeof(TEMPLE_ANIMS) / sizeof(TEMPLE_ANIMS[0]),
-	ADDR_UpdateTempleSceneObjAnimation + 0x52};
-constexpr Machine PROLOGUE_MACHINE = {PROLOGUE_ANIMS, sizeof(PROLOGUE_ANIMS) / sizeof(PROLOGUE_ANIMS[0]), ADDR_Func_ac409 + 0x47};
+constexpr Machine EPILOGUE_MACHINE = {EPILOGUE_ANIMS, sizeof(EPILOGUE_ANIMS) / sizeof(EPILOGUE_ANIMS[0])};
+constexpr Machine TEMPLE_MACHINE = {TEMPLE_ANIMS, sizeof(TEMPLE_ANIMS) / sizeof(TEMPLE_ANIMS[0])};
+constexpr Machine PROLOGUE_MACHINE = {PROLOGUE_ANIMS, sizeof(PROLOGUE_ANIMS) / sizeof(PROLOGUE_ANIMS[0])};
 
 } // namespace
-
-void SceneSprites::unrealistic()
-{
-	if (gb_->test.active)
-		gb_->test.unrealistic = true;
-}
 
 void SceneSprites::run(const void *machine_ptr, uint16_t state_addr)
 {
@@ -131,14 +124,8 @@ void SceneSprites::run(const void *machine_ptr, uint16_t state_addr)
 		unrealistic();
 		return;
 	}
-	SET_BC(gb_, state_addr);
-	if (!state) { // the ret, as JumpTable leaves the registers
-		SET_DE(gb_, 0x0000);
-		SET_HL(gb_, machine.none);
-		gb_->cpu.a = static_cast<uint8_t>(machine.none);
-		gb_->cpu.f = FLAG_Z;
+	if (!state)
 		return;
-	}
 	const ObjAnim &anim = machine.anims[state];
 	// Func_ac000 and the like: the animation (hl the object's duration)
 	auto anim_duration = static_cast<uint16_t>(state_addr & ~(1 << 1));
@@ -266,13 +253,13 @@ void SceneSprites::prologue_obj(uint16_t state)
 }
 
 // Func_ac074 / Func_ac080: the epilogue's
-void SceneSprites::func_ac074()
+void SceneSprites::epilogue_front_objs()
 {
 	for (uint16_t state : {wCurSceneObjState, wSceneObj1State})
 		epilogue_obj(state);
 }
 
-void SceneSprites::func_ac080()
+void SceneSprites::epilogue_back_objs()
 {
 	for (uint16_t state : {wSceneObj5State, wSceneObj6State, wSceneObj7State, wSceneObj8State,
 		wSceneObj9State, wSceneObj10State, wSceneObj11State, wSceneObj12State, wSceneObj13State})
@@ -280,13 +267,13 @@ void SceneSprites::func_ac080()
 }
 
 // Func_ac2b2 / UpdateTempleSceneObjs: the temple's
-void SceneSprites::func_ac2b2()
+void SceneSprites::temple_front_objs()
 {
 	for (uint16_t state : {wCurSceneObjState, wSceneObj1State, wSceneObj2State})
 		temple_obj(state);
 }
 
-void SceneSprites::temple_objs()
+void SceneSprites::temple_back_objs()
 {
 	for (uint16_t state : {wSceneObj3State, wSceneObj4State, wSceneObj7State, wSceneObj8State,
 		wSceneObj9State, wSceneObj10State, wSceneObj11State, wSceneObj12State, wSceneObj13State,
@@ -295,14 +282,14 @@ void SceneSprites::temple_objs()
 }
 
 // UpdatePrologueSceneObjects / Func_ac3fd: the prologue's
-void SceneSprites::prologue_objs()
+void SceneSprites::prologue_front_objs()
 {
 	for (uint16_t state : {wCurSceneObjState, wSceneObj1State, wSceneObj2State, wSceneObj3State,
 		wSceneObj4State, wSceneObj5State})
 		prologue_obj(state);
 }
 
-void SceneSprites::func_ac3fd()
+void SceneSprites::prologue_back_objs()
 {
 	for (uint16_t state : {wSceneObj8State, wSceneObj9State})
 		prologue_obj(state);
@@ -310,17 +297,17 @@ void SceneSprites::func_ac3fd()
 
 } // namespace wl3::overworld
 
-// Called by the scenes (C++): Func_ac3fd last in Prologue, whose C caller
-// (PrologueFunc) passes the registers on, so run() leaves them as the asm.
-PORT_EX(Func_ac074, 0, ALL_REGISTERS) { wl3::overworld::SceneSprites(gb).func_ac074(); }
-PORT_EX(Func_ac080, 0, ALL_REGISTERS) { wl3::overworld::SceneSprites(gb).func_ac080(); }
-PORT_EX(Func_ac2b2, 0, ALL_REGISTERS) { wl3::overworld::SceneSprites(gb).func_ac2b2(); }
-PORT_EX(UpdateTempleSceneObjs, 0, ALL_REGISTERS) { wl3::overworld::SceneSprites(gb).temple_objs(); }
-PORT_EX(UpdatePrologueSceneObjects, 0, ALL_REGISTERS) { wl3::overworld::SceneSprites(gb).prologue_objs(); }
-PORT_EX(Func_ac3fd, 0, ALL_REGISTERS) { wl3::overworld::SceneSprites(gb).func_ac3fd(); }
-PORT_EX(Func_ac0b6, 0, ALL_REGISTERS) { wl3::overworld::SceneSprites(gb).epilogue_obj(REG_BC(gb)); }
-PORT_EX(UpdateTempleSceneObjAnimation, 0, ALL_REGISTERS) { wl3::overworld::SceneSprites(gb).temple_obj(REG_BC(gb)); }
-PORT_EX(Func_ac409, 0, ALL_REGISTERS) { wl3::overworld::SceneSprites(gb).prologue_obj(REG_BC(gb)); }
+using wl3::overworld::SceneSprites;
+
+PORT_EX(Func_ac074, 0, ALL_REGISTERS) { SceneSprites(gb).epilogue_front_objs(); }
+PORT_EX(Func_ac080, 0, ALL_REGISTERS) { SceneSprites(gb).epilogue_back_objs(); }
+PORT_EX(Func_ac2b2, 0, ALL_REGISTERS) { SceneSprites(gb).temple_front_objs(); }
+PORT_EX(UpdateTempleSceneObjs, 0, ALL_REGISTERS) { SceneSprites(gb).temple_back_objs(); }
+PORT_EX(UpdatePrologueSceneObjects, 0, ALL_REGISTERS) { SceneSprites(gb).prologue_front_objs(); }
+PORT_EX(Func_ac3fd, 0, ALL_REGISTERS) { SceneSprites(gb).prologue_back_objs(); }
+PORT_EX(Func_ac0b6, 0, ALL_REGISTERS) { SceneSprites(gb).epilogue_obj(REG_BC(gb)); }
+PORT_EX(UpdateTempleSceneObjAnimation, 0, ALL_REGISTERS) { SceneSprites(gb).temple_obj(REG_BC(gb)); }
+PORT_EX(Func_ac409, 0, ALL_REGISTERS) { SceneSprites(gb).prologue_obj(REG_BC(gb)); }
 
 // Only the machines above run these.
 PORT_COVERED(Func_ac000);

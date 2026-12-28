@@ -294,9 +294,9 @@ void Interactions::make_blind()
 	go(GO_BLIND);
 
 	const auto black_out = [this](uint16_t index, uint8_t first, int pals, uint16_t data) {
-		wr8(index, BGPI_AUTOINC | first * PAL_SIZE);
+		mem_[index] = static_cast<uint8_t>(BGPI_AUTOINC | first * PAL_SIZE);
 		for (int i = 0; i < pals * PAL_SIZE; i++)
-			wr8(data, 0);
+			mem_[data] = 0;
 	};
 	black_out(rBGPI, 0, 8, rBGPD);
 	black_out(rOBPI, 3, 4, rOBPD);

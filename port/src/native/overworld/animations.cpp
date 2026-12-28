@@ -1,6 +1,7 @@
 // The map's common animations (bank76.asm): the clouds, the sea and the
 // cliffs, as tiles copied into wTilemap for the V-Blank DMA to send
 // (Func_1d8c2c, which V-Blank code calls, stays C). See overworld.hpp.
+#include "animations.hpp"
 #include "overworld.hpp"
 
 namespace wl3::overworld {
@@ -123,14 +124,9 @@ void CommonAnimations::load_gfx()
 
 } // namespace wl3::overworld
 
+using wl3::overworld::CommonAnimations;
+
 // Both are only farcalled, and their callers use no register after them
 // (farcall's hCallFunc restores a and f; the map's code reloads the rest).
-PORT_EX(UpdateCommonOWAnimations, 0, ALL_REGISTERS)
-{
-	wl3::overworld::CommonAnimations(gb).update();
-}
-
-PORT_EX(_LoadCloudAndSeaGfx, 0, ALL_REGISTERS)
-{
-	wl3::overworld::CommonAnimations(gb).load_gfx();
-}
+PORT_EX(UpdateCommonOWAnimations, 0, ALL_REGISTERS) { CommonAnimations(gb).update(); }
+PORT_EX(_LoadCloudAndSeaGfx, 0, ALL_REGISTERS) { CommonAnimations(gb).load_gfx(); }

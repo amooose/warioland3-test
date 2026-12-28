@@ -127,7 +127,7 @@ bool is_treasure_collected(GB *gb, uint8_t treasure)
 void play_overworld_music(GB *gb)
 {
 	Memory mem(gb);
-	uint16_t music = mem.unk_2d011() ? MUSIC_OVERWORLD_NIGHT : MUSIC_OVERWORLD_DAY;
+	uint16_t music = mem.is_night() ? MUSIC_OVERWORLD_NIGHT : MUSIC_OVERWORLD_DAY;
 	mem.music_id_backup().hi() = mem.music().hi() = static_cast<uint8_t>(music >> 8);
 	mem.music_id_backup().lo() = mem.music().lo() = static_cast<uint8_t>(music);
 }
@@ -274,7 +274,7 @@ PORT_EX(LoadOWSpriteWithScroll_GotParams, 0, 0)
 
 PORT_EX(PlayOverworldMusic, 0, 0)
 {
-	uint8_t night = wl3::Memory(gb).unk_2d011();
+	uint8_t night = wl3::Memory(gb).is_night();
 	play_overworld_music(gb);
 	gb->cpu.a = static_cast<uint8_t>(night ? MUSIC_OVERWORLD_NIGHT : MUSIC_OVERWORLD_DAY);
 	gb->cpu.f = flags::and_(night);

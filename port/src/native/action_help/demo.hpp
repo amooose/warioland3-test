@@ -7,7 +7,9 @@
 // called by address.
 #pragma once
 
+#include "../home/system.hpp"
 #include "../menu_object.hpp"
+#include "../title/title.hpp"
 #include "../routines.hpp"
 
 namespace wl3::action_help {
@@ -84,12 +86,12 @@ protected:
 		Byte level = wram_.power_up_level();
 		if (level.bit(ACTION_HELP_LEVEL_CLEAR_F)) {
 			level = level & POWER_UP_MASK;
-			routines_.farcall(BANK_Func_4628, ADDR_Func_4628);
-			call(ADDR_ResumeNormalVolume);
+			routines_.in_bank(BANK_Func_4628, ADDR_Func_4628, [&] { title::Title(gb_).return_from_action_help(); });
+			home::resume_normal_volume(gb_);
 			return;
 		}
 		if (level.bit(ACTION_HELP_TITLE_SCREEN_F)) {
-			call(ADDR_InitWithoutDemoPowerUpReset);
+			home::reset_after_demo(gb_);
 			return;
 		}
 		clear_dpad();
@@ -545,7 +547,7 @@ protected:
 	void finish_special(F restart)
 	{
 		if (wram_.power_up_level().bit(ACTION_HELP_TITLE_SCREEN_F)) {
-			call(ADDR_InitWithoutDemoPowerUpReset);
+			home::reset_after_demo(gb_);
 			return;
 		}
 		clear_dpad();

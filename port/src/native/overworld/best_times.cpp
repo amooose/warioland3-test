@@ -1,6 +1,7 @@
 // The time attack's best time list (bank56.asm): every level's best time,
 // on a screen that scrolls by itself or with up and down. See
 // overworld.hpp.
+#include "best_times.hpp"
 #include "overworld.hpp"
 
 namespace wl3::overworld {
@@ -25,12 +26,6 @@ constexpr uint8_t VBLANK_FUNC_SIZE = 0x16;
 constexpr uint16_t SCREEN_WRAM_SIZE = 0x800; // from wCollectionRow
 
 } // namespace
-
-void BestTimes::unrealistic()
-{
-	if (gb_->test.active)
-		gb_->test.unrealistic = true;
-}
 
 // _InitBestTimeList
 void BestTimes::init()
@@ -59,13 +54,6 @@ void BestTimes::init()
 	print_times();
 	mem_[rLCDC] = LCDC_BG_ON | LCDC_OBJ_ON | LCDC_ON;
 	++wram_.sub_state();
-}
-
-// the decompress_* macros: through hCallFunc, with wTempBank
-void BestTimes::decompress(uint8_t bank, uint16_t src, uint16_t dest)
-{
-	wram_.temp_bank() = bank;
-	routines_.in_bank(bank, ADDR_Decompress, [&] { home::decompress(gb_, RomPtr(gb_, bank, src), dest); });
 }
 
 // PrintBestTimes: each level's, as mm:ss

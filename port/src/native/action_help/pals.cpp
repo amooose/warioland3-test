@@ -2,7 +2,7 @@
 // copies to wVBlankFunc.
 #include "pals.hpp"
 
-#include "../asm_module.hpp"
+#include "../home/vblank.hpp"
 #include "../home/memory.hpp"
 #include "../home/pals.hpp"
 #include "../home/sprites.hpp"
@@ -108,25 +108,23 @@ void load_blacked_out_bg_pals(GB *gb)
 
 namespace {
 
-class ActionHelpPals : public AsmModule {
+class ActionHelpVBlank : public home::VBlankFunction {
 public:
-	using AsmModule::AsmModule;
+	explicit ActionHelpVBlank(GB *gb) : VBlankFunction(gb) {}
 
 	// VBlank_1fb6b7.Func, as copied to wVBlankFunc, plain over memory: the
 	// V-Blank handler pushes and pops every register around it. The pending
 	// DMA (wPendingDMASourceBank, then the source, destination bank and
 	// destination, and the length), the scroll, then hTransferVirtualOAM
 	// (a = wVirtualOAM's page).
-	void port_VBlank_1fb6b7__Func()
+	void run()
 	{
 		if (mem_.is_dma_transfer_pending()) {
 			home::pending_vram_dma(gb_);
 			mem_.is_dma_transfer_pending() = 0;
 		}
-		mem_[rSCY] = mem_.scy();
-		mem_[rSCX] = mem_.scx();
-		cpu_.a = static_cast<uint8_t>(wVirtualOAM >> 8);
-		transfer_virtual_oam(gb_);
+		scroll();
+		transfer_sprites();
 	}
 };
 
@@ -134,9 +132,9 @@ public:
 
 } // namespace wl3::action_help
 
-using wl3::action_help::ActionHelpPals;
+using wl3::action_help::ActionHelpVBlank;
 
-PORT_LOCAL_EX(VBlank_1fb6b7, Func, 0, ALL_REGISTERS) { ActionHelpPals(gb).port_VBlank_1fb6b7__Func(); }
+PORT_LOCAL_EX(VBlank_1fb6b7, Func, 0, ALL_REGISTERS) { ActionHelpVBlank(gb).run(); }
 
 // unreferenced: hl = a sprite's y (on the BG map), x, frame and attributes,
 // drawn from OAM_1e6bab

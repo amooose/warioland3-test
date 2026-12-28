@@ -1,16 +1,17 @@
 // The title screen (src/engine/title) and the game over screen
 // (src/engine/game_over), as C++: the intro with Wario's plane, the start
 // menu, the time attack description, and Wario asleep under "Game Over".
-//
-// The raster effects (PanIntroBackgroundLayers and the Japanese time attack
-// window, which wait on rLY) and the V-Blank function copied to wVBlankFunc
-// are still register-level C (src/ported/engine/title/raster.c).
 #pragma once
 
 #include "../menu_object.hpp"
 #include "../routines.hpp"
 
 namespace wl3::title {
+
+// The raster effects (raster.cpp): whether there were any
+bool pan_intro_background_layers(GB *gb);
+// last: the last line's rSCY
+bool adjust_japanese_time_attack_description_window(GB *gb, uint8_t *last = nullptr);
 
 // What the screens share: the machine, and their objects.
 class Screen {
