@@ -35,6 +35,8 @@ public:
 private:
 	void switch_bank(uint8_t bank)
 	{
+		if (!gb_switches_banks(gb_))
+			return;
 		mem_.rom_bank() = bank;
 		mem_[rROMB0 + 0x100] = bank;
 	}
@@ -48,7 +50,7 @@ private:
 		fn();
 		switch_bank(rom);
 	}
-	void hdma_from(uint16_t params);
+	void hdma_from(uint8_t bank, uint16_t params);
 	void hdma_15_rows(uint16_t src, uint16_t dest);
 	void transfer_oam()
 	{
@@ -60,14 +62,12 @@ private:
 	Memory mem_;
 };
 
-// the HDMA whose 5 parameters are at params, the first cleared
-void OverworldVblank::hdma_from(uint16_t params)
+// the HDMA whose 5 parameters are at params (a ROM source in bank), the
+// first cleared
+void OverworldVblank::hdma_from(uint8_t bank, uint16_t params)
 {
-	uint8_t first = mem_[params];
+	home::vram_dma_from(gb_, bank, params);
 	mem_[params] = 0;
-	mem_[rVDMA_SRC_HIGH] = first;
-	for (int i = 1; i < 5; i++)
-		mem_[static_cast<uint16_t>(rVDMA_SRC_HIGH + i)] = mem_[static_cast<uint16_t>(params + i)];
 }
 
 // the scroll and window; the sprites' update (Func_1d8c2c); wPalConfig1;
@@ -82,12 +82,13 @@ void OverworldVblank::overworld()
 	in_bank(BANK_Func_1d8c2c, [&] { update_ow_tilemap_vdma(gb_); });
 	if (mem_.pal_config1())
 		home::apply_pal_config(gb_, wPalConfig1);
-	in_bank(mem_.hdma_bank(), [&] {
+	uint8_t bank = mem_.hdma_bank();
+	in_bank(bank, [&] {
 		if (mem_.hdma())
-			hdma_from(wHDMA);
+			hdma_from(bank, wHDMA);
 		if (mem_.unk_2d0b5()) {
 			mem_[rVBK] = 0x01; // BANK("VRAM1")
-			hdma_from(w2d0b5);
+			hdma_from(bank, w2d0b5);
 		}
 	});
 	mem_[rVBK] = 0;
@@ -97,11 +98,7 @@ void OverworldVblank::overworld()
 // a 15-row HDMA from src to dest
 void OverworldVblank::hdma_15_rows(uint16_t src, uint16_t dest)
 {
-	mem_[rVDMA_SRC_HIGH] = static_cast<uint8_t>(src >> 8);
-	mem_[rVDMA_SRC_LOW] = 0;
-	mem_[rVDMA_DEST_HIGH] = static_cast<uint8_t>((dest >> 8) - 0x80);
-	mem_[rVDMA_DEST_LOW] = 0;
-	mem_[rVDMA_LEN] = 15 * 2 - 1; // 15 dma_rows
+	home::vram_dma(gb_, static_cast<uint16_t>(src & 0xff00), static_cast<uint16_t>((dest & 0xff00) - 0x8000), 15 * 2 - 1); // 15 dma_rows
 }
 
 // the scroll; a pending tilemap and attribute map update; the HDMA in
@@ -118,7 +115,7 @@ void OverworldVblank::ow_scene()
 		mem_.ow_pending_tile_update() = 0;
 	}
 	if (uint8_t bank = mem_.hdma_bank())
-		in_bank(bank, [&] { home::start_hdma(gb_); });
+		in_bank(bank, [&] { home::start_hdma(gb_, bank); });
 	mem_[rVBK] = 0;
 	in_bank(BANK_Func_1d8c2c, [&] { update_ow_tilemap_vdma(gb_); });
 	in_bank(BANK_ApplyPalConfig1, [&] {

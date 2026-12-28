@@ -5,12 +5,48 @@ namespace wl3::home {
 
 void bankswitch(GB *gb, uint8_t bank, uint16_t home_routine)
 {
+	if (!gb_switches_banks(gb))
+		return;
 	uint16_t pc = gb->cpu.pc;
 	gb->cpu.pc = home_routine;
 	Memory mem(gb);
 	mem.rom_bank() = bank;
 	mem[rROMB0 + 0x100] = bank;
 	gb->cpu.pc = pc;
+}
+
+namespace {
+
+void set_vram_dma(GB *gb, uint16_t src, uint16_t dest)
+{
+	Memory mem(gb);
+	mem[rVDMA_SRC_HIGH] = static_cast<uint8_t>(src >> 8);
+	mem[rVDMA_SRC_LOW] = static_cast<uint8_t>(src);
+	mem[rVDMA_DEST_HIGH] = static_cast<uint8_t>(dest >> 8);
+	mem[rVDMA_DEST_LOW] = static_cast<uint8_t>(dest);
+}
+
+} // namespace
+
+void vram_dma(GB *gb, RomPtr src, uint16_t dest, uint8_t len)
+{
+	set_vram_dma(gb, src.addr(), dest);
+	gb_vram_dma(gb, src.bank(), len);
+}
+
+void vram_dma(GB *gb, uint16_t ram, uint16_t dest, uint8_t len)
+{
+	set_vram_dma(gb, ram, dest);
+	Memory(gb).byte(rVDMA_LEN) = len;
+}
+
+void vram_dma_from(GB *gb, uint8_t bank, uint16_t params)
+{
+	Memory mem(gb);
+	auto word = [&](int i) {
+		return static_cast<uint16_t>(mem[static_cast<uint16_t>(params + i)] << 8 | mem[static_cast<uint16_t>(params + i + 1)]);
+	};
+	vram_dma(gb, RomPtr(gb, bank, word(0)), word(2), mem[static_cast<uint16_t>(params + 4)]);
 }
 
 void idle(GB *gb, int cycles)

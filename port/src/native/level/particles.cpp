@@ -36,7 +36,7 @@ const ParticleFunc *particle_func(uint8_t id);
 
 class Particles {
 public:
-	explicit Particles(GB *gb) : gb_(gb), cpu_(gb->cpu), mem_(gb), routines_(gb) {}
+	explicit Particles(GB *gb) : gb_(gb), cpu_(gb->cpu), mem_(gb, BANK_CreateParticle), routines_(gb, BANK_CreateParticle) {}
 
 	void update(); // UpdateParticles
 	void run(const ParticleFunc &f, uint16_t particle);

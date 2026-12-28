@@ -10,7 +10,7 @@ namespace {
 
 class PauseSaveVblank : public AsmModule {
 public:
-	using AsmModule::AsmModule;
+	explicit PauseSaveVblank(GB *gb) : AsmModule(gb, BANK_VBlank_Saving) {}
 
 	// The save screens' V-Blank functions, as copied to wVBlankFunc (see
 	// ram_code.c), plain over memory: the V-Blank handler pushes and pops

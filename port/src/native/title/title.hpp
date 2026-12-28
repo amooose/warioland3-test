@@ -100,7 +100,7 @@ private:
 
 class GameOver : public Screen {
 public:
-	using Screen::Screen;
+	explicit GameOver(GB *gb) : Screen(gb, BANK__GameOverStateTable) {}
 
 	void run_state(); // _GameOverStateTable
 	void load_hidden_figure_gfx(); // LoadHiddenFigureGfx (for the final battle)

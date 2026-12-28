@@ -348,7 +348,7 @@ static void apply_vblank(GB *gb, uint16_t bg, uint16_t ob)
 	wl3::Memory mem(gb);
 	mem[rSCY] = mem.scy();
 	mem[rSCX] = mem.scx();
-	if (!gb->test.active) {
+	if (!gb_switches_banks(gb)) {
 		// in play nothing reads the registers the palette routines leave
 		// (VBlank pops them all after its function): the plain routines
 		if (bg == ADDR_StoreBGPals) {

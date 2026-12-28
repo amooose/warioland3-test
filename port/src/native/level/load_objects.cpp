@@ -20,7 +20,7 @@ constexpr uint8_t VRAM1 = BANK_v1Tiles0;
 
 class ObjectLoader {
 public:
-	explicit ObjectLoader(GB *gb) : gb_(gb), mem_(gb), routines_(gb) {}
+	explicit ObjectLoader(GB *gb) : gb_(gb), mem_(gb, BANK_SpawnObject), routines_(gb, BANK_SpawnObject) {}
 
 	void spawn(uint8_t index, uint16_t at); // SpawnObject
 	void create_got_pos(uint8_t x_hi, uint16_t slot_pos, uint16_t data); // CreateObject_GotPos

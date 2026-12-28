@@ -65,7 +65,7 @@ bool adjust_japanese_time_attack_description_window(GB *gb, uint8_t *last)
 
 class TitleRaster : public AsmModule {
 public:
-	using AsmModule::AsmModule;
+	explicit TitleRaster(GB *gb) : AsmModule(gb, BANK_PanIntroBackgroundLayers) {}
 
 	// VBlank_Title.Func, as copied to wVBlankFunc, plain over memory: the
 	// V-Blank handler pushes and pops every register around it. The title

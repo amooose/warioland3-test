@@ -11,7 +11,7 @@ namespace {
 
 class PausePauseMenu2 : public AsmModule {
 public:
-	using AsmModule::AsmModule;
+	explicit PausePauseMenu2(GB *gb) : AsmModule(gb, BANK_DrawLevelObjectsAfterLevelReturn) {}
 
 	// which home code calls (the rest is C++, src/native/pause)
 

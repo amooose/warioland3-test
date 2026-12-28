@@ -42,12 +42,11 @@ uint16_t load_level_name(GB *gb, uint8_t side, uint8_t index)
 	return src;
 }
 
-void start_hdma(GB *gb)
+void start_hdma(GB *gb, uint8_t bank)
 {
 	Memory mem(gb);
 	mem[rVBK] = BANK_v1Tiles0; // BANK("VRAM1")
-	for (int i = 0; i < 5; i++)
-		mem[static_cast<uint16_t>(rVDMA_SRC_HIGH + i)] = mem[static_cast<uint16_t>(w2d0b5 + i)];
+	vram_dma_from(gb, bank, w2d0b5);
 	mem.hdma_bank() = 0;
 }
 
@@ -240,7 +239,7 @@ PORT(Func_3c35)
 
 PORT(Func_3c03)
 {
-	start_hdma(gb);
+	start_hdma(gb, static_cast<uint8_t>(gb->rom_bank));
 	CPU &cpu = gb->cpu;
 	SET_HL(gb, w2d0b5 + 5);
 	cpu.c = static_cast<uint8_t>(rVDMA_SRC_HIGH + 4);

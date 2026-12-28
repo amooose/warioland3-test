@@ -11,7 +11,7 @@ namespace {
 
 class LanguageSelectionVblank : public AsmModule {
 public:
-	using AsmModule::AsmModule;
+	explicit LanguageSelectionVblank(GB *gb) : AsmModule(gb, BANK_VBlank_LanguageSelection) {}
 
 	// (the rest is C++, src/native/screens)
 

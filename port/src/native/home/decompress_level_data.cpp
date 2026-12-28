@@ -29,6 +29,8 @@ void sram_switch(Memory mem, uint8_t bank)
 
 void rom_switch(GB *gb, uint8_t bank, uint16_t routine)
 {
+	if (!gb_switches_banks(gb))
+		return;
 	Memory mem(gb);
 	uint16_t pc = gb->cpu.pc;
 	gb->cpu.pc = routine; // home code

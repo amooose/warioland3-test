@@ -18,7 +18,7 @@ namespace {
 
 class EngineMainStateTable : public AsmModule {
 public:
-	using AsmModule::AsmModule;
+	explicit EngineMainStateTable(GB *gb) : AsmModule(gb, BANK_MainStateTable) {}
 
 	void port_InvalidState() { JUMP(Init); }
 };

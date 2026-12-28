@@ -46,9 +46,10 @@ public:
 	// there, no bank switched (else as call, the bank mapped)
 	void call_in(uint8_t bank, uint16_t addr)
 	{
-		if (!gb_->test.active && gb_call_native_in(gb_, bank, addr))
-			return;
-		gb_call(gb_, addr);
+		if (gb_switches_banks(gb_))
+			gb_call(gb_, addr);
+		else if (!gb_call_native_in(gb_, bank, addr))
+			gb_call_asm_in(gb_, bank, addr);
 	}
 
 	// the farcall macro: any routine, with the given ROM bank mapped
@@ -73,6 +74,8 @@ public:
 	// the bankswitch macro
 	void switch_bank(uint8_t bank)
 	{
+		if (!gb_switches_banks(gb_))
+			return;
 		Memory mem(gb_);
 		mem.rom_bank() = bank;
 		mem[rROMB0 + 0x100] = bank;

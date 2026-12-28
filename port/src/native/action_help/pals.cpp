@@ -125,13 +125,7 @@ public:
 	void port_VBlank_1fb6b7__Func()
 	{
 		if (mem_.is_dma_transfer_pending()) {
-			mem_[rROMB0 + 0x100] = mem_.pending_dma_source_bank();
-			mem_[rVDMA_SRC_HIGH] = mem_[wPendingDMASourceBank + 1];
-			mem_[rVDMA_SRC_LOW] = mem_[wPendingDMASourceBank + 2];
-			mem_[rVBK] = mem_[wPendingDMASourceBank + 3];
-			mem_[rVDMA_DEST_HIGH] = mem_[wPendingDMASourceBank + 4];
-			mem_[rVDMA_DEST_LOW] = mem_[wPendingDMASourceBank + 5];
-			mem_[rVDMA_LEN] = mem_[wPendingDMASourceBank + 6];
+			home::pending_vram_dma(gb_);
 			mem_.is_dma_transfer_pending() = 0;
 		}
 		mem_[rSCY] = mem_.scy();

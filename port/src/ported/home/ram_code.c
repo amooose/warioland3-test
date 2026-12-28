@@ -190,7 +190,7 @@ static bool run_vblank_func(GB *gb)
 	uint16_t pc = gb->cpu.pc;
 	gb->cpu.pc = wVBlankFunc;
 	if (gb->pc_cb)
-		gb->pc_cb(gb);
+		gb->pc_cb(gb, gb->rom_bank);
 	h->by_direct++;
 	gb->call_depth++;
 	h->fn(gb);

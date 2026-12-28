@@ -32,7 +32,7 @@ private:
 // What the golf screens share: the machine, and the golf objects.
 class GolfScreen {
 public:
-	explicit GolfScreen(GB *gb) : gb_(gb), mem_(gb), wram_(gb), hram_(gb), routines_(gb) {}
+	explicit GolfScreen(GB *gb) : gb_(gb), mem_(gb, BANK_VBlank_1c84e0), wram_(gb), hram_(gb), routines_(gb, BANK_VBlank_1c84e0) {}
 
 protected:
 	Byte ram(uint16_t addr) const { return mem_[addr]; }

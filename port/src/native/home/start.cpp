@@ -273,7 +273,10 @@ public:
 		home::fill_bg_map0(gb_, 0x7f);
 		routines_.call(ADDR_ClearBGMap1);
 
-		bankswitch(BANK_MainStateTable); // BANK("Main State Table")
+		// BANK("Main State Table"), which the game loop runs with: for real,
+		// as play switches no banks after it, and a save state taken there
+		// must also run on the asm
+		gb_map_rom_bank(gb_, BANK_MainStateTable);
 		mem[rROMB1 + 0x100] = 0;
 		sramswitch(0); // SRAM0
 		mem[rIF] = 0;

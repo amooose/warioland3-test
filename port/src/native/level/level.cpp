@@ -26,7 +26,7 @@ void sram_switch(Memory mem, uint8_t bank)
 
 class LevelState {
 public:
-	explicit LevelState(GB *gb) : gb_(gb), mem_(gb), wram_(gb), routines_(gb) {}
+	explicit LevelState(GB *gb) : gb_(gb), mem_(gb, BANK_TickLevelTime), wram_(gb), routines_(gb, BANK_TickLevelTime) {}
 
 	void run_state(); // _LevelStateTable
 	void init(); // InitLevel

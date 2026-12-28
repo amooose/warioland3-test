@@ -287,10 +287,9 @@ void Small::muddee_stinger_update()
 		no_actions();
 		return;
 	}
-	uint16_t offsets = mem_.cur_obj_id() == MUDDEE_STINGER2 ? ADDR_Data_4cb0d : ADDR_Data_4caed;
-	uint16_t offset = static_cast<uint16_t>(offsets + frame * 2);
-	y() = static_cast<uint16_t>(muddee_y + static_cast<int8_t>(mem_[offset]));
-	x() = static_cast<uint16_t>(muddee_x + static_cast<int8_t>(mem_[static_cast<uint16_t>(offset + 1)]));
+	RomPtr offset = (mem_.cur_obj_id() == MUDDEE_STINGER2 ? ROM(gb_, Data_4cb0d) : ROM(gb_, Data_4caed)) + frame * 2;
+	y() = static_cast<uint16_t>(muddee_y + static_cast<int8_t>(offset[0]));
+	x() = static_cast<uint16_t>(muddee_x + static_cast<int8_t>(offset[1]));
 }
 
 } // namespace wl3::level

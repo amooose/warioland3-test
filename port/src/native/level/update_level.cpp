@@ -29,7 +29,7 @@ constexpr CamPath YSCROLL_CAMERA = {0x33b, 0x361, 0x367, 0x37b, 0x395, 0x39b, 0x
 
 class LevelFrame {
 public:
-	explicit LevelFrame(GB *gb) : gb_(gb), cpu_(gb->cpu), mem_(gb), routines_(gb) {}
+	explicit LevelFrame(GB *gb) : gb_(gb), cpu_(gb->cpu), mem_(gb, BANK_UpdateLevel), routines_(gb, BANK_UpdateLevel) {}
 
 	void update(); // UpdateLevel
 

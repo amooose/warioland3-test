@@ -215,6 +215,17 @@ SpriteEnd load_golf_sprite(GB *gb, uint16_t obj, uint8_t bank)
 	return load_sprite(gb, RomPtr(gb, bank, static_cast<uint16_t>(mem[wGolfOAMPtr + 0] << 8 | mem[wGolfOAMPtr + 1])));
 }
 
+void pending_vram_dma(GB *gb)
+{
+	Memory mem(gb);
+	uint8_t bank = mem.pending_dma_source_bank();
+	if (gb_switches_banks(gb))
+		mem[rROMB0 + 0x100] = bank; // straight to the MBC
+	auto word = [&](uint16_t at) { return static_cast<uint16_t>(mem[at] << 8 | mem[static_cast<uint16_t>(at + 1)]); };
+	mem[rVBK] = mem.pending_dma_destination_bank();
+	vram_dma(gb, RomPtr(gb, bank, word(wPendingDMASourcePtr)), word(wPendingDMADestinationPtr), mem.pending_dma_length());
+}
+
 void load_wario_gfx(GB *gb)
 {
 	Memory mem(gb);

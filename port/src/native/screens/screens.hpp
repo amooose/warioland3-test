@@ -15,7 +15,8 @@ namespace wl3::screens {
 // What the screens share: the machine, and their objects.
 class Screen {
 public:
-	explicit Screen(GB *gb) : gb_(gb), mem_(gb), wram_(gb), hram_(gb), routines_(gb) {}
+	// a screen whose code is all in code_bank: its ROM data from there
+	Screen(GB *gb, uint8_t code_bank) : gb_(gb), mem_(gb, code_bank), wram_(gb), hram_(gb), routines_(gb, code_bank) {}
 
 protected:
 	MenuObject object(uint16_t base) const { return MenuObject(gb_, base); }
@@ -30,7 +31,7 @@ protected:
 
 class GBIncompatible : public Screen {
 public:
-	using Screen::Screen;
+	explicit GBIncompatible(GB *gb) : Screen(gb, BANK_LanguageSelectionStateTable) {}
 
 	void run_state(); // GBIncompatibleStateTable
 
@@ -40,7 +41,7 @@ private:
 
 class LanguageSelection : public Screen {
 public:
-	using Screen::Screen;
+	explicit LanguageSelection(GB *gb) : Screen(gb, BANK_LanguageSelectionStateTable) {}
 
 	void run_state(); // LanguageSelectionStateTable.jump
 
@@ -53,7 +54,7 @@ private:
 
 class Perfect : public Screen {
 public:
-	using Screen::Screen;
+	explicit Perfect(GB *gb) : Screen(gb, BANK__PerfectStateTable) {}
 
 	void run_state(); // _PerfectStateTable
 
@@ -67,7 +68,7 @@ private:
 
 class Credits : public Screen {
 public:
-	using Screen::Screen;
+	explicit Credits(GB *gb) : Screen(gb, BANK__CreditsStateTable) {}
 
 	void run_state(); // _CreditsStateTable
 

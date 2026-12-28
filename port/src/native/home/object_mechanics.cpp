@@ -126,7 +126,7 @@ public:
 	// the routine at bank:addr (in play found by its bank)
 	void call_in(uint8_t bank, uint16_t addr)
 	{
-		if (gb_->test.active || !gb_call_native_in(gb_, bank, addr))
+		if (gb_switches_banks(gb_) || !gb_call_native_in(gb_, bank, addr))
 			gb_call(gb_, addr);
 	}
 

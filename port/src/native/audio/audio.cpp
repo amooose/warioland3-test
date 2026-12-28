@@ -104,6 +104,8 @@ public:
 private:
 	void map_rom_bank(uint8_t bank)
 	{
+		if (!gb_switches_banks(gb_))
+			return;
 		wram_.rom_bank() = bank;
 		mem_[rROMB0] = bank;
 	}

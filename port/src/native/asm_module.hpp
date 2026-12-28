@@ -149,6 +149,8 @@ protected:
 	}
 	void bankswitch(uint8_t bank)
 	{
+		if (!gb_switches_banks(gb_))
+			return;
 		mem_.rom_bank() = bank;
 		wr8(rROMB0 + 0x100, bank);
 	}

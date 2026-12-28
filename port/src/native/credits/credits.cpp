@@ -10,7 +10,7 @@ namespace {
 
 class CreditsCredits : public AsmModule {
 public:
-	using AsmModule::AsmModule;
+	explicit CreditsCredits(GB *gb) : AsmModule(gb, BANK_VBlank_160439) {}
 
 	// VBlank_160439.Func, as copied to wVBlankFunc, plain over memory: the
 	// V-Blank handler pushes and pops every register around it. The

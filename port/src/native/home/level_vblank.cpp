@@ -39,15 +39,7 @@ public:
 			gb_tail_jump(gb_, wVBlankFunc + 0x10);
 			return;
 		}
-		// wPendingDMASourceBank, then the source, destination bank and
-		// destination (big-endian) and length
-		mem_[rROMB0 + 0x100] = mem_.pending_dma_source_bank();
-		mem_[rVDMA_SRC_HIGH] = mem_[wPendingDMASourceBank + 1];
-		mem_[rVDMA_SRC_LOW] = mem_[wPendingDMASourceBank + 2];
-		mem_[rVBK] = mem_[wPendingDMASourceBank + 3];
-		mem_[rVDMA_DEST_HIGH] = mem_[wPendingDMASourceBank + 4];
-		mem_[rVDMA_DEST_LOW] = mem_[wPendingDMASourceBank + 5];
-		mem_[rVDMA_LEN] = mem_[wPendingDMASourceBank + 6];
+		pending_vram_dma(gb_);
 		mem_.is_dma_transfer_pending() = 0;
 		apply_scroll_and_oam();
 		mem_.bg_map_tile_queue_size() = 0;

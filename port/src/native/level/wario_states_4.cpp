@@ -1522,7 +1522,7 @@ public:
 // can't rule them out)
 class FanStartExact : public AsmModule {
 public:
-	using AsmModule::AsmModule;
+	explicit FanStartExact(GB *gb) : AsmModule(gb, BANK_SetState_Splitting) {}
 
 	void run()
 	{

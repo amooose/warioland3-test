@@ -32,6 +32,8 @@ inline uint8_t mem_read(GB *gb, int code_bank, uint16_t addr)
 {
 	if (code_bank >= 0 && addr >= 0x4000 && addr < 0x8000)
 		return rom_read(gb, static_cast<uint8_t>(code_bank), addr);
+	if (addr >= 0x4000 && addr < 0x8000 && !gb_switches_banks(gb))
+		gb_mapped_read_in_play(gb, addr); // a porting mistake
 	return gb_read(gb, addr);
 }
 
@@ -164,7 +166,7 @@ private:
 		// Checked against the asm, which reads the bank mapped: the same bank
 		// unless garbage input remapped it mid-routine (a copy running into
 		// the MBC's registers), which play never does
-		if (gb_->test.active) {
+		if (gb_switches_banks(gb_)) {
 			if (addr >= 0x4000 && gb_->rom_bank % gb_->rom_banks != bank_ % gb_->rom_banks)
 				gb_->test.unrealistic = true;
 			return gb_read(gb_, addr);
@@ -264,17 +266,17 @@ inline void transfer_virtual_oam(GB *gb)
 		gb_call(gb, hTransferVirtualOAM);
 }
 
-// A direct call into the routine at addr (in the bank mapped now), which the
+// A direct call into the routine at bank:addr, which the
 // CPU never reaches: lets the per-frame trace's PC callback see the entry as
 // if it had (trace.c's sites, which hand the native code the asm's LY read
 // there). Through the routine's hook, the CPU already did.
-inline void trace_entry(GB *gb, uint16_t addr)
+inline void trace_entry(GB *gb, uint8_t bank, uint16_t addr)
 {
 	if (!gb->pc_cb || gb->cpu.pc == addr)
 		return;
 	uint16_t pc = gb->cpu.pc;
 	gb->cpu.pc = addr;
-	gb->pc_cb(gb);
+	gb->pc_cb(gb, bank);
 	gb->cpu.pc = pc;
 }
 

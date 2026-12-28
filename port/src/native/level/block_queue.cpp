@@ -32,7 +32,7 @@ struct Banks;
 
 class BlockQueue {
 public:
-	explicit BlockQueue(GB *gb) : gb_(gb), cpu_(gb->cpu), mem_(gb), routines_(gb) {}
+	explicit BlockQueue(GB *gb) : gb_(gb), cpu_(gb->cpu), mem_(gb, BANK_DespawnObject), routines_(gb, BANK_DespawnObject) {}
 
 	MapLoc despawn(uint16_t at); // DespawnObject
 	void set_block(uint16_t at, uint8_t nybble); // Func_ba42

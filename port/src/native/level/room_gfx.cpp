@@ -263,7 +263,7 @@ PORT(Func_8eac)
 namespace wl3::level {
 void update_room_animated_tiles(GB *gb)
 {
-	trace_entry(gb, ADDR_UpdateRoomAnimatedTiles); // it reads LY
+	trace_entry(gb, BANK_UpdateRoomAnimatedTiles, ADDR_UpdateRoomAnimatedTiles); // it reads LY
 	RoomGfx(gb).update_animated_tiles();
 }
 } // namespace wl3::level

@@ -12,7 +12,7 @@ namespace {
 
 class OverworldBank21 : public AsmModule {
 public:
-	using AsmModule::AsmModule;
+	explicit OverworldBank21(GB *gb) : AsmModule(gb, BANK_Func_84fd5) {}
 
 	// unreferenced: the temp palettes cleared
 	void port_Func_84fd5()

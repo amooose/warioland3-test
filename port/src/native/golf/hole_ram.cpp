@@ -11,7 +11,7 @@ namespace {
 
 class GolfHoleRam : public AsmModule {
 public:
-	using AsmModule::AsmModule;
+	explicit GolfHoleRam(GB *gb) : AsmModule(gb, BANK_VBlank_1c9d1d) {}
 
 	// The parts of src/engine/golf/hole.asm that stay register-level C: the
 	// V-Blank functions the holes copy to wVBlankFunc (run from there, see
@@ -48,23 +48,16 @@ public:
 		mem[rLCDC] = mem.golf_lcd_config();
 	}
 
-	void hdma(uint16_t src, uint16_t dest, uint8_t len)
-	{
-		Memory mem(gb_);
-		mem[rVDMA_SRC_HIGH] = static_cast<uint8_t>(src >> 8);
-		mem[rVDMA_SRC_LOW] = static_cast<uint8_t>(src);
-		mem[rVDMA_DEST_HIGH] = static_cast<uint8_t>(dest >> 8);
-		mem[rVDMA_DEST_LOW] = static_cast<uint8_t>(dest);
-		mem[rVDMA_LEN] = len;
-	}
-
 	// Golf Wario's tiles, from wGolfWarioTilesBank (written straight to the
 	// MBC) at wGolfWarioTilesPtr (big-endian), to VRAM $8000
 	void wario_tiles_dma(uint8_t len)
 	{
 		Memory mem(gb_);
-		mem[rROMB0] = mem.golf_wario_tiles_bank();
-		hdma(static_cast<uint16_t>(mem[wGolfWarioTilesPtr + 0] << 8 | mem[wGolfWarioTilesPtr + 1]), 0, len);
+		uint8_t bank = mem.golf_wario_tiles_bank();
+		if (gb_switches_banks(gb_))
+			mem[rROMB0] = bank;
+		home::vram_dma(gb_, RomPtr(gb_, bank,
+			static_cast<uint16_t>(mem[wGolfWarioTilesPtr + 0] << 8 | mem[wGolfWarioTilesPtr + 1])), 0, len);
 	}
 
 	void port_VBlank_1c9d1d__Func()
@@ -72,7 +65,7 @@ public:
 		golf_wbk(true);
 		scx();
 		wx_lcdc();
-		hdma(wGolfPinFlagTiles, 0x1740, 0x03); // 4 dma_tiles
+		home::vram_dma(gb_, wGolfPinFlagTiles, 0x1740, 0x03); // 4 dma_tiles
 		ram()[rVBK] = 0;
 		transfer_oam();
 	}
@@ -104,7 +97,7 @@ public:
 		ram()[wGolfVBlankMode] = 0;
 		scx();
 		wx_lcdc();
-		hdma(w1db90, 0x0f00, 0x03);
+		home::vram_dma(gb_, w1db90, 0x0f00, 0x03);
 		ram()[rVBK] = 0;
 		transfer_oam();
 	}

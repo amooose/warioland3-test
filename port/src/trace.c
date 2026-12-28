@@ -202,16 +202,16 @@ static void trace_frame(GB *gb)
 		longjmp(stuck, CHECK_STUCK);
 }
 
-static int site_at(const GB *gb)
+static int site_at(const GB *gb, int bank)
 {
 	uint16_t pc = gb->cpu.pc;
 	for (size_t s = 0; s < NSITES; s++)
-		if (pc == site_addr[s] && (pc < 0x4000 || gb->rom_bank == site_bank[s]))
+		if (pc == site_addr[s] && (pc < 0x4000 || bank == site_bank[s]))
 			return (int)s;
 	return -1;
 }
 
-static void record_tap(GB *gb)
+static void record_tap(GB *gb, int bank)
 {
 	// the armed read happened: log what it returned
 	if (pending_site >= 0 && !gb->tap_addr) {
@@ -220,7 +220,7 @@ static void record_tap(GB *gb)
 		taps[ntaps++] = (Tap){cur_frame, (uint16_t)pending_site, gb->tap_value, 0};
 		pending_site = -1;
 	}
-	int s = site_at(gb);
+	int s = site_at(gb, bank);
 	if (s >= 0 && pending_site < 0) {
 		gb->tap_addr = sites[s].reg;
 		gb->tap_override = false;
@@ -228,9 +228,9 @@ static void record_tap(GB *gb)
 	}
 }
 
-static void replay_tap(GB *gb)
+static void replay_tap(GB *gb, int bank)
 {
-	int s = site_at(gb);
+	int s = site_at(gb, bank);
 	if (s < 0)
 		return;
 	while (tap_pos < ntaps && taps[tap_pos].frame < cur_frame)
@@ -288,13 +288,13 @@ static uint8_t trace_read(GB *gb, uint16_t addr, uint8_t value)
 
 static void check_frame_end(GB *gb);
 
-static void trace_pc(GB *gb)
+static void trace_pc(GB *gb, int bank)
 {
 	if (checking) {
 		// the frame ends come from the native frame loop (loop_cb)
-		replay_tap(gb);
+		replay_tap(gb, bank);
 	} else {
-		record_tap(gb);
+		record_tap(gb, bank);
 	}
 }
 

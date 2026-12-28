@@ -8,7 +8,7 @@ namespace {
 
 class ClearVblank : public AsmModule {
 public:
-	using AsmModule::AsmModule;
+	explicit ClearVblank(GB *gb) : AsmModule(gb, BANK_VBlank_ClearScreen) {}
 
 	// The clear screens' V-Blank functions, as copied to wVBlankFunc,
 	// plain over memory: the V-Blank handler pushes and pops every register

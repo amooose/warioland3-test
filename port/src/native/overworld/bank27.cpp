@@ -13,7 +13,7 @@ namespace {
 
 class OverworldBank27 : public AsmModule {
 public:
-	using AsmModule::AsmModule;
+	explicit OverworldBank27(GB *gb) : AsmModule(gb, BANK_PrologueFunc) {}
 
 	// the Prologue, still register-level (bank2b_1/2)
 	void port_PrologueFunc()

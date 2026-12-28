@@ -41,7 +41,7 @@ void set_obj_position_to_level_coords(GB *gb, uint16_t obj, uint8_t level); // S
 
 class Overworld {
 public:
-	explicit Overworld(GB *gb) : gb_(gb), mem_(gb), wram_(gb), hram_(gb), routines_(gb) {}
+	explicit Overworld(GB *gb) : gb_(gb), mem_(gb, BANK_OverworldStateTable), wram_(gb), hram_(gb), routines_(gb, BANK_OverworldStateTable) {}
 
 	void handle(); // HandleOverworld
 	void after_cutscene(); // InitOverworld.after_cutscene
@@ -357,7 +357,7 @@ private:
 // The time attack's best time list (bank56.asm).
 class BestTimes {
 public:
-	explicit BestTimes(GB *gb) : gb_(gb), mem_(gb), wram_(gb), routines_(gb) {}
+	explicit BestTimes(GB *gb) : gb_(gb), mem_(gb, BANK_PrintBestTimes), wram_(gb), routines_(gb, BANK_PrintBestTimes) {}
 
 	void init(); // _InitBestTimeList
 	void update(); // _BestTimeList
@@ -404,7 +404,7 @@ private:
 // six objects.
 class TempleNotes {
 public:
-	explicit TempleNotes(GB *gb) : gb_(gb), mem_(gb), routines_(gb) {}
+	explicit TempleNotes(GB *gb) : gb_(gb), mem_(gb, BANK_Func_15868e), routines_(gb, BANK_Func_15868e) {}
 
 	void update_notes(); // Func_15848a
 	void update_prologue_objects(); // Func_15868e
@@ -647,7 +647,7 @@ private:
 // the marks on levels with treasures left.
 class Events {
 public:
-	explicit Events(GB *gb) : gb_(gb), mem_(gb), wram_(gb), routines_(gb) {}
+	explicit Events(GB *gb) : gb_(gb), mem_(gb, BANK_LoadEventTreasures), wram_(gb), routines_(gb, BANK_LoadEventTreasures) {}
 
 	struct Unlocked {
 		bool all; // the event's treasures are all collected
@@ -688,7 +688,7 @@ private:
 // he came from, to the door, and goes in or off to a side.
 class GolfBuilding {
 public:
-	explicit GolfBuilding(GB *gb) : gb_(gb), mem_(gb), wram_(gb), routines_(gb) {}
+	explicit GolfBuilding(GB *gb) : gb_(gb), mem_(gb, BANK__GolfBuilding), wram_(gb), routines_(gb, BANK__GolfBuilding) {}
 
 	void init(); // _GolfBuilding
 	void update(); // Func_adbfe
@@ -950,7 +950,7 @@ private:
 // fades (FadePalConfig), the level name's, and the scenes' tile blocks.
 class Palettes {
 public:
-	explicit Palettes(GB *gb) : gb_(gb), mem_(gb), wram_(gb), routines_(gb) {}
+	explicit Palettes(GB *gb) : gb_(gb), mem_(gb, BANK_DayNightTransition), wram_(gb), routines_(gb, BANK_DayNightTransition) {}
 
 	void day_night(); // DayNightTransition
 	void to_daytime(); // Func_84b97
@@ -1008,7 +1008,7 @@ private:
 // The map's common animations (bank76.asm): clouds, sea and cliffs.
 class CommonAnimations {
 public:
-	explicit CommonAnimations(GB *gb) : mem_(gb), wram_(gb), routines_(gb) {}
+	explicit CommonAnimations(GB *gb) : mem_(gb, BANK_UpdateCommonOWAnimations), wram_(gb), routines_(gb, BANK_UpdateCommonOWAnimations) {}
 
 	void update(); // UpdateCommonOWAnimations
 	void load_gfx(); // _LoadCloudAndSeaGfx

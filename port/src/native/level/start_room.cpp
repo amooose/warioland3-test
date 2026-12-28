@@ -33,7 +33,7 @@ constexpr uint8_t OAM1 = BANK_OAM_14000; // BANK("Wario OAM 1")
 
 class RoomStart {
 public:
-	explicit RoomStart(GB *gb) : gb_(gb), cpu_(gb->cpu), mem_(gb), routines_(gb) {}
+	explicit RoomStart(GB *gb) : gb_(gb), cpu_(gb->cpu), mem_(gb, BANK_StartRoom_FromTransition), routines_(gb, BANK_StartRoom_FromTransition) {}
 
 	void from_transition(); // StartRoom_FromTransition
 	void from_level_start(); // StartRoom_FromLevelStart

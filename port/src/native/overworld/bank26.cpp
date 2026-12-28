@@ -13,7 +13,7 @@ namespace {
 
 class OverworldBank26 : public AsmModule {
 public:
-	using AsmModule::AsmModule;
+	explicit OverworldBank26(GB *gb) : AsmModule(gb, BANK_ClearTreasureData) {}
 
 	// and the levels call (the collection screen is C++, src/native/overworld)
 

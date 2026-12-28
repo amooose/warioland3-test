@@ -69,4 +69,12 @@ void farcall(GB *gb, uint8_t bank, uint16_t addr, F fn)
 // idles for the given cycles, if time flows
 void idle(GB *gb, int cycles);
 
+// A VRAM DMA from ROM (src's bank, whatever is mapped) or RAM to dest, in
+// the VRAM bank in rVBK; len is rVDMA_LEN's ($10-byte blocks - 1)
+void vram_dma(GB *gb, RomPtr src, uint16_t dest, uint8_t len);
+void vram_dma(GB *gb, uint16_t ram, uint16_t dest, uint8_t len);
+// The one whose parameters are at params: the source, the destination
+// (big-endian), rVDMA_LEN; a ROM source is in bank
+void vram_dma_from(GB *gb, uint8_t bank, uint16_t params);
+
 } // namespace wl3::home

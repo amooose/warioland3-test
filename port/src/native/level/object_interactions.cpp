@@ -19,7 +19,7 @@ namespace {
 
 class ObjectInteractions : public AsmModule {
 public:
-	using AsmModule::AsmModule;
+	explicit ObjectInteractions(GB *gb) : AsmModule(gb, BANK_ProcessInteractions) {}
 
 	// a farcalled collision check: its result
 	uint8_t collision(uint8_t bank, uint16_t addr, uint8_t (*check)(GB *))

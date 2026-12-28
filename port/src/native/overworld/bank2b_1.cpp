@@ -32,8 +32,7 @@ void hdma(GB *gb, int vram_bank)
 	Routines(gb).switch_bank(bank);
 	if (vram_bank >= 0)
 		mem[rVBK] = mem[static_cast<uint16_t>(vram_bank)];
-	for (int i = 0; i < 5; i++)
-		mem[static_cast<uint16_t>(rVDMA_SRC_HIGH + i)] = mem[static_cast<uint16_t>(wHDMA + i)];
+	home::vram_dma_from(gb, bank, wHDMA);
 	Routines(gb).switch_bank(rom);
 }
 

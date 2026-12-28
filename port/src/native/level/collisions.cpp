@@ -28,7 +28,7 @@ namespace {
 
 class Collisions {
 public:
-	explicit Collisions(GB *gb) : gb_(gb), cpu_(gb->cpu), mem_(gb), routines_(gb), b_(gb->cpu.b) {}
+	explicit Collisions(GB *gb) : gb_(gb), cpu_(gb->cpu), mem_(gb, BANK_Func_19b51), routines_(gb, BANK_Func_19b51), b_(gb->cpu.b) {}
 
 	uint8_t block(uint8_t points); // Func_19b51, Func_19b7b, ...: the block at hPos
 	uint8_t process_block(); // Func_19b5c, Func_19bce: ProcessBlock / ld b, a

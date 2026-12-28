@@ -14,7 +14,9 @@ namespace wl3::action_help {
 
 class Demo {
 public:
-	explicit Demo(GB *gb) : gb_(gb), mem_(gb), wram_(gb), hram_(gb), routines_(gb) {}
+	// (the main power-ups' demonstrations are in bank $7e)
+	explicit Demo(GB *gb, uint8_t code_bank = BANK_ActionHelp_Init)
+		: gb_(gb), mem_(gb, code_bank), wram_(gb), hram_(gb), routines_(gb, code_bank) {}
 
 protected:
 	MenuObject object(uint16_t base) const { return MenuObject(gb_, base); }
@@ -508,7 +510,7 @@ private:
 // a level-clear case.
 class SpecialDemo : public Demo {
 public:
-	using Demo::Demo;
+	explicit SpecialDemo(GB *gb) : Demo(gb, BANK_ExecuteSpecialPowerUpActionHelp) {}
 
 protected:
 	void load_wario_sprite_from_bank(); // LoadActionHelpWarioSprite_FromBank

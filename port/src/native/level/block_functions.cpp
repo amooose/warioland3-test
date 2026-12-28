@@ -40,7 +40,7 @@ enum class Progress { ANY, SNOWBALL, BIG_SNOWBALL };
 
 class BlockFuncs {
 public:
-	explicit BlockFuncs(GB *gb) : gb_(gb), cpu_(gb->cpu), mem_(gb), routines_(gb), b_(gb->cpu.b), hl_(REG_HL(gb)), a_(gb->cpu.a) {}
+	explicit BlockFuncs(GB *gb) : gb_(gb), cpu_(gb->cpu), mem_(gb, BANK_ProcessBlock), routines_(gb, BANK_ProcessBlock), b_(gb->cpu.b), hl_(REG_HL(gb)), a_(gb->cpu.a) {}
 	BlockFuncs(GB *gb, uint8_t b) : gb_(gb), cpu_(gb->cpu), mem_(gb), routines_(gb), b_(b), hl_(0), a_(gb->cpu.a) {}
 
 	void process_block(); // ProcessBlock, as a hook
@@ -229,7 +229,7 @@ void BlockFuncs::run_block_function(uint16_t func)
 {
 	// (in play they're always this file's, in its bank, mapped or not;
 	// under test the asm runs whatever bank is mapped)
-	if ((!gb_->test.active || gb_->rom_bank == BANK_ProcessBlock) && dispatch(func)) {
+	if ((!gb_switches_banks(gb_) || gb_->rom_bank == BANK_ProcessBlock) && dispatch(func)) {
 		run(next_);
 		leave();
 		return;
@@ -244,7 +244,7 @@ void BlockFuncs::run_block_function(uint16_t func)
 void BlockFuncs::process_block()
 {
 	uint16_t func = block_function();
-	if ((!gb_->test.active || gb_->rom_bank == BANK_ProcessBlock) && dispatch(func)) {
+	if ((!gb_switches_banks(gb_) || gb_->rom_bank == BANK_ProcessBlock) && dispatch(func)) {
 		run(next_);
 		exit_regs();
 		return;

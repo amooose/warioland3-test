@@ -4,42 +4,68 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+void gb_map_rom_bank(GB *gb, uint8_t bank)
+{
+	wr8(gb, wROMBank, bank);
+	gb_write(gb, 0x2100, bank); // rROMB0 + $100, as home's bankswitch
+}
+
+void gb_call_asm_in(GB *gb, uint8_t bank, uint16_t addr)
+{
+	uint8_t back = rd8(gb, wROMBank);
+	if (addr >= 0x4000 && addr < 0x8000)
+		gb_map_rom_bank(gb, bank);
+	gb_call(gb, addr);
+	if (addr >= 0x4000 && addr < 0x8000)
+		gb_map_rom_bank(gb, back);
+}
+
+void gb_mapped_read_in_play(const GB *gb, uint16_t addr)
+{
+	static int reported;
+	if (gb->test.active || reported >= 10)
+		return;
+	reported++;
+	fprintf(stderr, "port: a ROM read at %04x through the bank mapped (pc %04x, frame %llu)\n", addr, gb->cpu.pc,
+		(unsigned long long)gb->frame_count);
+}
+
 void port_register(const PortInfo *info)
 {
 	hook_register(info->name, info->fn, info->flags, info->clobbers);
 }
 
 // A plain call or jump into a ROMX routine only works if its bank is
-// mapped; catch porting mistakes early rather than running the wrong code.
-// Under test, a fuzzed state can get there with any bank mapped (the asm
-// would run whatever the bank holds): the check is unrealistic, and the
+// mapped. Under test, a fuzzed state can get there with any bank mapped (the
+// asm would run whatever the bank holds): the check is unrealistic, and the
 // call is skipped. Returns false then.
-static bool check_bank(GB *gb, int bank, uint16_t addr, const char *what, const char *name)
+static bool check_bank(GB *gb, int bank, uint16_t addr)
 {
-	if (addr >= 0x4000 && addr < 0x8000 && gb->rom_bank != bank) {
-		if (gb->test.active) {
-			gb->test.unrealistic = true;
-			return false;
-		}
-		fprintf(stderr, "port: %s %s (bank %02x) while bank %02x is mapped\n", what, name, bank,
-			gb->rom_bank);
-		abort();
-	}
-	return true;
+	if (addr < 0x4000 || addr >= 0x8000 || gb->rom_bank == bank)
+		return true;
+	gb->test.unrealistic = true;
+	return false;
 }
 
 void port_call(GB *gb, int bank, uint16_t addr, const char *name)
 {
 	// in play, a native callee runs straight from its bank
-	if (!gb->test.active && gb_call_native_in(gb, bank, addr))
-		return;
-	if (check_bank(gb, bank, addr, "CALL", name))
-		gb_call(gb, addr);
+	(void)name;
+	if (gb_switches_banks(gb)) {
+		if (check_bank(gb, bank, addr))
+			gb_call(gb, addr);
+	} else if (!gb_call_native_in(gb, bank, addr)) {
+		gb_call_asm_in(gb, (uint8_t)bank, addr);
+	}
 }
 
 void port_jump(GB *gb, int bank, uint16_t addr, const char *name)
 {
-	check_bank(gb, bank, addr, "JUMP", name);
+	(void)name;
+	if (gb_switches_banks(gb))
+		check_bank(gb, bank, addr);
+	else if (addr >= 0x4000 && addr < 0x8000)
+		gb_map_rom_bank(gb, (uint8_t)bank); // the CPU goes on there
 	gb->cpu.pc = addr;
 }
 
@@ -55,7 +81,7 @@ static void hcall_ret(GB *gb, uint16_t addr, uint16_t ret)
 	// bank switched: hCallFunc's effects but the bank's (the callee gets a
 	// = the bank; after, a = the entry bank and f as at the call, from its
 	// push af / pop af)
-	if (!ret && !gb->test.active) {
+	if (!ret && !gb_switches_banks(gb)) {
 		uint8_t bank = rd8(gb, hCallFuncBank), f = gb->cpu.f, a = gb->cpu.a;
 		gb->cpu.a = bank;
 		if (gb_call_native_in(gb, bank, addr)) {

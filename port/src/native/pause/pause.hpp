@@ -15,7 +15,7 @@ namespace wl3::pause {
 
 class PauseMenu {
 public:
-	explicit PauseMenu(GB *gb) : gb_(gb), mem_(gb), wram_(gb), hram_(gb), routines_(gb) {}
+	explicit PauseMenu(GB *gb) : gb_(gb), mem_(gb, BANK__PauseMenuStateTable), wram_(gb), hram_(gb), routines_(gb, BANK__PauseMenuStateTable) {}
 
 	void run_state(); // _PauseMenuStateTable
 	void return_from_action_help(); // _ReturnToPauseMenuFromActionHelp
@@ -63,7 +63,7 @@ private:
 // to SRAM with checksums and backups.
 class SaveScreen {
 public:
-	explicit SaveScreen(GB *gb) : gb_(gb), mem_(gb), wram_(gb), routines_(gb) {}
+	explicit SaveScreen(GB *gb) : gb_(gb), mem_(gb, BANK_HandleSaveCompleteBox), wram_(gb), routines_(gb, BANK_HandleSaveCompleteBox) {}
 
 	void init(bool backup); // InitSaveScreen, InitSaveScreenAndBackupVRAM
 	void fill_bar(); // FillSaveScreenBar
@@ -100,7 +100,7 @@ private:
 // Checksums are 16-bit byte sums, stored high byte first.
 class SaveData {
 public:
-	explicit SaveData(GB *gb) : mem_(gb), wram_(gb) {}
+	explicit SaveData(GB *gb) : mem_(gb, BANK_ValidateSaveData), wram_(gb) {}
 
 	void validate(); // ValidateSaveData
 	void increment_save_counter(); // IncrementSaveCounter

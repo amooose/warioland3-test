@@ -21,7 +21,7 @@ constexpr uint8_t SCROLL_DOWN_MAX_BORDER = TILEMAP_HEIGHT_PX - (SCREEN_HEIGHT_PX
 
 class Camera {
 public:
-	explicit Camera(GB *gb) : mem_(gb) {}
+	explicit Camera(GB *gb) : mem_(gb, BANK_ScrollCameraRight) {}
 
 	void scroll_right(uint8_t by); // ScrollCameraRight
 	void scroll_left(uint8_t by); // ScrollCameraLeft

@@ -15,7 +15,7 @@ namespace wl3::clear {
 
 class ClearScreen {
 public:
-	explicit ClearScreen(GB *gb) : gb_(gb), mem_(gb), wram_(gb), hram_(gb), routines_(gb) {}
+	explicit ClearScreen(GB *gb) : gb_(gb), mem_(gb, BANK__ClearScreenStateTable), wram_(gb), hram_(gb), routines_(gb, BANK__ClearScreenStateTable) {}
 
 	void run_state(); // _ClearScreenStateTable
 

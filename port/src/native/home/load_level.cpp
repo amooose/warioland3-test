@@ -34,6 +34,8 @@ private:
 	Memory maps_rom() const { return Memory(gb_, BANK_LevelBlockAndObjectMaps); }
 	void rom_switch(uint8_t bank)
 	{
+		if (!gb_switches_banks(gb_))
+			return;
 		mem_.rom_bank() = bank;
 		mem_[rROMB0 + 0x100] = bank;
 	}

@@ -10,7 +10,7 @@ namespace {
 
 class OverworldCutsceneInit : public AsmModule {
 public:
-	using AsmModule::AsmModule;
+	explicit OverworldCutsceneInit(GB *gb) : AsmModule(gb, BANK_NoInitCutscene) {}
 
 	// for cutscenes that don't need to run an init function
 	void port_NoInitCutscene()

@@ -218,7 +218,7 @@ int cpu_step(GB *gb)
 	if (gb->cpu.halted)
 		return 4;
 	if (gb->pc_cb)
-		gb->pc_cb(gb);
+		gb->pc_cb(gb, gb->rom_bank);
 
 	Hook *hook = hook_find(gb, PC);
 	RamHookFn ram_hook = hook ? NULL : ram_hook_find(PC);
@@ -304,7 +304,7 @@ static bool run_native(GB *gb, Hook *hook, uint16_t addr)
 	uint16_t saved_pc = PC;
 	PC = addr;
 	if (gb->pc_cb)
-		gb->pc_cb(gb);
+		gb->pc_cb(gb, hook->bank);
 	hook->by_direct++;
 	gb->call_depth++;
 	hook->fn(gb);

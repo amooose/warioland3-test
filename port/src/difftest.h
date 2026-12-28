@@ -22,6 +22,8 @@ bool coverage_run(GB *gb, const InputScript *input, int end_frame, const char *o
 // call, for routines the replay never reaches) check many variations with
 // random registers and mutated memory. Reports how much of each routine's
 // asm the checks executed. Returns true if every check matched.
+// The native runs go by play's rules for ROM banks (--play-banks)
+void difftest_play_banks(void);
 void fuzz_configure(int variants, const char *only, int shard_i, int shard_n, bool verbose);
 bool fuzz_run(GB *gb, const InputScript *input, int end_frame);
 

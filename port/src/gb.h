@@ -78,6 +78,10 @@ typedef struct {
 	int mode;
 	bool stat_line; // previous state of the combined STAT interrupt line
 	bool hdma_active;
+	// The ROM bank the transfer's $4000-$7fff source is in, + 1, given by
+	// native code (gb_vram_dma); 0: the bank mapped at each block, as the
+	// hardware reads it
+	int hdma_bank;
 	int window_line; // internal window line counter
 	// ARGB8888, GB_SCREEN_W * GB_SCREEN_H. Allocated separately so copies
 	// of the machine state (the difftest makes many) stay small.
@@ -163,7 +167,7 @@ typedef struct GB {
 	// every instruction or native routine. The read tap catches the next
 	// read of tap_addr: it returns tap_value instead if tap_override, then
 	// leaves the value it returned in tap_value and clears tap_addr.
-	void (*pc_cb)(struct GB *gb);
+	void (*pc_cb)(struct GB *gb, int bank); // bank: the one pc is in
 	// sees (and may replace) every read of memory
 	uint8_t (*read_cb)(struct GB *gb, uint16_t addr, uint8_t value);
 	// Counts of the instructions the interpreter runs (not native code):
@@ -203,6 +207,9 @@ typedef struct GB {
 	// Support for the difftest and fuzzer; all zero in normal play.
 	struct {
 		bool active;    // illegal opcodes set crashed instead of exiting
+		// The native run goes by play's rules for ROM banks (no switches,
+		// see gb_switches_banks), a wrong one mapped (--play-banks)
+		bool play_banks;
 		bool crashed;
 		// Memory accesses left before out_of_budget is called (0: no limit).
 		// Stops native code that loops forever on garbage input.
@@ -291,6 +298,19 @@ void gb_call(GB *gb, uint16_t addr);
 // Runs the native routine at addr straight from native code, if it has one
 // that returns (not HOOK_MANUAL_RET): no CPU dispatch, return address or
 // stack, as a direct call. False if there's none (then use gb_call_ret).
+// The asm's ROM bank switches are bookkeeping in play: native code reads ROM
+// and finds its routines by bank. They're kept under test, where the hooks
+// are compared against the asm, and where code runs from the bank mapped
+// (the asm by address, a DMA's source).
+static inline bool gb_switches_banks(const GB *gb) { return gb->test.active && !gb->test.play_banks; }
+// Native code in play read ROM through the bank mapped, which isn't kept:
+// reports it on stderr (the first few times). It should name the bank
+void gb_mapped_read_in_play(const GB *gb, uint16_t addr);
+// maps bank for real (wROMBank and the MBC), for code that runs from it
+void gb_map_rom_bank(GB *gb, uint8_t bank);
+// a call by address into code with no native routine: it runs from the bank
+// mapped, so with bank mapped for it
+void gb_call_asm_in(GB *gb, uint8_t bank, uint16_t addr);
 bool gb_call_native(GB *gb, uint16_t addr);
 // The same for the routine at bank:addr, found and run whatever bank is
 // mapped (no bank switch): native code that knows its callee's bank
@@ -320,6 +340,9 @@ void cpu_set_breakpoint(int bank, uint16_t addr);
 void ppu_tick(GB *gb, int cycles);
 void ppu_lcd_off(GB *gb);
 void ppu_hdma_start(GB *gb, uint8_t val);
+// Starts the VRAM DMA set up in rVDMA_SRC/DEST (len: rVDMA_LEN's value), a
+// ROM source read from bank for the whole transfer, whatever is mapped
+void gb_vram_dma(GB *gb, uint8_t bank, uint8_t len);
 
 // apu.c
 void apu_reset(GB *gb);

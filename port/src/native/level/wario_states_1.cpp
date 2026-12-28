@@ -2975,7 +2975,7 @@ public:
 // after Func_19706), and the liveness script can't follow them all
 class WarioStates1Exact : public AsmModule {
 public:
-	using AsmModule::AsmModule;
+	explicit WarioStates1Exact(GB *gb) : AsmModule(gb, BANK_Func_1e6ea) {}
 
 	void port_CrouchOrSlide()
 	{

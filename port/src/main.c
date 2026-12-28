@@ -384,6 +384,9 @@ static void usage(const char *argv0)
 		"  --screenshot N:PATH   write a PNG of frame N (repeatable)\n"
 		"  --wav PATH            record the audio output\n"
 		"  --difftest            check every ported routine against the original asm\n"
+		"  --play-banks          with --difftest or --fuzz: the ported routines run\n"
+		"                        without ROM bank switches, as in play, a wrong bank\n"
+		"                        mapped; memory is compared, not registers or banks\n"
 		"  --coverage PATH       write how often each routine runs (with --input)\n"
 		"  --fuzz                fuzz every ported routine against the original asm,\n"
 		"                        seeded from an --input replay\n"
@@ -516,6 +519,9 @@ int main(int argc, char **argv)
 		else if (!strcmp(a, "--hooks")) force_hooks = true;
 		else if (!strcmp(a, "--headless")) fe.headless = true;
 		else if (!strcmp(a, "--difftest")) difftest = true;
+#if WL3_INTERPRETER
+		else if (!strcmp(a, "--play-banks")) difftest_play_banks();
+#endif
 		else if (!strcmp(a, "--trace-write") && next) trace_write_path = argv[++i];
 		else if (!strcmp(a, "--trace-check") && next) trace_check_path = argv[++i];
 		else if (!strcmp(a, "--asm-profile") && next) asm_profile_path = argv[++i];

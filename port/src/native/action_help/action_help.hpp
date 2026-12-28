@@ -15,7 +15,7 @@ namespace wl3::action_help {
 
 class ActionHelp {
 public:
-	explicit ActionHelp(GB *gb) : gb_(gb), mem_(gb), wram_(gb), hram_(gb), routines_(gb) {}
+	explicit ActionHelp(GB *gb) : gb_(gb), mem_(gb, BANK_ActionHelp_Init), wram_(gb), hram_(gb), routines_(gb, BANK_ActionHelp_Init) {}
 
 	void run_state(); // _ActionHelpStateTable
 

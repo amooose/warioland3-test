@@ -92,6 +92,8 @@ bool Engine::next_track()
 
 void Engine::map_rom_bank(uint8_t bank)
 {
+	if (!gb_switches_banks(gb_))
+		return;
 	wram_.rom_bank() = bank;
 	ram(rROMB0) = bank;
 }

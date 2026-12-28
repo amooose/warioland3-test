@@ -15,7 +15,7 @@ namespace {
 
 class EdgeSpawner {
 public:
-	explicit EdgeSpawner(GB *gb) : gb_(gb), mem_(gb), routines_(gb) {}
+	explicit EdgeSpawner(GB *gb) : gb_(gb), mem_(gb, BANK_SpawnRowEdgeObjects), routines_(gb, BANK_SpawnRowEdgeObjects) {}
 
 	void spawn_row(); // SpawnRowEdgeObjects
 	void spawn_column(); // SpawnColEdgeObjects

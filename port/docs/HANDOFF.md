@@ -142,46 +142,39 @@ scripting and expansion on top. The approach:
   wSoundEngineParam1; the bank switches in play are then deleted. The
   hooks keep switching banks under test, where difftest / fuzz compare
   them against the asm.
-- **No bank switching (step 4, started 2026-11-10).** The trace check no
-  longer compares the bank bookkeeping: the mapped bank (cpu bytes),
-  wROMBank and hCallFuncBank are zeroed before hashing and diffing
-  (trace.c, masked_wram0 / masked_hram). Deleting the bank switches isn't
-  possible yet: ROM data is read by bank (step 3), but native code still
-  finds routines by the mapped bank. A run of every recording with
-  `--hooks --hook-report` shows 277 hooks reached by address (1.79M
-  dispatches): hook_find looks a ROMX address up in the bank mapped. The
-  sources: routines_.call(ADDR_X) / farcall(BANK_X, ADDR_X) (about 360
-  sites), the state tables (run_state_table, through home::farcall), and
-  the object update functions (call_update_function: the pointer and bank
-  into hCallFunc, and the interpreted HRAM trampoline maps the bank). Next:
-  dispatch with an explicit bank (a hook lookup by bank and address, with
-  no MBC write) for those three, keeping hCallFunc's pointer bytes
-  written (HRAM, still compared); then the bank switches in play can go.
-  Code the recordings don't reach can still depend on the bank mapped
-  (RomPtr::mapped, Memory without a bank, the interpreter), so the
-  switches stay under test and on paths that fall back to the asm.
-  Done since (db0faf7, 933f6cd): native calls find their routine by bank.
-  gb_call_native_in / hook_find_bank look a hook up by bank and address;
-  in play hcall / farcall run a native callee straight from hCallFuncBank
-  (hCallFunc's register effects, no switch), port_call (CALL),
-  Routines::call_in, Routines::call in a module with its code bank, the
-  object update functions (port_hcall) and homecall by their bank; the
-  block functions dispatch whatever is mapped. Hooks count the calls still
-  found by the bank mapped (by_mapped in --hook-report, run with --hooks):
-  0 of 1.79M over every recording. The trace check also ignores
-  wAudioBankBackup (the audio engine's copy of wROMBank).
-  **What still needs the switches: the VRAM DMA.** With the bookkeeping
-  switches made no-ops in play (docs/patches/no_bank_switches.diff.txt:
-  gb_switches_banks, gb_map_rom_bank, and the switch helpers returning
-  early), 12 of the 17 traces fail, all in VRAM: a DMA from ROM reads
-  through the bank mapped, and an H-Blank DMA keeps reading it at every
-  H-Blank of the frame, so which bank the asm has mapped as the main code
-  runs decides what reaches VRAM. Removing the switches needs the DMA to
-  take its source bank explicitly (captured at the transfer's start, from
-  the routine that set it up), a change to the hardware model that differs
-  from the original when the bank changes mid-transfer; decide that first.
-  (Whether the other failures are all DMA wasn't checked: the first
-  differences in the four looked at were all VRAM tiles.)
+- **No bank switching (step 4, done 2026-12-28).** In play the native code
+  switches no ROM banks: the asm's switches (home's bankswitch, hcall /
+  farcall, Routines::switch_bank, AsmModule::bankswitch, the level loaders',
+  the audio engine's, the V-Blank functions') return at once
+  (gb_switches_banks, gb.h). ROM is read by bank (step 3), routines are
+  found by bank (gb_call_native_in: 0 of 1.79M dispatches over every
+  recording use the bank mapped, by_mapped in --hook-report), and a VRAM
+  DMA is given its source's bank.
+  - *The DMA:* home::vram_dma (a RomPtr, or a RAM address), vram_dma_from
+    (parameters in RAM) and pending_vram_dma; gb_vram_dma starts it, every
+    block from the bank given. It's exactly the original's: over the 15
+    recordings all 9,180 DMAs from ROMX are general-purpose ones, copied
+    whole as they start, with no H-Blank transfer at all, so no bank can
+    change under one. (An earlier note here blamed H-Blank DMAs: wrong.) A
+    DMA without a bank (the asm's) still reads the bank mapped.
+  - *Where banks are still switched:* under test, where the hooks are
+    compared with the asm; for a call or jump into code with no native
+    routine (gb_call_asm_in, port_jump: none in any recording); and once at
+    the start, bank 1, which the game loop runs with, so a save state taken
+    in play also runs on the asm (checked: the same picture 300 frames on).
+  - *The checks:* the trace check doesn't compare the bookkeeping (the bank
+    mapped, wROMBank, hCallFuncBank, wAudioBankBackup). For what the
+    recordings don't reach, `tools/play_banks.sh` (--play-banks) fuzzes the
+    routines by play's rules with a wrong bank mapped: run it after
+    changing how something reads ROM. It, and reading the code it can't
+    compare, found four reads the recordings miss, all fixed: the missing
+    treasure marks (Events), the credits' text and colours, Perfect's
+    palettes, and Muddee's stingers' offsets. A read that still goes
+    through the bank mapped in play is reported on stderr ("port: a ROM
+    read at ...").
+  - *Writing new code:* a class whose code is in one bank gives it to mem_
+    and routines_ (nearly all do now); otherwise name the label's bank,
+    ROM(gb, Label). Memory(gb) alone is for RAM.
 - **Branch:** `claude/relaxed-sagan-aui07s` on `amooose/warioland3-test`.
 - **Progress (2026-10-31):** 3497 / 3497 routines are ported. While the
   port plays the recordings, the interpreter runs no instructions at all
@@ -192,7 +185,8 @@ scripting and expansion on top. The approach:
   `cmake --build build --target progress` and read `build/progress.md` for
   the per-directory numbers.
 - **Tests come in two tiers:**
-  - **Quick, before every commit:** `ctest --test-dir build -L quick -j6`,
+  - **Quick, before every commit:** `ctest --test-dir build -L quick -j6`
+    (-j18 on a 24-core machine: under 3 minutes, and the fuzz tier 9),
     a few minutes. It runs a difftest and a per-frame trace test
     (`trace_<input>`, see "Per-frame traces") for each input in
     `tests/inputs/`. Also fuzz the routines the commit adds or changes

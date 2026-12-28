@@ -126,8 +126,15 @@ static void hdma_copy_block(GB *gb)
 	// the hardware reading the bank mapped: not native code's (--romx-report)
 	uint64_t *romx_reads = gb->romx_reads;
 	gb->romx_reads = NULL;
+	// (under test the asm reads the bank mapped: the same one, or the block
+	// is read from the bank given and the check fails)
+	int bank = gb->ppu.hdma_bank - 1;
+	bool by_bank = bank >= 0 && src >= 0x4000 && src < 0x8000
+		&& !(gb_switches_banks(gb) && bank % gb->rom_banks == gb->rom_bank % gb->rom_banks);
 	for (int i = 0; i < 16; i++)
-		gb->vram[gb->io[0x4f] & 1][(dst + i) & 0x1fff] = gb_read(gb, (uint16_t)(src + i));
+		gb->vram[gb->io[0x4f] & 1][(dst + i) & 0x1fff] = by_bank
+			? gb->rom[(size_t)(bank % gb->rom_banks) * 0x4000 + (src - 0x4000) + i]
+			: gb_read(gb, (uint16_t)(src + i));
 	gb->romx_reads = romx_reads;
 	src += 16;
 	dst += 16;
@@ -137,7 +144,7 @@ static void hdma_copy_block(GB *gb)
 	gb->io[0x54] = (uint8_t)dst;
 }
 
-void ppu_hdma_start(GB *gb, uint8_t val)
+static void hdma_start(GB *gb, uint8_t val, int bank)
 {
 	if (gb->ppu.hdma_active && !(val & 0x80)) {
 		// Writing bit 7 = 0 during an HBlank transfer cancels it.
@@ -146,6 +153,7 @@ void ppu_hdma_start(GB *gb, uint8_t val)
 		return;
 	}
 	gb->io[0x55] = val & 0x7f;
+	gb->ppu.hdma_bank = bank;
 	if (val & 0x80) {
 		gb->ppu.hdma_active = true;
 		return;
@@ -155,6 +163,16 @@ void ppu_hdma_start(GB *gb, uint8_t val)
 	for (int i = 0; i < blocks; i++)
 		hdma_copy_block(gb);
 	gb->io[0x55] = 0xff;
+}
+
+void ppu_hdma_start(GB *gb, uint8_t val)
+{
+	hdma_start(gb, val, 0);
+}
+
+void gb_vram_dma(GB *gb, uint8_t bank, uint8_t len)
+{
+	hdma_start(gb, len, bank + 1);
 }
 
 static void hblank_hdma(GB *gb)
