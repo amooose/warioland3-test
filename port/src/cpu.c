@@ -1,8 +1,7 @@
 // The CPU loop: runs the native routine at PC (every routine of the game has
 // one), services interrupts and halt, and implements the calls between
 // native routines (gb_call_ret). Code without a native routine goes to the
-// interpreter (interp.c) in the development build, and is an error in a
-// build without it.
+// interpreter (interp.c). Only in the development build.
 #include "gb.h"
 #include "hooks.h"
 #include "syms.h"
@@ -41,7 +40,6 @@ static uint16_t prev_pc;
 enum { ENTRY_OTHER, ENTRY_CALL, ENTRY_IRQ };
 static int entry;
 #define PREV_NATIVE 0xffff // the previous code was native (a hook, gb_call_ret)
-#if WL3_INTERPRETER
 static uint16_t wram_rets[8];
 static unsigned wram_ret_pos;
 
@@ -78,7 +76,6 @@ static bool wram_code_ok(uint16_t pc)
 		return false;
 	}
 }
-#endif
 
 // Execution history, for debugging crashes and --break.
 #define HISTORY_LEN 256
@@ -90,9 +87,7 @@ static unsigned history_pos;
 
 static int break_bank = -1;
 static uint16_t break_addr;
-#if WL3_INTERPRETER
 static int break_count;
-#endif
 
 void cpu_set_breakpoint(int bank, uint16_t addr)
 {
@@ -147,7 +142,6 @@ static int service_interrupts(GB *gb)
 	return 0;
 }
 
-#if WL3_INTERPRETER
 // No native routine at PC: run the original instruction.
 static int no_native_routine(GB *gb)
 {
@@ -187,28 +181,6 @@ static int no_native_routine(GB *gb)
 	}
 	return cycles;
 }
-#else
-// The debug_nop macro, nop / jr :-, an endless loop the game reaches only
-// in debug situations: it stays there as time (and interrupts) go on.
-static bool debug_nop_at(GB *gb, uint16_t pc)
-{
-	return gb_read(gb, pc) == 0x00 && gb_read(gb, (uint16_t)(pc + 1)) == 0x18 &&
-		gb_read(gb, (uint16_t)(pc + 2)) == 0xfd;
-}
-
-// No native routine at PC, and no interpreter in this build.
-static int no_native_routine(GB *gb)
-{
-	if (debug_nop_at(gb, PC))
-		return 16; // nop / jr, PC stays
-	int bank = PC < 0x4000 ? 0 : PC < 0x8000 ? gb->rom_bank : 0;
-	const char *name = sym_name_at(bank, PC);
-	fprintf(stderr, "no native code at %02x:%04x (%s), and this build has no interpreter\n", bank, PC,
-		name ? name : "?");
-	cpu_dump_history(gb, 32);
-	exit(1);
-}
-#endif
 
 int cpu_step(GB *gb)
 {
@@ -223,14 +195,6 @@ int cpu_step(GB *gb)
 	Hook *hook = hook_find(gb, PC);
 	RamHookFn ram_hook = hook ? NULL : ram_hook_find(PC);
 	if (hook) {
-#if !WL3_INTERPRETER
-		// Without the interpreter, the history is of native routines.
-		unsigned idx = history_pos++ % HISTORY_LEN;
-		history[idx].pc = PC;
-		history[idx].sp = SP;
-		history[idx].bank = (uint8_t)gb->rom_bank;
-		history[idx].a = A;
-#endif
 		hook->calls++;
 		if (entry == ENTRY_CALL)
 			hook->by_call++;

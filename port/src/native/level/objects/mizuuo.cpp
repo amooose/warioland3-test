@@ -168,7 +168,3 @@ static const ObjectUpdates UPDATES{
 };
 
 } // namespace wl3::level
-
-using Mizuuo = wl3::level::Mizuuo;
-
-PORT_EX(MizzouProjectileFunc, 0, ALL_REGISTERS) { wl3::level::through_h(gb); Mizuuo(gb).spit(); }

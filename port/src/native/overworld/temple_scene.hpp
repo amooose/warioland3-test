@@ -1,6 +1,6 @@
 // The temple, inside (bank2b.asm): Wario walks in, the hidden figure
-// tells him what's next (or, with the gold music box, reveals himself:
-// HiddenFigureRevealScene, still by address) and he walks out.
+// tells him what's next (or, with the gold music box, reveals himself)
+// and he walks out.
 #pragma once
 
 #include "stepped_scene.hpp"

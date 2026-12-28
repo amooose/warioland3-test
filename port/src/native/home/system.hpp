@@ -1,7 +1,5 @@
-// Home's input and system routines as plain functions (src/home/joypad.asm,
-// dpad_repeat.asm, double_speed.asm, hcall.asm, clear_save.asm), for C++
-// modules to call directly; their hooks (system.cpp) wrap them for
-// register-level callers, leaving the registers the asm leaves.
+// Input, resets, music and save helpers (src/home/joypad.asm,
+// dpad_repeat.asm, double_speed.asm, hcall.asm, clear_save.asm).
 #pragma once
 
 #include "../native.hpp"
@@ -24,10 +22,6 @@ void clear_save_data(GB *gb);
 
 void wait_next_hblank(GB *gb); // WaitNextHBlank
 void init_lcd(GB *gb); // InitLCD: no LCD interrupt, wLCDFunc a reti
-
-// The game, from its boot (start sets it up) on
-void start(GB *gb);
-[[noreturn]] void play(GB *gb);
 
 // Restarting the game: these don't return (but under test, where what
 // follows isn't compared)

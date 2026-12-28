@@ -1,10 +1,6 @@
 // Door transitions (src/home/door_transition.asm): the tiles around Wario
 // covered step by step, up and left in turn, from the V-Blank function, as
 // the level's sub-state counts the steps.
-//
-// Plain C++ over memory. DoorTransition is called by LevelStateTable,
-// which sets a and f after, and DoTransitionEffect from wVBlankFunc's jp,
-// inside the V-Blank handler's pushes: the hooks clobber all registers.
 #include "door_transition.hpp"
 #include "memory.hpp"
 #include "vblank_routines.hpp"
@@ -144,9 +140,3 @@ const VBlankRoutine VBLANK_DOOR{VBLANK_ROUTINE(VBlank_DoorTransition__Func, VBla
 void update_door_transition(GB *gb) { DoorTransition(gb).update(); }
 
 } // namespace wl3::home
-
-using wl3::home::DoorTransition;
-
-PORT_EX(VBlank_DoorTransition, 0, ALL_REGISTERS) { DoorTransition(gb).set_vblank(); }
-PORT_EX(DoorTransition, 0, ALL_REGISTERS) { wl3::home::update_door_transition(gb); }
-PORT_LOCAL_EX(VBlank_DoorTransition, DoTransitionEffect, 0, ALL_REGISTERS) { DoorTransition(gb).effect(); }

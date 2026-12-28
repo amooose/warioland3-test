@@ -1,8 +1,4 @@
-// Home's overworld helpers as plain functions (src/home/overworld.asm),
-// for C++ modules to call directly; their hooks (ow.cpp) wrap them for
-// register-level callers, leaving the registers the asm leaves. The rest
-// of overworld.asm (pointer tables, movement) is still register-level
-// (overworld.cpp).
+// What the overworld's scenes share (src/home/overworld.asm).
 #pragma once
 
 #include "../native.hpp"

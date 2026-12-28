@@ -61,4 +61,15 @@ void SharedStates::move_by_steps(uint16_t start)
 	x() = static_cast<uint16_t>(x() + static_cast<int8_t>(step.dx));
 }
 
+void apply_obj_movement(GB *gb, bool x, uint16_t table, bool loop)
+{
+	if (x)
+		SharedStates(gb).move_x_by(table, loop);
+	else
+		SharedStates(gb).move_y_by(table, loop);
+}
+
+void apply_obj_set_movement(GB *gb, uint16_t start) { SharedStates(gb).move_by_steps(start); }
+void move_platform_y(GB *gb, uint16_t table) { SharedStates(gb).move_platform_y_by(table); }
+
 } // namespace wl3::level

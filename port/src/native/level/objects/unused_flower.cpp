@@ -153,7 +153,3 @@ static const ObjectUpdates UPDATES{
 };
 
 } // namespace wl3::level
-
-using UnusedFlower = wl3::level::UnusedFlower;
-
-PORT_EX(UnusedFlowerProjectileCommonFunc, 0, ALL_REGISTERS) { wl3::level::through_h(gb); UnusedFlower(gb).projectile(); }

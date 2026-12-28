@@ -65,8 +65,8 @@ if(WL3_BUILD_ROM)
 	set(DISASM_GEN_DIR ${GEN_DIR})
 	add_custom_command(
 		OUTPUT ${GEN_DIR}/syms.h
-		COMMAND ${GEN_CMD} syms ${SYM} ${GEN_DIR}/syms.h
-		DEPENDS ${GEN_CMD} ${SYM}
+		COMMAND ${GEN_CMD} syms ${SYM} ${ROM} ${GEN_DIR}/syms.h
+		DEPENDS ${GEN_CMD} ${SYM} ${ROM}
 		COMMENT "Generating syms.h from warioland3.sym")
 	add_custom_command(
 		OUTPUT ${GEN_DIR}/ram_fields.h
@@ -75,8 +75,8 @@ if(WL3_BUILD_ROM)
 		COMMENT "Generating ram_fields.h from warioland3.sym")
 	add_custom_command(
 		OUTPUT ${GEN_DIR}/sym_table.c
-		COMMAND ${GEN_CMD} symtab ${SYM} ${ROM} ${GEN_DIR}/sym_table.c
-		DEPENDS ${GEN_CMD} ${SYM} ${ROM}
+		COMMAND ${GEN_CMD} symtab ${SYM} ${GEN_DIR}/sym_table.c
+		DEPENDS ${GEN_CMD} ${SYM}
 		COMMENT "Generating sym_table.c from warioland3.sym")
 
 	# Constants: let rgbasm evaluate everything in src/includes.asm and dump it.
@@ -107,14 +107,28 @@ else()
 	set(DISASM_GEN_DIR ${COMMITTED_GEN_DIR})
 endif()
 
-# The ported routines: register-exact C (src/ported) and C++ modules
-# (src/native). Both register hooks with PORT macros.
-file(GLOB_RECURSE PORTED_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/ported/*.c
-	${CMAKE_CURRENT_SOURCE_DIR}/src/native/*.cpp)
+# The game (src/native), and the tests' entry points into it (tests/hooks):
+# the development build compiles a file there in place of the game's of the
+# same name, which it includes.
+file(GLOB_RECURSE GAME_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/native/*.cpp)
+file(GLOB_RECURSE HOOK_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/tests/hooks/*.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/tests/hooks/*.c)
+# where the tools look for entry points
+list(JOIN HOOK_SOURCES "\n" HOOK_SOURCE_LIST)
+file(WRITE ${GEN_DIR}/hook_sources.txt "${HOOK_SOURCE_LIST}\n")
+list(JOIN GAME_SOURCES "\n" GAME_SOURCE_LIST)
+file(WRITE ${GEN_DIR}/ported_sources.txt "${HOOK_SOURCE_LIST}\n${GAME_SOURCE_LIST}\n")
+set(HOOKED_GAME_SOURCES ${HOOK_SOURCES})
+foreach(source ${GAME_SOURCES})
+	string(REPLACE ${CMAKE_CURRENT_SOURCE_DIR}/src/native/ ${CMAKE_CURRENT_SOURCE_DIR}/tests/hooks/ hooks ${source})
+	if(NOT hooks IN_LIST HOOK_SOURCES)
+		list(APPEND HOOKED_GAME_SOURCES ${source})
+	endif()
+endforeach()
 add_custom_command(
 	OUTPUT ${GEN_DIR}/ported_table.c
-	COMMAND ${GEN_CMD} ports ${GEN_DIR}/ported_table.c ${PORTED_SOURCES}
-	DEPENDS ${GEN_CMD} ${PORTED_SOURCES}
+	COMMAND ${GEN_CMD} ports ${GEN_DIR}/ported_table.c ${GEN_DIR}/hook_sources.txt
+	DEPENDS ${GEN_CMD} ${HOOK_SOURCES}
 	COMMENT "Generating the ported routine table")
 
 add_executable(wl3_progress tools/progress.c)
@@ -122,41 +136,37 @@ file(GLOB_RECURSE ASM_SOURCES CONFIGURE_DEPENDS ${REPO_ROOT}/src/*.asm)
 list(JOIN ASM_SOURCES "\n" ASM_SOURCE_LIST)
 file(WRITE ${GEN_DIR}/asm_sources.txt "${ASM_SOURCE_LIST}\n")
 
-# The interpreter runs the original code, which the difftest, the fuzzer and
-# the traces compare the native routines against. The game itself runs
-# without it (every routine is native): -DWL3_INTERPRETER=OFF builds just
-# the game, with none of the tests or development tools.
-option(WL3_INTERPRETER "Include the SM83 interpreter and the tools that use it" ON)
+# The development build also has an interpreter that runs the original code,
+# which the difftest, the fuzzer and the traces compare the game's code
+# against, with its entry points into it (tests/hooks).
+# -DWL3_INTERPRETER=OFF builds just the game.
+option(WL3_INTERPRETER "Include the SM83 interpreter and the tests that use it" ON)
 if(WL3_INTERPRETER)
-	set(INTERPRETER_SOURCES src/interp.c src/difftest.c src/trace.c)
+	set(PORT_SOURCES ${HOOKED_GAME_SOURCES} src/cpu.c src/difftest.c src/hooks.c src/interp.c src/ported.c
+		src/trace.c ${DISASM_GEN_DIR}/sym_table.c ${GEN_DIR}/ported_table.c)
 else()
-	set(INTERPRETER_SOURCES)
+	set(PORT_SOURCES ${GAME_SOURCES})
 endif()
 
 add_executable(wl3
 	src/apu.c
-	src/cpu.c
-	${INTERPRETER_SOURCES}
 	src/gb.c
-	src/hooks.c
 	src/input.c
 	src/main.c
 	src/mem.c
 	src/png.c
-	src/ported.c
 	src/ppu.c
 	src/savestate.c
-	${PORTED_SOURCES}
 	src/sha1.c
+	${PORT_SOURCES}
 	${DISASM_GEN_DIR}/syms.h
 	${DISASM_GEN_DIR}/constants.h
-	${DISASM_GEN_DIR}/ram_fields.h
-	${DISASM_GEN_DIR}/sym_table.c
-	${GEN_DIR}/ported_table.c)
+	${DISASM_GEN_DIR}/ram_fields.h)
 # The disassembly's headers first: an old build directory may still hold
 # its own copies in generated/.
 target_include_directories(wl3 PRIVATE src ${DISASM_GEN_DIR} ${GEN_DIR})
 if(WL3_INTERPRETER)
+	target_include_directories(wl3 PRIVATE tests/hooks)
 	target_compile_definitions(wl3 PRIVATE WL3_INTERPRETER=1)
 else()
 	target_compile_definitions(wl3 PRIVATE WL3_INTERPRETER=0)
@@ -251,6 +261,6 @@ file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/coverage)
 add_custom_target(progress
 	${COVERAGE_COMMANDS}
 	COMMAND wl3_progress ${REPO_ROOT} ${GEN_DIR}/asm_sources.txt
-		${CMAKE_CURRENT_BINARY_DIR}/progress.md ${COVERAGE_ARGS} ${PORTED_SOURCES}
+		${CMAKE_CURRENT_BINARY_DIR}/progress.md ${GEN_DIR}/ported_sources.txt ${COVERAGE_ARGS}
 	DEPENDS wl3_progress wl3
 	USES_TERMINAL)

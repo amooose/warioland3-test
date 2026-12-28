@@ -106,7 +106,7 @@ void RoomStart::from_transition()
 		mem_.frame_duration() = 0;
 		mem_.animation_frame() = 0;
 		mem_.wario_frameset_ptr() = ADDR_Frameset_14d18;
-		routines_.in_bank(BANK_Frameset_14d18, ADDR_UpdateWarioAnimation, [&] { home::update_wario_animation_regs(gb_, BANK_Frameset_14d18); });
+		routines_.in_bank(BANK_Frameset_14d18, ADDR_UpdateWarioAnimation, [&] { home::update_wario_animation(gb_, BANK_Frameset_14d18); });
 	}
 
 	home::update_level_music(gb_);
@@ -205,17 +205,3 @@ void RoomStart::from_level_start()
 }
 
 } // namespace wl3::level
-
-using wl3::level::RoomStart;
-
-// No caller reads a register these leave
-PORT_EX(StartRoom_FromTransition, 0, ALL_REGISTERS) { RoomStart(gb).from_transition(); }
-PORT_EX(StartRoom_FromLevelStart, 0, ALL_REGISTERS) { RoomStart(gb).from_level_start(); }
-PORT_EX(SetWarioPositionToSpawn, 0, ALL_REGISTERS) { RoomStart(gb).place_wario(); }
-// hl = a position (big-endian y, then x)
-PORT_EX(GetNextLevelRoomID, 0, ALL_REGISTERS)
-{
-	const wl3::Memory mem(gb);
-	const uint16_t pos = REG_HL(gb);
-	RoomStart(gb).set_room_id(mem[pos], mem[static_cast<uint16_t>(pos + 2)]);
-}

@@ -12,7 +12,9 @@ public:
 	explicit LevelFrame(GB *gb) : LevelPart(gb, BANK_UpdateLevel) {}
 
 	void update();
-	void change_blocks(); // a frame of a group of blocks that change together
+	// a frame of a group of blocks that change together. `last` is what the
+	// first becomes if it has no replacement of its own
+	void change_blocks(uint8_t last = 0);
 
 private:
 	enum : uint8_t { FLOOR_SPEED = 4 }; // pixels a frame, from floor to floor
@@ -40,7 +42,7 @@ private:
 	void end_level();
 	void press_pause();
 
-	void change_connected_blocks();
+	void change_connected_blocks(uint8_t last);
 	void step_to_next_block();
 };
 

@@ -133,14 +133,3 @@ void run_collect_key(GB *gb)
 }
 
 } // namespace wl3::level
-
-using wl3::level::LevelState;
-
-// MainStateTable calls it, whose caller sets every register it uses after
-PORT_EX(LevelStateTable, 0, ALL_REGISTERS) { wl3::level::run_level(gb); }
-// MainStateTable calls it, whose caller sets every register it uses after
-PORT_EX(CollectKeyDelay, 0, ALL_REGISTERS) { wl3::level::run_collect_key(gb); }
-
-PORT_COVERED(_LevelStateTable);
-PORT_COVERED(InitLevel);
-PORT_COVERED(LoadLevelCommonGfxAndTreasures);

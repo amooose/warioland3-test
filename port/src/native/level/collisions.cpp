@@ -13,7 +13,7 @@ namespace {
 
 class Collisions : public LevelPart {
 public:
-	explicit Collisions(GB *gb) : LevelPart(gb, BANK_Func_19b51), last_(gb->cpu.b) {}
+	explicit Collisions(GB *gb, uint8_t last = 0) : LevelPart(gb, BANK_Func_19b51), last_(last) {}
 
 	uint8_t at_hpos(uint8_t point);
 	uint8_t beside(bool right);
@@ -77,9 +77,7 @@ int Collisions::side_of_box(bool right, uint8_t in) const
 
 uint8_t Collisions::touch()
 {
-	last_ = process_block(gb_, last_);
-	gb_->cpu.b = last_;
-	return last_;
+	return last_ = process_block(gb_, last_);
 }
 
 uint8_t Collisions::at_hpos(uint8_t point)
@@ -264,7 +262,7 @@ template uint8_t check_body<12>(GB *);
 template uint8_t check_body<24>(GB *);
 template uint8_t check_body<26>(GB *);
 uint8_t check_block(GB *gb, uint8_t points) { return Collisions(gb).at_hpos(points); }
-uint8_t check_block_beside(GB *gb, bool right) { return Collisions(gb).beside(right); }
+uint8_t check_block_beside(GB *gb, bool right, uint8_t last) { return Collisions(gb, last).beside(right); }
 uint8_t check_wario_bottom(GB *gb, bool right)
 {
 	Collisions collisions(gb);
@@ -272,66 +270,3 @@ uint8_t check_wario_bottom(GB *gb, bool right)
 }
 
 } // namespace wl3::level
-
-using namespace wl3::level;
-
-// The result goes to b. No caller reads another register these leave.
-PORT_EX(CheckCentreCollision, 0, ALL_REGISTERS & ~R_B) { gb->cpu.b = check_centre_collision(gb); }
-PORT_EX(CheckFrontCollision, 0, ALL_REGISTERS & ~R_B) { gb->cpu.b = check_front_collision(gb); }
-PORT_EX(CheckUpCollision, 0, ALL_REGISTERS & ~R_B) { gb->cpu.b = check_up_collision(gb); }
-PORT_EX(CheckAirborneCollision, 0, ALL_REGISTERS & ~R_B) { gb->cpu.b = check_airborne_collision(gb); }
-PORT_EX(Func_19741, 0, ALL_REGISTERS & ~R_B) { gb->cpu.b = check_right_collision(gb); }
-PORT_EX(Func_197b1, 0, ALL_REGISTERS & ~R_B) { gb->cpu.b = check_left_collision(gb); }
-PORT_EX(Func_19706, 0, ALL_REGISTERS & ~R_B) { gb->cpu.b = check_wario_bottom(gb, true); }
-PORT_EX(Func_19713, 0, ALL_REGISTERS & ~R_B) { gb->cpu.b = check_wario_bottom(gb, false); }
-PORT_EX(Func_198c7, 0, ALL_REGISTERS & ~R_B) { gb->cpu.b = check_ground(gb); }
-PORT_EX(Func_19a77, 0, ALL_REGISTERS & ~R_B) { gb->cpu.b = check_sides(gb); }
-PORT_EX(Func_19acd, 0, ALL_REGISTERS & ~R_B) { gb->cpu.b = check_body<12>(gb); }
-PORT_EX(Func_19ae4, 0, ALL_REGISTERS & ~R_B) { gb->cpu.b = check_body<26>(gb); }
-PORT_EX(Func_19afb, 0, ALL_REGISTERS & ~R_B) { gb->cpu.b = check_body<24>(gb); }
-PORT_EX(Func_19b12, 0, ALL_REGISTERS & ~R_B) { gb->cpu.b = check_body<0>(gb); }
-PORT_EX(Func_19b25, 0, ALL_REGISTERS & ~R_B) { gb->cpu.b = check_body<4>(gb); }
-
-PORT_EX(Func_19b51, 0, ALL_REGISTERS & ~R_B) { gb->cpu.b = check_block(gb, FEET); }
-PORT_EX(Func_19b7b, 0, ALL_REGISTERS & ~R_B) { gb->cpu.b = check_block(gb, LANDING); }
-PORT_EX(Func_19b8b, 0, ALL_REGISTERS & ~R_B) { gb->cpu.b = check_block(gb, FEET_SIDE); }
-PORT_EX(Func_19b9b, 0, ALL_REGISTERS & ~R_B) { gb->cpu.b = check_block(gb, HEAD_SIDE); }
-PORT_EX(Func_19bc3, 0, ALL_REGISTERS & ~R_B) { gb->cpu.b = check_block(gb, FRONT); }
-PORT_EX(_ProcessBlockOnLeft, 0, ALL_REGISTERS & ~R_B) { gb->cpu.b = check_block_beside(gb, false); }
-PORT_EX(_ProcessBlockOnRight, 0, ALL_REGISTERS & ~R_B) { gb->cpu.b = check_block_beside(gb, true); }
-// unreferenced: the same, with no check for the map's edge
-PORT_EX(Func_19bab, 0, ALL_REGISTERS & ~R_B)
-{
-	--wl3::Memory(gb).block_pointer().lo();
-	gb->cpu.b = Collisions(gb).touch();
-}
-PORT_EX(Func_19bb7, 0, ALL_REGISTERS & ~R_B)
-{
-	++wl3::Memory(gb).block_pointer().lo();
-	gb->cpu.b = Collisions(gb).touch();
-}
-// He's landed on the floor of a floor transition, or falls to the next:
-// jumps on to the home routine, with a = b
-PORT_EX(Func_19720, HOOK_MANUAL_RET, ALL_REGISTERS & ~(R_A | R_F | R_B))
-{
-	const uint8_t landed = check_landing(gb);
-	gb->cpu.b = landed;
-	gb->cpu.a = landed;
-	gb->cpu.f = static_cast<uint8_t>((landed ? 0 : FLAG_Z) | FLAG_H); // and a
-	JUMP_TO(landed ? ADDR_TriggerFloorTransition : ADDR_TriggerDownwardsFloorTransition);
-}
-
-PORT_COVERED(Func_19b3a);
-PORT_COVERED(Func_19b5c);
-PORT_COVERED(Func_19bce);
-PORT_COVERED(DecrementBlockPtr);
-PORT_COVERED(IncrementBlockPtr);
-PORT_COVERED(Func_19bd3);
-PORT_COVERED(Func_19beb);
-PORT_COVERED(Func_19bfb);
-PORT_COVERED(Func_19c0b);
-PORT_COVERED(Func_19823);
-PORT_COVERED(Func_19832);
-PORT_COVERED(CheckBottomRightCollision);
-PORT_COVERED(CheckBottomLeftCollision);
-PORT_COVERED(Func_19942);

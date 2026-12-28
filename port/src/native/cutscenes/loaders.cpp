@@ -81,20 +81,14 @@ void load_cutscenes1_gfx_vram1(GB *gb) { load_sheets(gb, true, {SHEET_1, SHEET_5
 void load_cutscenes2_gfx(GB *gb) { load_sheets(gb, false, {SHEET_2, SHEET_5}); }
 void load_cutscenes3_gfx(GB *gb) { load_sheets(gb, false, {SHEET_3, SHEET_5}); }
 void load_cutscenes4_gfx(GB *gb) { load_sheets(gb, false, {SHEET_4, SHEET_5}); }
-void load_cutscenes5_gfx_vram0(GB *gb) { load_sheets(gb, false, {SHEET_5}); }
-void load_cutscenes5_gfx_vram1(GB *gb) { load_sheets(gb, true, {SHEET_5}); }
 void load_cutscenes7_gfx_vram1(GB *gb) { load_sheets(gb, true, {SHEET_7, SHEET_5}); }
 void load_cutscenes7_5_gfx(GB *gb) { load_sheets(gb, false, {SHEET_7, SHEET_5}); }
 void load_cutscenes7_10_gfx(GB *gb) { load_sheets(gb, false, {SHEET_7, SHEET_10}); }
-void load_cutscenes7_gfx_vram0(GB *gb) { load_sheets(gb, false, {SHEET_7}); }
 void load_cutscenes8_gfx_vram0(GB *gb) { load_sheets(gb, false, {SHEET_8, SHEET_5}); }
 void load_cutscenes8_5_gfx_vram1(GB *gb) { load_sheets(gb, true, {SHEET_8, SHEET_5}); }
 void load_cutscenes8_10_gfx_vram1(GB *gb) { load_sheets(gb, true, {SHEET_8, SHEET_10}); }
-void load_cutscenes8_gfx_vram1(GB *gb) { load_sheets(gb, true, {SHEET_8}); }
 void load_cutscenes9_gfx_vram1(GB *gb) { load_sheets(gb, true, {SHEET_9, SHEET_10}); }
 void load_cutscenes9_gfx_vram0(GB *gb) { load_sheets(gb, false, {SHEET_9, SHEET_10}); }
-void load_cutscenes10_gfx_vram1(GB *gb) { load_sheets(gb, true, {SHEET_10}); }
-void load_cutscenes10_gfx_vram0(GB *gb) { load_sheets(gb, false, {SHEET_10}); }
 
 void load_level_main_tiles29_vram1(GB *gb)
 {
@@ -206,73 +200,3 @@ void load_cutscene_bg_maps(GB *gb, int cutscene)
 }
 
 } // namespace wl3::cutscenes
-
-// Only the cutscenes (C++) call these.
-PORT_COVERED(LoadCutscenes1Gfx_Vram0);
-PORT_COVERED(LoadCutscenes1Gfx_Vram1);
-PORT_COVERED(LoadCutscenes2Gfx);
-PORT_COVERED(LoadCutscenes3Gfx);
-PORT_COVERED(LoadCutscenes4Gfx);
-PORT_COVERED(LoadCutscenes5Gfx_Vram0);
-PORT_COVERED(LoadCutscenes5Gfx_Vram1);
-PORT_COVERED(LoadCutscenes7Gfx_Vram1);
-PORT_COVERED(Func_9c931);
-PORT_COVERED(Func_9c937);
-PORT_COVERED(LoadCutscenes7Gfx_Vram0);
-PORT_COVERED(LoadCutscenes8Gfx_Vram0);
-PORT_COVERED(Func_9c977);
-PORT_COVERED(Func_9c97d);
-PORT_COVERED(LoadCutscenes8Gfx_Vram1);
-PORT_COVERED(LoadCutscenes9Gfx_Vram1);
-PORT_COVERED(LoadCutscenes9Gfx_Vram0);
-PORT_COVERED(LoadCutscenes10Gfx_Vram1);
-PORT_COVERED(LoadCutscenes10Gfx_Vram0);
-PORT_COVERED(LoadLevelMainTiles29_Vram1);
-PORT_COVERED(LoadLevelMainTiles29_Vram0);
-PORT_COVERED(Func_9cc87);
-PORT_COVERED(ClearTempPals_Bank27);
-PORT_COVERED(Func_9cd74);
-PORT_COVERED(SetBGPriorityOnTopRows_BGMap1);
-PORT_COVERED(SetBGPriorityOnTopRows_Vram1);
-PORT_COVERED(SetBGPriorityOnTopRows_Vram0);
-PORT_COVERED(Func_9cc4f);
-PORT_COVERED(LoadCutsceneBGMaps01);
-PORT_COVERED(LoadCutsceneBGMaps02);
-PORT_COVERED(LoadCutsceneBGMaps07);
-PORT_COVERED(LoadCutsceneBGMaps03);
-PORT_COVERED(LoadCutsceneBGMaps12);
-PORT_COVERED(LoadCutsceneBGMaps13);
-PORT_COVERED(LoadCutsceneBGMaps15);
-PORT_COVERED(LoadCutsceneBGMaps16);
-PORT_COVERED(LoadCutsceneBGMaps17);
-PORT_COVERED(LoadCutsceneBGMaps18);
-PORT_COVERED(LoadCutsceneBGMaps20);
-PORT_COVERED(LoadCutsceneBGMaps22);
-PORT_COVERED(LoadCutsceneBGMaps23);
-PORT_COVERED(LoadCutsceneBGMaps24);
-PORT_COVERED(LoadCutsceneBGMaps26);
-PORT_COVERED(LoadCutsceneBGMaps27);
-PORT_COVERED(LoadCutsceneBGMaps28);
-PORT_COVERED(LoadCutsceneBGMaps29);
-PORT_COVERED(LoadCutsceneBGMaps30);
-PORT_COVERED(LoadCutsceneBGMaps31);
-PORT_COVERED(LoadCutsceneBGMaps32);
-PORT_COVERED(LoadCutsceneBGMaps34);
-PORT_COVERED(LoadCutsceneBGMaps36);
-PORT_COVERED(LoadCutsceneBGMaps37);
-PORT_COVERED(LoadCutsceneBGMaps39);
-PORT_COVERED(LoadCutsceneBGMaps04);
-PORT_COVERED(LoadCutsceneBGMaps05);
-PORT_COVERED(LoadCutsceneBGMaps14);
-PORT_COVERED(LoadCutsceneBGMaps19);
-PORT_COVERED(LoadCutsceneBGMaps21);
-PORT_COVERED(LoadCutsceneBGMaps25);
-PORT_COVERED(LoadCutsceneBGMaps35);
-PORT_COVERED(LoadCutsceneBGMaps38);
-PORT_COVERED(LoadCutsceneBGMaps040);
-PORT_COVERED(SetBGPriorityOnTopRows);
-PORT_COVERED(LoadCutsceneBGMap);
-PORT_COVERED(LoadCutsceneTilemap0);
-PORT_COVERED(LoadCutsceneTilemap1);
-PORT_COVERED(LoadCutsceneAttrmap0);
-PORT_COVERED(LoadCutsceneAttrmap1);

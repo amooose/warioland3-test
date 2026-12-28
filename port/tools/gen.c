@@ -1,28 +1,28 @@
 // Build-time code generator for the port.
 //
-//   gen syms <warioland3.sym> <out.h>
+//   gen syms <warioland3.sym> <warioland3.gbc> <out.h>
 //     Turns the linker's symbol file into C constants, so ported code can
 //     refer to labels from the disassembly by name:
 //       RAM labels:  #define wROMBank 0xc5ff / #define BANK_wROMBank 0x00
 //       ROM labels:  #define ADDR_Foo 0x4a12 / #define BANK_Foo 0x05
+//     and the SHA-1 of the ROM they belong to, WL3_ROM_SHA1.
 //
 //   gen consts <state.asm> <out.h>
 //     Turns an rgbasm state dump (rgbasm -s equ:state.asm) of the
 //     disassembly's includes into C constants: every DEF ... EQU and const
 //     from src/constants, with the exact value the assembler computed.
 //
-//   gen symtab <warioland3.sym> <warioland3.gbc> <out.c>
-//     Builds the whole symbol table (local labels too) into the executable,
-//     with the SHA-1 of the ROM it belongs to, so the port needs neither the
-//     .sym file nor the disassembly at runtime.
+//   gen symtab <warioland3.sym> <out.c>
+//     Builds the whole symbol table (local labels too) into the development
+//     build, for its tests and reports.
 //
 //   gen ram <warioland3.sym> <out.h>
 //     Lists the RAM labels (wFoo, hFoo) with C++ names for the C++ modules
 //     (src/native/ram.hpp): WRAM(foo_bar, wFooBar) / HRAM(...), one per
 //     label, wFooBar -> foo_bar.
 //
-//   gen ports <out.c> <ported/*.c...>
-//     Finds every PORT(Name) / PORT_JUMP(Name) / PORT_EX(Name, ...) and writes the
+//   gen ports <out.c> <list of files>
+//     In the files listed (tests/hooks), finds every PORT(Name) / PORT_JUMP(Name) / PORT_EX(Name, ...) and writes the
 //     table that registers them as hooks at startup.
 #include <ctype.h>
 #include <stdio.h>
@@ -52,8 +52,33 @@ static int valid_c_ident(const char *s)
 	return 1;
 }
 
-static int gen_syms(const char *in, const char *out)
+// The SHA-1 of a file, as hex; false if it can't be read
+static int file_sha1(const char *rom, char sha1[41])
 {
+	FILE *r = fopen(rom, "rb");
+	if (!r) {
+		fprintf(stderr, "gen: can't read %s\n", rom);
+		return 0;
+	}
+	fseek(r, 0, SEEK_END);
+	long size = ftell(r);
+	fseek(r, 0, SEEK_SET);
+	uint8_t *data = malloc(size > 0 ? (size_t)size : 1);
+	if (size <= 0 || fread(data, 1, (size_t)size, r) != (size_t)size) {
+		fprintf(stderr, "gen: can't read %s\n", rom);
+		return 0;
+	}
+	fclose(r);
+	sha1_hex(data, (size_t)size, sha1);
+	free(data);
+	return 1;
+}
+
+static int gen_syms(const char *in, const char *rom, const char *out)
+{
+	char sha1[41];
+	if (!file_sha1(rom, sha1))
+		return 1;
 	FILE *f = fopen(in, "r");
 	if (!f) {
 		fprintf(stderr, "gen: can't read %s\n", in);
@@ -66,6 +91,7 @@ static int gen_syms(const char *in, const char *out)
 	}
 	fprintf(o, "// Generated from %s by port/tools/gen.c. Do not edit.\n", base_name(in));
 	fprintf(o, "#ifndef WL3_SYMS_H\n#define WL3_SYMS_H\n\n");
+	fprintf(o, "// The ROM these labels are of\n#define WL3_ROM_SHA1 \"%s\"\n\n", sha1);
 	char line[512];
 	while (fgets(line, sizeof(line), f)) {
 		unsigned bank, addr;
@@ -314,26 +340,8 @@ static int gen_consts(const char *in, const char *out)
 	return fclose(o) != 0;
 }
 
-static int gen_symtab(const char *in, const char *rom, const char *out)
+static int gen_symtab(const char *in, const char *out)
 {
-	FILE *r = fopen(rom, "rb");
-	if (!r) {
-		fprintf(stderr, "gen: can't read %s\n", rom);
-		return 1;
-	}
-	fseek(r, 0, SEEK_END);
-	long size = ftell(r);
-	fseek(r, 0, SEEK_SET);
-	uint8_t *data = malloc(size > 0 ? (size_t)size : 1);
-	if (size <= 0 || fread(data, 1, (size_t)size, r) != (size_t)size) {
-		fprintf(stderr, "gen: can't read %s\n", rom);
-		return 1;
-	}
-	fclose(r);
-	char sha1[41];
-	sha1_hex(data, (size_t)size, sha1);
-	free(data);
-
 	FILE *f = fopen(in, "r");
 	if (!f) {
 		fprintf(stderr, "gen: can't read %s\n", in);
@@ -344,10 +352,8 @@ static int gen_symtab(const char *in, const char *rom, const char *out)
 		fprintf(stderr, "gen: can't write %s\n", out);
 		return 1;
 	}
-	fprintf(o, "// Generated from %s and %s by port/tools/gen.c. Do not edit.\n", base_name(in),
-		base_name(rom));
+	fprintf(o, "// Generated from %s by port/tools/gen.c. Do not edit.\n", base_name(in));
 	fprintf(o, "#include \"symtab.h\"\n\n");
-	fprintf(o, "const char wl3_rom_sha1[] = \"%s\";\n\n", sha1);
 	fprintf(o, "const SymEntry wl3_syms[] = {\n");
 	int n = 0;
 	char line[512];
@@ -370,14 +376,23 @@ static int gen_symtab(const char *in, const char *rom, const char *out)
 	return fclose(o) != 0;
 }
 
-static int gen_ports(const char *out, int nfiles, char **files)
+static int gen_ports(const char *out, const char *list_path)
 {
+	FILE *list = fopen(list_path, "r");
+	if (!list) {
+		fprintf(stderr, "gen: can't read %s\n", list_path);
+		return 1;
+	}
+	char path[4096];
 	char **names = NULL;
 	int n = 0, cap = 0;
-	for (int i = 0; i < nfiles; i++) {
-		FILE *f = fopen(files[i], "r");
+	while (fgets(path, sizeof(path), list)) {
+		path[strcspn(path, "\r\n")] = 0;
+		if (!*path)
+			continue;
+		FILE *f = fopen(path, "r");
 		if (!f) {
-			fprintf(stderr, "gen: can't read %s\n", files[i]);
+			fprintf(stderr, "gen: can't read %s\n", path);
 			return 1;
 		}
 		char line[512];
@@ -421,6 +436,7 @@ static int gen_ports(const char *out, int nfiles, char **files)
 		}
 		fclose(f);
 	}
+	fclose(list);
 
 	FILE *o = fopen(out, "w");
 	if (!o) {
@@ -440,17 +456,17 @@ static int gen_ports(const char *out, int nfiles, char **files)
 
 int main(int argc, char **argv)
 {
-	if (argc == 4 && !strcmp(argv[1], "syms"))
-		return gen_syms(argv[2], argv[3]);
-	if (argc == 5 && !strcmp(argv[1], "symtab"))
-		return gen_symtab(argv[2], argv[3], argv[4]);
+	if (argc == 5 && !strcmp(argv[1], "syms"))
+		return gen_syms(argv[2], argv[3], argv[4]);
+	if (argc == 4 && !strcmp(argv[1], "symtab"))
+		return gen_symtab(argv[2], argv[3]);
 	if (argc == 4 && !strcmp(argv[1], "ram"))
 		return gen_ram(argv[2], argv[3]);
 	if (argc == 4 && !strcmp(argv[1], "consts"))
 		return gen_consts(argv[2], argv[3]);
-	if (argc >= 3 && !strcmp(argv[1], "ports"))
-		return gen_ports(argv[2], argc - 3, argv + 3);
-	fprintf(stderr, "usage: gen syms <in.sym> <out.h> | gen symtab <in.sym> <rom> <out.c> |\n"
-		"       gen ram <in.sym> <out.h> | gen consts <state.asm> <out.h> | gen ports <out.c> <files...>\n");
+	if (argc == 4 && !strcmp(argv[1], "ports"))
+		return gen_ports(argv[2], argv[3]);
+	fprintf(stderr, "usage: gen syms <in.sym> <rom> <out.h> | gen symtab <in.sym> <out.c> |\n"
+		"       gen ram <in.sym> <out.h> | gen consts <state.asm> <out.h> | gen ports <out.c> <list of files>\n");
 	return 1;
 }

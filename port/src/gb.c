@@ -123,13 +123,6 @@ void gb_tick(GB *gb, int cycles)
 	apu_tick(gb, dots);
 }
 
-void gb_run_frame(GB *gb)
-{
-	gb->ppu.frame_ready = false;
-	while (!gb->ppu.frame_ready)
-		gb_tick(gb, cpu_step(gb));
-}
-
 bool gb_load_sram(GB *gb, const char *path)
 {
 	FILE *f = fopen(path, "rb");

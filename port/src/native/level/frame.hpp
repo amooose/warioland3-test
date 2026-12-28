@@ -1,5 +1,4 @@
-// The level's per-frame routines, for direct calls (each was a hook the
-// game reached by address; the hooks stay, for the fuzzer and difftests).
+// The parts of a level's frame.
 #pragma once
 
 #include "../native.hpp"
@@ -20,7 +19,7 @@ void set_tile_queue_processing_functions(GB *gb); // SetTileQueueProcessingFunct
 void queue_scrolled_edge(GB *gb); // Func_8ed9
 // Func_bb85: queues the block that changed, if any (b = SRAM1 when the
 // queue had nothing, else 0, as the asm leaves it)
-void queue_changed_block(GB *gb);
+uint8_t queue_changed_block(GB *gb, uint8_t last = 0);
 
 void update_room_animated_tiles(GB *gb); // UpdateRoomAnimatedTiles
 void update_wario_states_group2(GB *gb); // UpdateWarioStates_Group2

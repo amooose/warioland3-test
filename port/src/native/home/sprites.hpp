@@ -1,7 +1,5 @@
-// Home's sprite, animation and VRAM backup routines as plain functions
-// (src/home/sprite.asm, object_animation.asm, backup_vram.asm), for C++
-// modules to call directly; their hooks (sprites.cpp) wrap them for
-// register-level callers, leaving the registers the asm leaves.
+// Sprites, animations and the VRAM backup (src/home/sprite.asm,
+// object_animation.asm, backup_vram.asm).
 #pragma once
 
 #include "../native.hpp"
@@ -19,9 +17,6 @@ struct SpriteEnd {
 SpriteEnd load_sprite(GB *gb, RomPtr table);
 // the table in the bank mapped now
 inline SpriteEnd load_sprite(GB *gb, uint16_t table) { return load_sprite(gb, RomPtr::mapped(gb, table)); }
-// for the hooks: the registers LoadSprite leaves (b and c the position,
-// de the data, hl virtual OAM, a and f from its last check)
-void set_sprite_regs(GB *gb, const SpriteEnd &end);
 
 // DrawWario: Wario's sprite from wWarioOAMBank/Ptr, unless he's invisible
 // (or blinking); whether he was drawn, and where the sprite ended
@@ -44,8 +39,6 @@ struct Animation {
 };
 AnimStep step_animation(GB *gb, const Animation &at, int bank = -1); // bank: the frameset's (-1: the bank mapped)
 AnimStep update_wario_animation(GB *gb, int bank = -1);
-// UpdateWarioAnimation with the registers it leaves (its hook's body)
-void update_wario_animation_regs(GB *gb, int bank);
 
 // Func_e31: the block at block (in SRAM bank wBlockPtrBank) queued for a
 // BG map update; returns the queue entry's offset (wc19e before)

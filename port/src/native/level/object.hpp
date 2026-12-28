@@ -6,10 +6,9 @@
 // wCurObj's fields and the tools objects share: where Wario is, the ground
 // and walls, moving, animating, making other objects.
 //
-// An update function is still the asm's address, so save states and the
-// rest of the game see the same bytes; each is a hook calling the class.
-// After one, UpdateObject loads every register before reading it, so the
-// hooks clobber them all.
+// An object's update function is kept as the original's address, so save
+// states and the tests see the same bytes; object_updates.hpp has the table
+// of what each runs.
 #pragma once
 
 #include "../native.hpp"
@@ -44,7 +43,7 @@ void create_object_from_cur_obj_pos(GB *gb, uint16_t params);
 void create_object_at_relative_pos(GB *gb, uint16_t params);
 // collisions.cpp's block checks (see collisions.hpp)
 uint8_t check_block(GB *gb, uint8_t points);
-uint8_t check_block_beside(GB *gb, bool right);
+uint8_t check_block_beside(GB *gb, bool right, uint8_t last);
 uint8_t check_wario_bottom(GB *gb, bool right);
 // SpawnObject: index = its wObjDataPointers entry, at = its object map entry
 void spawn_object(GB *gb, uint8_t index, uint16_t at);
@@ -63,7 +62,7 @@ void move_platform_y(GB *gb, uint16_t table);
 uint8_t count_active_transient_objects(GB *gb);
 uint8_t count_same_transient_objects(GB *gb);
 
-// For a hook entered partway through an update function, where the asm finds
+// For a test that enters partway through an update function, where the asm finds
 // the object through h (or a field of it through hl): always wCurObj's in
 // play, so a sample with another isn't one.
 inline void through_h(GB *gb)
@@ -247,12 +246,12 @@ protected:
 	}
 	// The block at hPos through ProcessBlock, by the collision points it's
 	// processed with (Func_3513 and the like: homecalls of collisions.asm's
-	// routines): the block function's result. The CPU keeps the rest of the
-	// block function's registers, which some objects read on.
+	// routines): the block function's result
 	uint8_t hpos_block(uint8_t bank, uint16_t wrapper, uint8_t points)
 	{
 		uint8_t r = 0;
 		homecall(bank, wrapper, [&] { r = level::check_block(gb_, points); });
+		last_block_ = r;
 		return r;
 	}
 	uint8_t hpos_block_unk4() { return hpos_block(BANK_Func_19bc3, ADDR_Func_3513, COLLISION_UNK4); }
@@ -274,9 +273,9 @@ protected:
 	{
 		uint8_t r = 0;
 		if (right)
-			homecall(BANK__ProcessBlockOnRight, ADDR_ProcessBlockOnRight, [&] { r = level::check_block_beside(gb_, true); });
+			homecall(BANK__ProcessBlockOnRight, ADDR_ProcessBlockOnRight, [&] { r = level::check_block_beside(gb_, true, last_block_); });
 		else
-			homecall(BANK__ProcessBlockOnLeft, ADDR_ProcessBlockOnLeft, [&] { r = level::check_block_beside(gb_, false); });
+			homecall(BANK__ProcessBlockOnLeft, ADDR_ProcessBlockOnLeft, [&] { r = level::check_block_beside(gb_, false, last_block_); });
 		return r;
 	}
 	// The movement tables (bc): the next velocity at var3 (y) or var2 (x),
@@ -378,6 +377,7 @@ protected:
 	static uint8_t on_screen(uint8_t pos) { return static_cast<uint8_t>(pos + 42); }
 
 	GB *gb_;
+	uint8_t last_block_ = 0; // the last hpos_block's
 	Memory mem_;
 	Wram wram_;
 	Routines routines_;

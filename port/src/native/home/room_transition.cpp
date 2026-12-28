@@ -34,5 +34,3 @@ void trigger_room_transition(GB *gb)
 }
 
 } // namespace wl3::home
-
-PORT_EX(TriggerRoomTransition, 0, ALL_REGISTERS) { wl3::home::trigger_room_transition(gb); }

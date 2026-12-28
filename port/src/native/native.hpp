@@ -1,20 +1,15 @@
-// Base for the C++ modules in src/native: the game's code rewritten as
-// ordinary C++ (classes, locals, return values) rather than the
-// register-exact C of src/ported, running on the same machine state.
+// What the game's code (src/native) is written on: its state, where the
+// original keeps it (GameState; Memory for a place by address), and the
+// ROM's data (RomPtr).
 //
-// A module keeps the original's memory and I/O behavior exactly: its state
-// stays where the game keeps it (WRAM, HRAM), read and written through the
-// memory map like the original code does, so the rest of the game, save
-// states and the tests see the same bytes. What it drops is the CPU-level
-// detail: registers, flags, and the return addresses and temporaries the asm
-// pushes. Its entry points are registered like other ported routines, with
-// a register contract for their callers (see PORT_EX), and the difftest
-// checks them against the original: memory, I/O and the contract registers.
+// The game keeps the original's memory and I/O behaviour exactly, so save
+// states and the tests see the same bytes: the tests run the original's
+// routines and the game's on the same state, and compare them
+// (tests/hooks).
 #pragma once
 
 #include "constants.h"
 #include "gb.h"
-#include "hooks.h"
 #include "syms.h"
 
 #include <cstddef>
@@ -621,41 +616,10 @@ private:
 
 } // namespace wl3
 
-// An entry point of a C++ module, registered as a hook on the label `name`
-// like PORT_EX in ported.h (tools/gen.c finds these too). `clobbers` lists
-// the registers (R_* in hooks.h) that its callers don't use after it, whose
-// exit values needn't match the original's; the others must.
-#define PORT_EX(name, flags, clobbers) \
-	static void port_##name(GB *gb); \
-	extern "C" const PortInfo portinfo_##name; \
-	const PortInfo portinfo_##name = {#name, port_##name, (flags), (clobbers)}; \
-	static void port_##name(GB *gb)
-#define PORT(name) PORT_EX(name, 0, 0)
-
-// A local label (Parent.local), as PORT_LOCAL_EX in ported.h.
-#define PORT_LOCAL_EX(parent, local, flags, clobbers) \
-	static void port_##parent##__##local(GB *gb); \
-	extern "C" const PortInfo portinfo_##parent##__##local; \
-	const PortInfo portinfo_##parent##__##local = {#parent "." #local, port_##parent##__##local, (flags), (clobbers)}; \
-	static void port_##parent##__##local(GB *gb)
-
-// A HOOK_MANUAL_RET entry point's jump onwards (as in ported.h).
-#define JUMP_TO(addr) (gb->cpu.pc = static_cast<uint16_t>(addr))
-
-// Every register: for an entry point whose callers use none after it.
-#define ALL_REGISTERS (R_A | R_F | R_B | R_C | R_D | R_E | R_H | R_L)
-
-// hTransferVirtualOAM (a = wVirtualOAM's page), as a direct call
-inline void transfer_virtual_oam(GB *gb)
-{
-	if (!ram_transfer_virtual_oam(gb))
-		gb_call(gb, hTransferVirtualOAM);
-}
-
 // A direct call into the routine at bank:addr, which the
 // CPU never reaches: lets the per-frame trace's PC callback see the entry as
 // if it had (trace.c's sites, which hand the native code the asm's LY read
-// there). Through the routine's hook, the CPU already did.
+// there). In a test of the routine, the CPU already did.
 inline void trace_entry(GB *gb, uint8_t bank, uint16_t addr)
 {
 	if (!gb->pc_cb || gb->cpu.pc == addr)
@@ -665,10 +629,5 @@ inline void trace_entry(GB *gb, uint8_t bank, uint16_t addr)
 	gb->pc_cb(gb, bank);
 	gb->cpu.pc = pc;
 }
-
-// A routine the module implements inside, with no hook of its own (its
-// callers are all in the module): marks it ported for the progress report.
-// Use as PORT_COVERED(Label);
-#define PORT_COVERED(name) extern int port_covered_##name
 
 #include "structs.hpp"

@@ -1,7 +1,4 @@
-// Home's Wario primitives as plain functions (src/home/move_wario.asm,
-// wario_mechanics2.asm), for C++ code to call directly; their hooks
-// (wario.cpp) wrap them for register-level callers (the Wario states),
-// leaving the registers the asm leaves.
+// Moving Wario (src/home/move_wario.asm, wario_mechanics2.asm).
 #pragma once
 
 #include "../native.hpp"

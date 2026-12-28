@@ -53,11 +53,3 @@ void return_to_level_from_golf(GB *gb)
 }
 
 } // namespace wl3::home
-
-using namespace wl3::home;
-
-// State handlers: they return to the game loop, which reads no register
-PORT_EX(ReturnToPendingLevelState, 0, ALL_REGISTERS) { return_to_pending_level_state(gb); }
-PORT_EX(ReturnToMap, 0, ALL_REGISTERS) { return_to_map(gb); }
-PORT_EX(ReturnToMapFromLevel, 0, ALL_REGISTERS) { return_to_map_from_level(gb); }
-PORT_EX(ReturnToLevelFromGolf, 0, ALL_REGISTERS) { return_to_level_from_golf(gb); }

@@ -230,15 +230,3 @@ void set_object_block(GB *gb, ObjectSlot object, uint8_t nybble) { ObjectMap(gb)
 void clear_object_block(GB *gb, ObjectSlot object) { ObjectMap(gb).clear(object.addr()); }
 
 } // namespace wl3::level
-
-using wl3::level::ObjectMap;
-
-// No caller reads a register these leave. (SpawnRowEdgeObjects goes down a
-// column of blocks, for a scroll along a row, and SpawnColEdgeObjects
-// across.)
-PORT_EX(SpawnRowEdgeObjects, 0, ALL_REGISTERS) { ObjectMap(gb).spawn_column(); }
-PORT_EX(SpawnColEdgeObjects, 0, ALL_REGISTERS) { ObjectMap(gb).spawn_row(); }
-PORT_EX(Func_896f, 0, ALL_REGISTERS) { ObjectMap(gb).spawn_in_view(); }
-PORT_EX(DespawnObject, 0, ALL_REGISTERS) { ObjectMap(gb).despawn(static_cast<uint16_t>(REG_HL(gb) - OBJ_UNK_02)); }
-PORT_EX(Func_ba42, 0, ALL_REGISTERS) { ObjectMap(gb).set(static_cast<uint16_t>(REG_HL(gb) - OBJ_UNK_02), gb->cpu.e); }
-PORT_EX(Func_bb2d, 0, ALL_REGISTERS) { ObjectMap(gb).clear(static_cast<uint16_t>(REG_HL(gb) - OBJ_UNK_02)); }

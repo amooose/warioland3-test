@@ -101,9 +101,7 @@ private:
 
 // A golf hole (hole.asm): Wario hits the Para-Goom towards the hole, over
 // fairway, rough, bunkers, water and out of bounds, in as few strokes as
-// he can. The V-Blank functions it copies to wVBlankFunc and
-// HoldGolfWarioLastFrame (called from home code) are still register-level C
-// (src/ported/engine/golf/hole_ram.c).
+// he can.
 class GolfHole : public GolfScreen {
 public:
 	using GolfScreen::GolfScreen;

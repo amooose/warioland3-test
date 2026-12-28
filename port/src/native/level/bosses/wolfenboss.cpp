@@ -797,9 +797,3 @@ static const ObjectUpdates UPDATES{
 };
 
 } // namespace wl3::level
-
-using wl3::level::Wolfenboss;
-using wl3::level::WolfenbossHelper;
-
-
-PORT_EX(Func_56326, 0, ALL_REGISTERS) { WolfenbossHelper(gb).platform_done(); }

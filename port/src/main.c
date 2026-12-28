@@ -1,13 +1,14 @@
 // Wario Land 3 PC port: SDL2 frontend and command line.
+#include "game.h"
 #include "gb.h"
-#include "hooks.h"
 #include "input.h"
 #include "png.h"
 #include "savestate.h"
 #include "sha1.h"
-#include "symtab.h"
+#include "syms.h"
 #if WL3_INTERPRETER
 #include "difftest.h"
+#include "hooks.h"
 #include "trace.h"
 #endif
 
@@ -219,7 +220,28 @@ static void start_recording(Frontend *fe, GB *gb)
 	recorder_start(&fe->recorder, (int)gb->frame_count, state, len);
 }
 
-// Runs between instructions when no native routine is in progress.
+// The game goes on from a state saved between two of its frames. The
+// development build, which can also save one in the middle of the original's
+// code, goes on from that on its CPU.
+static bool load_state_file(GB *gb, const char *path)
+{
+#if WL3_INTERPRETER
+	return savestate_load_file(gb, path);
+#else
+	size_t len;
+	uint8_t *now = savestate_save(gb, &len);
+	bool ok = savestate_load_file(gb, path);
+	if (ok && !game_can_play(gb)) {
+		fprintf(stderr, "%s was saved in the middle of a frame, by the development build: only it can load it\n", path);
+		savestate_load(gb, now, len);
+		ok = false;
+	}
+	free(now);
+	return ok;
+#endif
+}
+
+// Runs between two frames of the game (or, on the CPU, two instructions).
 static void do_pending(Frontend *fe, GB *gb)
 {
 	if (fe->pending_save) {
@@ -230,7 +252,7 @@ static void do_pending(Frontend *fe, GB *gb)
 		fe->pending_save = NULL;
 	}
 	if (fe->pending_load) {
-		if (savestate_load_file(gb, fe->pending_load)) {
+		if (load_state_file(gb, fe->pending_load)) {
 			printf("frame %llu: loaded state from %s\n", (unsigned long long)gb->frame_count, fe->pending_load);
 			if (fe->record_path)
 				start_recording(fe, gb);
@@ -239,22 +261,17 @@ static void do_pending(Frontend *fe, GB *gb)
 	}
 }
 
-// The top of the native frame loop, where states are saved and loaded once
-// the game runs in it. A loaded state leaves the loop: the main loop below
-// runs from the state's pc, back into the loop at .GameLoop.
+// Between two frames of the game, where states are saved and loaded
 static void on_loop(GB *gb)
 {
 	Frontend *fe = gb->user;
-	if (!fe->pending_save && !fe->pending_load && !fe->quit)
-		return;
-	bool loading = fe->pending_load != NULL;
 	do_pending(fe, gb);
 	if (fe->quit)
 		shutdown(fe, gb);
-	if (loading) {
-		gb->in_frame_loop = false;
+#if WL3_INTERPRETER
+	if (!game_can_play(gb)) // a loaded one's: on the CPU until it can
 		longjmp(*(jmp_buf *)gb->reset_unwind, 1);
-	}
+#endif
 }
 
 static void on_frame(GB *gb)
@@ -283,6 +300,7 @@ static void on_frame(GB *gb)
 	}
 	gb->sram_dirty = false;
 
+#if WL3_INTERPRETER
 	if (fe->trace) {
 		uint16_t pc = gb->cpu.pc;
 		const char *name = sym_name_at(pc < 0x4000 ? 0 : gb->rom_bank, pc);
@@ -297,6 +315,7 @@ static void on_frame(GB *gb)
 			printf(" %s=%02x", fe->watch_names[i], gb_read(gb, fe->watch[i]));
 		printf("\n");
 	}
+#endif
 
 	if (fe->wav) {
 		fwrite(gb->apu.buffer, 4, (size_t)gb->apu.buffer_len, fe->wav);
@@ -370,9 +389,6 @@ static void usage(const char *argv0)
 		"  --sav PATH            battery save file (default: ROM path with .sav;\n"
 		"                        headless runs only use one if this is given)\n"
 		"  --scale N             window scale (default 4)\n"
-		"  --no-hooks            run everything in the interpreter\n"
-		"  --hooks               use the ported routines even when recording or\n"
-		"                        replaying (which otherwise use the original's timing)\n"
 		"\n"
 		"  --record PATH         record your input to an input script (plus PATH.state)\n"
 		"  --input PATH          play an input script (see src/input.h for the format)\n"
@@ -383,6 +399,12 @@ static void usage(const char *argv0)
 		"  --frames N            stop after running N frames\n"
 		"  --screenshot N:PATH   write a PNG of frame N (repeatable)\n"
 		"  --wav PATH            record the audio output\n"
+#if WL3_INTERPRETER
+		"\n"
+		"  development:\n"
+		"  --no-hooks            run the original's code\n"
+		"  --hooks               use the game's code even when recording or\n"
+		"                        replaying (which otherwise use the original's timing)\n"
 		"  --difftest            check every ported routine against the original asm\n"
 		"  --play-banks          with --difftest or --fuzz: the ported routines run\n"
 		"                        without ROM bank switches, as in play, a wrong bank\n"
@@ -408,6 +430,7 @@ static void usage(const char *argv0)
 		"                        was reached (by a native call, a jump or an interrupt)\n"
 		"  --break LABEL         print recent instructions whenever LABEL is reached\n"
 		"  --watch LABEL         print the byte at LABEL every frame (repeatable)\n"
+#endif
 		"\n"
 		"Frame numbers count from power-on, and carry on from a loaded state.\n"
 		"\n"
@@ -452,23 +475,24 @@ static const char *default_rom(void)
 	return file_exists(path) ? path : WL3_DEFAULT_ROM;
 }
 
-// The port's code refers to the ROM by address, so it only works with the
+// The game reads its data from the ROM by address, so it only works with the
 // exact ROM its labels were built from.
 static bool check_rom(const GB *gb, const char *path)
 {
 	char sha1[41];
 	sha1_hex(gb->rom, gb->rom_size, sha1);
-	if (!strcmp(sha1, wl3_rom_sha1))
+	if (!strcmp(sha1, WL3_ROM_SHA1))
 		return true;
 	fprintf(stderr,
 		"%s is not the Wario Land 3 ROM this port was built for\n"
 		"  its SHA-1:  %s\n"
 		"  expected:   %s\n"
 		"(Wario Land 3 for the Game Boy Color, worldwide release)\n",
-		path, sha1, wl3_rom_sha1);
+		path, sha1, WL3_ROM_SHA1);
 	return false;
 }
 
+#if WL3_INTERPRETER
 // --hook-report: written at exit, however the run ends
 static const char *hook_report_path;
 
@@ -477,6 +501,7 @@ static void write_hook_report(void)
 	if (!hooks_write_report(hook_report_path))
 		fprintf(stderr, "can't write %s\n", hook_report_path);
 }
+#endif
 
 static bool parse_frame_file(char *spec, FrameFile *out)
 {
@@ -494,14 +519,16 @@ int main(int argc, char **argv)
 {
 	const char *rom_path = NULL;
 	const char *sav_path = NULL, *input_path = NULL, *load_state = NULL;
-	const char *break_sym = NULL;
 	int scale = 4, run_frames = 0;
+#if WL3_INTERPRETER
+	const char *break_sym = NULL;
 	bool no_hooks = false, force_hooks = false, difftest = false;
 	const char *coverage_path = NULL, *fuzz_routine = NULL;
 	const char *trace_write_path = NULL, *trace_check_path = NULL, *asm_profile_path = NULL;
 	const char *romx_report_path = NULL;
 	bool fuzz = false, fuzz_verbose = false;
 	int fuzz_variants = 0, fuzz_shard_i = 0, fuzz_shard_n = 1;
+#endif
 	static Frontend fe;
 
 	for (int i = 1; i < argc; i++) {
@@ -518,14 +545,13 @@ int main(int argc, char **argv)
 		else if (!strcmp(a, "--record") && next) fe.record_path = argv[++i];
 		else if (!strcmp(a, "--load-state") && next) load_state = argv[++i];
 		else if (!strcmp(a, "--frames") && next) run_frames = atoi(argv[++i]);
-		else if (!strcmp(a, "--no-hooks")) no_hooks = true;
-		else if (!strcmp(a, "--hooks")) force_hooks = true;
 		else if (!strcmp(a, "--headless")) fe.headless = true;
-		else if (!strcmp(a, "--difftest")) difftest = true;
 #if WL3_INTERPRETER
+		else if (!strcmp(a, "--hooks")) force_hooks = true;
+		else if (!strcmp(a, "--no-hooks")) no_hooks = true;
+		else if (!strcmp(a, "--difftest")) difftest = true;
 		else if (!strcmp(a, "--screen-diffs") && next) trace_screen_diffs(argv[++i]);
 		else if (!strcmp(a, "--play-banks")) difftest_play_banks();
-#endif
 		else if (!strcmp(a, "--trace-write") && next) trace_write_path = argv[++i];
 		else if (!strcmp(a, "--trace-check") && next) trace_check_path = argv[++i];
 		else if (!strcmp(a, "--asm-profile") && next) asm_profile_path = argv[++i];
@@ -546,6 +572,9 @@ int main(int argc, char **argv)
 		else if (!strcmp(a, "--hook-report") && next) hook_report_path = argv[++i];
 		else if (!strcmp(a, "--break") && next) break_sym = argv[++i];
 		else if (!strcmp(a, "--watch") && next && fe.nwatch < 16) fe.watch_names[fe.nwatch++] = argv[++i];
+#else
+		else if (!strcmp(a, "--hooks")) {} // always
+#endif
 		else if (!strcmp(a, "--wav") && next) {
 			fe.wav = fopen(argv[++i], "wb");
 			if (fe.wav)
@@ -571,6 +600,7 @@ int main(int argc, char **argv)
 		rom_path = default_rom();
 	if (!gb_init(&gb, rom_path) || !check_rom(&gb, rom_path))
 		return 1;
+#if WL3_INTERPRETER
 	if (break_sym) {
 		int bank;
 		uint16_t addr;
@@ -592,27 +622,19 @@ int main(int argc, char **argv)
 	hooks_init(&gb);
 	if (hook_report_path)
 		atexit(write_hook_report);
-	// Ported routines take no emulated time, so with them the game spends
-	// less time on slow frames and loading than the original does, and
-	// button presses at fixed frame numbers land at different moments.
-	// Recordings and replays therefore use the original's timing: then a
-	// recording stays valid however much of the game gets ported, and
-	// replays exactly in the difftest (which always uses that timing).
-#if WL3_INTERPRETER
-	if (no_hooks || ((fe.record_path || input_path) && !force_hooks))
-		hooks_set_enabled(false);
+	// The game's own code takes no emulated time, so it spends less time on
+	// slow frames and loading than the original does, and button presses at
+	// fixed frame numbers land at different moments. Recordings and replays
+	// therefore use the original's code and timing: then a recording stays
+	// valid whatever changes in the game, and replays exactly in the
+	// difftest (which always uses that timing).
+	const bool original = no_hooks || ((fe.record_path || input_path) && !force_hooks);
+	hooks_set_enabled(!original);
 #else
-	// Without the interpreter, everything runs natively; a recording made
-	// here replays the same way elsewhere with --hooks.
-	(void)force_hooks;
-	if (no_hooks || difftest || coverage_path || fuzz || trace_write_path || trace_check_path ||
-		asm_profile_path || break_sym) {
-		fprintf(stderr, "--no-hooks, --difftest, --coverage, --fuzz, --trace-write, --trace-check,\n"
-			"--asm-profile and --break need the interpreter: build with -DWL3_INTERPRETER=ON\n");
-		return 1;
-	}
+	// (a recording made here replays the same way elsewhere with --hooks)
+	const bool original = false;
 #endif
-	if (hooks_enabled())
+	if (!original)
 		gb.ppu.draw_frame = native_draw_frame;
 
 	if (input_path) {
@@ -651,8 +673,6 @@ int main(int argc, char **argv)
 		}
 		return difftest_run(&gb, script, end) ? 0 : 1;
 	}
-#else
-	(void)fuzz_variants, (void)fuzz_routine, (void)fuzz_shard_i, (void)fuzz_shard_n, (void)fuzz_verbose;
 #endif
 
 	// Headless runs are tests and tools: they leave the player's save alone
@@ -663,7 +683,7 @@ int main(int argc, char **argv)
 	fe.frames_since_sram_write = -1;
 	fe.state_path = replace_ext(rom_path, ".state");
 
-	if (load_state && !savestate_load_file(&gb, load_state))
+	if (load_state && !load_state_file(&gb, load_state))
 		return 1;
 	if (run_frames)
 		fe.stop_frame = (int)gb.frame_count + run_frames;
@@ -678,11 +698,14 @@ int main(int argc, char **argv)
 	gb.loop_cb = on_loop;
 	gb.user = &fe;
 
-	// A reset reached from native code comes back here (see reset_unwind).
+#if WL3_INTERPRETER
+	// The CPU runs the original; or, for the game, only a state saved in the
+	// middle of the original's code, to where the game goes on from it. A
+	// loaded state comes back here for that.
 	static jmp_buf reset;
 	gb.reset_unwind = &reset;
 	setjmp(reset);
-	for (;;) {
+	while (original || !game_can_play(&gb)) {
 		if ((fe.pending_save || fe.pending_load || fe.quit) && gb.call_depth == 0) {
 			do_pending(&fe, &gb);
 			if (fe.quit)
@@ -690,4 +713,7 @@ int main(int argc, char **argv)
 		}
 		gb_tick(&gb, cpu_step(&gb));
 	}
+#endif
+	game_play(&gb);
+	return 0;
 }

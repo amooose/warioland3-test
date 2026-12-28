@@ -1,7 +1,5 @@
-// Home's memory routines as plain functions (src/home/copy.asm,
-// clear_memory.asm, decompress.asm, far_decompress.asm), for C++ modules
-// to call directly. Their hooks (memory.cpp) wrap them for register-level
-// callers, leaving the registers the asm leaves.
+// Filling, copying and decompressing memory (src/home/copy.asm,
+// clear_memory.asm, decompress.asm, far_decompress.asm).
 #pragma once
 
 #include "../native.hpp"

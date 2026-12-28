@@ -403,9 +403,3 @@ static const ObjectUpdates UPDATES{
 };
 
 } // namespace wl3::level
-
-using wl3::level::Wormwould;
-using wl3::level::WormwouldHelper;
-
-
-PORT_EX(RollingRockFunc, 0, ALL_REGISTERS) { wl3::level::through_h(gb); WormwouldHelper(gb).rock(); }

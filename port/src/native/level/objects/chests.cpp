@@ -95,9 +95,3 @@ static const ObjectUpdates UPDATES{
 };
 
 } // namespace wl3::level
-
-using Chest = wl3::level::Chest;
-
-PORT_EX(DeinitChest, 0, ALL_REGISTERS) { wl3::Memory mem(gb); mem.cur_obj_flags() = 0; }
-PORT_EX(ChestFunc, 0, ALL_REGISTERS) { Chest(gb).init(); }
-PORT_EX(TreasureFunc, 0, ALL_REGISTERS) { Chest(gb).treasure(REG_DE(gb)); }

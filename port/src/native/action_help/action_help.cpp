@@ -360,20 +360,3 @@ void run_action_help(GB *gb)
 }
 
 } // namespace wl3::action_help
-
-// MainStateTable calls it, whose caller sets every register it uses after
-PORT_EX(ActionHelpStateTable, 0, ALL_REGISTERS) { wl3::action_help::run_action_help(gb); }
-
-// The routines implemented inside this module (they have no hooks).
-PORT_COVERED(_ActionHelpStateTable);
-PORT_COVERED(InitActionHelp);
-PORT_COVERED(UpdateActionHelp);
-PORT_COVERED(ExecuteMainPowerUpActionHelp);
-PORT_COVERED(ExecuteSpecialPowerUpActionHelp);
-PORT_COVERED(VBlank_1fb6b7);
-PORT_COVERED(Func_1fb6f7);
-PORT_COVERED(LoadActionHelpCommonPals);
-PORT_COVERED(LoadActionHelpPowerUpPals);
-PORT_COVERED(LoadActionHelpGfx);
-PORT_COVERED(LoadActionHelpBGMaps);
-PORT_COVERED(LoadActionHelpSprite);

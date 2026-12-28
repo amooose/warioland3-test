@@ -191,8 +191,3 @@ static const ObjectUpdates UPDATES{
 };
 
 } // namespace wl3::level
-
-using Torch = wl3::level::Torch;
-
-PORT_EX(Func_40c19, 0, ALL_REGISTERS) { Torch(gb).ember_towards_wario(); }
-PORT_EX(TorchEmberCommonFunc, 0, ALL_REGISTERS) { Torch(gb).ember(); }

@@ -1,6 +1,4 @@
-// Home's floor transitions as plain functions (src/home/floor_transition.asm),
-// for C++ modules to call directly; their hooks (floor_transition.cpp)
-// wrap them, leaving the registers the asm leaves.
+// Floor transitions (src/home/floor_transition.asm).
 #pragma once
 
 #include "../native.hpp"

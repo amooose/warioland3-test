@@ -188,7 +188,3 @@ static const ObjectUpdates UPDATES{
 };
 
 } // namespace wl3::level
-
-using Bubble = wl3::level::Bubble;
-
-PORT_LOCAL_EX(BubbleFunc, Func_47c88, 0, ALL_REGISTERS) { Bubble(gb).rise(); }

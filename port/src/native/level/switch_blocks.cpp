@@ -29,6 +29,3 @@ void SwitchBlocks::update()
 }
 
 } // namespace wl3::level
-
-// No caller reads a register it leaves
-PORT_EX(UpdateSwitchableBlocks, 0, ALL_REGISTERS) { wl3::level::SwitchBlocks(gb).update(); }

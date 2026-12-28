@@ -34,6 +34,3 @@ void LevelClock::tick()
 void tick_level_time(GB *gb) { LevelClock(gb).tick(); }
 
 } // namespace wl3::level
-
-// No caller reads a register it leaves
-PORT_EX(TickLevelTime, 0, ALL_REGISTERS) { wl3::level::tick_level_time(gb); }

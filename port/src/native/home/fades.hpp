@@ -1,6 +1,4 @@
-// Home's palette fades as plain functions (src/home/fade.asm), for C++
-// modules to call directly; their hooks (fades.cpp) wrap them for
-// register-level callers, leaving the registers the asm leaves.
+// Palette fades (src/home/fade.asm).
 //
 // A fade runs a step per frame on wTempBGPals and wTempOBPals (RGB555),
 // which a V-Blank function applies. Its first frame installs that function

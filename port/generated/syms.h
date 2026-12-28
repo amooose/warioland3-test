@@ -2,6 +2,9 @@
 #ifndef WL3_SYMS_H
 #define WL3_SYMS_H
 
+// The ROM these labels are of
+#define WL3_ROM_SHA1 "bb7877309834441fd03adb7fa65738e5d5b2d7ba"
+
 #define ADDR_JumpTable 0x0028
 #define BANK_JumpTable 0x00
 #define ADDR_VBlankVector 0x0040

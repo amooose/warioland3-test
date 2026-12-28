@@ -24,7 +24,3 @@ void draw_level(GB *gb)
 }
 
 } // namespace wl3::pause
-
-// ends on DrawObjects, which leaves b to l as it pleases; ExitPauseMenu and
-// ReturnToLevelFromGolf read none after it (live.py)
-PORT_EX(DrawLevelObjectsAfterLevelReturn, 0, ALL_REGISTERS) { wl3::pause::draw_level(gb); }

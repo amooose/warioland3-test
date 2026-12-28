@@ -40,7 +40,7 @@ void SuperGrabGlovesDemo::run_state()
 		next_state();
 		break;
 	case 5: throw_count(); break;
-	case 6: throw_arc(ADDR_ActionHelp_ShowCountRichtertoffStun); break;
+	case 6: throw_arc(&SuperGrabGlovesDemo::show_count_richtertoff_stun); break;
 	case 7: wait_then_walk(); break;
 	case 8: grab(); break;
 	case 9: lift(); break;
@@ -60,7 +60,7 @@ void SuperGrabGlovesDemo::run_state()
 		next_state();
 		break;
 	case 12: throw_count(); break;
-	case 13: high_throw_arc(ADDR_ActionHelp_ShowCountRichtertoffStun); break;
+	case 13: high_throw_arc(&SuperGrabGlovesDemo::show_count_richtertoff_stun); break;
 	case 14: wait_then_walk(); break;
 	case 15: grab(); break;
 	case 16: lift(); break;
@@ -79,7 +79,7 @@ void SuperGrabGlovesDemo::run_state()
 		next_state();
 		break;
 	case 20: charged(); break;
-	case 21: charged_throw(ADDR_ActionHelp_ShowCountRichtertoffThrown); break;
+	case 21: charged_throw(&SuperGrabGlovesDemo::show_count_richtertoff_thrown); break;
 	case 22: hit_wall(); break;
 	case 23: enemy_gone(); break;
 	case 24: walk_off([this] { start(); }); break;
@@ -147,7 +147,7 @@ void GrabDemo::idle_when_done()
 }
 
 // The enemy's flight: forwards to the ground, then a bounce.
-void GrabDemo::throw_arc(uint16_t stun, bool pillar)
+void GrabDemo::throw_arc(Show stun, bool pillar)
 {
 	idle_when_done();
 	uint8_t t = ++timer();
@@ -188,14 +188,14 @@ void GrabDemo::throw_arc(uint16_t stun, bool pillar)
 	else if ((y += 2) >= 0x40) {
 		y = 0x40;
 		show_wario_idle();
-		call(stun);
+		(this->*stun)();
 		timer() = 0x20;
 		next_state();
 	}
 }
 
 // The high throw: up, over and down, then a bounce in place.
-void GrabDemo::high_throw_arc(uint16_t stun)
+void GrabDemo::high_throw_arc(Show stun)
 {
 	idle_when_done();
 	uint8_t t = ++timer();
@@ -237,7 +237,7 @@ void GrabDemo::high_throw_arc(uint16_t stun)
 	else if ((y += 2) >= 0x40) {
 		y = 0x40;
 		show_wario_idle();
-		call(stun);
+		(this->*stun)();
 		timer() = 0x30;
 		next_state();
 	}
@@ -265,13 +265,13 @@ void GrabDemo::charged()
 	next_state();
 }
 
-void GrabDemo::charged_throw(uint16_t thrown)
+void GrabDemo::charged_throw(Show thrown)
 {
 	play_sfx_rept(30, SFX_FULLY_CHARGED_THROW);
 	if (!timer_done())
 		return;
 	show_wario_fully_charged_throw();
-	call(thrown);
+	(this->*thrown)();
 	clear_buttons();
 	next_state();
 }
@@ -299,32 +299,3 @@ void GrabDemo::enemy_gone()
 }
 
 } // namespace wl3::action_help
-
-// Called from ActionHelp (src/native/action_help/action_help.cpp) only.
-PORT_COVERED(SuperGrabGloveActionHelp);
-PORT_COVERED(Func_1fb179);
-PORT_COVERED(Func_1fb1b1);
-PORT_COVERED(Func_1fb1ac);
-PORT_COVERED(Func_1fb1d4);
-PORT_COVERED(Func_1fb1f6);
-PORT_COVERED(Func_1fb248);
-PORT_COVERED(Func_1fb25d);
-PORT_COVERED(Func_1fb270);
-PORT_COVERED(Func_1fb2f2);
-PORT_COVERED(Func_1fb302);
-PORT_COVERED(Func_1fb324);
-PORT_COVERED(Func_1fb376);
-PORT_COVERED(Func_1fb385);
-PORT_COVERED(Func_1fb397);
-PORT_COVERED(Func_1fb3aa);
-PORT_COVERED(Func_1fb43e);
-PORT_COVERED(Func_1fb44e);
-PORT_COVERED(Func_1fb470);
-PORT_COVERED(Func_1fb4c2);
-PORT_COVERED(Func_1fb4d2);
-PORT_COVERED(Func_1fb4ed);
-PORT_COVERED(Func_1fb4fa);
-PORT_COVERED(Func_1fb52b);
-PORT_COVERED(Func_1fb555);
-PORT_COVERED(Func_1fb579);
-PORT_COVERED(Func_1fb58e);

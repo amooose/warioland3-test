@@ -1,10 +1,7 @@
-// Home's object map positions as plain functions (src/home/object_pos.asm),
-// for C++ modules to call directly. The object map (in SRAM, a byte per 2
-// blocks across: two object indices, a nybble each) is addressed by a row
-// page ($a0 up) and a column byte ($b0 up); the parity picks the nybble
-// (1: the even block, the high nybble). Their hooks (object_pos.cpp) wrap
-// them for register-level callers, leaving the registers the asm does (a
-// and f aside, which no caller reads: live.py).
+// Places in the object map (src/home/object_pos.asm). The map (in SRAM, a
+// byte per 2 blocks across: two object indices, a nybble each) is addressed
+// by a row page ($a0 up) and a column byte ($b0 up); the parity picks the
+// nybble (1: the even block, the high nybble).
 #pragma once
 
 #include "../native.hpp"

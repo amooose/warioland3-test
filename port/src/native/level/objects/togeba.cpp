@@ -165,9 +165,3 @@ static const ObjectUpdates UPDATES{
 };
 
 } // namespace wl3::level
-
-using Togeba = wl3::level::Togeba;
-
-PORT_LOCAL_EX(TogebaFunc, Func_48d9b, 0, ALL_REGISTERS) { Togeba(gb).reset(); }
-PORT_LOCAL_EX(TogebaFunc, Func_48e2b, 0, ALL_REGISTERS) { Togeba(gb).right_itself(); }
-PORT_LOCAL_EX(TogebaFunc, Func_48e3e, 0, ALL_REGISTERS) { Togeba(gb).righting(); }

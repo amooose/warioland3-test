@@ -250,9 +250,3 @@ void GolfBuilding::step()
 }
 
 } // namespace wl3::overworld
-
-using wl3::overworld::GolfBuilding;
-
-// Farcalled by the map's sub-state table (C++).
-PORT_EX(_GolfBuilding, 0, ALL_REGISTERS) { GolfBuilding(gb).init(); }
-PORT_EX(Func_adbfe, 0, ALL_REGISTERS) { GolfBuilding(gb).update(); }

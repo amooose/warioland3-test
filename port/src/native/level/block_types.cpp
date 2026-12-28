@@ -303,7 +303,7 @@ void BlockTypes::stand_facing_away(uint16_t frameset)
 	mem_.wario_oam_bank() = BANK_OAM_14a82;
 	mem_.wario_oam_ptr() = ADDR_OAM_14a82;
 	mem_.wario_frameset_ptr() = frameset;
-	routines_.in_bank(BANK_OAM_14000, ADDR_UpdateWarioAnimation, [&] { home::update_wario_animation_regs(gb_, BANK_OAM_14000); });
+	routines_.in_bank(BANK_OAM_14000, ADDR_UpdateWarioAnimation, [&] { home::update_wario_animation(gb_, BANK_OAM_14000); });
 }
 
 BlockTypes::Touch BlockTypes::enter_pipe(bool down)

@@ -1,5 +1,4 @@
-// The level's block map in SRAM (src/home/decompress_level_data.asm), for
-// C++ modules to call directly.
+// The level's block map in SRAM (src/home/decompress_level_data.asm).
 #pragma once
 
 #include "../native.hpp"

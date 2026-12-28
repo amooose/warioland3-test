@@ -1,10 +1,6 @@
 // What the power-up demonstrations (power_ups/*.asm) share: a state machine
 // on wActionHelpState that moves Wario, an enemy or object (object 4) and
 // block debris (object 5), and shows the inputs that do it.
-//
-// The prompts, Wario's animations and the other helpers they call
-// (common1.asm, LoadActionHelpSprite_Far...) are still register-level C,
-// called by address.
 #pragma once
 
 #include "../home/system.hpp"
@@ -65,8 +61,9 @@ protected:
 	void approach_last_slide();
 
 	// the ground shaking after a ground pound: the screen bobs, at_5 is
-	// called 5 frames from the end; whether it's over
-	bool ground_shake(uint16_t at_5);
+	// run 5 frames from the end; whether it's over
+	using Show = void (Demo::*)();
+	bool ground_shake(Show at_5);
 
 	// an object with its OAM data (and bank) set, and its animation not
 	// ended
@@ -109,20 +106,6 @@ protected:
 	void animate_wario(uint8_t bank); // UpdateObjAnim with bank mapped
 	void load_wario_sprite(); // LoadActionHelpWarioSprite
 
-	// a show routine passed by address: its C++ (the ones the demos pass),
-	// else run by address
-	void call(uint16_t addr)
-	{
-		switch (addr) {
-		case ADDR_ActionHelp_ShowWarioIdle: show_wario_idle(); return;
-		case ADDR_ActionHelp_ShowWarioJump: show_wario_jump(); return;
-		case ADDR_ActionHelp_ShowParaGoomStun: show_paragoom_stun(); return;
-		case ADDR_ActionHelp_ShowParaGoomThrown: show_paragoom_thrown(); return;
-		case ADDR_ActionHelp_ShowCountRichtertoffStun: show_count_richtertoff_stun(); return;
-		case ADDR_ActionHelp_ShowCountRichtertoffThrown: show_count_richtertoff_thrown(); return;
-		default: routines_.call(addr); return;
-		}
-	}
 	void load_pals_without_water(); // LoadActionHelpPalsWithoutWater, farcalled
 
 	// common1.asm: the shared states
@@ -420,10 +403,10 @@ protected:
 	void idle_when_done();
 	// the throw's arc: forwards to the ground, a bounce, then stun (the
 	// enemy's stunned look); with pillar, the enemy breaks it on the way
-	void throw_arc(uint16_t stun, bool pillar = false);
-	void high_throw_arc(uint16_t stun); // up, over, down and a bounce
+	void throw_arc(Show stun, bool pillar = false);
+	void high_throw_arc(Show stun); // up, over, down and a bounce
 	void charged(); // Func_1f9afb, Func_1fb4fa
-	void charged_throw(uint16_t thrown); // Func_1f9b2c, Func_1fb52b
+	void charged_throw(Show thrown); // Func_1f9b2c, Func_1fb52b
 	void hit_wall(); // Func_1f9b56, Func_1fb555
 	void enemy_gone(); // Func_1f9b7a, Func_1fb579
 	template <class F>

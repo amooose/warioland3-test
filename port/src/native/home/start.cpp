@@ -1,5 +1,6 @@
 // The game (src/home/start.asm): what a boot or a reset sets up, then a
 // frame after the other.
+#include "../../game.h"
 #include "../audio/audio.hpp"
 #include "../engine/main_state_table.hpp"
 #include "../level/frame.hpp"
@@ -23,8 +24,10 @@ public:
 	explicit Game(GB *gb) : gb_(gb), mem_(gb), routines_(gb) {}
 
 	[[noreturn]] void run(); // from the top of a frame on
+	void power_on();
 	void boot(); // InitWithoutDemoPowerUpReset, up to the first frame
 
+	bool resume();
 	bool frame(); // a frame's logic; false to restart the game
 	void end_of_frame(); // once the V-Blank function ran
 	void play_requested_sounds();
@@ -47,27 +50,54 @@ private:
 	Routines routines_;
 };
 
+// ---- Where a machine's state is ----
+
+// The original's place in its code tells: power-on, the top of its loop, or
+// the wait for the V-Blank at the end of it
+constexpr uint16_t POWER_ON = ADDR_EntryPoint;
+constexpr uint16_t TOP_OF_LOOP = ADDR_InitWithoutDemoPowerUpReset__GameLoop;
+constexpr uint16_t WAIT = ADDR_InitWithoutDemoPowerUpReset__after_halt - 1; // its halt
+constexpr uint16_t WAIT_END = ADDR_InitWithoutDemoPowerUpReset__wait_vblank_exec + 6; // and loop
+
+bool waiting_for_vblank(const GB *gb) { return gb->cpu.pc >= WAIT && gb->cpu.pc < WAIT_END; }
+
 // ---- A frame ----
+
+// Goes on from the machine's state; whether it's a wait for the V-Blank
+bool Game::resume()
+{
+	if (gb_->cpu.pc == POWER_ON)
+		power_on();
+	gb_->cpu.halted = false;
+	return waiting_for_vblank(gb_);
+}
 
 void Game::run()
 {
+	bool resumed = false, waiting = false;
 	for (;;) {
 		try {
-			for (;;) {
-				// (a saved state is taken, and goes on from, here)
-				gb_->cpu.pc = ADDR_InitWithoutDemoPowerUpReset__GameLoop;
-				gb_->cpu.halted = false;
-				if (gb_->loop_cb)
-					gb_->loop_cb(gb_);
-				if (!frame())
+			if (!resumed) {
+				resumed = true;
+				waiting = resume();
+			}
+			for (;; waiting = false) {
+				if (!waiting) {
+					gb_->cpu.pc = TOP_OF_LOOP; // for a state saved here
+					if (gb_->loop_cb) {
+						gb_->loop_cb(gb_);
+						waiting = resume(); // from one loaded
+					}
+				}
+				if (!waiting && !frame())
 					throw Restart{false};
 				wait_for_vblank();
 				end_of_frame();
 			}
 		} catch (const Restart &restart) {
-			gb_->call_depth = 0;
 			if (!restart.next_demo)
 				mem_.demo_power_up() = 0;
+			waiting = false;
 			boot();
 		}
 	}
@@ -158,6 +188,16 @@ void Game::play_requested_sounds()
 }
 
 // ---- A boot or a reset ----
+
+// a: what the boot ROM left, BOOTUP_A_CGB on a Game Boy Color
+void Game::power_on()
+{
+	mem_.cgb() = gb_->cpu.a == BOOTUP_A_CGB ? TRUE : FALSE;
+	mem_.unused_fffd() = 0;
+	mem_.demo_power_up() = 0;
+	boot();
+	gb_->cpu.pc = TOP_OF_LOOP;
+}
 
 void Game::boot()
 {
@@ -262,96 +302,13 @@ void reset(GB *gb) { restart(gb, false); }
 void debug_reset(GB *gb) { restart(gb, false); }
 void reset_after_demo(GB *gb) { restart(gb, true); }
 
-void play(GB *gb) { Game(gb).run(); }
-
-// a: what the boot ROM left, BOOTUP_A_CGB on a Game Boy Color
-void start(GB *gb)
-{
-	Memory mem(gb);
-	mem.cgb() = gb->cpu.a == BOOTUP_A_CGB ? TRUE : FALSE;
-	mem.unused_fffd() = 0;
-	mem.demo_power_up() = 0;
-	Game(gb).boot();
-}
-
 } // namespace wl3::home
 
-using wl3::home::Game;
+using namespace wl3::home;
 
-// The loop's parts as the CPU runs them, one per dispatch: in play only to
-// get from where a save state was taken to .GameLoop, where the native loop
-// takes over, and checked against the asm by the difftest. (No register is
-// live at .GameLoop or after the halt.)
-namespace {
-
-constexpr uint16_t GAME_LOOP = ADDR_InitWithoutDemoPowerUpReset__GameLoop;
-constexpr uint16_t GAME_LOOP_HALT = ADDR_InitWithoutDemoPowerUpReset__after_halt - 1;
-constexpr uint16_t WAIT_VBLANK_EXEC = ADDR_InitWithoutDemoPowerUpReset__wait_vblank_exec;
-
-} // namespace
-
-PORT_LOCAL_EX(InitWithoutDemoPowerUpReset, GameLoop, HOOK_MANUAL_RET, ALL_REGISTERS)
+bool game_can_play(const GB *gb)
 {
-	if (!gb->test.active)
-		wl3::home::play(gb);
-	if (!Game(gb).frame()) {
-		JUMP_TO(ADDR_Init);
-		return;
-	}
-	gb->cpu.halted = true;
-	JUMP_TO(GAME_LOOP_HALT + 1);
-}
-PORT_LOCAL_EX(InitWithoutDemoPowerUpReset, after_halt, HOOK_MANUAL_RET, ALL_REGISTERS) { JUMP_TO(WAIT_VBLANK_EXEC); }
-PORT_LOCAL_EX(InitWithoutDemoPowerUpReset, wait_vblank_exec, HOOK_MANUAL_RET, ALL_REGISTERS)
-{
-	if (!wl3::Memory(gb).vblank_func_executed()) {
-		// not yet: back here, with interrupts serviced in between
-		JUMP_TO(WAIT_VBLANK_EXEC);
-		return;
-	}
-	Game(gb).end_of_frame();
-	JUMP_TO(GAME_LOOP);
+	return gb->cpu.pc == POWER_ON || (gb->cpu.sp == wStackTop - 1 && (gb->cpu.pc == TOP_OF_LOOP || waiting_for_vblank(gb)));
 }
 
-PORT_EX(DebugReset, HOOK_MANUAL_RET, 0) { JUMP_TO(ADDR_Init); }
-PORT_EX(Start, HOOK_MANUAL_RET, ALL_REGISTERS)
-{
-	wl3::home::start(gb);
-	JUMP_TO(GAME_LOOP);
-}
-PORT_EX(Init, HOOK_MANUAL_RET, ALL_REGISTERS)
-{
-	wl3::Memory(gb).demo_power_up() = 0; // the first demo again
-	JUMP_TO(ADDR_InitWithoutDemoPowerUpReset);
-}
-PORT_EX(InitWithoutDemoPowerUpReset, HOOK_MANUAL_RET, ALL_REGISTERS)
-{
-	Game(gb).boot();
-	JUMP_TO(GAME_LOOP);
-}
-
-PORT_EX(HandleSound, 0, ALL_REGISTERS) { Game(gb).play_requested_sounds(); }
-
-// unreferenced
-PORT_EX(UnreferencedMuteSound, 0, ALL_REGISTERS)
-{
-	wl3::Memory mem(gb);
-	if (mem.sound_muted())
-		return;
-	mem.sfx() = 0;
-	wl3::audio::turn_music_off(gb);
-	wl3::audio::turn_off_sfx(gb, SOUND_OFF);
-	wl3::audio::update(gb);
-	mem.sound_muted() = TRUE;
-}
-
-// unreferenced
-PORT_EX(UnreferencedUnmuteSound, 0, ALL_REGISTERS)
-{
-	wl3::Memory mem(gb);
-	if (!mem.sound_muted())
-		return;
-	mem.sound_muted() = 0;
-	mem.sfx() = 0;
-	wl3::audio::play_new_music_set_noise(gb, mem.music_id_backup());
-}
+void game_play(GB *gb) { Game(gb).run(); }

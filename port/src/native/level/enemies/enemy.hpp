@@ -22,7 +22,7 @@ struct Look {
 class Enemy : public SharedStates {
 public:
 	void update() { run(state()); }
-	void run(uint8_t state); // (the hooks name states too)
+	void run(uint8_t state);
 
 protected:
 	struct Kind {

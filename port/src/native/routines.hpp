@@ -1,7 +1,5 @@
-// Calling home routines from C++. Those with plain C++ versions (home/
-// memory.hpp...) are called directly; for the rest, each wrapper loads the
-// registers the routine takes, calls it as the original's call would, and
-// returns what it returns.
+// The home routines as a module calls them: its ROM sources, given by
+// address alone, are in its own bank.
 #pragma once
 
 #include "audio/audio.hpp"
@@ -12,9 +10,6 @@
 #include "home/system.hpp"
 #include "native.hpp"
 #include "ram.hpp"
-
-extern "C" void port_farcall(GB *gb, int bank, uint16_t addr);
-extern "C" void port_farcall_ret(GB *gb, int bank, uint16_t addr, uint16_t ret);
 
 namespace wl3 {
 
@@ -39,37 +34,6 @@ public:
 			return src;
 		return bank ? RomPtr(gb_, bank, src.address()) : rom(src.address());
 	}
-
-	// any routine, by address (one in a ROMX bank runs from the bank mapped)
-	void call(uint16_t addr)
-	{
-		// in a module with its code bank, a ROMX address is in that bank
-		// (an asm call from there runs it with its own bank mapped)
-		if (bank_ >= 0 && addr >= 0x4000 && addr < 0x8000) {
-			call_in(static_cast<uint8_t>(bank_), addr);
-			return;
-		}
-		gb_call(gb_, addr);
-	}
-	// the routine at bank:addr: in play, a native one runs straight from
-	// there, no bank switched (else as call, the bank mapped)
-	void call_in(uint8_t bank, uint16_t addr)
-	{
-		if (gb_switches_banks(gb_))
-			gb_call(gb_, addr);
-		else if (!gb_call_native_in(gb_, bank, addr))
-			gb_call_asm_in(gb_, bank, addr);
-	}
-
-	// the farcall macro: any routine, with the given ROM bank mapped
-	// (through hCallFunc)
-	void farcall(uint8_t bank, uint16_t addr) { port_farcall(gb_, bank, addr); }
-
-	// call and farcall pushing the original's return address (ret: the
-	// address after its call) rather than a sentinel, for code that reads
-	// the stack (the room drawing's queues, block functions)
-	void call_ret(uint16_t addr, uint16_t ret) { gb_call_ret(gb_, addr, ret); }
-	void farcall_ret(uint8_t bank, uint16_t addr, uint16_t ret) { port_farcall_ret(gb_, bank, addr, ret); }
 
 	// The farcall macro, for a routine of a C++ module: fn runs with bank
 	// mapped, leaving hCallFunc's bank and pointer (addr, the original

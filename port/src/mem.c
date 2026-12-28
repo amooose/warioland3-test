@@ -1,6 +1,8 @@
 // Memory map: MBC5 cartridge, banked WRAM/VRAM, I/O registers.
 #include "gb.h"
+#include "syms.h"
 
+#include <stdio.h>
 #include <string.h>
 
 static const uint8_t *rom_bank_ptr(GB *gb, int bank)
@@ -334,4 +336,20 @@ void gb_io_write(GB *gb, uint8_t reg, uint8_t val)
 		gb->io[reg] = val;
 		return;
 	}
+}
+
+void gb_map_rom_bank(GB *gb, uint8_t bank)
+{
+	gb_write(gb, wROMBank, bank);
+	gb_write(gb, 0x2100, bank); // rROMB0 + $100, as home's bankswitch
+}
+
+void gb_mapped_read_in_play(const GB *gb, uint16_t addr)
+{
+	static int reported;
+	if (gb->test.active || reported >= 10)
+		return;
+	reported++;
+	fprintf(stderr, "port: a ROM read at %04x through the bank mapped (pc %04x, frame %llu)\n", addr, gb->cpu.pc,
+		(unsigned long long)gb->frame_count);
 }

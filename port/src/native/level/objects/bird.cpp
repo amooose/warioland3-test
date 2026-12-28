@@ -194,8 +194,3 @@ static const ObjectUpdates UPDATES{
 };
 
 } // namespace wl3::level
-
-using Bird = wl3::level::Bird;
-
-PORT_LOCAL_EX(BirdFunc, Func_432c2, 0, ALL_REGISTERS) { wl3::level::through_h(gb); Bird(gb).perched(); }
-PORT_LOCAL_EX(BirdFunc, Func_43342, 0, ALL_REGISTERS) { wl3::level::through_h(gb); Bird(gb).swoop(); }

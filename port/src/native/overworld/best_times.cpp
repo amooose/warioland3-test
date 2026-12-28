@@ -167,5 +167,3 @@ void BestTimes::auto_scroll()
 }
 
 } // namespace wl3::overworld
-
-PORT_COVERED(PrintBestTimes);

@@ -16,6 +16,3 @@ bool level_musical_coin_flag(GB *gb)
 }
 
 } // namespace wl3::home
-
-// b = TRUE if set (CheckLevelMusicalCoinFlag, C++, reads nothing else)
-PORT_EX(_CheckLevelMusicalCoinFlag, 0, ALL_REGISTERS & ~R_B) { gb->cpu.b = wl3::home::level_musical_coin_flag(gb); }

@@ -1,7 +1,5 @@
-// Generated from warioland3.sym and warioland3.gbc by port/tools/gen.c. Do not edit.
+// Generated from warioland3.sym by port/tools/gen.c. Do not edit.
 #include "symtab.h"
-
-const char wl3_rom_sha1[] = "bb7877309834441fd03adb7fa65738e5d5b2d7ba";
 
 const SymEntry wl3_syms[] = {
 	{"JumpTable", 0x00, 0x0028},

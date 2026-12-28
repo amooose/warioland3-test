@@ -12,6 +12,7 @@
 #ifndef HOOKS_H
 #define HOOKS_H
 
+#include "cpu.h"
 #include "gb.h"
 
 #ifdef __cplusplus

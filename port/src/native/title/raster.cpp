@@ -1,10 +1,7 @@
 // title/raster (src/engine/title/raster.asm): the title screen's raster
 // effects, which tell the renderer where the scroll changes rather than
 // waiting for the screen to get there (rLY), and the V-Blank
-// function copied to wVBlankFunc, as plain C++. The raster effects' callers
-// are the title's state table (C++, by address), which leaves a and f as
-// the asm does: their hooks set them.
-#include "../flags.hpp"
+// function copied to wVBlankFunc, as plain C++.
 #include "../home/memory.hpp"
 #include "../home/system.hpp"
 #include "../home/vblank_routines.hpp"
@@ -103,31 +100,3 @@ const VBlankRoutine VBLANK_TITLE{VBLANK_ROUTINE(VBlank_Title__Func, VBlank_Title
 	[](GB *gb) { TitleVBlank(gb).run(); }};
 
 } // namespace wl3::title
-
-using namespace wl3::title;
-namespace flags = wl3::flags;
-
-// a = wceef and its and, or the last layer's wSCX after WaitNextHBlank's
-// and STAT_MODE
-PORT_EX(PanIntroBackgroundLayers, 0, ALL_REGISTERS & ~(R_A | R_F))
-{
-	if (pan_intro_background_layers(gb)) {
-		gb->cpu.a = wl3::Memory(gb).scx();
-		gb->cpu.f = FLAG_Z | FLAG_H;
-	} else {
-		gb->cpu.a = wl3::Memory(gb).unk_ceef();
-		gb->cpu.f = flags::and_(gb->cpu.a);
-	}
-}
-// a = the language and its and, or the last rSCY and its add
-PORT_EX(AdjustJapaneseTimeAttackDescriptionWindow, 0, ALL_REGISTERS & ~(R_A | R_F))
-{
-	uint8_t last = 0;
-	if (adjust_japanese_time_attack_description_window(gb, &last)) {
-		gb->cpu.a = static_cast<uint8_t>(last + 0x07);
-		gb->cpu.f = flags::add(last, 0x07);
-	} else {
-		gb->cpu.a = wl3::Memory(gb).language();
-		gb->cpu.f = flags::and_(gb->cpu.a);
-	}
-}

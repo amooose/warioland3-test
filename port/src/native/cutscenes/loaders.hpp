@@ -12,20 +12,14 @@ void load_cutscenes1_gfx_vram1(GB *gb); // LoadCutscenes1Gfx_Vram1
 void load_cutscenes2_gfx(GB *gb); // LoadCutscenes2Gfx
 void load_cutscenes3_gfx(GB *gb); // LoadCutscenes3Gfx
 void load_cutscenes4_gfx(GB *gb); // LoadCutscenes4Gfx
-void load_cutscenes5_gfx_vram0(GB *gb); // LoadCutscenes5Gfx_Vram0
-void load_cutscenes5_gfx_vram1(GB *gb); // LoadCutscenes5Gfx_Vram1
 void load_cutscenes7_gfx_vram1(GB *gb); // LoadCutscenes7Gfx_Vram1
 void load_cutscenes7_5_gfx(GB *gb); // Func_9c931
 void load_cutscenes7_10_gfx(GB *gb); // Func_9c937
-void load_cutscenes7_gfx_vram0(GB *gb); // LoadCutscenes7Gfx_Vram0
 void load_cutscenes8_gfx_vram0(GB *gb); // LoadCutscenes8Gfx_Vram0
 void load_cutscenes8_5_gfx_vram1(GB *gb); // Func_9c977
 void load_cutscenes8_10_gfx_vram1(GB *gb); // Func_9c97d
-void load_cutscenes8_gfx_vram1(GB *gb); // LoadCutscenes8Gfx_Vram1
 void load_cutscenes9_gfx_vram1(GB *gb); // LoadCutscenes9Gfx_Vram1
 void load_cutscenes9_gfx_vram0(GB *gb); // LoadCutscenes9Gfx_Vram0
-void load_cutscenes10_gfx_vram1(GB *gb); // LoadCutscenes10Gfx_Vram1
-void load_cutscenes10_gfx_vram0(GB *gb); // LoadCutscenes10Gfx_Vram0
 
 void load_level_main_tiles29_vram1(GB *gb); // LoadLevelMainTiles29_Vram1
 void load_level_main_tiles29_vram0(GB *gb); // LoadLevelMainTiles29_Vram0

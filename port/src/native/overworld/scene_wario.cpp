@@ -263,15 +263,3 @@ void SceneWario::look_up_sounds()
 void MapPart::set_wario_state(uint8_t state) { SceneWario(gb_).set_state(state); }
 
 } // namespace wl3::overworld
-
-using wl3::overworld::SceneWario;
-
-// UpdateSceneWario: called by the scenes (C++), nothing reads its
-// registers. SetSceneWarioState: still called by C, so it leaves them as
-// the asm does.
-PORT_EX(UpdateSceneWario, 0, ALL_REGISTERS) { SceneWario(gb).update(); }
-PORT_EX(SetSceneWarioState, 0, ALL_REGISTERS) { SceneWario(gb).set_state(gb->cpu.a); }
-
-// Only UpdateSceneWario runs these.
-PORT_COVERED(Func_ac4fa);
-PORT_COVERED(Func_ac515);

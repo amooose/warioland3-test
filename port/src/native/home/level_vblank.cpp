@@ -34,7 +34,7 @@ public:
 	// each tile (TileQueue::build_vblank_code): it says how many to draw.
 	void draw_queued_tiles()
 	{
-		if (draw(&mem_.vblank_func() + 0x10, &mem_.bg_map_tile_vram0_queue()))
+		if (draw(&mem_.vblank_func() + 0x10, &mem_.bg_map_tile_vram0_queue(), ADDR_ProcessLevelTileQueue_VRAM1))
 			draw_queued_attributes();
 		else
 			clear_queue();
@@ -42,7 +42,7 @@ public:
 	void draw_queued_attributes()
 	{
 		mem_[rVBK] = 1;
-		draw(&mem_.vblank_func_extended(), &mem_.bg_map_tile_vram1_queue());
+		draw(&mem_.vblank_func_extended(), &mem_.bg_map_tile_vram1_queue(), ADDR_ClearLevelTileQueue);
 		clear_queue();
 	}
 	void clear_queue()
@@ -72,10 +72,19 @@ private:
 		return count;
 	}
 
+	// jp next, after the copies
+	void check_jump(const uint8_t *code, uint16_t next)
+	{
+		if (code[0] != 0xc3 || (code[1] | code[2] << 8) != next)
+			gb_->test.unrealistic = true;
+	}
+
 	// The tiles, each to its place in wBGMapAddressQueue; how many
-	int draw(const uint8_t *code, uint8_t *tiles)
+	int draw(const uint8_t *code, uint8_t *tiles, uint16_t next)
 	{
 		const int count = count_copies(code);
+		if (gb_->test.active) // the fuzzer changes the code
+			check_jump(code + count * COPY_SIZE, count ? next : ADDR_ClearLevelTileQueue);
 		const uint8_t *at = &mem_.bg_map_address_queue();
 		for (int i = 0; i < count; i++, at += 2)
 			mem_[static_cast<uint16_t>(at[0] << 8 | at[1])] = mem_.in_page(tiles, i);
@@ -90,11 +99,3 @@ private:
 const VBlankRoutine VBLANK_LEVEL{VBLANK_ROUTINE(VBlank_Level__Func, VBlank_Level__end), [](GB *gb) { LevelVBlank(gb).run(); }};
 
 } // namespace wl3::home
-
-using wl3::home::LevelVBlank;
-
-// The original reaches these within its V-Blank function, whose caller keeps
-// the registers
-PORT_EX(LevelVBlankFunc, 0, ALL_REGISTERS) { LevelVBlank(gb).run(); }
-PORT_EX(ProcessLevelTileQueue_VRAM1, 0, ALL_REGISTERS) { LevelVBlank(gb).draw_queued_attributes(); }
-PORT_EX(ClearLevelTileQueue, 0, ALL_REGISTERS) { LevelVBlank(gb).clear_queue(); }

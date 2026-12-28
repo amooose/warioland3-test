@@ -55,6 +55,3 @@ void release_owl(GB *gb)
 }
 
 } // namespace wl3::home
-
-PORT_EX(IsOnSlipperyGround, 0, ALL_REGISTERS) { wl3::home::is_on_slippery_ground(gb); }
-PORT_EX(ReleaseOwl, 0, ALL_REGISTERS) { wl3::home::release_owl(gb); }

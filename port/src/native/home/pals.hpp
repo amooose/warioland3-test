@@ -1,7 +1,4 @@
-// Home's palette routines as plain functions (src/home/load_pals.asm,
-// bg_ob_pals.asm), for C++ modules to call directly. Their hooks
-// (pals.cpp) wrap them for register-level callers, leaving the registers
-// the asm leaves.
+// Loading and copying palettes (src/home/load_pals.asm, bg_ob_pals.asm).
 #pragma once
 
 #include "../native.hpp"

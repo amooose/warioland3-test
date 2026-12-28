@@ -152,12 +152,12 @@ uint8_t Demo::jump_wario_capped()
 	return wario().y() += capped_velocity();
 }
 
-bool Demo::ground_shake(uint16_t at_5)
+bool Demo::ground_shake(Show at_5)
 {
 	if (timer_done())
 		return true;
 	if (timer() == 0x05) {
-		call(at_5);
+		(this->*at_5)();
 		clear_dpad();
 	}
 	uint8_t &scy = wram_.scy();

@@ -330,7 +330,7 @@ static int by_ready_priority(const void *a, const void *b)
 int main(int argc, char **argv)
 {
 	if (argc < 4) {
-		fprintf(stderr, "usage: progress <repo root> <asm file list> <out.md> <ported files...>\n");
+		fprintf(stderr, "usage: progress <repo root> <asm file list> <out.md> <ported file list> [--coverage <file>]...\n");
 		return 1;
 	}
 	const char *root = argv[1];
@@ -354,11 +354,20 @@ int main(int argc, char **argv)
 		read_asm(path, rel);
 	}
 	fclose(list);
-	for (int i = 4; i < argc; i++) {
+	list = argc > 4 ? fopen(argv[4], "r") : NULL;
+	if (!list) {
+		fprintf(stderr, "progress: can't read the list of ported files\n");
+		return 1;
+	}
+	while (fgets(path, sizeof(path), list)) {
+		path[strcspn(path, "\r\n")] = 0;
+		if (*path)
+			read_ported(path);
+	}
+	fclose(list);
+	for (int i = 5; i < argc; i++) {
 		if (!strcmp(argv[i], "--coverage") && i + 1 < argc)
 			read_coverage(argv[++i]);
-		else
-			read_ported(argv[i]);
 	}
 
 	for (int e = 0; e < nedges; e++) {

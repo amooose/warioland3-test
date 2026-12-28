@@ -51,7 +51,7 @@ void GrabGlovesDemo::run_state()
 		break;
 	case 9: flash_b(); break;
 	case 10: throw_after_wait(); break;
-	case 11: throw_arc(ADDR_ActionHelp_ShowParaGoomStun); break;
+	case 11: throw_arc(&GrabGlovesDemo::show_paragoom_stun); break;
 	case 12: wait_then_walk(); break;
 	case 13: grab(); break;
 	case 14: lift(); break;
@@ -61,7 +61,7 @@ void GrabGlovesDemo::run_state()
 		break;
 	case 16: flash_dup(); break;
 	case 17: throw_up(); break;
-	case 18: high_throw_arc(ADDR_ActionHelp_ShowParaGoomStun); break;
+	case 18: high_throw_arc(&GrabGlovesDemo::show_paragoom_stun); break;
 	case 19: wait_then_walk(); break;
 	case 20: grab(); break;
 	case 21: lift(); break;
@@ -71,7 +71,7 @@ void GrabGlovesDemo::run_state()
 			next_state();
 		break;
 	case 24: throw_after_wait(); break;
-	case 25: throw_arc(ADDR_ActionHelp_ShowParaGoomStun, true); break;
+	case 25: throw_arc(&GrabGlovesDemo::show_paragoom_stun, true); break;
 	case 26:
 		if (object(5).animation_ended())
 			hide_obj5_debris();
@@ -93,7 +93,7 @@ void GrabGlovesDemo::run_state()
 		next_state();
 		break;
 	case 32: charged(); break;
-	case 33: charged_throw(ADDR_ActionHelp_ShowParaGoomThrown); break;
+	case 33: charged_throw(&GrabGlovesDemo::show_paragoom_thrown); break;
 	case 34: hit_wall(); break;
 	case 35: enemy_gone(); break;
 	case 36: walk_off([this] { start(); }); break;
@@ -228,42 +228,3 @@ bool GrabGlovesDemo::walk_to_pillar(uint8_t x)
 }
 
 } // namespace wl3::action_help
-
-// Called from ActionHelp (src/native/action_help/action_help.cpp) only.
-PORT_COVERED(GrabGloveActionHelp);
-PORT_COVERED(Func_1f9569);
-PORT_COVERED(Func_1f95a1);
-PORT_COVERED(Func_1f959c);
-PORT_COVERED(Func_1f95de);
-PORT_COVERED(Func_1f95f9);
-PORT_COVERED(Func_1f963f);
-PORT_COVERED(Func_1f9685);
-PORT_COVERED(Func_1f9695);
-PORT_COVERED(Func_1f96bf);
-PORT_COVERED(Func_1f96fb);
-PORT_COVERED(Func_1f9708);
-PORT_COVERED(Func_1f9720);
-PORT_COVERED(Func_1f97a2);
-PORT_COVERED(Func_1f97b2);
-PORT_COVERED(Func_1f97dc);
-PORT_COVERED(Func_1f981a);
-PORT_COVERED(Func_1f9824);
-PORT_COVERED(Func_1f9847);
-PORT_COVERED(Func_1f98db);
-PORT_COVERED(Func_1f98eb);
-PORT_COVERED(Func_1f9915);
-PORT_COVERED(Func_1f9953);
-PORT_COVERED(Func_1f9963);
-PORT_COVERED(Func_1f9981);
-PORT_COVERED(Func_1f9999);
-PORT_COVERED(Func_1f9a3a);
-PORT_COVERED(Func_1f9a53);
-PORT_COVERED(Func_1f9a7d);
-PORT_COVERED(Func_1f9abb);
-PORT_COVERED(Func_1f9acb);
-PORT_COVERED(Func_1f9aee);
-PORT_COVERED(Func_1f9afb);
-PORT_COVERED(Func_1f9b2c);
-PORT_COVERED(Func_1f9b56);
-PORT_COVERED(Func_1f9b7a);
-PORT_COVERED(Func_1f9b8f);

@@ -220,9 +220,9 @@ void LevelFrame::press_pause()
 
 // ---- Blocks that change together ----
 
-void LevelFrame::change_blocks()
+void LevelFrame::change_blocks(uint8_t last)
 {
-	change_connected_blocks();
+	change_connected_blocks(last);
 	run_particles();
 	draw_sprites();
 	routines_.clear_unused_virtual_oam();
@@ -262,17 +262,17 @@ void LevelFrame::step_to_next_block()
 }
 
 // Until one doesn't lead to another
-void LevelFrame::change_connected_blocks()
+void LevelFrame::change_connected_blocks(uint8_t last)
 {
 	mem_.multi_block_param() = static_cast<uint8_t>((mem_.multi_block_param() & 0x0f) + 0x10);
 	mem_.unk_cede() = mem_.multi_block_param() & 0x08;
 	for (;;) {
 		step_to_next_block();
 		mem_.multi_block_param() &= ~7;
-		routines_.in_bank(BANK_ProcessBlock, ADDR_ProcessBlock, [&] { process_block(gb_, gb_->cpu.b); });
+		routines_.in_bank(BANK_ProcessBlock, ADDR_ProcessBlock, [&] { last = process_block(gb_, last); });
 		if (!(mem_.multi_block_param() & 7))
 			break;
-		queue_changed_block(gb_);
+		last = queue_changed_block(gb_, last);
 	}
 	mem_.multi_block_param() = 0;
 	mem_.is_floor_transition() = FALSE;
@@ -280,9 +280,3 @@ void LevelFrame::change_connected_blocks()
 }
 
 } // namespace wl3::level
-
-using wl3::level::LevelFrame;
-
-// No caller reads a register these leave
-PORT_EX(UpdateLevel, 0, ALL_REGISTERS) { LevelFrame(gb).update(); }
-PORT_EX(ProcessMultiBlock, 0, ALL_REGISTERS) { LevelFrame(gb).change_blocks(); }

@@ -3,9 +3,8 @@
 // clear or as the title screen's demo.
 //
 // This is the screen itself: its states, the power-up selection, the
-// graphics it loads and the input prompts' animation. The demonstrations
-// (power_ups/*.asm) and the helpers they call (common1.asm, most of
-// common2.asm) are still register-level C (src/ported/engine/action_help).
+// graphics it loads and the input prompts' animation. demo.hpp has the
+// demonstrations.
 #pragma once
 
 #include "../menu_object.hpp"

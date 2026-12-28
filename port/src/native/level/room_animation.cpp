@@ -83,11 +83,3 @@ void update_room_animated_tiles(GB *gb)
 namespace wl3::home {
 void update_room_animated_pals(GB *gb) { level::RoomAnimation(gb).update_palettes(); }
 } // namespace wl3::home
-
-using wl3::level::RoomAnimation;
-
-// No caller reads a register these leave
-PORT_EX(InitRoomAnimatedTiles, 0, ALL_REGISTERS) { RoomAnimation(gb).start_tiles(); }
-PORT_EX(InitRoomAnimatedPals, 0, ALL_REGISTERS) { RoomAnimation(gb).start_palettes(); }
-PORT_EX(UpdateRoomAnimatedTiles, 0, ALL_REGISTERS) { wl3::level::update_room_animated_tiles(gb); }
-PORT_EX(UpdateRoomAnimatedPals, 0, ALL_REGISTERS) { RoomAnimation(gb).update_palettes(); }

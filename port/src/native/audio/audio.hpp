@@ -2,8 +2,7 @@
 //
 // Each maps the Audio RAM bank and runs the engine as the original's
 // trampolines do (a call while the engine is busy does nothing, and
-// UpdateAudio is then deferred). The hooks in audio.cpp take the original's
-// register arguments; these take plain ones.
+// UpdateAudio is then deferred).
 #pragma once
 
 #include "../native.hpp"

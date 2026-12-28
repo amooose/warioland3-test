@@ -66,12 +66,3 @@ void print_num_collected_treasures(GB *gb, uint16_t dest)
 }
 
 } // namespace wl3::engine
-
-// Only C++ modules call these now (through in_bank).
-PORT_COVERED(LoadFontTiles);
-PORT_COVERED(LoadFontPals);
-PORT_COVERED(LoadLanguageSelectionText);
-PORT_COVERED(LoadGBIncompatibleScreenGfx);
-PORT_COVERED(LoadGBIncompatibleScreenMap);
-PORT_COVERED(PrintNumberCoins);
-PORT_COVERED(PrintNumCollectedTreasures);

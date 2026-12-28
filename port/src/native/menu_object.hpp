@@ -8,8 +8,6 @@
 #include "home/sprites.hpp"
 #include "native.hpp"
 
-extern "C" void port_farcall(GB *gb, int bank, uint16_t addr);
-
 namespace wl3 {
 
 class MenuObject : public Sprite<BANK_wMenuObj1, 12> {

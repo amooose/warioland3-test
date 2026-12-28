@@ -26,9 +26,9 @@ template <int height> uint8_t check_body(GB *gb);
 // of Wario
 uint8_t check_block(GB *gb, uint8_t points);
 inline uint8_t check_block_below(GB *gb) { return check_block(gb, COLLISION_DOWN); }
-// Then the one beside it. (Past the map's edge there's none, and b stays
-// as it was.)
-uint8_t check_block_beside(GB *gb, bool right);
+// Then the one beside it. (Past the map's edge there's none, and the last
+// result stands.)
+uint8_t check_block_beside(GB *gb, bool right, uint8_t last);
 // Wario's side against an object's blocks
 uint8_t check_wario_bottom(GB *gb, bool right);
 

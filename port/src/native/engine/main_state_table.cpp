@@ -29,7 +29,3 @@ void run_main_state(GB *gb)
 }
 
 } // namespace wl3::engine
-
-// The game loop reads no register after it.
-PORT_EX(MainStateTable, 0, ALL_REGISTERS) { wl3::engine::run_main_state(gb); }
-PORT_EX(InvalidState, HOOK_MANUAL_RET, 0) { JUMP_TO(ADDR_Init); }

@@ -4,12 +4,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-void gb_map_rom_bank(GB *gb, uint8_t bank)
-{
-	wr8(gb, wROMBank, bank);
-	gb_write(gb, 0x2100, bank); // rROMB0 + $100, as home's bankswitch
-}
-
 void gb_call_asm_in(GB *gb, uint8_t bank, uint16_t addr)
 {
 	uint8_t back = rd8(gb, wROMBank);
@@ -18,16 +12,6 @@ void gb_call_asm_in(GB *gb, uint8_t bank, uint16_t addr)
 	gb_call(gb, addr);
 	if (addr >= 0x4000 && addr < 0x8000)
 		gb_map_rom_bank(gb, back);
-}
-
-void gb_mapped_read_in_play(const GB *gb, uint16_t addr)
-{
-	static int reported;
-	if (gb->test.active || reported >= 10)
-		return;
-	reported++;
-	fprintf(stderr, "port: a ROM read at %04x through the bank mapped (pc %04x, frame %llu)\n", addr, gb->cpu.pc,
-		(unsigned long long)gb->frame_count);
 }
 
 void port_register(const PortInfo *info)

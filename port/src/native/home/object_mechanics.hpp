@@ -1,6 +1,5 @@
-// Home's object routines as plain functions (src/home/object_mechanics.asm),
-// for C++ modules to call directly; their hooks (object_mechanics.cpp)
-// wrap them.
+// What objects share: moving and animating the current one
+// (src/home/object_mechanics.asm).
 #pragma once
 
 #include "../native.hpp"
