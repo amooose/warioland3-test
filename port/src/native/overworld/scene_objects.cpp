@@ -272,7 +272,7 @@ void SceneObjects::run_state(uint8_t side, SceneObject obj, uint8_t s)
 		if (!anim.frameset) // Func_b4000
 			return;
 		// UpdateCurOWObjAnimation
-		home::update_ow_animation(gb_, OW_OBJ_BANK, static_cast<uint16_t>(obj.addr() + 4), anim.frameset);
+		home::update_ow_animation(gb_, OW_OBJ_BANK, obj, anim.frameset);
 		bool finished = wram_.ow_animation_finished() == 0xff;
 		if (anim.special == Special::Palette)
 			obj.attributes() = wram_.is_night() ? 0x06 : 0x00;
@@ -291,9 +291,9 @@ void SceneObjects::run_state(uint8_t side, SceneObject obj, uint8_t s)
 		}
 		// LoadCurSceneObjSprite(WithScroll)
 		if (anim.scroll)
-			home::load_ow_sprite_with_scroll(gb_, OW_OBJ_BANK, anim.oam, obj.addr());
+			home::load_ow_sprite_with_scroll(gb_, OW_OBJ_BANK, anim.oam, obj);
 		else
-			home::load_ow_sprite(gb_, OW_OBJ_BANK, anim.oam, obj.addr());
+			home::load_ow_sprite(gb_, OW_OBJ_BANK, anim.oam, obj);
 		after(static_cast<uint8_t>(anim.special));
 		return;
 	}
@@ -310,10 +310,10 @@ void SceneObjects::after(uint8_t special)
 		object(8).state() = 0x08;
 		return;
 	case Special::BgPal5: { // Func_b4f58: BG palette 5 lit while object 11 shows
-		uint16_t pal = wTempPals1 + 5 * PAL_SIZE;
+		Source pal = mem_.bg_pals(5);
 		if (object(11).frame() != 0x57 && object(11).state())
 			pal = BG_PAL5_LIT;
-		routines_.copy(pal, wTempBGPals + 5 * PAL_SIZE, PAL_SIZE);
+		routines_.copy(pal, mem_.shown_bg_pals(5), PAL_SIZE);
 		wram_.pal_config1() = static_cast<uint8_t>(rBGPI);
 		return;
 	}

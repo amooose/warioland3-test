@@ -87,7 +87,7 @@ void SharedStates::picked_up(Side facing)
 void SharedStates::hold_at(uint16_t at_y, uint16_t at_x)
 {
 	mem_.picked_up_obj_pos() = at_y;
-	mem_.word(hPickedUpObjPos + 2) = at_x;
+	mem_.picked_up_obj_x() = at_x;
 }
 
 void SharedStates::held(Side facing)

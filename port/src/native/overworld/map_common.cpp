@@ -30,8 +30,8 @@ void do_day_night_spell(GB *gb)
 void get_crayon_flags(GB *gb)
 {
 	Memory mem(gb);
-	uint16_t hi = wTreasuresCollected + CRAYON_YELLOW_T / 8;
-	uint8_t flags = static_cast<uint8_t>(mem[hi] << 2 | mem[static_cast<uint16_t>(hi - 1)] >> 6);
+	constexpr int HIGH = CRAYON_YELLOW_T / 8;
+	uint8_t flags = static_cast<uint8_t>(mem.treasures_collected(HIGH) << 2 | mem.treasures_collected(HIGH - 1) >> 6);
 	mem.crayon_flags() = flags & 0x7f;
 }
 
@@ -40,11 +40,11 @@ void get_crayon_flags(GB *gb)
 void clear_bottom_left_bg_priority(GB *gb)
 {
 	Memory mem(gb);
-	auto clear = [&](uint16_t at) { mem[at] = static_cast<uint8_t>(mem[at] & ~(1 << B_BG_PRIO)); };
-	clear(wAttrmap + 14 * TILEMAP_WIDTH);
+	auto clear = [&](int row, int col) { *mem.map_attributes(row, col) &= ~(1 << B_BG_PRIO); };
+	clear(14, 0);
 	for (int row = 15; row < 19; row++)
 		for (int col = 0; col < 3; col++)
-			clear(static_cast<uint16_t>(wAttrmap + row * TILEMAP_WIDTH + col));
+			clear(row, col);
 }
 
 // Func_803e6: back from a level (not an exit), the save (or the perfect
@@ -114,7 +114,7 @@ void init_cutscene(GB *gb)
 	home::disable_lcd(gb);
 	home::clear_virtual_oam(gb);
 	stop_music2(mem);
-	home::fill(gb, wLCDCFlagsToFlip, 0, 0x30);
+	home::fill(gb, &mem.lcdc_flags_to_flip(), 0, 0x30);
 	set_vblank_cutscene(gb);
 	cutscenes::load(gb);
 	mem[rSCY] = 0;

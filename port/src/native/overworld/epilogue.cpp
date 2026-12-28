@@ -18,7 +18,7 @@ constexpr uint16_t PALS_AF35E = ADDR_Func_af13c + 0x222; // .Pals_af35e: the gif
 
 } // namespace
 
-void Epilogue::far_pals(uint8_t bank, uint16_t src, uint16_t dest)
+void Epilogue::far_pals(uint8_t bank, uint16_t src, uint8_t *dest)
 {
 	home::copy_far_bytes(gb_, bank, src, dest, 8 * PAL_SIZE);
 }
@@ -39,13 +39,13 @@ void Epilogue::init()
 	SceneCommon(gb_).set_vblank();
 	SceneCommon(gb_).clear_scene_ram();
 	SceneCommon(gb_).clear_scene_objs();
-	for (uint16_t pals : {wTempPals1, wTempPals2}) {
+	for (uint8_t *pals : {mem_.bg_pals(), mem_.ob_pals()}) {
 		home::fill(gb_, pals, 0, 8 * PAL_SIZE);
 	}
 	decompress(BANK_EpilogueGfx, ADDR_EpilogueGfx, v0Tiles0, false);
 	decompress(BANK_FontGfx, ADDR_FontGfx, v1Tiles0, true);
 	mem_[rVBK] = 1;
-	routines_.copy_bc(v0Tiles1, wAttrmap, 0x50 * TILE_SIZE);
+	routines_.copy_bc(v0Tiles1, mem_.map_attributes(), 0x50 * TILE_SIZE);
 	home::copy_far_bytes(gb_, BANK_EpilogueStarGfx, ADDR_EpilogueStarGfx, v1Tiles1 + 0x40 * TILE_SIZE, 0x00);
 	mem_[rVBK] = 0;
 	decompress(BANK_SpearheadGfx, ADDR_SpearheadGfx, v1Tiles0, true);
@@ -57,7 +57,7 @@ void Epilogue::init()
 	decompress(BANK_PrologueTilemap, ADDR_PrologueTilemap, v0BGMap1, false);
 	SceneCommon(gb_).fill_cleared_text_buffer();
 	decompress(BANK_TextJP_OldManThankYou,
-		wram_.language() ? ADDR_TextEN_OldManThankYou : ADDR_TextJP_OldManThankYou, wTextBuffer, false);
+		wram_.language() ? ADDR_TextEN_OldManThankYou : ADDR_TextJP_OldManThankYou, mem_.scene_text(), false);
 	scene_step() = 0;
 	scene_frames() = 0;
 	wram_.pal_config1_total_steps() = 0;
@@ -91,7 +91,7 @@ void Epilogue::hdma(uint8_t bank, uint8_t vram_bank, uint16_t src, uint8_t dest_
 {
 	mem_.hdma_dest_vram_bank() = vram_bank;
 	mem_.hdma_bank() = bank;
-	mem_.hdma_config(wHDMA).set(src, static_cast<uint16_t>(dest_hi << 8), mode);
+	mem_.scene_hdma().set(src, static_cast<uint16_t>(dest_hi << 8), mode);
 	next_step();
 }
 
@@ -99,14 +99,14 @@ void Epilogue::hdma(uint8_t bank, uint8_t vram_bank, uint16_t src, uint8_t dest_
 void Epilogue::load_pals()
 {
 	SceneCommon(gb_).copy_temp_pals();
-	far_pals(BANK_Pals_86add, ADDR_Pals_86add, wTempPals1);
-	far_pals(BANK_Pals_86b1d, ADDR_Pals_86b1d, wTempPals2);
+	far_pals(BANK_Pals_86add, ADDR_Pals_86add, mem_.bg_pals());
+	far_pals(BANK_Pals_86b1d, ADDR_Pals_86b1d, mem_.ob_pals());
 }
 
 // .Func_af1db: the gifts' palettes
 void Epilogue::load_gift_pals()
 {
-	routines_.copy(PALS_AF35E, wTempPals2 + 4 * PAL_SIZE, 3 * PAL_SIZE);
+	routines_.copy(PALS_AF35E, mem_.ob_pals(4), 3 * PAL_SIZE);
 }
 
 // Func_af13c.Func_af14c: the epilogue's steps
@@ -141,7 +141,7 @@ void Epilogue::step()
 	case 8: hdma(BANK_OldMan1Gfx, 1, ADDR_OldMan2Gfx, (v1Tiles0 >> 8) - 0x80, 0x80 - 1); return;
 	case 9: hdma(BANK_OldMan1Gfx, 0, ADDR_EpilogueCrowdTilemap, (v0BGMap0 >> 8) - 0x80, 18 * 2 - 1); return;
 	case 10: hdma(BANK_OldMan1Gfx, 1, ADDR_EpilogueCrowdAttrmap, (v1BGMap0 >> 8) - 0x80, 18 * 2 - 1); return;
-	case 11: hdma(BANK_OldMan1Gfx, 1, wAttrmap, (v1Tiles1 >> 8) - 0x80, 0x50 - 1); return;
+	case 11: hdma(BANK_OldMan1Gfx, 1, mem_.address(mem_.map_attributes()), (v1Tiles1 >> 8) - 0x80, 0x50 - 1); return;
 	case 12: crowd_start(); return; // .Func_af23e
 	case 14: transformation(); return; // .Func_af741
 	case 15: SceneCommon(gb_).init_text(); return;
@@ -171,8 +171,8 @@ void Epilogue::step()
 			object(n).state() = 0;
 		mem_.collection_row() = 0x08;
 		SceneCommon(gb_).copy_temp_pals();
-		far_pals(BANK_Pals_869cd, ADDR_Pals_869cd, wTempPals1);
-		far_pals(BANK_Pals_86b1d, ADDR_Pals_86b1d, wTempPals2);
+		far_pals(BANK_Pals_869cd, ADDR_Pals_869cd, mem_.bg_pals());
+		far_pals(BANK_Pals_86b1d, ADDR_Pals_86b1d, mem_.ob_pals());
 		wram_.pal_config1_total_steps() = 0;
 		mem_.pal_config2_total_steps() = 0;
 		next_step();
@@ -236,8 +236,8 @@ void Epilogue::crowd_start()
 		object(e.obj).x() = e.x;
 		set_state(object(e.obj), e.state);
 	}
-	far_pals(BANK_Pals_86add, ADDR_Pals_86add, wTempPals1);
-	far_pals(BANK_Pals_86add, ADDR_Pals_86b1d, wTempPals2);
+	far_pals(BANK_Pals_86add, ADDR_Pals_86add, mem_.bg_pals());
+	far_pals(BANK_Pals_86add, ADDR_Pals_86b1d, mem_.ob_pals());
 	wram_.pal_config1_total_steps() = 0;
 	mem_.pal_config2_total_steps() = 0;
 	sub_step() = 0;
@@ -310,7 +310,7 @@ void Epilogue::music_boxes()
 		set_state(object(9), state);
 		object(9).x() = x;
 		load_gift_pals();
-		SceneCommon(gb_).set_pal_config(wPalConfig2, ADDR_Data_aca04);
+		SceneCommon(gb_).set_pal_config(mem_.ob_pal_config(), ADDR_Data_aca04);
 		next_sub();
 	};
 
@@ -328,7 +328,7 @@ void Epilogue::music_boxes()
 			return;
 		play_sfx(mem_, SFX_0EB);
 		SceneCommon(gb_).copy_temp_pals();
-		SceneCommon(gb_).white_pals(wTempPals2);
+		SceneCommon(gb_).white_pals(mem_.ob_pals());
 		next_sub();
 		return;
 	case 3: case 5: case 9: case 11: case 15: case 17: wait_fade(); return;

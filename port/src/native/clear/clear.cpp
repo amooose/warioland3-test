@@ -125,7 +125,7 @@ void ClearScreen::stop_sfx()
 
 void ClearScreen::copy_vblank(uint16_t func, uint8_t size)
 {
-	routines_.copy(RomPtr(gb_, BANK_VBlank_ClearScreen, func), wVBlankFunc, size); // both screens' functions in its bank
+	home::set_vblank_function(gb_, RomPtr(gb_, BANK_VBlank_ClearScreen, func), size); // both screens' functions in its bank
 }
 
 // ---------------------------------------------------------------------------
@@ -141,8 +141,8 @@ void ClearScreen::init()
 	count_music_boxes();
 
 	routines_.in_bank(BANK_LoadClearScreenPals, ADDR_LoadClearScreenPals, [&] {
-		routines_.load_pals_to_temp_pals1(ROM(gb_, Pals_1e0378));
-		routines_.load_pals_to_temp_pals2(ROM(gb_, Pals_1e03b8));
+		routines_.load_bg_pals(ROM(gb_, Pals_1e0378));
+		routines_.load_ob_pals(ROM(gb_, Pals_1e03b8));
 	});
 	home::load_collected_treasure_pal_clear_screen(gb_);
 	routines_.in_bank(BANK_LoadClearScreenGfx, ADDR_LoadClearScreenGfx, [&] { load_gfx(); });
@@ -203,8 +203,7 @@ void ClearScreen::count_music_boxes()
 	uint8_t param = wram_.transition_param();
 	if (param != TRANSITION_RETURN_TO_MAP) {
 		// its bit in wTreasuresCollected
-		uint16_t at = static_cast<uint16_t>(wTreasuresCollected + (param >> 3));
-		mem_[at] |= static_cast<uint8_t>(((param & 4) ? 0x10 : 1) << (param & 3));
+		mem_.treasures_collected(param >> 3) |= static_cast<uint8_t>(((param & 4) ? 0x10 : 1) << (param & 3));
 	}
 	uint8_t collected = wram_.treasures_collected();
 	uint8_t boxes = 0;
@@ -362,8 +361,8 @@ void ClearScreen::init_time_attack()
 	routines_.clear_virtual_oam();
 	wram_.transition_param() = TRANSITION_RETURN_TO_MAP;
 	routines_.in_bank(BANK_Func_1e000d, ADDR_Func_1e000d, [&] {
-		routines_.load_pals_to_temp_pals1(ROM(gb_, Pals_1e03f8));
-		routines_.load_pals_to_temp_pals2(ROM(gb_, Pals_1e0438));
+		routines_.load_bg_pals(ROM(gb_, Pals_1e03f8));
+		routines_.load_ob_pals(ROM(gb_, Pals_1e0438));
 	});
 	routines_.in_bank(BANK_LoadClearScreenGfx, ADDR_LoadClearScreenGfx, [&] { load_gfx(); });
 	routines_.in_bank(BANK_Func_1e005f, ADDR_Func_1e005f, [&] { time_attack_result(); });
@@ -397,28 +396,28 @@ void ClearScreen::time_attack_result()
 	routines_.decompress(ROM(gb_, ClearScreenTimeAttackTilemap), v0BGMap0);
 
 	uint8_t &result = wram_.time_attack_result();
-	uint16_t best = static_cast<uint16_t>(wLevelTimeAttackScores + (wram_.level() >> 3) * 2);
+	Big16 &best = mem_.best_time(wram_.level() >> 3);
+	const Big16 &time = mem_.level_time_word();
 	result = TIME_ATTACK_NOT_COMPLETED;
 	if ((wram_.key_and_treasure_flags() & KEYS_MASK) == (GREY_KEY | RED_KEY | GREEN_KEY | BLUE_KEY)) {
 		result = TIME_ATTACK_NO_HIGH_SCORE;
-		uint16_t time = mem_.word_be(wLevelTime);
-		if (time < mem_.word_be(best)) {
-			mem_.word_be(best) = time;
+		if (time < best) {
+			best = time;
 			result = TIME_ATTACK_GOT_HIGH_SCORE;
 		}
 	}
-	mem_.word_be(w3d511) = mem_.word_be(best);
-	print_time(v0BGMap0 + 7 * TILEMAP_WIDTH + 10, w3d511);
+	mem_.shown_best_time() = best;
+	print_time(v0BGMap0 + 7 * TILEMAP_WIDTH + 10, best);
 	if (result)
-		print_time(v0BGMap0 + 10 * TILEMAP_WIDTH + 10, wLevelTime);
+		print_time(v0BGMap0 + 10 * TILEMAP_WIDTH + 10, time);
 }
 
 // four BCD digits, each two tiles high, a gap after the second
-void ClearScreen::print_time(uint16_t coord, uint16_t time)
+void ClearScreen::print_time(uint16_t coord, const Big16 &time)
 {
 	static constexpr uint8_t COLUMNS[4] = {0, 1, 3, 4};
 	for (int i = 0; i < 4; i++) {
-		uint8_t byte = mem_[static_cast<uint16_t>(time + i / 2)];
+		uint8_t byte = i / 2 ? time.lo() : time.hi();
 		uint8_t digit = (i % 2 ? byte : byte >> 4) & 0x0f;
 		uint8_t tile = static_cast<uint8_t>(digit * 2 + 0xa0);
 		uint16_t addr = static_cast<uint16_t>((coord & 0xff00) | static_cast<uint8_t>(coord + COLUMNS[i]));
@@ -468,8 +467,8 @@ void ClearScreen::init_musical_coins()
 	routines_.disable_lcd();
 	home::fill_bg_map0(gb_, 0xff);
 	routines_.clear_virtual_oam();
-	routines_.load_pals_to_temp_pals1(ROM(gb_, Pals_d50a4));
-	routines_.load_pals_to_temp_pals2(ROM(gb_, Pals_d50e4));
+	routines_.load_bg_pals(ROM(gb_, Pals_d50a4));
+	routines_.load_ob_pals(ROM(gb_, Pals_d50e4));
 	mem_[rVBK] = 0;
 	routines_.decompress(ROM(gb_, GolfMenuGfx), v0Tiles0);
 	mem_[rVBK] = VRAM1;
@@ -528,11 +527,10 @@ void ClearScreen::count_coins()
 		play_sfx(mem_, SFX_REGULAR_COIN);
 		// the count's digit, through the BG map tile queue
 		uint8_t tile = static_cast<uint8_t>(++shown * 2 + 0xa0);
-		uint16_t queue = wBGMapTileVRAM0Queue;
-		mem_.word_be(queue) = v0BGMap0 + 0x8b;
-		mem_[queue + 2] = tile;
-		mem_.word_be(queue + 3) = v0BGMap0 + 0x8b + TILEMAP_WIDTH;
-		mem_[queue + 5] = static_cast<uint8_t>(tile + 1);
+		mem_.queued_tile(0).at = v0BGMap0 + 0x8b;
+		mem_.queued_tile(0).tile = tile;
+		mem_.queued_tile(1).at = v0BGMap0 + 0x8b + TILEMAP_WIDTH;
+		mem_.queued_tile(1).tile = static_cast<uint8_t>(tile + 1);
 		wram_.unk_cee4() = 0x80;
 		return;
 	}
@@ -608,8 +606,8 @@ void ClearScreen::pencil_scribbles()
 	uint8_t column;
 	uint8_t row = level_row(level, column);
 	uint16_t addr = static_cast<uint16_t>(v0BGMap0 + (9 + row) * TILEMAP_WIDTH + 8 + column);
-	mem_.word_be(wBGMapTileVRAM0Queue) = addr;
-	mem_[wBGMapTileVRAM0Queue + 2] = pal;
+	mem_.queued_tile(0).at = addr;
+	mem_.queued_tile(0).tile = pal;
 	wram_.unk_cee4() = 0x81;
 }
 
@@ -646,7 +644,7 @@ void ClearScreen::draw_coin_flags()
 	uint8_t &level = hram_.unk_ffa0();
 	level = 0xff;
 	for (int byte = 0; byte < NUM_LEVELS / 8; byte++) {
-		uint8_t flags = mem_[static_cast<uint16_t>(wMusicalCoinFlags + byte)];
+		uint8_t flags = mem_.musical_coin_flags(byte);
 		for (int bit = 0; bit < 8; bit++) {
 			++level;
 			if (flags & (1 << bit))
@@ -659,7 +657,7 @@ void ClearScreen::draw_coin_flags()
 		}
 	}
 	// the byte after the flags, as the original checks it
-	if (mem_[static_cast<uint16_t>(wMusicalCoinFlags + NUM_LEVELS / 8)] & 0x01)
+	if (mem_.musical_coin_flags(NUM_LEVELS / 8) & 0x01)
 		mem_[dest] = ROM(gb_, MusicalCoinLevelBGPals)[level];
 	mem_[rVBK] = 0;
 }
@@ -670,12 +668,12 @@ void ClearScreen::set_musical_coin_flag()
 {
 	uint8_t level = wram_.level() >> 3;
 	wram_.all_musical_coins_level() = level;
-	Byte flags = mem_[static_cast<uint16_t>(wMusicalCoinFlags + (level >> 3))];
+	uint8_t &flags = mem_.musical_coin_flags(level >> 3);
 	uint8_t bit = level & 0x07;
-	if (flags.bit(bit))
+	if (has_bit(flags, bit))
 		wram_.all_musical_coins_level() = 0xff;
 	else
-		flags.set_bit(bit);
+		set_bit(flags, bit);
 }
 
 } // namespace wl3::clear

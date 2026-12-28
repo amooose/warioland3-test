@@ -9,24 +9,23 @@ namespace wl3::overworld {
 
 void set_vblank_overworld(GB *gb)
 {
-	home::copy(gb, ROM(gb, VBlank_Overworld) + 0x0c, wVBlankFunc, ADDR_VBlank_OWScene - (ADDR_VBlank_Overworld + 0x0c));
+	home::set_vblank_function(gb, ROM(gb, VBlank_Overworld) + 0x0c, ADDR_VBlank_OWScene - (ADDR_VBlank_Overworld + 0x0c));
 }
 
 void set_vblank_ow_scene(GB *gb)
 {
-	home::copy(gb, ROM(gb, VBlank_OWScene) + 0x0c, wVBlankFunc,
+	home::set_vblank_function(gb, ROM(gb, VBlank_OWScene) + 0x0c,
 		ADDR_UnreferencedOpenTreasureCollection - (ADDR_VBlank_OWScene + 0x0c));
 }
 
-void set_vblank_cutscene(GB *gb) { home::copy(gb, ROM(gb, VBlank_Cutscene) + 0x0c, wVBlankFunc, 0x51); }
+void set_vblank_cutscene(GB *gb) { home::set_vblank_function(gb, ROM(gb, VBlank_Cutscene) + 0x0c, 0x51); }
 
 // Clouds' and sea's tiles, and the tilemap rows under the top bar
 void update_ow_tilemap_vdma(GB *gb)
 {
-	constexpr uint16_t TILEMAP_ROWS = wTilemap + 0x24 * TILE_SIZE;
 	Memory mem(gb);
 	mem[rVBK] = 1;
-	home::vram_dma(gb, TILEMAP_ROWS, 0x1700, 0x0b);
+	home::vram_dma(gb, mem.map_tile_gfx(0x24), 0x1700, 0x0b);
 	if (uint8_t hi = mem.unk_2d044().hi()) // a source in this routine's bank
 		home::vram_dma(gb, RomPtr(gb, BANK_Func_1d8c2c, static_cast<uint16_t>(hi << 8 | mem.unk_2d044().lo())), 0x0ec0, 0x13);
 	mem[rVBK] = 0;
@@ -68,9 +67,9 @@ private:
 	void apply_pal_configs()
 	{
 		if (mem_.pal_config1())
-			home::apply_pal_config(gb_, wPalConfig1);
+			home::apply_pal_config(gb_, mem_.bg_pal_config());
 		if (mem_.pal_config2())
-			home::apply_pal_config(gb_, wPalConfig2);
+			home::apply_pal_config(gb_, mem_.ob_pal_config());
 	}
 	void update_tilemap()
 	{
@@ -85,8 +84,8 @@ private:
 
 	enum VramBank { ITS_OWN, AS_IT_IS }; // wHDMADestVRAMBank, or the one mapped
 	void pending_hdma(VramBank vram_bank);
-	void hdma_from(uint8_t bank, uint16_t params);
-	void copy_15_rows(uint16_t src, uint16_t dest);
+	void hdma_from(uint8_t bank, const HdmaConfig &dma);
+	void copy_15_rows(const uint8_t *src, uint16_t dest);
 
 	template <class F>
 	void in_bank(uint8_t bank, F fn)
@@ -100,11 +99,11 @@ private:
 	Routines routines_;
 };
 
-// The HDMA whose 5 parameters are at params (its source in bank), done once
-void VBlank::hdma_from(uint8_t bank, uint16_t params)
+// The HDMA dma says (its source in bank), done once
+void VBlank::hdma_from(uint8_t bank, const HdmaConfig &dma)
 {
-	home::vram_dma_from(gb_, bank, params);
-	mem_[params] = 0;
+	home::vram_dma_from(gb_, bank, dma);
+	dma.source().hi() = 0;
 }
 
 void VBlank::pending_hdma(VramBank vram_bank)
@@ -116,13 +115,13 @@ void VBlank::pending_hdma(VramBank vram_bank)
 	in_bank(bank, [&] {
 		if (vram_bank == ITS_OWN)
 			mem_[rVBK] = mem_.hdma_dest_vram_bank();
-		home::vram_dma_from(gb_, bank, wHDMA);
+		home::vram_dma_from(gb_, bank, mem_.scene_hdma());
 	});
 }
 
-void VBlank::copy_15_rows(uint16_t src, uint16_t dest)
+void VBlank::copy_15_rows(const uint8_t *src, uint16_t dest)
 {
-	home::vram_dma(gb_, static_cast<uint16_t>(src & 0xff00), static_cast<uint16_t>((dest & 0xff00) - 0x8000), 15 * 2 - 1);
+	home::vram_dma(gb_, src, static_cast<uint16_t>((dest & 0xff00) - 0x8000), 15 * 2 - 1);
 }
 
 void VBlank::overworld()
@@ -131,14 +130,14 @@ void VBlank::overworld()
 	place_window();
 	update_tilemap();
 	if (mem_.pal_config1())
-		home::apply_pal_config(gb_, wPalConfig1);
+		home::apply_pal_config(gb_, mem_.bg_pal_config());
 	const uint8_t bank = mem_.hdma_bank();
 	in_bank(bank, [&] {
 		if (mem_.hdma())
-			hdma_from(bank, wHDMA);
+			hdma_from(bank, mem_.scene_hdma());
 		if (mem_.unk_2d0b5()) {
 			mem_[rVBK] = 1;
-			hdma_from(bank, w2d0b5);
+			hdma_from(bank, mem_.name_hdma());
 		}
 	});
 	transfer_oam();
@@ -148,9 +147,9 @@ void VBlank::ow_scene()
 {
 	scroll();
 	if (mem_.ow_pending_tile_update()) {
-		copy_15_rows(wTilemap, v0BGMap0);
+		copy_15_rows(mem_.map_tiles(), v0BGMap0);
 		mem_[rVBK] = 1;
-		copy_15_rows(wAttrmap, v1BGMap0);
+		copy_15_rows(mem_.map_attributes(), v1BGMap0);
 		mem_.ow_pending_tile_update() = 0;
 	}
 	if (const uint8_t bank = mem_.hdma_bank())
@@ -168,7 +167,7 @@ void VBlank::palette_transition()
 	update_tilemap();
 	mem_[rBGPI] = BGPI_AUTOINC | 0;
 	for (int i = 0; i < 8 * PAL_SIZE; i++)
-		mem_[rBGPD] = mem_[static_cast<uint16_t>(wTempBGPals + i)];
+		mem_[rBGPD] = mem_.shown_bg_pals()[i];
 	transfer_oam();
 }
 
@@ -190,9 +189,9 @@ void VBlank::write_pending_char()
 		return;
 	mem_.pending_char_dest().lo() = 0;
 	const auto dest = static_cast<uint16_t>(mem_.pending_char_dest().hi() << 8 | lo);
-	mem_[dest] = mem_[wPendingCharTile];
+	mem_[dest] = mem_.pending_char_tile();
 	mem_[rVBK] = 1;
-	mem_[dest] = mem_[wPendingCharAttr];
+	mem_[dest] = mem_.pending_char_attr();
 }
 
 void VBlank::prologue_epilogue()

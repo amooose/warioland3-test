@@ -5,28 +5,27 @@
 #pragma once
 
 #include "../native.hpp"
+#include "../structs.hpp"
 
 namespace wl3::home {
 
-void fill(GB *gb, uint16_t dest, uint8_t value, uint32_t count); // WriteAToHL_BCTimes
+void fill(GB *gb, Place dest, uint8_t value, uint32_t count); // WriteAToHL_BCTimes
 // CopyHLToDE_BC; returns the last byte copied
-uint8_t copy(GB *gb, uint16_t src, uint16_t dest, uint32_t count);
-// the same from the ROM (src stepping on in its bank)
-uint8_t copy(GB *gb, RomPtr src, uint16_t dest, uint32_t count);
+uint8_t copy(GB *gb, Source src, Place dest, uint32_t count);
 // FarCopyHLToDE_BC(2): from the ROM bank in wTempBank
-void far_copy(GB *gb, uint16_t src, uint16_t dest, uint32_t count);
+void far_copy(GB *gb, uint16_t src, Place dest, uint32_t count);
 
 // Decompress: commands up to a 0 one, each a run of a byte (under $80:
 // the count, then the byte) or literal bytes (from $80: the count in the
 // low 7 bits, 0 being 256). Returns where both ends stopped.
 struct DecompressEnd {
-	uint16_t src, dest;
+	uint16_t src;
+	uint16_t size; // written
 	bool any;      // a command ran (the asm leaves d = 0)
 	int last_fill; // the last run's byte (the asm leaves it in e), or -1
 };
-DecompressEnd decompress(GB *gb, uint16_t src, uint16_t dest); // from the bank mapped
-DecompressEnd decompress(GB *gb, RomPtr src, uint16_t dest);
-DecompressEnd far_decompress(GB *gb, uint16_t src, uint16_t dest); // FarDecompress: wTempBank
+DecompressEnd decompress(GB *gb, RomPtr src, Place dest);
+DecompressEnd far_decompress(GB *gb, uint16_t src, Place dest); // FarDecompress: wTempBank
 
 void clear_virtual_oam(GB *gb); // ClearVirtualOAM
 // ClearUnusedVirtualOAM; returns the sprites it cleared (b's count)
@@ -71,9 +70,13 @@ void idle(GB *gb, int cycles);
 // A VRAM DMA from ROM (src's bank, whatever is mapped) or RAM to dest, in
 // the VRAM bank in rVBK; len is rVDMA_LEN's ($10-byte blocks - 1)
 void vram_dma(GB *gb, RomPtr src, uint16_t dest, uint8_t len);
+void vram_dma(GB *gb, const uint8_t *state, uint16_t dest, uint8_t len);
 void vram_dma(GB *gb, uint16_t ram, uint16_t dest, uint8_t len);
-// The one whose parameters are at params: the source, the destination
-// (big-endian), rVDMA_LEN; a ROM source is in bank
-void vram_dma_from(GB *gb, uint8_t bank, uint16_t params);
+// The one dma says; a ROM source is in bank
+void vram_dma_from(GB *gb, uint8_t bank, const HdmaConfig &dma);
+
+// The V-Blank function: the original copies one (func, size bytes) to RAM,
+// where the V-Blank interrupt runs it
+void set_vblank_function(GB *gb, RomPtr func, int size);
 
 } // namespace wl3::home

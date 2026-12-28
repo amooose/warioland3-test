@@ -49,7 +49,7 @@ void GameOver::init()
 	w.var() = 0;
 	wram_.sfx_timer() = 0;
 	w.animate(BANK_Frameset_aaccb);
-	home::load_game_over_sprite(gb_, wGameOverWario);
+	home::load_game_over_sprite(gb_, wario().oam());
 
 	MenuObject text = object(1);
 	text.init(0x18, 0x18, ADDR_Frameset_dbbf5);
@@ -120,7 +120,7 @@ bool GameOver::update_sprites(uint8_t bank, bool snore)
 	w.animation_ended() = ended;
 	if (snore && ended)
 		play_sfx(mem_, SFX_SNORE);
-	home::load_game_over_sprite(gb_, wGameOverWario);
+	home::load_game_over_sprite(gb_, wario().oam());
 	MenuObject text = object(1);
 	text.animate_in(BANK__GameOverStateTable);
 	text.load_sprite(ROM(gb_, OAM_dbbd2));
@@ -130,9 +130,9 @@ bool GameOver::update_sprites(uint8_t bank, bool snore)
 
 void GameOver::load_pals()
 {
-	routines_.load_pals_to_temp_pals1(ROM(gb_, Pals_db509));
-	routines_.load_pals_to_temp_pals2(ROM(gb_, Pals_db549));
-	routines_.copy_short(ROM(gb_, Pals_86ad5), wTempPals2, 1 * 8, BANK_Pals_86ad5);
+	routines_.load_bg_pals(ROM(gb_, Pals_db509));
+	routines_.load_ob_pals(ROM(gb_, Pals_db549));
+	routines_.copy_short(ROM(gb_, Pals_86ad5), mem_.ob_pals(), 1 * 8, BANK_Pals_86ad5);
 }
 
 void GameOver::load_gfx()
@@ -153,8 +153,8 @@ void GameOver::load_tilemap()
 // The hidden figure behind the final battle.
 void GameOver::load_hidden_figure_gfx()
 {
-	routines_.load_pals_to_temp_pals1(ROM(gb_, Pals_db000));
-	routines_.copy_short(ROM(gb_, Pals_db040), wTempPals2 + 3 * 8, 5 * 8);
+	routines_.load_bg_pals(ROM(gb_, Pals_db000));
+	routines_.copy_short(ROM(gb_, Pals_db040), mem_.ob_pals(3), 5 * 8);
 
 	ram(rVBK) = VRAM1;
 	routines_.copy_bc(ROM(gb_, HiddenFigure2Gfx), v1Tiles0, 0x180 * TILE_SIZE);

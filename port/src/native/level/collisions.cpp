@@ -84,7 +84,7 @@ uint8_t Collisions::touch()
 
 uint8_t Collisions::at_hpos(uint8_t point)
 {
-	last_ = home::block_ptr(gb_, hPos).bank;
+	last_ = home::block_ptr(gb_, mem_.point()).bank;
 	mem_.collision_points() = point;
 	return touch();
 }

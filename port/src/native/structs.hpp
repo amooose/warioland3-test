@@ -36,6 +36,7 @@ public:
 	uint8_t &x() const { return this->byte(1); }
 	uint8_t &frame() const { return this->byte(2); }
 	uint8_t &attributes() const { return this->byte(3); }
+	const uint8_t *oam() const { return &y(); } // the four
 };
 
 // a sprite alone, or at the start of any kind of object, in the bank mapped
@@ -81,6 +82,7 @@ public:
 		dest() = to;
 		mode() = len;
 	}
+	void set(const uint8_t *state, uint16_t to, uint8_t len) const { set(GameState(gb_).address(state), to, len); }
 };
 
 // pal_config_struct: palettes for V-Blank to load, or to fade
@@ -99,6 +101,7 @@ public:
 		number() = count;
 		source() = src;
 	}
+	void set(uint8_t first, uint8_t count, const uint8_t *pals) const { set(first, count, GameState(gb_).address(pals)); }
 };
 
 // obj_struct: a level object, in one of wObj1 to wObj8 or the current one's
@@ -174,6 +177,17 @@ inline SpriteOam Memory::sprite(uint16_t base) const { return SpriteOam(gb_, bas
 inline SceneObject Memory::scene_object_at(uint16_t base) const { return SceneObject(gb_, base); }
 inline SceneObject Memory::scene_object(int n) const { return scene_object_at(static_cast<uint16_t>(wCurSceneObj + n * SceneObject::LENGTH)); }
 inline SceneObject Memory::ui_object(int n) const { return scene_object_at(static_cast<uint16_t>(wOWUIObj1 + (n - 1) * SceneObject::LENGTH)); }
+inline SpriteOam Memory::shadow(int n) const { return sprite(static_cast<uint16_t>(wCurSceneObj + n * 4)); }
+inline SceneObject Memory::scene_wario() const { return scene_object_at(wSceneWario); }
+inline SceneObject Memory::map_wario() const { return scene_object_at(w2d100); }
+inline SceneObject Memory::compass() const { return scene_object_at(wCompassObj); }
+inline SceneObject Memory::bar_coin() const { return scene_object_at(wCompassObjFrame); }
+inline SceneObject Memory::preview_arrow() const { return scene_object_at(w2d880); }
+inline SceneObject Memory::preview_arrow(int n) const { return scene_object_at(static_cast<uint16_t>(w2d800 + n * 0x20)); }
+inline PalConfig Memory::bg_pal_config() const { return pal_config(wPalConfig1); }
+inline PalConfig Memory::ob_pal_config() const { return pal_config(wPalConfig2); }
+inline HdmaConfig Memory::scene_hdma() const { return hdma_config(wHDMA); }
+inline HdmaConfig Memory::name_hdma() const { return hdma_config(w2d0b5); }
 inline HdmaConfig Memory::hdma_config(uint16_t base) const { return HdmaConfig(gb_, base); }
 inline PalConfig Memory::pal_config(uint16_t base) const { return PalConfig(gb_, base); }
 

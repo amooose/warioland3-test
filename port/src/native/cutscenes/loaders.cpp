@@ -111,20 +111,20 @@ void load_level_main_tiles29_vram0(GB *gb)
 
 void clear_temp_bg_ob_pals(GB *gb)
 {
-	home::fill(gb, wTempBGPals, 0, 8 * PAL_SIZE);
-	home::fill(gb, wTempOBPals, 0, 8 * PAL_SIZE);
+	home::fill(gb, GameState(gb).shown_bg_pals(), 0, 8 * PAL_SIZE);
+	home::fill(gb, GameState(gb).shown_ob_pals(), 0, 8 * PAL_SIZE);
 }
 
 void clear_temp_pals(GB *gb)
 {
-	home::fill(gb, wTempPals1, 0, 8 * PAL_SIZE);
-	home::fill(gb, wTempPals2, 0, 8 * PAL_SIZE);
+	home::fill(gb, GameState(gb).bg_pals(), 0, 8 * PAL_SIZE);
+	home::fill(gb, GameState(gb).ob_pals(), 0, 8 * PAL_SIZE);
 }
 
 void copy_temp_pals_to_bg_ob_pals(GB *gb)
 {
-	home::copy(gb, wTempPals2, wTempOBPals, 8 * PAL_SIZE);
-	home::copy(gb, wTempPals1, wTempBGPals, 8 * PAL_SIZE);
+	home::copy(gb, GameState(gb).ob_pals(), GameState(gb).shown_ob_pals(), 8 * PAL_SIZE);
+	home::copy(gb, GameState(gb).bg_pals(), GameState(gb).shown_bg_pals(), 8 * PAL_SIZE);
 }
 
 void set_bg_priority_on_top_rows_bg_map1(GB *gb)

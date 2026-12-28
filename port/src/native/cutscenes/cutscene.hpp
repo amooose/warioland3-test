@@ -41,10 +41,10 @@ protected:
 	void next_fade(uint8_t bank, uint16_t pals);
 	void set_bg_pals_to_load(); // Func_9cd40: wTempPals1 to the BG palettes
 	void set_ob_pals_to_load(); // Func_9cd5a: wTempPals2 to the OB palettes
-	void copy_far(uint8_t bank, uint16_t src, uint16_t dest, uint8_t count); // CopyFarBytes
+	void copy_far(uint8_t bank, uint16_t src, Place dest, uint8_t count); // CopyFarBytes
 	void shake_screen(); // Func_9cdcd: the screen shakes up and down, less and less
 	// the init functions' loading
-	void decompress(uint8_t bank, uint16_t src, uint16_t dest, bool vram1 = false);
+	void decompress(uint8_t bank, uint16_t src, Place dest, bool vram1 = false);
 	void load_pals1(uint8_t bank, uint16_t pals); // LoadFarPalsToTempPals1
 	void load_pals2(uint8_t bank, uint16_t pals); // LoadFarPalsToTempPals2
 

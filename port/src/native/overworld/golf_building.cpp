@@ -6,15 +6,6 @@
 
 namespace wl3::overworld {
 
-namespace {
-
-// The scene's state, in a palette fade's bytes (unused here)
-constexpr uint16_t PHASE = wPalFade6Colour2GreenCurrent;
-constexpr uint16_t STEP = wPalFade6Colour2GreenTarget;
-constexpr uint16_t FRAMES = wPalFade6Colour2GreenSign;
-
-} // namespace
-
 // ApplySceneWarioMovementLeft / Right: Wario's x after the step
 uint8_t GolfBuilding::walk(bool right)
 {
@@ -35,11 +26,11 @@ void GolfBuilding::init()
 	mem_[rSCY] = 0;
 	wram_.scy() = 0;
 	// .VBlank_GolfBuilding: its V-Blank function, run from wVBlankFunc
-	routines_.copy(ROM(gb_, _GolfBuilding) + 0xfa, wVBlankFunc, 0x140 - 0xfa);
+	home::set_vblank_function(gb_, ROM(gb_, _GolfBuilding) + 0xfa, 0x140 - 0xfa);
 	SceneCommon(gb_).clear_scene_ram();
 	SceneCommon(gb_).clear_scene_objs();
 	fill_bg_pals();
-	home::copy_far_bytes(gb_, BANK_Pals_84900, ADDR_Pals_84900, wTempPals2, 8 * PAL_SIZE);
+	home::copy_far_bytes(gb_, BANK_Pals_84900, ADDR_Pals_84900, mem_.ob_pals(), 8 * PAL_SIZE);
 	home::load_far_tiles(gb_, BANK_PrologueBackgroundGfx, ADDR_PrologueBackgroundGfx);
 	decompress(BANK_GolfBuildingAttrmap, ADDR_GolfBuildingAttrmap, v1BGMap0, true);
 	decompress(BANK_GolfBuildingTilemap, ADDR_GolfBuildingTilemap, v0BGMap0, false);
@@ -59,7 +50,7 @@ void GolfBuilding::place_wario()
 		uint16_t side = static_cast<uint16_t>(DATA + static_cast<uint8_t>(wram_.next_map_side() * 4));
 		mem_.owui_obj1_y_coord() = 0x58;
 		mem_.owui_obj1_x_coord() = RomPtr(gb_, BANK__GolfBuilding, side)[0];
-		mem_[PHASE] = RomPtr(gb_, BANK__GolfBuilding, side)[2];
+		scene_phase() = RomPtr(gb_, BANK__GolfBuilding, side)[2];
 		mem_.owui_obj2_y_coord() = 0xff;
 		set_wario_state(0);
 	};
@@ -70,13 +61,13 @@ void GolfBuilding::place_wario()
 	if (wram_.ow_level() == LEVEL_GOLF_BUILDING) {
 		mem_.owui_obj1_y_coord() = 0x58;
 		mem_.owui_obj1_x_coord() = 0x50;
-		mem_[PHASE] = 0x04;
+		scene_phase() = 0x04;
 		mem_.owui_obj2_y_coord() = 0xff;
 		set_wario_state(1);
 		return;
 	}
 	walk_in();
-	mem_[PHASE] += 2; // walking up to the door
+	scene_phase() += 2; // walking up to the door
 }
 
 // _GolfBuilding.FillBGPalettes: the building's palettes, each crayon
@@ -104,17 +95,17 @@ void GolfBuilding::fill_bg_pals()
 		{CRAYON_PINK_F, PINK, 1},
 	};
 
-	home::load_pals_to_temp_pals1(gb_, ROM(gb_, Pals_addc9));
-	routines_.copy(wTempPals1, wTempBGPals, 8 * PAL_SIZE);
+	home::load_bg_pals(gb_, ROM(gb_, Pals_addc9));
+	routines_.copy(mem_.bg_pals(), mem_.shown_bg_pals(), 8 * PAL_SIZE);
 	for (const Crayon &crayon : CRAYONS) {
 		if (!(wram_.crayon_flags() & (1 << crayon.bit)))
 			continue;
 		for (size_t i = 0; i < crayon.count; i++) {
 			const Part &part = crayon.parts[i];
-			routines_.copy(ROM(gb_, Pals_ade09) + part.offset, wTempBGPals + part.offset, part.count);
+			routines_.copy(ROM(gb_, Pals_ade09) + part.offset, mem_.shown_bg_pals() + part.offset, part.count);
 		}
 	}
-	routines_.copy(wTempBGPals, wTempPals1, 8 * PAL_SIZE);
+	routines_.copy(mem_.shown_bg_pals(), mem_.bg_pals(), 8 * PAL_SIZE);
 }
 
 // Func_adbfe: a frame outside the building (B leaves, but in the door's
@@ -122,7 +113,7 @@ void GolfBuilding::fill_bg_pals()
 void GolfBuilding::update()
 {
 	// .Func_adc0b
-	if (mem_[PHASE] == 0x04 || !(wram_.joypad_pressed() & (1 << B_PAD_B)))
+	if (scene_phase() == 0x04 || !(wram_.joypad_pressed() & (1 << B_PAD_B)))
 		step();
 	else
 		leave();
@@ -143,19 +134,19 @@ void GolfBuilding::leave()
 // up to the door; at the door: in, or off either side) and their steps
 void GolfBuilding::step()
 {
-	Byte frames = mem_[FRAMES];
+	uint8_t &frames = scene_frames();
 	++frames;
 	auto next = [&] { // .asm_adc43
 		frames = 0;
-		++mem_[STEP];
+		++scene_step();
 	};
 	auto phase = [&](uint8_t value) { // .asm_adc4a
-		mem_[PHASE] = value;
+		scene_phase() = value;
 		frames = 0;
-		mem_[STEP] = 0;
+		scene_step() = 0;
 	};
-	uint8_t s = mem_[STEP];
-	uint8_t p = mem_[PHASE];
+	uint8_t s = scene_step();
+	uint8_t p = scene_phase();
 	switch (p) {
 	case 0: case 1: { // .Func_adc54 / .Func_adc7e: in from the left or
 		// the right, then off back to the map
@@ -218,14 +209,14 @@ void GolfBuilding::step()
 				wram_.wario_map_level() = OW_EXIT_LEFT;
 				set_wario_state(0x37);
 				frames = 0;
-				mem_[STEP] = 0x07;
+				scene_step() = 0x07;
 			} else if (pressed & (1 << B_PAD_LEFT)) {
 				wram_.next_map_side() = NORTH;
 				wram_.map_side_level_id() = OW_EXIT_RIGHT;
 				wram_.wario_map_level() = OW_EXIT_RIGHT;
 				set_wario_state(0x36);
 				frames = 0;
-				mem_[STEP] = 0x05;
+				scene_step() = 0x05;
 			} else if (pressed & (PAD_A | PAD_UP)) {
 				set_wario_state(0x30);
 				play_sfx(mem_, SFX_12A);

@@ -30,19 +30,19 @@ private:
 	void do_day_night_transition();
 
 	bool handle_selection(); // HandleTopBarSelection
-	void press_button(uint16_t attrs);
+	void press_button(int column);
 	void advance_obj_state(SceneObject obj);
 	bool handle_dpad(); // HandleTopBarDPad
 
 	void show_selected_button(); // ShowTopBarSelectedButton
 	void load_button_attributes(); // LoadTopBarButtonAttributes
-	void write_button_attrs(uint16_t dest, const uint8_t *attrs); // Func_8269f
+	void write_button_attrs(int column, const uint8_t *attrs); // Func_8269f
 	void apply_button_attributes(); // ApplyTopBarButtonAttributes
 	void draw(); // DrawTopBar
 	void draw_obj(SceneObject obj);
 	void animate(SceneObject obj); // Func_82521
 
-	void copy_far_bytes(uint8_t bank, uint16_t src, uint16_t dest, uint8_t count);
+	void copy_far_bytes(uint8_t bank, uint16_t src, Place dest, uint8_t count);
 	void set_obj_pals_to_load();
 };
 

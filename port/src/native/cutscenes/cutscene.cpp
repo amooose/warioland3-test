@@ -62,24 +62,18 @@ void Cutscene::place(SceneObject obj, uint8_t y, uint8_t x, uint8_t state)
 // Func_9cd40
 void Cutscene::set_bg_pals_to_load()
 {
-	wram_.pal_config1_source_hi() = wTempPals1 >> 8;
-	wram_.pal_config1_source_lo() = wTempPals1 & 0xff;
-	wram_.pal_config1_index() = BGPI_AUTOINC | 0;
-	wram_.pal_config1_number() = 8;
-	wram_.pal_config1_register() = static_cast<uint8_t>(rBGPI);
+	mem_.bg_pal_config().set(BGPI_AUTOINC | 0, 8, mem_.bg_pals());
+	mem_.bg_pal_config().reg() = static_cast<uint8_t>(rBGPI);
 }
 
 // Func_9cd5a
 void Cutscene::set_ob_pals_to_load()
 {
-	wram_.pal_config2_source_hi() = wTempPals2 >> 8;
-	wram_.pal_config2_source_lo() = wTempPals2 & 0xff;
-	wram_.pal_config2_index() = OBPI_AUTOINC | 0;
-	wram_.pal_config2_number() = 8;
-	wram_.pal_config2_register() = static_cast<uint8_t>(rOBPI);
+	mem_.ob_pal_config().set(OBPI_AUTOINC | 0, 8, mem_.ob_pals());
+	mem_.ob_pal_config().reg() = static_cast<uint8_t>(rOBPI);
 }
 
-void Cutscene::copy_far(uint8_t bank, uint16_t src, uint16_t dest, uint8_t count)
+void Cutscene::copy_far(uint8_t bank, uint16_t src, Place dest, uint8_t count)
 {
 	home::copy_far_bytes(gb_, bank, src, dest, count);
 }
@@ -127,7 +121,7 @@ void Cutscene::fade()
 }
 
 // the decompress_* macros (decompress_attrmap and _tiles1 in VRAM bank 1)
-void Cutscene::decompress(uint8_t bank, uint16_t src, uint16_t dest, bool vram1)
+void Cutscene::decompress(uint8_t bank, uint16_t src, Place dest, bool vram1)
 {
 	if (vram1)
 		mem_[rVBK] = 1;
@@ -167,7 +161,7 @@ uint16_t Cutscene::frameset(uint16_t table, uint8_t state)
 // Func_9f0ae (UpdateOWAnimation): the object, animated
 SceneObject Cutscene::animate(SceneObject obj, uint16_t frameset, uint8_t bank)
 {
-	home::update_ow_animation(gb_, bank, static_cast<uint16_t>(obj.addr() + 4), frameset);
+	home::update_ow_animation(gb_, bank, obj, frameset);
 	return obj;
 }
 
@@ -184,7 +178,7 @@ bool Cutscene::next_state_when_done(SceneObject obj, uint8_t next)
 // Func_9f0bc and the like (LoadOWSprite)
 void Cutscene::draw(SceneObject obj, uint16_t oam, uint8_t bank)
 {
-	home::load_ow_sprite(gb_, bank, oam, obj.addr());
+	home::load_ow_sprite(gb_, bank, oam, obj);
 }
 
 // Func_9fb53: while object 1's y is y_check, a sprite of frame at the
@@ -193,12 +187,12 @@ void Cutscene::draw_shadow(SceneObject obj, Shadow shadow, uint8_t y_check, uint
 {
 	if (object(1).y() != y_check)
 		return;
-	const SpriteOam sprite = mem_.sprite(static_cast<uint16_t>(wCurSceneObj + shadow * 4));
+	const SpriteOam sprite = mem_.shadow(shadow);
 	sprite.y() = obj.y();
 	sprite.x() = obj.x();
 	sprite.frame() = frame;
 	sprite.attributes() = 0;
-	home::load_ow_sprite(gb_, ANIMATION_BANK, ADDR_OAM_bc000, sprite.addr()); // Func_9fb61
+	home::load_ow_sprite(gb_, ANIMATION_BANK, ADDR_OAM_bc000, sprite); // Func_9fb61
 }
 
 // .Func_9f52e and the like: the sound at count 1, the count back to 0 at
@@ -276,7 +270,7 @@ void Cutscene::draw_with_shadows()
 void Cutscene::move_debris()
 {
 	auto move = [&](uint8_t &moving, SceneObject debris, uint16_t path) {
-		if (!moving || !home::apply_ow_movement(gb_, debris.addr(), path, false, mem_.code_bank()).finished)
+		if (!moving || !home::apply_ow_movement(gb_, debris, path, false, mem_.code_bank()).finished)
 			return;
 		moving = 0;
 		debris.state() = 0;

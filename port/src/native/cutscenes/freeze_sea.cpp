@@ -37,7 +37,7 @@ void FreezeSea::play()
 {
 	// .asm_9d3aa: the sky's palettes, from pals
 	auto change_sky = [&](uint16_t pals) {
-		home::copy_far_bytes(gb_, BANK_Pals_b8040, pals, wTempPals1, 8 * PAL_SIZE);
+		home::copy_far_bytes(gb_, BANK_Pals_b8040, pals, mem_.bg_pals(), 8 * PAL_SIZE);
 		object(1).y() = 0;
 		object(2).state() = 0;
 		wram_.collection_row() = 0x08;

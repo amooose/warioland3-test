@@ -17,7 +17,6 @@ namespace wl3::overworld {
 
 namespace {
 
-static_assert(wTileToPlaceInOW + 1 == wAttrToPlaceInOW && static_cast<uint8_t>(wTileToPlaceInOW) != 0xff);
 static_assert(w2d062 == wOWFuncCounter + 1);
 
 constexpr uint8_t SCENE_END = 0x80;
@@ -45,12 +44,6 @@ constexpr uint8_t HORIZONTAL_ARROW = 0x02;
 constexpr uint8_t X_FLIP = 1 << 5;
 constexpr uint8_t Y_FLIP = 1 << 6;
 
-// hl, dec h x3: the attribute under a tile of wTilemap (wAttrmap)
-uint16_t attr_of(uint16_t tile)
-{
-	return static_cast<uint16_t>((static_cast<uint8_t>((tile >> 8) - 3) << 8) | (tile & 0xff));
-}
-
 } // namespace
 
 // AddOffsetInPointerTable: hl + a * 2 (the carry of a * 2 into d)
@@ -71,14 +64,12 @@ uint16_t Scenes::map_level_coords(uint8_t level)
 	return overworld::map_level_coords(gb_, level);
 }
 
-// GetOWCoordInTilemap: the tile at the coords in hl (also left in
+// GetOWCoordInTilemap: the tiles at the path's two points (also left in
 // wOWTilemapPtr)
-uint16_t Scenes::coord_in_tilemap(uint16_t coords)
-{
-	return home::ow_coord_in_tilemap(gb_, coords);
-}
+uint8_t *Scenes::first_tile() { return home::ow_map_tile(gb_, wram_.owy_coord1(), wram_.owx_coord1()); }
+uint8_t *Scenes::second_tile() { return home::ow_map_tile(gb_, wram_.owy_coord2(), wram_.owx_coord2()); }
 
-void Scenes::copy_far_bytes(uint8_t bank, uint16_t src, uint16_t dest, uint8_t count)
+void Scenes::copy_far_bytes(uint8_t bank, uint16_t src, Place dest, uint8_t count)
 {
 	home::copy_far_bytes(gb_, bank, src, dest, count);
 }
@@ -166,7 +157,7 @@ void Scenes::init_action()
 		return;
 	case HIGHLIGHT_LEVEL: // InitHighlightLevelScene: its star's palettes
 		if (wram_.event_status() == SEEN)
-			copy_far_bytes(BANK_Pals_848e0, ADDR_Pals_848e0, wTempPals2 + 4 * PAL_SIZE, 2 * PAL_SIZE);
+			copy_far_bytes(BANK_Pals_848e0, ADDR_Pals_848e0, mem_.ob_pals(4), 2 * PAL_SIZE);
 		return;
 	default: // Func_81e44: debug_nop, or past the table
 		unrealistic();
@@ -209,7 +200,7 @@ void Scenes::draw_connection()
 	draw_arrow();
 
 	show_level_point();
-	place_tile(coord_in_tilemap(wOWCoords2));
+	place_tile(second_tile());
 }
 
 void Scenes::draw_arrow()
@@ -222,12 +213,12 @@ void Scenes::draw_arrow()
 
 // The tile and attribute to place, at tile (as Func_81feb sets the
 // attribute)
-void Scenes::place_tile(uint16_t tile)
+void Scenes::place_tile(uint8_t *tile)
 {
 	wram_.unk_2d07f() = TRUE;
 	apply_tile_pal();
-	mem_[tile] = wram_.tile_to_place_in_ow();
-	mem_[attr_of(tile)] = wram_.attr_to_place_in_ow();
+	*tile = wram_.tile_to_place_in_ow();
+	mem_.attribute_of(tile) = wram_.attr_to_place_in_ow();
 	wram_.unk_2d07f() = FALSE;
 }
 
@@ -289,10 +280,10 @@ void Scenes::move_to_arrow(uint8_t arrows)
 }
 
 // GetConnectedLevel1CoordsInTilemap
-uint16_t Scenes::connected_level_tile()
+uint8_t *Scenes::connected_level_tile()
 {
 	wram_.temp_ow_tilemap_ptr() = wram_.ow_tilemap_ptr();
-	return coord_in_tilemap(wOWCoords1);
+	return first_tile();
 }
 
 // ShowLevelArrowInOW: the arrow's tile and flips
@@ -340,17 +331,14 @@ void Scenes::place_queued_tiles()
 {
 	if (!wram_.unk_2d07f())
 		return;
-	uint16_t entry = wTileToPlaceInOW;
+	if (wram_.unk_2d07f() > 32) // the asm stays in their page
+		unrealistic();
+	const uint8_t *entry = &wram_.tile_to_place_in_ow();
 	do {
-		auto at = [&](uint8_t i) {
-			return static_cast<uint16_t>((entry & 0xff00) | static_cast<uint8_t>(entry + i));
-		};
-		uint8_t tile = mem_[at(0)];
-		uint8_t attr = mem_[at(1)];
-		uint16_t addr = static_cast<uint16_t>(mem_[at(2)] | mem_[at(3)] << 8);
-		mem_[addr] = tile;
-		mem_[attr_of(addr)] = attr;
-		entry = at(4);
+		const auto addr = static_cast<uint16_t>(entry[2] | entry[3] << 8);
+		mem_[addr] = entry[0];
+		mem_[static_cast<uint16_t>(addr - 0x300)] = entry[1]; // its attribute
+		entry += 4;
 	} while (--wram_.unk_2d07f());
 	wram_.ow_pending_tile_update() = TRUE;
 }
@@ -560,7 +548,7 @@ void Scenes::unlock_level()
 			next_step();
 			return;
 		}
-		coord_in_tilemap(wOWCoords2);
+		second_tile();
 		show_level_point();
 		wram_.unk_2d07f() = 1;
 		place_tiles_and_next();
@@ -708,12 +696,12 @@ void Scenes::draw_highlight_marker()
 
 void Scenes::update_marker_animation(uint8_t bank, uint16_t frameset)
 {
-	home::update_ow_animation(gb_, bank, static_cast<uint16_t>(cur_object().addr() + 4), frameset);
+	home::update_ow_animation(gb_, bank, cur_object(), frameset);
 }
 
 void Scenes::draw_marker()
 {
-	home::load_ow_sprite_with_scroll(gb_, BANK_OAM_aa445, ADDR_OAM_aa445, cur_object().addr());
+	home::load_ow_sprite_with_scroll(gb_, BANK_OAM_aa445, ADDR_OAM_aa445, cur_object());
 }
 
 } // namespace wl3::overworld

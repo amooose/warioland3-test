@@ -19,7 +19,7 @@ public:
 			mem_[rVBK] = BANK_wGolfHoleRAMStart;
 	}
 
-	void scroll_x() { mem_[rSCX] = mem_[wSCX]; }
+	void scroll_x() { mem_[rSCX] = mem_.scx(); }
 
 	void place_window()
 	{
@@ -43,7 +43,7 @@ public:
 		map_golf_ram(true);
 		scroll_x();
 		place_window();
-		home::vram_dma(gb_, wGolfPinFlagTiles, 0x1740, 0x03); // 4 dma_tiles
+		home::vram_dma(gb_, &mem_.golf_pin_flag_tiles(), 0x1740, 0x03); // 4 dma_tiles
 		mem_[rVBK] = 0;
 		transfer_sprites();
 	}
@@ -61,7 +61,7 @@ public:
 	void load_wario_tiles()
 	{
 		map_golf_ram();
-		mem_[wGolfVBlankMode] = 0;
+		mem_.golf_vblank_mode() = 0;
 		scroll_x();
 		place_window();
 		wario_tiles_dma(0x7f);
@@ -71,10 +71,10 @@ public:
 	void load_window_tiles()
 	{
 		map_golf_ram(true);
-		mem_[wGolfVBlankMode] = 0;
+		mem_.golf_vblank_mode() = 0;
 		scroll_x();
 		place_window();
-		home::vram_dma(gb_, w1db90, 0x0f00, 0x03);
+		home::vram_dma(gb_, &mem_.unk_1db90(), 0x0f00, 0x03);
 		mem_[rVBK] = 0;
 		transfer_sprites();
 	}
@@ -104,7 +104,7 @@ public:
 	void load_wario_tiles_only()
 	{
 		map_golf_ram();
-		mem_[wGolfVBlankMode] = 0;
+		mem_.golf_vblank_mode() = 0;
 		scroll_x();
 		wario_tiles_dma(0x7f);
 		transfer_sprites();
@@ -119,29 +119,29 @@ public:
 
 	// Shared by VBlank_1c9ffa.Func and VBlank_1ca056.Func: the map's
 	// attributes into VRAM1
-	void load_attrmap(uint16_t map)
+	void load_attrmap(const uint8_t *map)
 	{
 		map_golf_ram();
 		mem_.golf_vblank_mode() = 0;
 		scroll_x();
 		mem_[rVBK] = 1; // BANK("VRAM1")
-		home::start_golf_vdma(gb_, map);
+		home::start_golf_vdma(gb_, mem_.address(map));
 		mem_[rVBK] = 0;
 		transfer_sprites();
 	}
 
-	void load_course_attrmap() { load_attrmap(wGoldBuildingCourseAttrMap); }
+	void load_course_attrmap() { load_attrmap(&mem_.gold_building_course_attr_map()); }
 
 	void load_pals()
 	{
 		map_golf_ram();
-		mem_[wGolfVBlankMode] = 0;
+		mem_.golf_vblank_mode() = 0;
 		scroll_x();
-		home::copy_golf_bg_pals(gb_, w1db00);
+		home::copy_golf_bg_pals(gb_, &mem_.unk_1db00());
 		transfer_sprites();
 	}
 
-	void load_flag_attrmap() { load_attrmap(wGolfPinFlagTiles); }
+	void load_flag_attrmap() { load_attrmap(&mem_.golf_pin_flag_tiles()); }
 };
 
 } // namespace

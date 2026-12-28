@@ -42,10 +42,10 @@ uint8_t check_block_beside(GB *gb, bool right);
 uint8_t check_wario_bottom(GB *gb, bool right);
 // SpawnObject: index = its wObjDataPointers entry, at = its object map entry
 void spawn_object(GB *gb, uint8_t index, uint16_t at);
-// The object's place in the level map, from its OBJ_UNK_02 at `at`:
-void despawn_object(GB *gb, uint16_t at); // DespawnObject
-void set_object_block(GB *gb, uint16_t at, uint8_t nybble); // Func_ba42
-void clear_object_block(GB *gb, uint16_t at); // Func_bb2d
+// The object's place in the level map:
+void despawn_object(GB *gb, ObjectSlot object); // DespawnObject
+void set_object_block(GB *gb, ObjectSlot object, uint8_t nybble); // Func_ba42
+void clear_object_block(GB *gb, ObjectSlot object); // Func_bb2d
 // The object engine's movement tables and counts (object_engine/):
 // _ApplyObjX/YMovement(_Loop) (by OBJ_VAR_2 / OBJ_VAR_3), _ApplyObjSet-
 // Movement, Func_63209 (a platform's y movement, carrying Wario),
@@ -337,7 +337,7 @@ protected:
 	}
 	// CopyAndApplyOBPals: count OB palettes from src to dest (wTempPals2's)
 	// and applied from OB palette `first`
-	void copy_and_apply_ob_pals(uint16_t src, uint16_t dest, uint8_t count, uint8_t first)
+	void copy_and_apply_ob_pals(uint16_t src, Place dest, uint8_t count, uint8_t first)
 	{
 		home::copy_and_apply_ob_pals(gb_, src, dest, count, first, mem_.code_bank());
 	}

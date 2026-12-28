@@ -52,9 +52,9 @@ void TreasureCollection::init()
 	mem_[rSCY] = 0;
 	wram_.scy() = 0;
 	mem_[rWBK] = 2;
-	routines_.copy(VBLANK_FUNC, wVBlankFunc, VBLANK_FUNC_SIZE);
-	clear(wCollectionRow, 0x800);
-	clear(wCurSceneObj, 0x200);
+	home::set_vblank_function(gb_, routines_.rom(VBLANK_FUNC), VBLANK_FUNC_SIZE);
+	home::fill(gb_, &mem_.collection_row(), 0, 0x800);
+	home::fill(gb_, &object(0).y(), 0, 0x200);
 	wram_.hdma() = 0;
 
 	// the first time, the page and cell of the treasure just found
@@ -75,26 +75,26 @@ void TreasureCollection::init()
 	set_row_and_column(wram_.collection_row(), wram_.collection_col(), wram_.collection_cell());
 	move_cursor();
 
-	routines_.load_pals_to_temp_pals1(ROM(gb_, Pals_9ad45));
-	routines_.load_pals_to_temp_pals2(ROM(gb_, Pals_9ad05));
+	routines_.load_bg_pals(ROM(gb_, Pals_9ad45));
+	routines_.load_ob_pals(ROM(gb_, Pals_9ad05));
 	decompress(BANK_TreasureCollectionCursorGfx, ADDR_TreasureCollectionCursorGfx, v0Tiles0);
 	decompress(BANK_TreasureCollectionGfx, ADDR_TreasureCollectionGfx, v0Tiles2);
 	load_page_gfx();
 	mem_[rVBK] = 1;
 	routines_.copy_bc(ROM(gb_, NumbersGfx), v1Tiles1 + 0x20 * TILE_SIZE, 0x14 * TILE_SIZE);
 	mem_[rVBK] = 0;
-	decompress(BANK_TreasureCollectionAttrmap, ADDR_TreasureCollectionAttrmap, wAttrmap);
-	decompress(BANK_TreasureCollectionTilemap, ADDR_TreasureCollectionTilemap, wTilemap);
+	decompress(BANK_TreasureCollectionAttrmap, ADDR_TreasureCollectionAttrmap, mem_.map_attributes());
+	decompress(BANK_TreasureCollectionTilemap, ADDR_TreasureCollectionTilemap, mem_.map_tiles());
 	apply_page_pals();
 	// the page number
 	for (int i = 0; i < 3; i++) {
-		mem_[static_cast<uint16_t>(wAttrmap + 1 * TILEMAP_WIDTH + 2 + i)] = 0x1 | BG_BANK1;
-		mem_[static_cast<uint16_t>(wAttrmap + 2 * TILEMAP_WIDTH + 2 + i)] = 0x1 | BG_BANK1;
+		*mem_.map_attributes(1, 2 + i) = 0x1 | BG_BANK1;
+		*mem_.map_attributes(2, 2 + i) = 0x1 | BG_BANK1;
 	}
-	mem_[wTilemap + 1 * TILEMAP_WIDTH + 16] = static_cast<uint8_t>(wram_.collection_page() + 1 + 0x20);
-	routines_.copy_bc(wTilemap, v0BGMap1, 18 * TILEMAP_WIDTH);
+	*mem_.map_tiles(1, 16) = static_cast<uint8_t>(wram_.collection_page() + 1 + 0x20);
+	routines_.copy_bc(mem_.map_tiles(), v0BGMap1, 18 * TILEMAP_WIDTH);
 	mem_[rVBK] = 1;
-	routines_.copy_bc(wAttrmap, v0BGMap1, 18 * TILEMAP_WIDTH);
+	routines_.copy_bc(mem_.map_attributes(), v0BGMap1, 18 * TILEMAP_WIDTH);
 	mem_[rVBK] = 0;
 		routines_.in_bank(BANK_PrintNumCollectedTreasures, ADDR_PrintNumCollectedTreasures, [&] { engine::print_num_collected_treasures(gb_, v0BGMap1 + 1 * TILEMAP_WIDTH + 2); });
 
@@ -106,11 +106,6 @@ void TreasureCollection::init()
 	object(10).y() = 0x10;
 	mem_[rLCDC] = LCDC_ON | LCDC_BG_9C00 | LCDC_OBJ_16 | LCDC_OBJ_ON | LCDC_BG_ON;
 	++wram_.sub_state();
-}
-
-void TreasureCollection::clear(uint16_t addr, uint16_t size)
-{
-	home::fill(gb_, addr, 0, size ? size : 0x10000);
 }
 
 // the page's treasures, and the 101st's
@@ -131,31 +126,20 @@ void TreasureCollection::apply_page_pals()
 	cell = 0;
 	treasure = static_cast<uint8_t>(wram_.collection_page() * NUM_COLLECTION_CELLS + 1);
 	do {
-		// the cell's top-left tile in wTilemap, and the attribute rows
-		uint8_t high = static_cast<uint8_t>((wTilemap >> 8) + (cell >= NUM_COLLECTION_COLS ? 1 : 0));
-		uint8_t low = mem_[static_cast<uint16_t>(CELL_MAP_LOW + cell)];
-		uint16_t top = static_cast<uint16_t>(high << 8 | low);
-		uint16_t bottom = static_cast<uint16_t>(high << 8 | static_cast<uint8_t>(low + TILEMAP_WIDTH));
-		uint16_t attr_top = static_cast<uint16_t>(top - 0x300); // wAttrmap
-		uint16_t attr_bottom = static_cast<uint16_t>(bottom - 0x300);
-		auto next_in_page = [](uint16_t addr) {
-			return static_cast<uint16_t>((addr & 0xff00) | static_cast<uint8_t>(addr + 1));
-		};
+		// the cell's top-left tile
+		uint8_t *top = mem_.map_tiles() + (cell >= NUM_COLLECTION_COLS ? 0x100 : 0) + mem_[static_cast<uint16_t>(CELL_MAP_LOW + cell)];
+		uint8_t *bottom = top + TILEMAP_WIDTH;
 		if (!routines_treasure_collected(treasure)) {
-			mem_[top] = 0xfc;
-			mem_[bottom] = 0xfd;
-			mem_[next_in_page(top)] = 0xfe;
-			mem_[static_cast<uint16_t>(bottom + 1)] = 0xff;
-			mem_[attr_top] = 0x04;
-			mem_[static_cast<uint16_t>(attr_top + 1)] = 0x04;
-			mem_[static_cast<uint16_t>(attr_top + 1 + TILEMAP_WIDTH)] = 0x04;
-			mem_[static_cast<uint16_t>(attr_top + TILEMAP_WIDTH)] = 0x04;
+			top[0] = 0xfc;
+			top[1] = 0xfe;
+			bottom[0] = 0xfd;
+			bottom[1] = 0xff;
+			for (uint8_t *tile : {top, top + 1, bottom, bottom + 1})
+				mem_.attribute_of(tile) = 0x04;
 		} else {
 			uint8_t pal = ROM(gb_, TreasureOBPals)[treasure];
-			mem_[attr_bottom] = pal;
-			mem_[static_cast<uint16_t>(attr_bottom + 1)] = pal;
-			mem_[attr_top] = pal;
-			mem_[static_cast<uint16_t>(attr_top + 1)] = pal;
+			for (uint8_t *tile : {top, top + 1, bottom, bottom + 1})
+				mem_.attribute_of(tile) = pal;
 		}
 		++cell;
 		++treasure;
@@ -306,7 +290,7 @@ void TreasureCollection::process_link_state()
 			advance_link_state();
 			break;
 		}
-		routines_.copy(links, wCollectionLinkedCells, 7);
+		routines_.copy(links, &mem_.collection_linked_cells(), 7);
 		advance_link_state();
 		advance_link_state();
 		break;
@@ -333,7 +317,7 @@ void TreasureCollection::advance_link_state()
 void TreasureCollection::place_link_markers()
 {
 	for (int i = 0; i < 7; i++) {
-		uint8_t linked = mem_[static_cast<uint16_t>(wCollectionLinkedCells + i)];
+		uint8_t linked = (&mem_.collection_linked_cells())[i];
 		if (linked == NO_LINK)
 			break;
 		uint8_t cell = static_cast<uint8_t>(linked - 1);
@@ -365,8 +349,8 @@ void TreasureCollection::animate()
 			continue;
 		}
 		// Func_9a9ec, then Func_9aa59
-		home::update_ow_animation(gb_, COLLECTION_BANK, static_cast<uint16_t>(obj.addr() + 4), FRAMESETS[s - 1]);
-		home::load_ow_sprite_with_scroll(gb_, COLLECTION_BANK, ADDR_OAM_9ac5d, obj.addr());
+		home::update_ow_animation(gb_, COLLECTION_BANK, obj, FRAMESETS[s - 1]);
+		home::load_ow_sprite_with_scroll(gb_, COLLECTION_BANK, ADDR_OAM_9ac5d, obj);
 	}
 }
 

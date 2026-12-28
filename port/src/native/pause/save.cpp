@@ -6,10 +6,8 @@ namespace wl3::pause {
 
 namespace {
 
-constexpr uint16_t PROGRESS_WRAM = 0xca00; // STARTOF("Progress WRAM")
 constexpr uint8_t PROGRESS_WRAM_SIZE = 0x5b;
 constexpr uint8_t PROGRESS_AND_LEVEL_WRAM_SIZE = 0xca; // with "Level WRAM"
-constexpr uint16_t LEVEL_OBJECTS_WRAM = 0xd000; // STARTOF("Level Objects WRAM")
 constexpr uint16_t LEVEL_OBJECTS_WRAM_SIZE = 0x14a;
 constexpr uint8_t LEVEL_OBJECTS_WRAM_BANK = 0x01;
 constexpr uint8_t TREASURES_SIZE = static_cast<uint8_t>((wOWLevel - wTreasuresCollected) + 2);
@@ -45,7 +43,7 @@ void SaveScreen::fill_bar()
 	uint8_t step = static_cast<uint8_t>(wram_.unk_cee4() + 1);
 	if (step != 0x0a) {
 		wram_.unk_cee4() = static_cast<uint8_t>(step | (1 << 7));
-		++mem_.word_be(wBGMapTileVRAM0Queue).lo();
+		++mem_.queued_tile(0).at.lo();
 		return;
 	}
 	wram_.unk_cee4() = 0;
@@ -100,7 +98,7 @@ void SaveScreen::init(bool backup)
 	wram_.unk_cee4() = 0;
 	wram_.timer() = 0;
 	// the progress bar's first tile
-	mem_.word_be(wBGMapTileVRAM0Queue) = v0BGMap0 + 0x164;
+	mem_.queued_tile(0).at = v0BGMap0 + 0x164;
 	mem_[rLCDC] = LCDC_DEFAULT;
 	++wram_.sub_state();
 }
@@ -124,7 +122,7 @@ uint16_t SaveScreen::write_check_values(uint16_t dest, const uint8_t (&values)[4
 	return dest;
 }
 
-uint16_t SaveScreen::copy(uint16_t src, uint16_t dest, uint8_t count)
+uint16_t SaveScreen::copy(Source src, uint16_t dest, uint8_t count)
 {
 	routines_.copy(src, dest, count);
 	return static_cast<uint16_t>(dest + count);
@@ -135,7 +133,7 @@ uint16_t SaveScreen::copy_treasures(uint16_t dest)
 {
 	uint8_t wram_bank = mem_[rWBK];
 	mem_[rWBK] = BANK_wTreasuresCollected;
-	dest = copy(wTreasuresCollected, dest, TREASURES_SIZE);
+	dest = copy(&mem_.treasures_collected(), dest, TREASURES_SIZE);
 	mem_[rWBK] = wram_bank;
 	return dest;
 }
@@ -144,7 +142,7 @@ void SaveScreen::save_game_data(uint16_t dest)
 {
 	static constexpr uint8_t CHECK_VALUES[4] = {CHECKVAL1_1, CHECKVAL1_2, CHECKVAL1_3, CHECKVAL1_4};
 	dest = write_check_values(dest, CHECK_VALUES);
-	dest = copy(PROGRESS_WRAM, dest, PROGRESS_WRAM_SIZE);
+	dest = copy(&mem_.save_counter(), dest, PROGRESS_WRAM_SIZE);
 	copy_treasures(dest);
 }
 
@@ -152,11 +150,11 @@ void SaveScreen::save_level_data(uint16_t dest)
 {
 	static constexpr uint8_t CHECK_VALUES[4] = {CHECKVAL2_1, CHECKVAL2_2, CHECKVAL2_3, CHECKVAL2_4};
 	dest = write_check_values(dest, CHECK_VALUES);
-	dest = copy(PROGRESS_WRAM, dest, PROGRESS_AND_LEVEL_WRAM_SIZE);
+	dest = copy(&mem_.save_counter(), dest, PROGRESS_AND_LEVEL_WRAM_SIZE);
 	dest = copy_treasures(dest);
 	uint8_t wram_bank = mem_[rWBK];
 	mem_[rWBK] = LEVEL_OBJECTS_WRAM_BANK;
-	home::copy(gb_, LEVEL_OBJECTS_WRAM, dest, LEVEL_OBJECTS_WRAM_SIZE);
+	home::copy(gb_, &mem_.objects(), dest, LEVEL_OBJECTS_WRAM_SIZE);
 	mem_[rWBK] = wram_bank;
 }
 
@@ -201,8 +199,8 @@ void SaveScreen::show_complete_box()
 
 void SaveScreen::load_pals() // LoadSaveScreenPals
 {
-	routines_.load_pals_to_temp_pals1(ROM(gb_, Pals_1f628c));
-	routines_.load_pals_to_temp_pals2(ROM(gb_, Pals_1f628c));
+	routines_.load_bg_pals(ROM(gb_, Pals_1f628c));
+	routines_.load_ob_pals(ROM(gb_, Pals_1f628c));
 }
 
 void SaveScreen::load_gfx() // LoadSaveScreenGfx
@@ -230,7 +228,7 @@ void SaveScreen::draw_box(uint16_t attrmap, uint16_t tilemap)
 // wVBlankFunc
 void SaveScreen::set_vblank_func(uint16_t func, uint8_t size)
 {
-	routines_.copy(RomPtr(gb_, BANK_VBlank_SaveScreen, func), wVBlankFunc, size); // both in its bank
+	home::set_vblank_function(gb_, RomPtr(gb_, BANK_VBlank_SaveScreen, func), size); // both in its bank
 }
 
 // The game's progress, in SRAM and its backup, each with its checksum.
@@ -268,7 +266,7 @@ void SaveScreen::save_level()
 	routines_.disable_lcd();
 	uint8_t wram_bank = mem_[rWBK];
 	mem_[rWBK] = BANK_w3d280;
-	routines_.copy(w3d280 + 12 * PAL_SIZE, wcaa1, 4 * PAL_SIZE); // palettes 12 to 15
+	routines_.copy(&mem_.unk_3d280() + 12 * PAL_SIZE, &mem_.unk_caa1(), 4 * PAL_SIZE); // palettes 12 to 15
 	mem_[rWBK] = wram_bank;
 	SaveData(gb_).increment_save_counter();
 	uint8_t sram_bank = wram_.sram_bank();

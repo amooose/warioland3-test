@@ -28,9 +28,9 @@ void CartWheels::load()
 	mem_[rVBK] = 0;
 	decompress(BANK_Cutscene11Attrmap, ADDR_Cutscene11Attrmap, v1BGMap0, true);
 	decompress(BANK_Cutscene11Tilemap, ADDR_Cutscene11Tilemap, v0BGMap0);
-	copy_far(BANK_Pals_cc5c0, ADDR_Pals_cc5c0, wTempPals1, 8 * PAL_SIZE);
+	copy_far(BANK_Pals_cc5c0, ADDR_Pals_cc5c0, mem_.bg_pals(), 8 * PAL_SIZE);
 	decompress(BANK_CartGfx, ADDR_CartGfx, v0Tiles1, true);
-	routines_.copy(ROM(gb_, InitCutscene27) + 0x91, wTempPals2 + 6 * PAL_SIZE, PAL_SIZE); // .palette
+	routines_.copy(ROM(gb_, InitCutscene27) + 0x91, mem_.ob_pals(6), PAL_SIZE); // .palette
 	place(object(2), 86, 88, 0x01);
 	draw_scene();
 }

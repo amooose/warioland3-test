@@ -632,7 +632,7 @@ void Anonster::update_pal()
 		pals = ADDR_UpdateAnonsterPal + 0x26; // .Pals_50abc
 	else
 		return;
-	copy_and_apply_ob_pals(pals, wTempPals2 + 7 * PAL_SIZE, 1, 7);
+	copy_and_apply_ob_pals(pals, mem_.ob_pals(7), 1, 7);
 }
 
 // spawns the three silk platforms one after the other

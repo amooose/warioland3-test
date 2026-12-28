@@ -15,7 +15,6 @@ public:
 private:
 	void init(); // _InitTreasureCollection
 	void update(); // _TreasureCollection
-	void clear(uint16_t addr, uint16_t size);
 	bool routines_treasure_collected(uint8_t treasure);
 	void load_page_gfx(); // LoadCollectionPageTreasureGfx
 	void apply_page_pals(); // ApplyPageTreasuresPals

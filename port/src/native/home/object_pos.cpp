@@ -10,14 +10,14 @@ constexpr uint8_t SRAM_HI = 0xa0; // HIGH(STARTOF(SRAM))
 
 } // namespace
 
-ObjMapBlock obj_map_block(GB *gb, uint16_t pos)
+ObjMapBlock obj_map_block(GB *gb, const Position &pos)
 {
 	Memory mem(gb);
 	// the y position's block, a page per 16 rows
-	uint8_t row = static_cast<uint8_t>(((mem[pos] & 0x0f) << 4) + (mem[static_cast<uint16_t>(pos + 1)] >> 4) + SRAM_HI);
+	uint8_t row = static_cast<uint8_t>(((pos.y.hi() & 0x0f) << 4) + (pos.y.lo() >> 4) + SRAM_HI);
 	mem.object_spawn_block_y() = row;
 	// the x position's block, two to a byte
-	uint8_t x = static_cast<uint8_t>(((mem[static_cast<uint16_t>(pos + 2)] & 0x0f) << 4) + (mem[static_cast<uint16_t>(pos + 3)] >> 4));
+	uint8_t x = static_cast<uint8_t>(((pos.x.hi() & 0x0f) << 4) + (pos.x.lo() >> 4));
 	uint8_t parity = (x & 1) ^ 1;
 	mem.unused_object_parity() = parity;
 	uint8_t col = static_cast<uint8_t>((x >> 1) + 0xb0);
@@ -69,7 +69,7 @@ using namespace wl3::home;
 PORT_EX(Func_cc0, 0, R_A | R_F)
 {
 	uint16_t pos = REG_HL(gb);
-	ObjMapBlock block = obj_map_block(gb, pos);
+	ObjMapBlock block = obj_map_block(gb, wl3::position_at(gb, pos));
 	gb->cpu.d = wl3::Memory(gb)[static_cast<uint16_t>(pos + 2)];
 	gb->cpu.c = block.row;
 	gb->cpu.h = block.row;

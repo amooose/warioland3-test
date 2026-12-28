@@ -410,8 +410,8 @@ void MapFunctions::crayon()
 		wram_.ow_func_counter() = 0;
 		return;
 	case 10: // .LoadNewOWPal
-		routines_.copy(wTempPals1, wTempBGPals, 8 * PAL_SIZE);
-		home::copy_far_bytes(gb_, BANK_Pals_84500, ADDR_Pals_84500, wTempPals1, 8 * PAL_SIZE);
+		routines_.copy(mem_.bg_pals(), mem_.shown_bg_pals(), 8 * PAL_SIZE);
+		home::copy_far_bytes(gb_, BANK_Pals_84500, ADDR_Pals_84500, mem_.bg_pals(), 8 * PAL_SIZE);
 		wram_.pal_config1_total_steps() = 0;
 		next_step();
 		return;
@@ -485,35 +485,17 @@ void MapFunctions::north_bottom_bar()
 // by HDMA (.Func_b57f4)
 void MapFunctions::show_button(uint16_t block)
 {
-	// rows 21 and 22 take the tiles, 19 and 20 the attributes (the low
-	// byte wrapping as the asm's does)
-	auto copy_2x2 = [&](uint16_t dest) {
-		uint8_t d = dest >> 8;
-		uint8_t e = static_cast<uint8_t>(dest);
-		auto at = [d](uint8_t lo) { return static_cast<uint16_t>(d << 8 | lo); };
-		mem_[at(e)] = mem_[block++];
-		mem_[at(static_cast<uint8_t>(e + 1))] = mem_[block++];
-		e = static_cast<uint8_t>(e + TILEMAP_WIDTH);
-		mem_[at(e)] = mem_[block++];
-		mem_[at(static_cast<uint8_t>(e + 1))] = mem_[block++];
-	};
-	constexpr uint16_t BUTTON = wAttrmap + 19 * TILEMAP_WIDTH + 11;
-	copy_2x2(BUTTON + 2 * TILEMAP_WIDTH);
-	copy_2x2(BUTTON);
-
-	constexpr uint16_t TILES = wAttrmap + 21 * TILEMAP_WIDTH;
-	constexpr uint16_t ATTRS = wAttrmap + 19 * TILEMAP_WIDTH;
-	constexpr uint16_t BG_MAP = v0BGMap0 + 30 * TILEMAP_WIDTH;
-	mem_.hdma_source_hi() = static_cast<uint8_t>(TILES >> 8);
-	mem_.hdma_source_lo() = static_cast<uint8_t>(TILES);
-	mem_.hdma_dest_hi() = static_cast<uint8_t>((BG_MAP >> 8) - 0x80);
-	mem_.hdma_dest_lo() = static_cast<uint8_t>(BG_MAP);
-	mem_.hdma_mode() = 2 * 2 - 1; // 2 dma_rows
-	mem_.unk_2d0b5_source_hi() = static_cast<uint8_t>(ATTRS >> 8);
-	mem_.unk_2d0b5_source_lo() = static_cast<uint8_t>(ATTRS);
-	mem_.unk_2d0b5_dest_hi() = static_cast<uint8_t>((BG_MAP >> 8) - 0x80);
-	mem_.unk_2d0b5_dest_lo() = static_cast<uint8_t>(BG_MAP);
-	mem_.unk_2d0b5_mode() = 2 * 2 - 1;
+	// rows 21 and 22 take the tiles, 19 and 20 the attributes
+	for (int row : {21, 19}) {
+		uint8_t *button = mem_.map_attributes(row, 11);
+		button[0] = mem_[block++];
+		button[1] = mem_[block++];
+		button[TILEMAP_WIDTH] = mem_[block++];
+		button[TILEMAP_WIDTH + 1] = mem_[block++];
+	}
+	constexpr uint16_t WINDOW = v0BGMap0 + 30 * TILEMAP_WIDTH - 0x8000;
+	mem_.scene_hdma().set(mem_.map_attributes(21), WINDOW, 2 * 2 - 1); // 2 dma_rows
+	mem_.name_hdma().set(mem_.map_attributes(19), WINDOW, 2 * 2 - 1);
 }
 
 // NOWFunc_DayNightSpell: the top bar opens, its button blinks in, and
@@ -857,8 +839,8 @@ void MapFunctions::rain_pals()
 		return;
 	}
 	// .apply_pals: the first BG palette to load
-	home::copy_far_bytes(gb_, BANK_Pals_84140, pals, wTempPals1, 8 * PAL_SIZE);
-	pal_config(wPalConfig1, static_cast<uint8_t>(rBGPI), wTempPals1);
+	home::copy_far_bytes(gb_, BANK_Pals_84140, pals, mem_.bg_pals(), 8 * PAL_SIZE);
+	show_bg_pals(mem_.bg_pals());
 }
 
 // UpdateOWTornado: the tornado's spinning, with its sound when the map is
@@ -928,33 +910,34 @@ void MapFunctions::west_summon_snake()
 
 // The shared palette and shaking steps
 
-// wPalConfig1/2: load the first palette from src (to rBGPI or rOBPI)
-void MapFunctions::pal_config(uint16_t config, uint8_t reg, uint16_t src)
+// The palettes at pals to be loaded by V-Blank (wPalConfig1, wPalConfig2)
+void MapFunctions::show_bg_pals(const uint8_t *pals)
 {
-	PalConfig pals = mem_.pal_config(config);
-	pals.reg() = reg;
-	pals.set(BGPI_AUTOINC | 0, PAL_SIZE, src);
+	mem_.bg_pal_config().reg() = static_cast<uint8_t>(rBGPI);
+	mem_.bg_pal_config().set(BGPI_AUTOINC | 0, 8, pals);
+}
+
+void MapFunctions::show_ob_pals(const uint8_t *pals)
+{
+	mem_.ob_pal_config().reg() = static_cast<uint8_t>(rOBPI);
+	mem_.ob_pal_config().set(OBPI_AUTOINC | 0, 8, pals);
 }
 
 // CopyFarBytes and wPalConfig1: BG palette pal from bank:pals (a table of
 // 8) to wTempPals1's, to load
 void MapFunctions::load_one_pal(uint8_t bank, uint16_t pals, uint8_t pal)
 {
-	uint16_t dest = static_cast<uint16_t>(wTempPals1 + pal * PAL_SIZE);
-	home::copy_far_bytes(gb_, bank, static_cast<uint16_t>(pals + pal * PAL_SIZE), dest, PAL_SIZE);
-	mem_.pal_config1() = static_cast<uint8_t>(rBGPI);
-	mem_.pal_config1_index() = BGPI_AUTOINC | (pal * PAL_SIZE);
-	mem_.pal_config1_number() = 1;
-	mem_.pal_config1_source_hi() = static_cast<uint8_t>(dest >> 8);
-	mem_.pal_config1_source_lo() = static_cast<uint8_t>(dest);
+	home::copy_far_bytes(gb_, bank, static_cast<uint16_t>(pals + pal * PAL_SIZE), mem_.bg_pals(pal), PAL_SIZE);
+	mem_.bg_pal_config().reg() = static_cast<uint8_t>(rBGPI);
+	mem_.bg_pal_config().set(BGPI_AUTOINC | (pal * PAL_SIZE), 1, mem_.bg_pals(pal));
 }
 
 // Func_b69a6: colours at colours to the flash's white
-void MapFunctions::flash(uint16_t colours, uint8_t count)
+void MapFunctions::flash(uint8_t *colours, uint8_t count)
 {
 	do {
-		mem_[colours++] = 0x9c;
-		mem_[colours++] = 0x73;
+		*colours++ = 0x9c;
+		*colours++ = 0x73;
 	} while (--count);
 }
 
@@ -1139,10 +1122,7 @@ void MapFunctions::west_volcano()
 		set_state(object(11), 0x1f);
 		object(11).y() = 0x10;
 		object(11).x() = 0x52;
-		mem_.pal_config1_index() = BGPI_AUTOINC | (5 * PAL_SIZE);
-		mem_.pal_config1_number() = 1;
-		mem_.pal_config1_source_hi() = 0xc1;
-		mem_.pal_config1_source_lo() = 0x28;
+		mem_.bg_pal_config().set(BGPI_AUTOINC | (5 * PAL_SIZE), 1, mem_.shown_bg_pals(5));
 		next_step();
 		return;
 	case 5: // .Func_b5dfa
@@ -1157,12 +1137,12 @@ void MapFunctions::west_volcano()
 		return;
 	case 7: // .Func_b5e10: the flash
 		stop_shaking();
-		flash(wTempBGPals, 3 * PAL_SIZE);
-		routines_.copy(wTempPals1 + 6 * PAL_SIZE, wTempBGPals + 6 * PAL_SIZE, PAL_SIZE);
-		flash(wTempBGPals + 7 * PAL_SIZE, 4);
-		flash(wTempOBPals, 4 * PAL_SIZE);
-		pal_config(wPalConfig1, static_cast<uint8_t>(rBGPI), wTempBGPals);
-		pal_config(wPalConfig2, static_cast<uint8_t>(rOBPI), wTempOBPals);
+		flash(mem_.shown_bg_pals(), 3 * PAL_SIZE);
+		routines_.copy(mem_.bg_pals(6), mem_.shown_bg_pals(6), PAL_SIZE);
+		flash(mem_.shown_bg_pals(7), 4);
+		flash(mem_.shown_ob_pals(), 4 * PAL_SIZE);
+		show_bg_pals(mem_.shown_bg_pals());
+		show_ob_pals(mem_.shown_ob_pals());
 		mem_.owui_obj2_attributes() = 0x01;
 		next_step();
 		return;
@@ -1173,8 +1153,8 @@ void MapFunctions::west_volcano()
 		object(11).y() = 0x10;
 		object(11).x() = 0x54;
 		tile_update(ADDR_Data_85536);
-		pal_config(wPalConfig1, static_cast<uint8_t>(rBGPI), wTempPals1);
-		pal_config(wPalConfig2, static_cast<uint8_t>(rOBPI), wTempPals2);
+		show_bg_pals(mem_.bg_pals());
+		show_ob_pals(mem_.ob_pals());
 		next_step();
 		return;
 	case 9: throw_rock(0, mem_.unk_2d126(), 0x03); return; // .Func_b5eb7
@@ -1296,7 +1276,7 @@ void MapFunctions::yellow_music_box()
 }
 
 // CopyFarBytes: 8 palettes from bank:src to dest
-void MapFunctions::load_pals(uint8_t bank, uint16_t src, uint16_t dest)
+void MapFunctions::load_pals(uint8_t bank, uint16_t src, uint8_t *dest)
 {
 	home::copy_far_bytes(gb_, bank, src, dest, 8 * PAL_SIZE);
 }
@@ -1349,11 +1329,11 @@ void MapFunctions::canyon_thunder()
 		return;
 	case 11: wait(7); return; // .Func_b6831
 	case 12: // .Func_b6971: the faded palettes, for Func_85145 to fade to
-		routines_.copy(wTempPals1, wTempBGPals, 8 * PAL_SIZE);
-		routines_.copy(wTempPals2, wTempOBPals, 8 * PAL_SIZE);
-		flash(wTempPals1, 3 * PAL_SIZE);
-		flash(wTempPals1 + 7 * PAL_SIZE, 4);
-		flash(wTempPals2, 4 * PAL_SIZE);
+		routines_.copy(mem_.bg_pals(), mem_.shown_bg_pals(), 8 * PAL_SIZE);
+		routines_.copy(mem_.ob_pals(), mem_.shown_ob_pals(), 8 * PAL_SIZE);
+		flash(mem_.bg_pals(), 3 * PAL_SIZE);
+		flash(mem_.bg_pals(7), 4);
+		flash(mem_.ob_pals(), 4 * PAL_SIZE);
 		wram_.pal_config1_total_steps() = 0;
 		next_step();
 		return;
@@ -1367,8 +1347,8 @@ void MapFunctions::canyon_thunder()
 		return;
 	case 15: wait(45); return; // .Func_b6847
 	case 16: // .Func_b684c
-		load_pals(BANK_Pals_84280, ADDR_Pals_84280, wTempPals1);
-		load_pals(BANK_Pals_84980, ADDR_Pals_84980, wTempPals2);
+		load_pals(BANK_Pals_84280, ADDR_Pals_84280, mem_.bg_pals());
+		load_pals(BANK_Pals_84980, ADDR_Pals_84980, mem_.ob_pals());
 		next_step();
 		return;
 	case 17: // .Func_b6968: every other frame
@@ -1418,16 +1398,16 @@ void MapFunctions::bolt_flash()
 // .got_pal
 void MapFunctions::canyon_pals(uint16_t pals)
 {
-	load_pals(BANK_Pals_84280, pals, wTempBGPals);
-	pal_config(wPalConfig1, static_cast<uint8_t>(rBGPI), wTempBGPals);
+	load_pals(BANK_Pals_84280, pals, mem_.shown_bg_pals());
+	show_bg_pals(mem_.shown_bg_pals());
 }
 
 // .flash2_pal
 void MapFunctions::canyon_white()
 {
-	flash(wTempBGPals, 3 * PAL_SIZE);
-	flash(wTempBGPals + 7 * PAL_SIZE, 4);
-	pal_config(wPalConfig1, static_cast<uint8_t>(rBGPI), wTempBGPals);
+	flash(mem_.shown_bg_pals(), 3 * PAL_SIZE);
+	flash(mem_.shown_bg_pals(7), 4);
+	show_bg_pals(mem_.shown_bg_pals());
 }
 
 // SOWFunc_CanyonThunder.Func_b68cd: the bolts, while w2d124 (counting
@@ -2029,8 +2009,7 @@ void MapFunctions::east_earthquake()
 	case 5: // .Func_b7142: the ground in front of the tower
 		for (int row = 10; row <= 11; row++) {
 			for (int col = 2; col < 2 + 4; col++) {
-				uint16_t attr = static_cast<uint16_t>(wAttrmap + row * TILEMAP_WIDTH + col);
-				mem_[attr] |= 1 << B_BG_PRIO;
+				*mem_.map_attributes(row, col) |= 1 << B_BG_PRIO;
 			}
 		}
 		mem_.ow_pending_tile_update() = TRUE;
@@ -2196,15 +2175,9 @@ void MapFunctions::castle_pals()
 	uint16_t lengths = static_cast<uint16_t>(STEPS + static_cast<uint8_t>(mem_.owui_obj2_frame() * 2));
 	switch (phase) {
 	case 1: // .asm_b74df: the configs, waiting for their registers
-		mem_.pal_config1_index() = BGPI_AUTOINC | 0;
-		mem_.pal_config1_number() = 6;
-		mem_.pal_config1_source_hi() = static_cast<uint8_t>(wTempBGPals >> 8);
-		mem_.pal_config1_source_lo() = static_cast<uint8_t>(wTempBGPals);
-		mem_.pal_config2_index() = BGPI_AUTOINC | 0;
-		mem_.pal_config2_number() = 6;
-		mem_.pal_config2_source_hi() = static_cast<uint8_t>(wTempPals1 >> 8);
-		mem_.pal_config2_source_lo() = static_cast<uint8_t>(wTempPals1);
-		home::copy_far_bytes(gb_, BANK_Pals_84840, ADDR_Pals_84840, wTempBGPals, 6 * PAL_SIZE);
+		mem_.bg_pal_config().set(BGPI_AUTOINC | 0, 6, mem_.shown_bg_pals());
+		mem_.ob_pal_config().set(BGPI_AUTOINC | 0, 6, mem_.bg_pals());
+		home::copy_far_bytes(gb_, BANK_Pals_84840, ADDR_Pals_84840, mem_.shown_bg_pals(), 6 * PAL_SIZE);
 		frames = 0; // .asm_b750a
 		++phase;
 		return;

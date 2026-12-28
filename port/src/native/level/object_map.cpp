@@ -27,7 +27,7 @@ void ObjectMap::put_object_at(home::ObjMapBlock block, uint8_t object)
 // The object map's block at hPos, its SRAM bank mapped (and in wccec)
 home::ObjMapBlock ObjectMap::map_block_at_hpos()
 {
-	home::ObjMapBlock block = home::obj_map_block(gb_, hYPosHi);
+	home::ObjMapBlock block = home::obj_map_block(gb_, mem_.point());
 	uint8_t bank = BANK_sLevelBlockObjectMap;
 	block.row = mem_.object_spawn_block_y();
 	for (; bank < BANK_sLevelBlockObjectMap + 2 && block.row >= MAP_END; bank++)
@@ -119,7 +119,7 @@ bool ObjectMap::find_edge(uint16_t &block)
 {
 	if (mem_.level_end_screen())
 		return false;
-	block = home::block_ptr(gb_, wBlockPos).ptr;
+	block = home::block_ptr(gb_, mem_.block_point()).ptr;
 	map_sram(mem_.block_ptr_bank());
 	return true;
 }
@@ -165,17 +165,17 @@ void ObjectMap::spawn_row()
 
 // ---- An object's block ----
 
-ObjectMap::Place ObjectMap::place_of(uint16_t row) const
+ObjectMap::Place ObjectMap::place_of(ObjectSlot object) const
 {
-	uint8_t bank = BANK_sLevelBlockObjectMap, page = mem_[row];
+	uint8_t bank = BANK_sLevelBlockObjectMap, page = object.unk02();
 	for (; bank < BANK_sLevelBlockObjectMap + 2 && page >= MAP_END; bank++)
 		page = static_cast<uint8_t>(page - (MAP_END - MAP_TOP));
-	return {bank, static_cast<uint16_t>(page << 8 | mem_[static_cast<uint16_t>(row - 1)])};
+	return {bank, static_cast<uint16_t>(page << 8 | object.unk01())};
 }
 
-home::ObjMapBlock ObjectMap::map_block_of(uint16_t row)
+home::ObjMapBlock ObjectMap::map_block_of(ObjectSlot object)
 {
-	const Place place = place_of(row);
+	const Place place = place_of(object);
 	mem_.block_ptr_bank() = place.bank;
 	const home::ObjMapBlock block = home::obj_map_col(gb_, static_cast<uint8_t>(place.ptr >> 8), static_cast<uint8_t>(place.ptr));
 	map_sram(mem_.object_map_bank());
@@ -187,44 +187,47 @@ void ObjectMap::mark_unspawned(Place place)
 	in_sram(place.bank, [&] { mem_[place.ptr] |= BLOCK_HAS_OBJECT; });
 }
 
-void ObjectMap::despawn(uint16_t row)
+void ObjectMap::despawn(uint16_t at)
 {
 	in_objects_wram([&] {
+		const ObjectSlot object = mem_.object(at);
 		in_sram(BANK_sLevelBlockObjectMap, [&] {
-			const Place place = place_of(row);
-			mem_[static_cast<uint16_t>(row - OBJ_UNK_02 + OBJ_FLAGS)] = 0;
+			const Place place = place_of(object);
+			object.flags() = 0;
 			mark_unspawned(place);
 		});
 	});
 }
 
-void ObjectMap::set(uint16_t row, uint8_t object)
+void ObjectMap::set(uint16_t at, uint8_t id)
 {
 	in_objects_wram([&] {
+		const ObjectSlot object = mem_.object(at);
 		in_sram(BANK_sLevelBlockObjectMap, [&] {
-			put_object_at(map_block_of(row), object);
+			put_object_at(map_block_of(object), id);
 			Place place;
 			in_sram(BANK_sLevelBlockObjectMap, [&] {
-				place = place_of(row);
+				place = place_of(object);
 				mark_unspawned(place);
 			});
 			mem_.block_ptr_bank() = place.bank;
 			home::level_block_to_hpos(gb_, static_cast<uint8_t>(place.ptr >> 8), static_cast<uint8_t>(place.ptr));
-			routines_.in_bank(BANK_SpawnObject, ADDR_SpawnObject, [&] { spawn_object(gb_, object, place.ptr); });
+			routines_.in_bank(BANK_SpawnObject, ADDR_SpawnObject, [&] { spawn_object(gb_, id, place.ptr); });
 		});
 	});
 }
 
-void ObjectMap::clear(uint16_t row)
+void ObjectMap::clear(uint16_t at)
 {
 	in_objects_wram([&] {
-		in_sram(BANK_sLevelBlockObjectMap, [&] { put_object_at(map_block_of(row), 0); });
+		const ObjectSlot object = mem_.object(at);
+		in_sram(BANK_sLevelBlockObjectMap, [&] { put_object_at(map_block_of(object), 0); });
 	});
 }
 
-void despawn_object(GB *gb, uint16_t at) { ObjectMap(gb).despawn(at); }
-void set_object_block(GB *gb, uint16_t at, uint8_t nybble) { ObjectMap(gb).set(at, nybble); }
-void clear_object_block(GB *gb, uint16_t at) { ObjectMap(gb).clear(at); }
+void despawn_object(GB *gb, ObjectSlot object) { ObjectMap(gb).despawn(object.addr()); }
+void set_object_block(GB *gb, ObjectSlot object, uint8_t nybble) { ObjectMap(gb).set(object.addr(), nybble); }
+void clear_object_block(GB *gb, ObjectSlot object) { ObjectMap(gb).clear(object.addr()); }
 
 } // namespace wl3::level
 
@@ -236,6 +239,6 @@ using wl3::level::ObjectMap;
 PORT_EX(SpawnRowEdgeObjects, 0, ALL_REGISTERS) { ObjectMap(gb).spawn_column(); }
 PORT_EX(SpawnColEdgeObjects, 0, ALL_REGISTERS) { ObjectMap(gb).spawn_row(); }
 PORT_EX(Func_896f, 0, ALL_REGISTERS) { ObjectMap(gb).spawn_in_view(); }
-PORT_EX(DespawnObject, 0, ALL_REGISTERS) { ObjectMap(gb).despawn(REG_HL(gb)); }
-PORT_EX(Func_ba42, 0, ALL_REGISTERS) { ObjectMap(gb).set(REG_HL(gb), gb->cpu.e); }
-PORT_EX(Func_bb2d, 0, ALL_REGISTERS) { ObjectMap(gb).clear(REG_HL(gb)); }
+PORT_EX(DespawnObject, 0, ALL_REGISTERS) { ObjectMap(gb).despawn(static_cast<uint16_t>(REG_HL(gb) - OBJ_UNK_02)); }
+PORT_EX(Func_ba42, 0, ALL_REGISTERS) { ObjectMap(gb).set(static_cast<uint16_t>(REG_HL(gb) - OBJ_UNK_02), gb->cpu.e); }
+PORT_EX(Func_bb2d, 0, ALL_REGISTERS) { ObjectMap(gb).clear(static_cast<uint16_t>(REG_HL(gb) - OBJ_UNK_02)); }

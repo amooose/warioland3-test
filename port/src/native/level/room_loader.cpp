@@ -104,13 +104,13 @@ void RoomLoader::load_block_functions()
 	}
 	const bool second_group = table >= NUM_BLOCK_FUNCTION_TABLES_GROUP_1 - 1;
 	home::copy(gb_, RomPtr::unmapped(gb_, second_group ? BANK_BLOCK_FUNCTIONS_2 : BANK_BlockFunctionTablePointers, functions),
-		wBlockFunctionTable, 0x100);
+		&mem_.block_function_table(), 0x100);
 }
 
 void RoomLoader::load_block_tiles()
 {
 	copy_from(mem_.room_block_function_table_bank(), pointer(ADDR_RoomBlockTilesPointers, mem_.room_block_function_table()),
-		wRoomBlockTiles, 4 * NUM_ROOM_BLOCK_TYPES);
+		&mem_.room_block_tiles(), 4 * NUM_ROOM_BLOCK_TYPES);
 }
 
 void RoomLoader::load_block_attributes()
@@ -118,7 +118,7 @@ void RoomLoader::load_block_attributes()
 	const uint8_t bank = mem_.unk_c0d0();
 	const RomPtr attributes(gb_, bank, pointer(ADDR_RoomBlockAttributePointers, mem_.room_tile_map()));
 	mem_.temp_bank() = bank;
-	routines_.in_bank(bank, ADDR_Decompress, [&] { routines_.decompress(attributes, wRoomBlockAttributes); });
+	routines_.in_bank(bank, ADDR_Decompress, [&] { routines_.decompress(attributes, &mem_.room_block_attributes()); });
 }
 
 void RoomLoader::load_main_tiles()
@@ -138,7 +138,7 @@ void RoomLoader::load_palettes()
 	const uint8_t bank = mem_.palette_bank();
 	const RomPtr pals(gb_, bank, pointer(ADDR_RoomPals, mem_.room_palettes()));
 	mem_.temp_bank() = bank;
-	routines_.in_bank(bank, ADDR_LoadPalsToTempPals1, [&] { routines_.load_pals_to_temp_pals1(pals); });
+	routines_.in_bank(bank, ADDR_LoadPalsToTempPals1, [&] { routines_.load_bg_pals(pals); });
 }
 
 } // namespace wl3::level

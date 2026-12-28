@@ -38,7 +38,7 @@ void Interactions::process()
 	if (mem_.is_intangible() || mem_.is_floor_transition() || mem_.auto_move_state())
 		return;
 	mem_.is_on_steppable_object() = FALSE;
-	mem_.obj_ptr() = static_cast<uint16_t>(wObjects - OBJ_STRUCT_LENGTH);
+	mem_.obj_ptr() = static_cast<uint16_t>(mem_.object_slot(0).addr() - OBJ_STRUCT_LENGTH);
 	do {
 		if (!next_contact())
 			return;
@@ -54,7 +54,7 @@ void Interactions::process()
 // On from the object at wObjPtr
 bool Interactions::next_contact()
 {
-	for (uint16_t slot = mem_.obj_ptr() + OBJ_STRUCT_LENGTH; slot < wObjects + NUM_OBJECTS * OBJ_STRUCT_LENGTH;
+	for (uint16_t slot = mem_.obj_ptr() + OBJ_STRUCT_LENGTH; slot <= mem_.object_slot(NUM_OBJECTS - 1).addr();
 		slot += OBJ_STRUCT_LENGTH) {
 		mem_.obj_ptr() = slot;
 		const uint8_t here = OBJFLAG_ACTIVE | OBJFLAG_ON_SCREEN;

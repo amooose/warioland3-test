@@ -73,7 +73,7 @@ public:
 	void run_state(); // _CreditsStateTable
 
 private:
-	MenuObject music_box() const { return MenuObject(gb_, wCreditsMusicBox); }
+	MenuObject music_box() const { return screen_object(gb_); }
 	MenuObject winding_key() const { return object(1); }
 
 	void init(); // InitCredits

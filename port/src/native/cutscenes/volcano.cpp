@@ -41,10 +41,10 @@ void VolcanoEruption::load()
 
 void VolcanoEruption::play()
 {
-	auto set_bob_pointers = [&](std::initializer_list<uint8_t> bytes) {
-		uint16_t at = wPalFade1;
-		for (uint8_t b : bytes)
-			mem_[at++] = b;
+	auto set_bob_pointers = [&](std::initializer_list<uint16_t> paths) {
+		int rock = 0;
+		for (uint16_t path : paths)
+			mem_.rock_path(rock++) = path;
 	};
 	// .Func_9edce: a rumble every 10 frames, deeper from its frame 9
 	auto rumble = [&] {
@@ -66,7 +66,7 @@ void VolcanoEruption::play()
 		mem_.cur_scene_obj() = 0xbc; // the shadow (Func_9fb87)
 		mem_.cur_scene_obj_x_coord() = 0x50;
 		object(1).y() = 2;
-		set_bob_pointers({0x99, 0x6e, 0xe7, 0x6e, 0x33, 0x6f});
+		set_bob_pointers({0x6e99, 0x6ee7, 0x6f33});
 		advance();
 		break;
 	case 2: { // .Func_9ecef: all up, on even frames
@@ -111,7 +111,7 @@ void VolcanoEruption::play()
 	case 6: // .Func_9ed54: at the bob's end, the next paths
 		if (!bob_rocks())
 			break;
-		set_bob_pointers({0x82, 0x6f, 0xe3, 0x6f, 0x44, 0x70});
+		set_bob_pointers({0x6f82, 0x6fe3, 0x7044});
 		advance();
 		break;
 	case 7: // .Func_9ed70

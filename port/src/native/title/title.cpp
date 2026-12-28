@@ -317,8 +317,8 @@ void Title::intro_phase3()
 		p.set_frameset(ADDR_Frameset_7198);
 		p.var() = 0;
 		wram_.timer() = 0;
-		routines_.load_pals_to_temp_pals1(ROM(gb_, Pals_5002));
-		routines_.load_pals_to_temp_pals2(ROM(gb_, Pals_5042));
+		routines_.load_bg_pals(ROM(gb_, Pals_5002));
+		routines_.load_ob_pals(ROM(gb_, Pals_5042));
 		play_music(mem_, MUSIC_TITLE_SCREEN);
 		++wram_.sub_state();
 		break;
@@ -391,11 +391,11 @@ void Title::draw_intro(MenuObject first, MenuObject second, MenuObject third)
 void Title::load_title_pals()
 {
 	if (!wram_.unk_ceef()) {
-		routines_.load_pals_to_temp_pals1(ROM(gb_, Pals_4f82));
-		routines_.load_pals_to_temp_pals2(ROM(gb_, Pals_4fc2));
+		routines_.load_bg_pals(ROM(gb_, Pals_4f82));
+		routines_.load_ob_pals(ROM(gb_, Pals_4fc2));
 	} else {
-		routines_.load_pals_to_temp_pals1(ROM(gb_, Pals_5002));
-		routines_.load_pals_to_temp_pals2(ROM(gb_, Pals_5042));
+		routines_.load_bg_pals(ROM(gb_, Pals_5002));
+		routines_.load_ob_pals(ROM(gb_, Pals_5042));
 	}
 }
 
@@ -434,7 +434,7 @@ void Title::load_time_attack_text()
 
 void Title::set_vblank()
 {
-	routines_.copy(VBLANK_TITLE_FUNC, wVBlankFunc, VBLANK_TITLE_FUNC_SIZE);
+	home::set_vblank_function(gb_, routines_.rom(VBLANK_TITLE_FUNC), VBLANK_TITLE_FUNC_SIZE);
 }
 
 void Title::load_intro_sprite(MenuObject obj)
@@ -463,19 +463,19 @@ void Title::scroll_layers()
 void Title::finish_scroll()
 {
 	if (!(wram_.global_counter() & 0x03))
-		align_layer(wIntroBGXOffsetFar);
-	align_layer(wIntroBGXOffsetCentre);
+		align_layer(wram_.intro_bgx_offset_far());
+	align_layer(wram_.intro_bgx_offset_centre());
 	if (wram_.intro_bgx_offset_near() != 224)
 		wram_.intro_bgx_offset_near() -= 2;
 }
 
 // by 1 until it's aligned to 32 pixels, then to wSCX
-void Title::align_layer(uint16_t layer)
+void Title::align_layer(uint8_t &layer)
 {
-	if (ram(layer) & 0x1f)
-		--ram(layer);
+	if (layer & 0x1f)
+		--layer;
 	else
-		ram(layer) = wram_.scx();
+		layer = wram_.scx();
 }
 
 void Title::move_clouds()
@@ -722,8 +722,8 @@ void Title::init_time_attack_description()
 	routines_.disable_lcd();
 	home::fill_bg_map0(gb_, 0x7f);
 	routines_.clear_virtual_oam();
-	routines_.load_pals_to_temp_pals1(ROM(gb_, Pals_71b0));
-	home::apply_bg_pals(gb_, wTempPals1);
+	routines_.load_bg_pals(ROM(gb_, Pals_71b0));
+	home::apply_bg_pals(gb_, mem_.bg_pals());
 	load_time_attack_tiles();
 	load_time_attack_text();
 	home::set_default_vblank(gb_);

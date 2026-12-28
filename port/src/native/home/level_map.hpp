@@ -11,10 +11,9 @@ struct BlockPtr {
 	uint8_t bank;
 };
 
-// GetBlockPtr: the block at the position at pos (a big-endian y, then x)
-// in the level's block map, also in wBlockPtr and wBlockPtrBank (x, if
+// GetBlockPtr: the block at the position pos in the level's block map, also in wBlockPtr and wBlockPtrBank (x, if
 // given: the x bytes read)
-BlockPtr block_ptr(GB *gb, uint16_t pos, uint8_t *x = nullptr);
+BlockPtr block_ptr(GB *gb, const Position &pos, uint8_t *x = nullptr);
 
 // GetBlockPtrBGMapAddress: the v0BGMap0 address of the block at ptr, also
 // in wBGPtr

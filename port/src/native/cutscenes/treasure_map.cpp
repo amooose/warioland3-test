@@ -30,8 +30,8 @@ void TreasureMap::play()
 		wait(30);
 		break;
 	case 1: // .Func_9d5f1: the palettes to fade to, from black
-		copy_far(BANK_Pals_b8100, ADDR_Pals_b8100, wTempPals1, 8 * PAL_SIZE);
-		copy_far(BANK_Pals_b8d00, ADDR_Pals_b8d00, wTempPals2, 8 * PAL_SIZE);
+		copy_far(BANK_Pals_b8100, ADDR_Pals_b8100, mem_.bg_pals(), 8 * PAL_SIZE);
+		copy_far(BANK_Pals_b8d00, ADDR_Pals_b8d00, mem_.ob_pals(), 8 * PAL_SIZE);
 		clear_temp_bg_ob_pals(gb_);
 		advance();
 		break;

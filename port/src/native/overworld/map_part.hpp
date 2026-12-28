@@ -32,7 +32,7 @@ protected:
 	// data; whether still moving
 	bool move(SceneObject obj, uint16_t data, bool mirrored = false)
 	{
-		return !home::apply_ow_movement(gb_, obj.addr(), data, mirrored, mem_.code_bank()).finished;
+		return !home::apply_ow_movement(gb_, obj, data, mirrored, mem_.code_bank()).finished;
 	}
 	void set_wario_state(uint8_t state); // scene Wario's
 
@@ -46,7 +46,7 @@ protected:
 	}
 
 	void set_vram1(bool on) { mem_[rVBK] = on ? 1 : 0; }
-	void decompress(uint8_t bank, uint16_t src, uint16_t dest, bool vram1 = false)
+	void decompress(uint8_t bank, uint16_t src, wl3::Place dest, bool vram1 = false)
 	{
 		if (vram1)
 			set_vram1(true);

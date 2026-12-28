@@ -77,9 +77,9 @@ void SummonSun::play()
 	case 8: // .Func_9d4bd: the new palettes, BG and OB
 		object(2).state() = 0;
 		object(3).state() = 0;
-		copy_far(BANK_Pals_b8340, ADDR_Pals_b8340, wTempPals1, 8 * PAL_SIZE);
+		copy_far(BANK_Pals_b8340, ADDR_Pals_b8340, mem_.bg_pals(), 8 * PAL_SIZE);
 		set_bg_pals_to_load();
-		copy_far(BANK_Pals_b8340, ADDR_Pals_b8340, wTempPals2, 8 * PAL_SIZE);
+		copy_far(BANK_Pals_b8340, ADDR_Pals_b8340, mem_.ob_pals(), 8 * PAL_SIZE);
 		set_ob_pals_to_load();
 		wram_.collection_row() = 0x08;
 		advance();

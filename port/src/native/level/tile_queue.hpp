@@ -34,12 +34,11 @@ private:
 	enum { COLUMN_TILES = 23, ROW_TILES = 25 };
 
 	struct Blocks {
-		uint16_t queue; // where the layer's queued
-		uint16_t next; // points at its next place
-		uint16_t entries; // 4 bytes a block, a row of its tiles after the other
-		uint8_t wram; // the bank they're in
+		uint8_t *queue; // where the layer's queued
+		Big16 &next; // points at its next place
+		const uint8_t *entries; // 4 bytes a block, a row of its tiles after the other
 	};
-	static const Blocks &blocks(Layer layer);
+	Blocks blocks(Layer layer) const;
 
 	// Queues tiles of the block at a time, on from a block in the map
 	class Run;
@@ -52,10 +51,10 @@ private:
 	void queue_addresses(uint16_t bg, int count, F next);
 	void queue_row();
 	void add_tiles(int count) { mem_.bg_map_tile_queue_size() += count; }
-	void copy_queued_column(uint16_t queue);
+	void copy_queued_column(const uint8_t *queue);
 	void copy_whole_block(Layer layer, uint8_t block);
-	uint16_t write_copies(uint16_t at, uint8_t count);
-	void write_jump(uint16_t at, uint16_t to);
+	uint8_t *write_copies(uint8_t *at, uint8_t count);
+	void write_jump(uint8_t *at, uint16_t to);
 };
 
 } // namespace wl3::level

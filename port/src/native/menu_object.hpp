@@ -52,11 +52,10 @@ public:
 	// whether the animation restarted (wObjAnimWasReset)
 	bool animate(uint8_t bank = 0)
 	{
-		uint16_t frameset = static_cast<uint16_t>(base_ + 7);
 		if (bank)
-			home::farcall(gb_, bank, ADDR_UpdateObjAnim, [&] { home::update_obj_anim(gb_, frameset, bank); });
+			home::farcall(gb_, bank, ADDR_UpdateObjAnim, [&] { home::step_animation(gb_, animation(), bank); });
 		else
-			home::update_obj_anim(gb_, frameset);
+			home::step_animation(gb_, animation());
 		return GameState(gb_).obj_anim_was_reset();
 	}
 
@@ -64,7 +63,7 @@ public:
 	// it): animate() with the frameset read from code_bank
 	bool animate_in(uint8_t code_bank)
 	{
-		home::update_obj_anim(gb_, static_cast<uint16_t>(base_ + 7), code_bank);
+		home::step_animation(gb_, animation(), code_bank);
 		return GameState(gb_).obj_anim_was_reset();
 	}
 
@@ -72,8 +71,7 @@ public:
 	// too, as hCallFunc maps it)
 	bool animate_far(uint8_t bank)
 	{
-		uint16_t frameset = static_cast<uint16_t>(base_ + 7);
-		home::farcall(gb_, bank, ADDR_UpdateObjAnim, [&] { home::update_obj_anim(gb_, frameset, bank); });
+		home::farcall(gb_, bank, ADDR_UpdateObjAnim, [&] { home::step_animation(gb_, animation(), bank); });
 		return GameState(gb_).obj_anim_was_reset();
 	}
 
@@ -96,7 +94,16 @@ public:
 		mem.cur_sprite_frame() = frame();
 		mem.cur_sprite_attributes() = attributes();
 	}
+
+private:
+	home::Animation animation() const
+	{
+		return {word_be(6), frame(), frameset_offset(), duration(), GameState(gb_).obj_anim_was_reset()};
+	}
 };
+
+// A screen's main sprite: its Wario, the intro's plane or the credits' music box
+inline MenuObject screen_object(GB *gb) { return MenuObject(gb, wPlaneWario); }
 
 // The menus' and screens' objects, 1 to 11 (the action help's 4 to 7 have
 // the longer struct's fields)

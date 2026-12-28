@@ -368,7 +368,7 @@ void WormwouldHelper::palm_tree_spawner()
 void WormwouldHelper::palm_tree()
 {
 	set_update(PALM_TREE_UPDATE);
-	copy_and_apply_ob_pals(ADDR_PalmTreePals, wTempPals2 + PAL_SIZE * 7, 1, 7);
+	copy_and_apply_ob_pals(ADDR_PalmTreePals, mem_.ob_pals(7), 1, 7);
 }
 
 // rises while var1 counts down, then (var2) opens

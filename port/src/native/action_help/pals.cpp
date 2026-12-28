@@ -15,13 +15,13 @@ namespace {
 // (the palettes all in this module's bank, LoadActionHelpBGPals's; or wTempPals2)
 constexpr uint8_t PALS_BANK = BANK_LoadActionHelpBGPals;
 
-void apply_pals(GB *gb, uint16_t src, uint16_t data_reg, int count)
+void apply_pals(GB *gb, Source src, uint16_t data_reg, int count)
 {
-	Memory mem(gb, PALS_BANK);
-	while (count--) {
-		for (int i = 0; i < PAL_SIZE; i++)
-			mem[data_reg] = mem[src++];
-	}
+	if (src.in_romx())
+		src = RomPtr(gb, PALS_BANK, src.address());
+	Memory mem(gb);
+	for (int i = 0; i < count * PAL_SIZE; i++)
+		mem[data_reg] = src.read(gb, static_cast<uint32_t>(i));
 }
 
 // For a main power-up (the special ones show as they are): whether Wario
@@ -41,17 +41,17 @@ PowerUp power_up(Memory mem)
 void load_ob_pals(GB *gb)
 {
 	Memory mem(gb);
-	uint16_t src = ADDR_Pals_1e4f2f;
+	Source src = ROM(gb, Pals_1e4f2f);
 	switch (power_up(mem)) {
 	case PowerUp::SPECIAL:
 		return;
 	case PowerUp::MISSING:
-		home::fill(gb, wTempPals2, 0, 2 * PAL_SIZE);
-		home::fill(gb, wTempPals2 + 3 * PAL_SIZE, 0, 5 * PAL_SIZE);
-		src = wTempPals2;
+		home::fill(gb, GameState(gb).ob_pals(), 0, 2 * PAL_SIZE);
+		home::fill(gb, GameState(gb).ob_pals(3), 0, 5 * PAL_SIZE);
+		src = mem.ob_pals();
 		break;
 	case PowerUp::OWNED:
-		home::copy_short(gb, RomPtr(gb, PALS_BANK, src), wTempPals2, 8 * PAL_SIZE);
+		home::copy_short(gb, src, GameState(gb).ob_pals(), 8 * PAL_SIZE);
 		break;
 	}
 	mem[rOBPI] = OBPI_AUTOINC | 0;
@@ -61,18 +61,18 @@ void load_ob_pals(GB *gb)
 void load_ob_pals_4_to_7(GB *gb)
 {
 	Memory mem(gb);
-	uint16_t src = ADDR_Pals_1e4f2f + 4 * PAL_SIZE;
+	Source src = ROM(gb, Pals_1e4f2f) + 4 * PAL_SIZE;
 	switch (power_up(mem)) {
 	case PowerUp::SPECIAL:
 		return;
 	case PowerUp::MISSING:
-		home::fill(gb, wTempPals2 + 4 * PAL_SIZE, 0, PAL_SIZE);
-		home::fill(gb, wTempPals2 + 7 * PAL_SIZE, 0, PAL_SIZE);
-		src = wTempPals2 + 4 * PAL_SIZE;
+		home::fill(gb, GameState(gb).ob_pals(4), 0, PAL_SIZE);
+		home::fill(gb, GameState(gb).ob_pals(7), 0, PAL_SIZE);
+		src = mem.ob_pals(4);
 		break;
 	case PowerUp::OWNED:
-		home::copy_short(gb, RomPtr(gb, PALS_BANK, src), wTempPals2 + 4 * PAL_SIZE, PAL_SIZE);
-		home::copy_short(gb, ROM(gb, Pals_1e4f2f) + 7 * PAL_SIZE, wTempPals2 + 7 * PAL_SIZE, PAL_SIZE);
+		home::copy_short(gb, src, GameState(gb).ob_pals(4), PAL_SIZE);
+		home::copy_short(gb, ROM(gb, Pals_1e4f2f) + 7 * PAL_SIZE, GameState(gb).ob_pals(7), PAL_SIZE);
 		break;
 	}
 	mem[rOBPI] = OBPI_AUTOINC | (4 * PAL_SIZE);
@@ -81,7 +81,7 @@ void load_ob_pals_4_to_7(GB *gb)
 
 void load_bg_pals(GB *gb, uint16_t pals)
 {
-	home::copy_short(gb, RomPtr(gb, PALS_BANK, pals), wTempPals1, 8 * PAL_SIZE);
+	home::copy_short(gb, RomPtr(gb, PALS_BANK, pals), GameState(gb).bg_pals(), 8 * PAL_SIZE);
 	Memory(gb).byte(rBGPI) = BGPI_AUTOINC | 0;
 	apply_pals(gb, pals, rBGPD, 8);
 }

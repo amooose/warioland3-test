@@ -12,17 +12,17 @@ void start_golf_vdma(GB *gb, uint16_t src)
 	Memory mem(gb);
 	mem[rVDMA_SRC_HIGH] = static_cast<uint8_t>(src >> 8);
 	mem[rVDMA_SRC_LOW] = static_cast<uint8_t>(src);
-	mem[rVDMA_DEST_HIGH] = mem[wdc11 + 0];
-	mem[rVDMA_DEST_LOW] = mem[wdc11 + 1];
+	mem[rVDMA_DEST_HIGH] = mem.golf_attributes_dest().hi();
+	mem[rVDMA_DEST_LOW] = mem.golf_attributes_dest().lo();
 	mem[rVDMA_LEN] = mem.unk_1dc13();
 }
 
-void copy_golf_bg_pals(GB *gb, uint16_t src)
+void copy_golf_bg_pals(GB *gb, Source src)
 {
 	Memory mem(gb);
 	mem[rBGPI] = 0x80;
-	for (int i = 0; i < 4 * 0x10; i++)
-		mem[rBGPI + 1] = mem[src++];
+	for (uint32_t i = 0; i < 4 * 0x10; i++)
+		mem[rBGPI + 1] = src.read(gb, i);
 }
 
 namespace {
@@ -60,7 +60,7 @@ void update_golf_wario_animation(GB *gb)
 
 	uint8_t bank = mem.rom_bank();
 	routines.switch_bank(mem.temp_bank());
-	bool finished = update_golf_object_animation(gb, frameset, wGolfWarioDuration, nullptr, mem.temp_bank());
+	bool finished = update_golf_object_animation(gb, frameset, &mem.golf_wario_duration(), nullptr, mem.temp_bank());
 	mem.has_golf_wario_animation_finished() = finished;
 	routines.switch_bank(bank);
 
@@ -70,7 +70,7 @@ void update_golf_wario_animation(GB *gb)
 
 	bank = mem.rom_bank();
 	routines.switch_bank(mem.temp_bank());
-	load_golf_sprite(gb, wGolfWarioSprite, mem.temp_bank());
+	load_golf_sprite(gb, &mem.golf_wario_sprite(), mem.temp_bank());
 	routines.switch_bank(bank);
 }
 

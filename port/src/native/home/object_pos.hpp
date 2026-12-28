@@ -17,9 +17,9 @@ struct ObjMapBlock {
 	uint8_t parity; // b
 };
 
-// Func_cc0: the object map block of the position (big-endian y, x) at pos;
+// Func_cc0: the object map block of the position pos;
 // also in wObjectSpawnBlockY / X and wUnused_ObjectParity
-ObjMapBlock obj_map_block(GB *gb, uint16_t pos);
+ObjMapBlock obj_map_block(GB *gb, const Position &pos);
 // Func_cf8: hPos = the centre of an object map block (by wccec, the SRAM
 // bank of the row)
 void obj_map_block_to_hpos(GB *gb, ObjMapBlock block);

@@ -40,10 +40,13 @@ void vram_dma(GB *gb, uint16_t ram, uint16_t dest, uint8_t len)
 	Memory(gb).byte(rVDMA_LEN) = len;
 }
 
-void vram_dma_from(GB *gb, uint8_t bank, uint16_t params)
+void vram_dma(GB *gb, const uint8_t *state, uint16_t dest, uint8_t len)
 {
-	Memory mem(gb);
-	HdmaConfig dma = mem.hdma_config(params);
+	vram_dma(gb, GameState(gb).address(state), dest, len);
+}
+
+void vram_dma_from(GB *gb, uint8_t bank, const HdmaConfig &dma)
+{
 	vram_dma(gb, RomPtr(gb, bank, dma.source()), dma.dest(), dma.mode());
 }
 
@@ -53,34 +56,26 @@ void idle(GB *gb, int cycles)
 		gb_tick(gb, cycles);
 }
 
-void fill(GB *gb, uint16_t dest, uint8_t value, uint32_t count)
+void fill(GB *gb, Place dest, uint8_t value, uint32_t count)
 {
-	Memory mem(gb);
-	while (count--)
-		mem[dest++] = value;
+	for (uint32_t i = 0; i < count; i++)
+		dest.write(gb, i, value);
 }
 
-uint8_t copy(GB *gb, uint16_t src, uint16_t dest, uint32_t count)
+uint8_t copy(GB *gb, Source src, Place dest, uint32_t count)
 {
-	Memory mem(gb);
 	uint8_t last = 0;
-	while (count--)
-		mem[dest++] = last = mem[src++];
+	for (uint32_t i = 0; i < count; i++)
+		dest.write(gb, i, last = src.read(gb, i));
 	return last;
 }
 
-uint8_t copy(GB *gb, RomPtr src, uint16_t dest, uint32_t count)
+void set_vblank_function(GB *gb, RomPtr func, int size)
 {
-	Memory mem(gb);
-	uint8_t last = 0;
-	while (count--) {
-		mem[dest++] = last = *src;
-		++src;
-	}
-	return last;
+	copy(gb, func, &GameState(gb).vblank_func(), static_cast<uint32_t>(size));
 }
 
-void far_copy(GB *gb, uint16_t src, uint16_t dest, uint32_t count)
+void far_copy(GB *gb, uint16_t src, Place dest, uint32_t count)
 {
 	Memory mem(gb);
 	uint8_t bank = mem.rom_bank();
@@ -89,15 +84,10 @@ void far_copy(GB *gb, uint16_t src, uint16_t dest, uint32_t count)
 	bankswitch(gb, bank, ADDR_FarCopyHLToDE_BC2);
 }
 
-DecompressEnd decompress(GB *gb, uint16_t src, uint16_t dest)
+DecompressEnd decompress(GB *gb, RomPtr src, Place dest)
 {
-	return decompress(gb, RomPtr::mapped(gb, src), dest);
-}
-
-DecompressEnd decompress(GB *gb, RomPtr src, uint16_t dest)
-{
-	Memory mem(gb);
 	DecompressEnd end = {0, 0, false, -1};
+	uint32_t at = 0;
 	auto next = [&] {
 		uint8_t v = *src;
 		++src;
@@ -107,21 +97,21 @@ DecompressEnd decompress(GB *gb, RomPtr src, uint16_t dest)
 		if (cmd & 0x80) {
 			int n = (cmd & 0x7f) ? (cmd & 0x7f) : 256;
 			while (n--)
-				mem[dest++] = next();
+				dest.write(gb, at++, next());
 		} else {
 			uint8_t value = next();
 			while (cmd--)
-				mem[dest++] = value;
+				dest.write(gb, at++, value);
 			end.last_fill = value;
 		}
 		end.any = true;
 	}
 	end.src = src.addr();
-	end.dest = dest;
+	end.size = static_cast<uint16_t>(at);
 	return end;
 }
 
-DecompressEnd far_decompress(GB *gb, uint16_t src, uint16_t dest)
+DecompressEnd far_decompress(GB *gb, uint16_t src, Place dest)
 {
 	Memory mem(gb);
 	uint8_t bank = mem.rom_bank();
@@ -133,8 +123,8 @@ DecompressEnd far_decompress(GB *gb, uint16_t src, uint16_t dest)
 
 void clear_virtual_oam(GB *gb)
 {
-	fill(gb, wVirtualOAM, 0, OAM_SIZE);
 	Memory mem(gb);
+	fill(gb, &mem.virtual_oam(), 0, OAM_SIZE);
 	mem.virtual_oam_byte_size() = 0;
 }
 
@@ -149,7 +139,7 @@ int clear_unused_virtual_oam(GB *gb)
 		sprites = (OAM_SIZE - used) >> 2;
 		if (!sprites)
 			sprites = 256;
-		fill(gb, static_cast<uint16_t>((wVirtualOAM & 0xff00) | used), 0, static_cast<uint32_t>(sprites * 4));
+		fill(gb, &mem.virtual_oam() + used, 0, static_cast<uint32_t>(sprites * 4));
 	}
 	mem.virtual_oam_byte_size() = 0;
 	return sprites;
@@ -241,7 +231,7 @@ void copied(GB *gb, uint16_t hl, uint16_t de, uint32_t n)
 void decompressed(GB *gb, const DecompressEnd &end)
 {
 	SET_HL(gb, end.src);
-	SET_BC(gb, end.dest);
+	SET_BC(gb, static_cast<uint16_t>(REG_BC(gb) + end.size));
 	if (end.any)
 		gb->cpu.d = 0;
 	if (end.last_fill >= 0)
@@ -316,7 +306,7 @@ PORT_EX(FarCopyHLToDE_BC2, 0, 0)
 
 PORT_EX(Decompress, 0, 0)
 {
-	decompressed(gb, decompress(gb, REG_HL(gb), REG_BC(gb)));
+	decompressed(gb, decompress(gb, wl3::RomPtr::mapped(gb, REG_HL(gb)), REG_BC(gb)));
 	gb->cpu.a = 0;
 	gb->cpu.f = FLAG_Z | FLAG_H; // and a
 }

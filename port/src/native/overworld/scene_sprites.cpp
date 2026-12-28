@@ -128,7 +128,7 @@ void SceneSprites::run(const void *machine_ptr, SceneObject obj)
 		return;
 	const ObjAnim &anim = machine.anims[state];
 	// Func_ac000 and the like: the animation
-	home::update_ow_animation(gb_, anim.anim_bank, static_cast<uint16_t>(obj.addr() + 4), anim.frameset);
+	home::update_ow_animation(gb_, anim.anim_bank, obj, anim.frameset);
 	uint8_t &unk7 = obj.unk7();
 	switch (anim.special) {
 	case Special::SFX_138_EVERY_30:
@@ -165,9 +165,9 @@ void SceneSprites::run(const void *machine_ptr, SceneObject obj)
 		return;
 	}
 	if (anim.scroll)
-		home::load_ow_sprite_with_scroll(gb_, anim.oam_bank, anim.oam, obj.addr());
+		home::load_ow_sprite_with_scroll(gb_, anim.oam_bank, anim.oam, obj);
 	else
-		home::load_ow_sprite(gb_, anim.oam_bank, anim.oam, obj.addr());
+		home::load_ow_sprite(gb_, anim.oam_bank, anim.oam, obj);
 	if (mem_.ow_animation_finished() == 0xff) {
 		if (anim.special == Special::SFX_0F3_AT_END)
 			play_sfx(mem_, SFX_0F3);

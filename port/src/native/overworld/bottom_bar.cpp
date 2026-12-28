@@ -223,13 +223,13 @@ void BottomBar::draw()
 	}
 	// the four treasures, as the grey, red, green and blue ones, or as a
 	// blank when not shown
-	static constexpr uint16_t PALS[4] = {
-		wLevelGreyTreasurePal, wLevelRedTreasurePal, wLevelGreenTreasurePal, wLevelBlueTreasurePal};
+	const uint8_t pals[4] = {mem_.level_grey_treasure_pal(), mem_.level_red_treasure_pal(),
+		mem_.level_green_treasure_pal(), mem_.level_blue_treasure_pal()};
 	for (int i = 0; i < 4; i++) {
 		bool shown = has_bit(wram_.bottom_bar_flags(), i);
 		uint8_t x = static_cast<uint8_t>(0x20 + i * 0x1c);
 		if (shown)
-			load_sprite(LOW_ROW, x, static_cast<uint8_t>(i), mem_[PALS[i]]);
+			load_sprite(LOW_ROW, x, static_cast<uint8_t>(i), pals[i]);
 		else
 			load_sprite(LOW_ROW, x, NO_TREASURE, 0x00);
 	}
@@ -270,14 +270,12 @@ void BottomBar::draw_button_prompt()
 }
 
 // DrawBottomBar8Coin: the spinning 8 coin, once every treasure is shown.
-// Its animation runs on wCompassObjState as the duration, and the frame it
-// draws is wCompassObjDuration (the asm's own odd offsets).
 void BottomBar::draw_8_coin()
 {
 	if (!has_bit(wram_.bottom_bar_flags(), FLAG_8_COIN))
 		return;
-	home::update_ow_animation(gb_, BANK_Frameset_aa2fb, wCompassObjState, ADDR_Frameset_aa2fb);
-	load_sprite(LOW_ROW, 0x90, wram_.compass_obj_duration(), 0x00);
+	home::update_ow_animation(gb_, BANK_Frameset_aa2fb, mem_.bar_coin(), ADDR_Frameset_aa2fb);
+	load_sprite(LOW_ROW, 0x90, mem_.bar_coin().frame(), 0x00);
 }
 
 // LoadSpriteInsideWindow: a sprite at (x, y) in the window

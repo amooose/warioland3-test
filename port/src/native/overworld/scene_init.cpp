@@ -27,10 +27,10 @@ void SceneInit::tiles(uint16_t data)
 }
 
 // SetBGMapBytesPriority
-void SceneInit::priority(uint16_t attrs, uint8_t count)
+void SceneInit::priority(uint8_t *attrs, uint8_t count)
 {
 	do {
-		mem_[attrs++] |= 1 << B_BG_PRIO;
+		*attrs++ |= 1 << B_BG_PRIO;
 	} while (--count);
 }
 
@@ -189,11 +189,11 @@ void SceneInit::top_bar()
 		v1BGMap0 + 29 * TILEMAP_WIDTH, true);
 	decompress(BANK_OverworldTopBarDayNightTilemap, ADDR_OverworldTopBarDayNightTilemap,
 		v0BGMap0 + 29 * TILEMAP_WIDTH, false);
-	routines_.copy(v0BGMap0 + 30 * TILEMAP_WIDTH, wAttrmap + 21 * TILEMAP_WIDTH, 2 * TILEMAP_WIDTH);
+	routines_.copy(v0BGMap0 + 30 * TILEMAP_WIDTH, mem_.map_attributes(21), 2 * TILEMAP_WIDTH);
 	mem_[rVBK] = 1;
-	routines_.copy(v0BGMap0 + 30 * TILEMAP_WIDTH, wAttrmap + 19 * TILEMAP_WIDTH, 2 * TILEMAP_WIDTH);
+	routines_.copy(v0BGMap0 + 30 * TILEMAP_WIDTH, mem_.map_attributes(19), 2 * TILEMAP_WIDTH);
 	mem_[rVBK] = 0;
-	home::copy_far_bytes(gb_, BANK_Pals_84a20, ADDR_Pals_84a20, wTempPals2 + 4 * PAL_SIZE, 4 * PAL_SIZE);
+	home::copy_far_bytes(gb_, BANK_Pals_84a20, ADDR_Pals_84a20, mem_.ob_pals(4), 4 * PAL_SIZE);
 	place(object(5), {0x00, 0x60, 0x00});
 	routines_.in_bank(BANK_VBlank_Overworld, ADDR_VBlank_Overworld, [&] { set_vblank_overworld(gb_); });
 	routines_.in_bank(BANK_DrawCoinCount, ADDR_DrawCoinCount, [&] { draw_coin_count(gb_); });
@@ -246,9 +246,9 @@ void SceneInit::west(uint8_t param, uint8_t c)
 		place(object(5), {0x3a, 0x2e, 0x13});
 		if (c != DONE) {
 			object(5).state() = 0;
-			mem_[wAttrmap + 5 * TILEMAP_WIDTH + 16] &= ~(1 << B_BG_PRIO);
-			mem_[wAttrmap + 6 * TILEMAP_WIDTH + 16] &= ~(1 << B_BG_PRIO);
-			mem_[wAttrmap + 7 * TILEMAP_WIDTH + 0] &= ~(1 << B_BG_PRIO);
+			*mem_.map_attributes(5, 16) &= ~(1 << B_BG_PRIO);
+			*mem_.map_attributes(6, 16) &= ~(1 << B_BG_PRIO);
+			*mem_.map_attributes(7, 0) &= ~(1 << B_BG_PRIO);
 		}
 		return;
 	case WOWFUNC_EARTHQUAKE: // Func_b43dd
@@ -264,7 +264,7 @@ void SceneInit::west(uint8_t param, uint8_t c)
 		place(object(14), {0x3c, 0x57, 0x00});
 		place(object(15), {0x3c, 0x5d, 0x00});
 		place(object(10), VOLCANO);
-		routines_.copy(ROM(gb_, Func_b43dd) + 0x63, wTempPals2 + 2 * PAL_SIZE, PAL_SIZE); // .pal
+		routines_.copy(ROM(gb_, Func_b43dd) + 0x63, mem_.ob_pals(2), PAL_SIZE); // .pal
 		gfx(BANK_OverworldRocksGfx, ADDR_OverworldRocksGfx, 0x58); // LoadOverworldRocksGfx
 		return;
 	case WOWFUNC_VULCANO_ERUPTION: // Func_b4448
@@ -358,7 +358,7 @@ void SceneInit::south(uint8_t param, uint8_t c)
 		place(object(2), {0x49, 0x78, 0x00});
 		place(object(3), {0x50, 0x78, 0x0c});
 		for (int row = 9; row < 9 + 3; row++)
-			priority(static_cast<uint16_t>(wAttrmap + row * TILEMAP_WIDTH + 14), 2);
+			priority(mem_.map_attributes(row, 14), 2);
 		gfx(BANK_OverworldTowerGfx, ADDR_OverworldTowerGfx, 0x60); // LoadOverworldTowerGfx
 		return;
 	case SOWFUNC_FAN: // Func_b45c8
@@ -429,14 +429,14 @@ void SceneInit::east(uint8_t param, uint8_t c)
 		return;
 	case EOWFUNC_FREEZE_SEA: // Func_b46a0
 		if (!static_cast<uint8_t>(c * 2))
-			routines_.copy(ROM(gb_, Func_b4874) + 0xb, wTempPals1 + 4 * PAL_SIZE, PAL_SIZE); // Func_b4874: the sea's palette
+			routines_.copy(ROM(gb_, Func_b4874) + 0xb, mem_.bg_pals(4), PAL_SIZE); // Func_b4874: the sea's palette
 		if (c == PLAY) {
 			place(object(1), {0x64, 0xe8, 0x01});
 		} else if (c == DONE) { // the frozen sea
 			mem_.unk_2d03e() = 0;
 			mem_.unk_2d046() = 0;
-			home::copy_far_bytes(gb_, BANK_OWSceneFreezeSeaTilemap, ADDR_OWSceneFreezeSeaTilemap + 10 * TILEMAP_WIDTH + 15, wTilemap + 10 * TILEMAP_WIDTH + 15, 0x91);
-			home::copy_far_bytes(gb_, BANK_OWSceneFreezeSeaAttrmap, ADDR_OWSceneFreezeSeaAttrmap + 15, wAttrmap + 10 * TILEMAP_WIDTH + 15, 0x91);
+			home::copy_far_bytes(gb_, BANK_OWSceneFreezeSeaTilemap, ADDR_OWSceneFreezeSeaTilemap + 10 * TILEMAP_WIDTH + 15, mem_.map_tiles(10, 15), 0x91);
+			home::copy_far_bytes(gb_, BANK_OWSceneFreezeSeaAttrmap, ADDR_OWSceneFreezeSeaAttrmap + 15, mem_.map_attributes(10, 15), 0x91);
 		}
 		return;
 	case EOWFUNC_EARTHQUAKE: // Func_b46d9
@@ -445,8 +445,8 @@ void SceneInit::east(uint8_t param, uint8_t c)
 		} else if (c == PLAY) {
 			place(object(6), TOWER);
 			place(object(15), {0x10, 0x5c, 0x07});
-			priority(wAttrmap + 10 * TILEMAP_WIDTH + 3, 4);
-			priority(wAttrmap + 11 * TILEMAP_WIDTH + 3, 4);
+			priority(mem_.map_attributes(10, 3), 4);
+			priority(mem_.map_attributes(11, 3), 4);
 		} else {
 			tiles(ADDR_Data_8563e);
 		}
@@ -515,9 +515,9 @@ void SceneInit::east(uint8_t param, uint8_t c)
 			return;
 		object(8).y() += 0x08;
 		place(object(2), {0x40, 0x7c, 0x21});
-		priority(wAttrmap + 7 * TILEMAP_WIDTH + 14, 3);
-		priority(wAttrmap + 8 * TILEMAP_WIDTH + 14, 3);
-		priority(wAttrmap + 9 * TILEMAP_WIDTH + 14, 2);
+		priority(mem_.map_attributes(7, 14), 3);
+		priority(mem_.map_attributes(8, 14), 3);
+		priority(mem_.map_attributes(9, 14), 2);
 		return;
 	case EOWFUNC_DAYTIME: // Func_b4873
 		return;

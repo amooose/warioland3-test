@@ -30,7 +30,8 @@ public:
 	void load_time_attack_score();
 
 private:
-	uint8_t load_tiles_of(uint8_t treasure, uint16_t &dest);
+	uint8_t *treasure_ids() const { return &mem_.level_treasure_i_ds(); } // the level's 4
+	uint8_t load_tiles_of(uint8_t treasure, uint8_t *&dest);
 	bool on_level() { return mem_.ow_level() && mem_.ow_level() != 0x80; }
 };
 

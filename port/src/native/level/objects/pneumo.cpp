@@ -288,7 +288,8 @@ void Pneumo::rising()
 		return;
 	}
 	uint16_t wario_y = static_cast<uint16_t>(mem_.wario_y().hi() << 8 | (mem_.wario_y().lo() & 0xfc));
-	uint16_t target = static_cast<uint16_t>(wario_y + hXPosLoBackup);
+	constexpr uint16_t LABEL = hXPosLoBackup;
+	uint16_t target = static_cast<uint16_t>(wario_y + LABEL);
 	uint8_t hi = mem_.cur_obj_y().hi();
 	bool up;
 	if (hi == (target >> 8)) {

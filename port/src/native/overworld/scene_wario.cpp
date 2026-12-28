@@ -118,7 +118,7 @@ void SceneWario::set_state(uint8_t state)
 		mem_.scene_wario_oam_ptr() = mem_.word(entry); // dab: the sprites
 		mem_.scene_wario_oam_bank() = mem_[entry + 2];
 		mem_.hdma_bank() = mem_[entry + 3]; // dba: the tiles
-		mem_.hdma_config(wHDMA).set(mem_.word(static_cast<uint16_t>(entry + 4)), 0, 0x80 - 1); // $80 dma_tiles
+		mem_.scene_hdma().set(mem_.word(static_cast<uint16_t>(entry + 4)), 0, 0x80 - 1); // $80 dma_tiles
 		mem_.hdma_dest_vram_bank() = 0;
 	}
 	mem_.scene_wario_duration() = 0;
@@ -137,9 +137,9 @@ void SceneWario::update()
 	uint8_t oam_bank = mem_.scene_wario_oam_bank();
 	uint16_t oam = mem_.scene_wario_oam_ptr();
 	if (scroll)
-		home::load_ow_sprite_with_scroll(gb_, oam_bank, oam, wSceneWario);
+		home::load_ow_sprite_with_scroll(gb_, oam_bank, oam, mem_.scene_wario());
 	else
-		home::load_ow_sprite(gb_, oam_bank, oam, wSceneWario);
+		home::load_ow_sprite(gb_, oam_bank, oam, mem_.scene_wario());
 }
 
 // UpdateSceneWario.DoAnimation: a frame of the state's animation, on to
@@ -155,7 +155,7 @@ void SceneWario::animate()
 		return;
 	const Animation &anim = ANIMATIONS[state];
 	// .UpdateAnimation
-	home::update_ow_animation(gb_, mem_.scene_wario_oam_bank(), wSceneWarioDuration, anim.frameset);
+	home::update_ow_animation(gb_, mem_.scene_wario_oam_bank(), mem_.scene_wario(), anim.frameset);
 	bool finished = mem_.ow_animation_finished() == 0xff;
 
 	switch (anim.extra) {

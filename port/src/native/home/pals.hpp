@@ -10,26 +10,21 @@ namespace wl3::home {
 
 // CopyHLToDE_Short: count bytes (0 is 256), stepping only the destination's
 // low byte (it stays in its page); returns the last byte
-uint8_t copy_short(GB *gb, uint16_t src, uint16_t dest, int count);
-uint8_t copy_short(GB *gb, RomPtr src, uint16_t dest, int count); // from ROM by bank
+uint8_t copy_short(GB *gb, Source src, Place dest, int count);
 
 // 8 palettes from src to the palette data register, from palette 0
 // (LoadBG/OBPalettesFromWRAM, FillWhiteBG/OBPal, ApplyTempPals1ToBGPals,
 // ApplyTempPals2ToOBPals); returns the last byte
-uint8_t apply_bg_pals(GB *gb, uint16_t src);
-uint8_t apply_ob_pals(GB *gb, uint16_t src);
+uint8_t apply_bg_pals(GB *gb, Source src);
+uint8_t apply_ob_pals(GB *gb, Source src);
 // all 8 palettes read back to dest (StoreBGPals, StoreOBPals); returns the
 // last byte
-uint8_t store_bg_pals(GB *gb, uint16_t dest);
-uint8_t store_ob_pals(GB *gb, uint16_t dest);
+uint8_t store_bg_pals(GB *gb, Place dest);
+uint8_t store_ob_pals(GB *gb, Place dest);
 
-void load_pals_to_temp_pals1(GB *gb, uint16_t pals); // LoadPalsToTempPals1
-void load_pals_to_temp_pals2(GB *gb, uint16_t pals); // LoadPalsToTempPals2
-void load_obj_pals(GB *gb, uint16_t pals); // LoadObjPals: 4, to OB palettes 4-7
-// the same, from ROM by bank
-void load_pals_to_temp_pals1(GB *gb, RomPtr pals);
-void load_pals_to_temp_pals2(GB *gb, RomPtr pals);
-void load_obj_pals(GB *gb, RomPtr pals);
+void load_bg_pals(GB *gb, Source pals); // LoadPalsToTempPals1
+void load_ob_pals(GB *gb, Source pals); // LoadPalsToTempPals2
+void load_obj_pals(GB *gb, Source pals); // LoadObjPals: 4, to OB palettes 4-7
 
 // Wario's palettes (in the "Wario Palettes" bank) to wTempPals2 and the
 // first two OB palettes
@@ -43,7 +38,7 @@ void load_collected_treasure_pal_level(GB *gb); // LoadCollectedTreasurePal_Leve
 
 // count OB palettes from src to dest and applied from OB palette `first`
 // (CopyAndApplyOBPals; a count of 0 is 256)
-void copy_and_apply_ob_pals(GB *gb, uint16_t src, uint16_t dest, uint8_t count, uint8_t first, int code_bank = -1); // src in code_bank (-1: mapped)
+void copy_and_apply_ob_pals(GB *gb, uint16_t src, Place dest, uint8_t count, uint8_t first, int code_bank = -1); // src in code_bank (-1: mapped)
 // SetBGPals / SetOBPals: count palettes from src, from palette `first`
 // (a count of 0 is 256); returns the end of src (and
 // the last byte in *last)

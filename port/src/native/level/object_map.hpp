@@ -28,9 +28,9 @@ public:
 	void find_wario_spawn();
 
 	// -- An object's block (row: the address of its OBJ_UNK_02) --
-	void despawn(uint16_t row); // it can spawn again
-	void set(uint16_t row, uint8_t object); // another object there, and spawns it
-	void clear(uint16_t row);
+	void despawn(uint16_t at); // it can spawn again
+	void set(uint16_t at, uint8_t id); // another object there, and spawns it
+	void clear(uint16_t at);
 
 private:
 	enum : uint8_t { WARIO_SPAWN = 0x0f };
@@ -50,8 +50,8 @@ private:
 	void next_row_of_view(home::ObjMapBlock &block);
 	bool in_room(home::ObjMapBlock block) const;
 
-	Place place_of(uint16_t row) const;
-	home::ObjMapBlock map_block_of(uint16_t row); // and maps its SRAM bank
+	Place place_of(ObjectSlot object) const;
+	home::ObjMapBlock map_block_of(ObjectSlot object); // and maps its SRAM bank
 	void mark_unspawned(Place place);
 
 	bool find_edge(uint16_t &block);

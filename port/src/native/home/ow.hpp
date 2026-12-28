@@ -6,6 +6,7 @@
 #pragma once
 
 #include "../native.hpp"
+#include "../structs.hpp"
 #include "sprites.hpp"
 
 namespace wl3::home {
@@ -16,11 +17,15 @@ namespace wl3::home {
 // pairs, ended by $ff, which sets wOWAnimationFinished and starts over.
 // Returns the new frame, or -1 while the duration lasts.
 int update_ow_animation(GB *gb, uint8_t bank, uint16_t duration, uint16_t frameset);
+inline int update_ow_animation(GB *gb, uint8_t bank, const SceneObject &obj, uint16_t frameset)
+{
+	return update_ow_animation(gb, bank, static_cast<uint16_t>(obj.addr() + 4), frameset);
+}
 
 // CopyFarBytes: count bytes (0 is 256) from bank:src; CopyFarBytes_Long:
 // count * $100 bytes (0 is $10000)
-void copy_far_bytes(GB *gb, uint8_t bank, uint16_t src, uint16_t dest, uint8_t count);
-void copy_far_bytes_long(GB *gb, uint8_t bank, uint16_t src, uint16_t dest, uint8_t pages);
+void copy_far_bytes(GB *gb, uint8_t bank, uint16_t src, Place dest, uint8_t count);
+void copy_far_bytes_long(GB *gb, uint8_t bank, uint16_t src, Place dest, uint8_t pages);
 void load_far_tiles(GB *gb, uint8_t bank, uint16_t src); // LoadFarTiles: $80 tiles to v0Tiles2
 void load_far_pals_to_temp_pals1(GB *gb, uint8_t bank, uint16_t pals); // LoadFarPalsToTempPals1
 void load_far_pals_to_temp_pals2(GB *gb, uint8_t bank, uint16_t pals); // LoadFarPalsToTempPals2
@@ -34,15 +39,24 @@ void set_scene_obj_state(GB *gb, uint16_t state_addr, uint8_t state);
 // takes a screen position, LoadOWSpriteWithScroll one on the BG map.
 SpriteEnd load_ow_sprite(GB *gb, uint8_t bank, uint16_t table, uint16_t obj);
 SpriteEnd load_ow_sprite_with_scroll(GB *gb, uint8_t bank, uint16_t table, uint16_t obj);
+template <class Obj> // a SceneObject or a SpriteOam
+SpriteEnd load_ow_sprite(GB *gb, uint8_t bank, uint16_t table, const Obj &obj) requires requires { obj.addr(); }
+{
+	return load_ow_sprite(gb, bank, table, obj.addr());
+}
+inline SpriteEnd load_ow_sprite_with_scroll(GB *gb, uint8_t bank, uint16_t table, const SceneObject &obj)
+{
+	return load_ow_sprite_with_scroll(gb, bank, table, obj.addr());
+}
 // LoadOWSpriteWithScroll_GotParams: wCurSprite* already set
 SpriteEnd load_ow_sprite_got_params(GB *gb, uint8_t bank, uint16_t table);
 
 bool is_treasure_collected(GB *gb, uint8_t treasure); // IsTreasureCollected
 
 // overworld.cpp:
-// GetOWCoordInTilemap: the wTilemap tile of the (y, x) pixel position at
-// pos, also in wOWTilemapPtr (low byte first)
-uint16_t ow_coord_in_tilemap(GB *gb, uint16_t pos);
+// GetOWCoordInTilemap: the map tile at the pixel position (y, x), also kept
+// in wOWTilemapPtr
+uint8_t *ow_map_tile(GB *gb, uint8_t y, uint8_t x);
 // LoadLevelName: the HDMA parameters (w2d0b5) for a level name's tiles to
 // v0Tiles2 tile $50; returns their source
 uint16_t load_level_name(GB *gb, uint8_t side, uint8_t index);
@@ -57,7 +71,7 @@ struct PalConfigEnd {
 	uint8_t data_reg; // the data register's low byte
 	uint8_t last;     // the last byte written
 };
-PalConfigEnd apply_pal_config(GB *gb, uint16_t config);
+PalConfigEnd apply_pal_config(GB *gb, const PalConfig &config);
 
 // ApplyOWMovement(_Mirrored): the OW object's next (y, x) offsets from the
 // table (x subtracted when mirrored), by the step counter at obj | 7; at
@@ -70,6 +84,10 @@ struct OWMovement {
 	bool finished;
 };
 OWMovement apply_ow_movement(GB *gb, uint16_t obj, uint16_t table, bool mirrored, int code_bank = -1); // the table in code_bank (-1: mapped)
+inline OWMovement apply_ow_movement(GB *gb, const SceneObject &obj, uint16_t table, bool mirrored, int code_bank)
+{
+	return apply_ow_movement(gb, obj.addr(), table, mirrored, code_bank);
+}
 void play_overworld_music(GB *gb); // PlayOverworldMusic: by day or night
 
 } // namespace wl3::home

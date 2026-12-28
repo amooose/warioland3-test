@@ -17,9 +17,9 @@ public:
 	void clear_scene_ram(); // ClearGeneralSceneRAM
 	void clear_scene_objs(); // ClearSceneObjsRAM
 	void set_vblank(); // VBlank_PrologueEpilogue
-	void set_pal_config(uint16_t config, uint16_t data); // Func_ac9e4, Func_ac9e9
+	void set_pal_config(const PalConfig &config, uint16_t data); // Func_ac9e4, Func_ac9e9
 	void copy_temp_pals(); // Func_aca09
-	void white_pals(uint16_t pals); // Func_aca28
+	void white_pals(Place pals); // Func_aca28
 	void fade(); // Func_ac9ca: the next step once Func_84e43's fade is done
 	void prologue_fade(); // PrologueFade
 	void temple_shake(); // HandleTempleShakeAndRocks
@@ -39,8 +39,8 @@ public:
 
 private:
 	void next_step(); // Func_aca6d
-	void fill(uint16_t addr, uint16_t size, uint8_t value);
-	uint16_t buffer_page(uint8_t page); // wTextBuffer + page * $40
+	void fill(uint8_t *dest, uint16_t size, uint8_t value);
+	const uint8_t *buffer_page(uint8_t page); // wTextBuffer + page * $40
 	void print_lines(bool header);
 	void print(uint8_t line); // PrintText
 	void next_line(); // GoToNextLine

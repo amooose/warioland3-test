@@ -14,17 +14,17 @@ constexpr uint8_t NO_CHAR = 0x7f; // '@'
 constexpr uint8_t SPACE = 0x7e; // ' '
 constexpr uint8_t ARROW = 0x5d; // '▼'
 constexpr uint8_t TEXT_DONE = 0x80; // wCurTextLine once the page is printed
-constexpr uint16_t SCENE_RAM = 0xd800; // WRAM2's second half
-constexpr uint16_t SCENE_RAM_SIZE = 0x0800;
+constexpr uint16_t SCENE_RAM_SIZE = 0x0800; // from wCollectionRow: WRAM2's second half
+constexpr uint16_t SCENE_OBJS_SIZE = wSceneObjsEnd - wSceneWario;
+constexpr uint16_t TEXT_INFO_SIZE = wTextPrintInfoEnd - wTextPrintInfo;
 constexpr uint16_t VBLANK_FUNC = ADDR_VBlank_PrologueEpilogue + 0x0c; // VBlank_PrologueEpilogue.Func
 constexpr uint8_t VBLANK_FUNC_SIZE = 0x7e;
 
 } // namespace
 
-void SceneCommon::fill(uint16_t addr, uint16_t size, uint8_t value)
+void SceneCommon::fill(uint8_t *dest, uint16_t size, uint8_t value)
 {
-	for (uint16_t i = 0; i < size; i++)
-		mem_[static_cast<uint16_t>(addr + i)] = value;
+	home::fill(gb_, dest, value, size);
 }
 
 // Func_aca6d
@@ -49,27 +49,30 @@ uint8_t SceneCommon::walk(bool right)
 	return x & 0xfe;
 }
 
-void SceneCommon::clear_scene_ram() { fill(SCENE_RAM, SCENE_RAM_SIZE, 0); }
-void SceneCommon::clear_scene_objs() { fill(wSceneWario, wSceneObjsEnd - wSceneWario, 0); }
-void SceneCommon::set_vblank() { routines_.copy(VBLANK_FUNC, wVBlankFunc, VBLANK_FUNC_SIZE); }
+void SceneCommon::clear_scene_ram() { fill(&mem_.collection_row(), SCENE_RAM_SIZE, 0); }
+void SceneCommon::clear_scene_objs() { fill(&mem_.scene_wario().y(), SCENE_OBJS_SIZE, 0); }
+void SceneCommon::set_vblank() { home::set_vblank_function(gb_, routines_.rom(VBLANK_FUNC), VBLANK_FUNC_SIZE); }
 
 // Func_ac9e9 (wPalConfig1), Func_ac9e4 (wPalConfig2): the config from data
-void SceneCommon::set_pal_config(uint16_t config, uint16_t data)
+void SceneCommon::set_pal_config(const PalConfig &config, uint16_t data)
 {
-	for (uint16_t i = 0; i < 5; i++)
-		mem_[static_cast<uint16_t>(config + i)] = mem_[static_cast<uint16_t>(data + i)];
+	const RomPtr from = routines_.rom(data);
+	config.reg() = from[0];
+	config.set(from[1], from[2], static_cast<uint16_t>(from[3] << 8 | from[4]));
 }
 
 void SceneCommon::copy_temp_pals()
 {
-	routines_.copy(wTempPals2, wTempOBPals, 8 * PAL_SIZE);
-	routines_.copy(wTempPals1, wTempBGPals, 8 * PAL_SIZE);
+	routines_.copy(mem_.ob_pals(), mem_.shown_ob_pals(), 8 * PAL_SIZE);
+	routines_.copy(mem_.bg_pals(), mem_.shown_bg_pals(), 8 * PAL_SIZE);
 }
 
-void SceneCommon::white_pals(uint16_t pals)
+void SceneCommon::white_pals(Place pals)
 {
-	for (uint16_t i = 0; i < 8 * PAL_SIZE; i += 2)
-		mem_.word(static_cast<uint16_t>(pals + i)) = 0x7fff; // PALRGB_WHITE
+	for (uint32_t i = 0; i < 8 * PAL_SIZE; i += 2) {
+		pals.write(gb_, i, 0x7fff & 0xff); // PALRGB_WHITE
+		pals.write(gb_, i + 1, 0x7fff >> 8);
+	}
 }
 
 void SceneCommon::fade()
@@ -88,20 +91,20 @@ void SceneCommon::temple_shake()
 
 // The text
 
-void SceneCommon::fill_cleared_text_buffer() { fill(wClearedTextBuffer, 8 * TEXT_LINE_LENGTH, NO_CHAR); }
+void SceneCommon::fill_cleared_text_buffer() { fill(mem_.blank_text(), 8 * TEXT_LINE_LENGTH, NO_CHAR); }
 
-uint16_t SceneCommon::buffer_page(uint8_t page)
+const uint8_t *SceneCommon::buffer_page(uint8_t page)
 {
 	uint8_t swapped = static_cast<uint8_t>(page << 4 | page >> 4); // as the asm, for any page
-	return static_cast<uint16_t>(wTextBuffer + (swapped << 2));
+	return mem_.scene_text() + (swapped << 2);
 }
 
 // InitTextPrinting: the header line, and the arrow object
 void SceneCommon::init_text()
 {
-	fill(wText, 4 * TEXT_LINE_LENGTH, NO_CHAR); // ClearText
-	routines_.copy(wTextBuffer, wTextLine1, TEXT_LINE_LENGTH);
-	fill(wTextPrintInfo, wTextPrintInfoEnd - wTextPrintInfo, 0);
+	fill(mem_.text_box(), 4 * TEXT_LINE_LENGTH, NO_CHAR); // ClearText
+	routines_.copy(mem_.scene_text(), mem_.text_box(0), TEXT_LINE_LENGTH);
+	fill(&mem_.text_print_info(), TEXT_INFO_SIZE, 0);
 	object(1).y() = 0x8e;
 	object(1).x() = 0x98;
 	set_state(object(1), 0);
@@ -111,7 +114,7 @@ void SceneCommon::init_text()
 // LoadCurTextPageBufferPage: the page's 3 lines below the header
 void SceneCommon::load_page()
 {
-	routines_.copy(buffer_page(mem_.cur_text_buffer_page()), wTextLine2, 3 * TEXT_LINE_LENGTH);
+	routines_.copy(buffer_page(mem_.cur_text_buffer_page()), mem_.text_box(1), 3 * TEXT_LINE_LENGTH);
 	mem_.cur_text_line() = 0;
 	next_step();
 }
@@ -121,7 +124,7 @@ void SceneCommon::load_page()
 bool SceneCommon::next_page()
 {
 	uint8_t page = ++mem_.cur_text_buffer_page();
-	if (mem_[buffer_page(page)] == ARROW) {
+	if (*buffer_page(page) == ARROW) {
 		next_step();
 		return true;
 	}
@@ -199,7 +202,7 @@ void SceneCommon::print(uint8_t line)
 	uint8_t row = static_cast<uint8_t>(line << 4 | line >> 4); // * TEXT_LINE_LENGTH
 	for (;;) {
 		uint8_t pos = mem_.cur_text_line_pos();
-		uint8_t c = mem_[static_cast<uint16_t>(wText + pos + row)];
+		uint8_t c = mem_.text_box()[pos + row];
 		if (c != NO_CHAR) {
 			mem_.pending_char_tile() = c;
 			mem_.pending_char_attr() = 0x1 | BG_BANK1;
@@ -226,7 +229,7 @@ void SceneCommon::print(uint8_t line)
 void SceneCommon::clear_textbox_at(uint8_t dest, uint8_t tiles)
 {
 	uint8_t dest_hi = mem_.bg_map_to_print_text() ? ((v0BGMap1 + 0x100) >> 8) - 0x80 : ((v0BGMap0 + 0x100) >> 8) - 0x80;
-	mem_.hdma_config(wHDMA).set(wClearedTextBuffer, static_cast<uint16_t>(dest_hi << 8 | dest), tiles);
+	mem_.scene_hdma().set(mem_.blank_text(), static_cast<uint16_t>(dest_hi << 8 | dest), tiles);
 	mem_.hdma_bank() = BANK_ClearTextboxAtCoord;
 	mem_.hdma_dest_vram_bank() = 0;
 	mem_.pending_char_dest().lo() = 0;
@@ -236,7 +239,7 @@ void SceneCommon::clear_textbox_at(uint8_t dest, uint8_t tiles)
 // name and description (from the text in wTextBuffer, by side and level)
 void SceneCommon::load_next_objective()
 {
-	routines_.copy(wTextBuffer, wTextLine1, TEXT_LINE_LENGTH);
+	routines_.copy(mem_.scene_text(), mem_.text_box(0), TEXT_LINE_LENGTH);
 	mem_.is_next_objective_the_temple() = 0;
 	Events::SideLevel at{};
 	routines_.in_bank(BANK_GetMapSideAndLevelForNextTreasure, ADDR_GetMapSideAndLevelForNextTreasure,
@@ -253,15 +256,15 @@ void SceneCommon::load_next_objective()
 		mem_.is_next_objective_the_temple() = TRUE;
 	uint8_t swapped = static_cast<uint8_t>(level << 4 | level >> 4);
 	uint8_t row = static_cast<uint8_t>(swapped << 1 | swapped >> 7); // * $20
-	uint16_t text = static_cast<uint16_t>(wTextBuffer + offset + row);
+	const uint8_t *text = mem_.scene_text() + offset + row;
 	if (mem_.language()) {
-		routines_.copy(text, wTextLine3, 2 * TEXT_LINE_LENGTH);
-		routines_.copy(wTextBuffer + TEXT_LINE_LENGTH, wTextLine2, TEXT_LINE_LENGTH);
+		routines_.copy(text, mem_.text_box(2), 2 * TEXT_LINE_LENGTH);
+		routines_.copy(mem_.scene_text(1), mem_.text_box(1), TEXT_LINE_LENGTH);
 		return;
 	}
-	routines_.copy(text, wTextLine2, TEXT_LINE_LENGTH);
-	routines_.copy(wTextBuffer + TEXT_LINE_LENGTH, wTextLine3, TEXT_LINE_LENGTH);
-	fill(wTextLine4, TEXT_LINE_LENGTH, NO_CHAR);
+	routines_.copy(text, mem_.text_box(1), TEXT_LINE_LENGTH);
+	routines_.copy(mem_.scene_text(1), mem_.text_box(2), TEXT_LINE_LENGTH);
+	fill(mem_.text_box(3), TEXT_LINE_LENGTH, NO_CHAR);
 }
 
 } // namespace wl3::overworld
@@ -275,8 +278,8 @@ PORT_EX(ApplySceneWarioMovementLeft, 0, ALL_REGISTERS) { SceneCommon(gb).walk(fa
 PORT_EX(ClearGeneralSceneRAM, 0, ALL_REGISTERS) { SceneCommon(gb).clear_scene_ram(); }
 PORT_EX(ClearSceneObjsRAM, 0, ALL_REGISTERS) { SceneCommon(gb).clear_scene_objs(); }
 PORT_EX(VBlank_PrologueEpilogue, 0, ALL_REGISTERS) { SceneCommon(gb).set_vblank(); }
-PORT_EX(Func_ac9e4, 0, ALL_REGISTERS) { SceneCommon(gb).set_pal_config(wPalConfig2, REG_DE(gb)); }
-PORT_EX(Func_ac9e9, 0, ALL_REGISTERS) { SceneCommon(gb).set_pal_config(wPalConfig1, REG_DE(gb)); }
+PORT_EX(Func_ac9e4, 0, ALL_REGISTERS) { SceneCommon(gb).set_pal_config(wl3::Memory(gb).ob_pal_config(), REG_DE(gb)); }
+PORT_EX(Func_ac9e9, 0, ALL_REGISTERS) { SceneCommon(gb).set_pal_config(wl3::Memory(gb).bg_pal_config(), REG_DE(gb)); }
 PORT_EX(Func_aca09, 0, ALL_REGISTERS) { SceneCommon(gb).copy_temp_pals(); }
 PORT_EX(Func_aca20, 0, ALL_REGISTERS) { SceneCommon(gb).white_pals(wTempPals1); } // unreferenced
 PORT_EX(Func_aca25, 0, ALL_REGISTERS) { SceneCommon(gb).white_pals(wTempPals2); }

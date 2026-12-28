@@ -21,10 +21,8 @@ void pos_at_box_edge(Memory mem, bool left)
 		x = static_cast<uint16_t>(x - static_cast<uint8_t>(-mem.collision_box_left() - 3));
 	else
 		x = static_cast<uint16_t>(x + static_cast<uint8_t>(mem.collision_box_right() - 3));
-	mem.pos_x().lo() = static_cast<uint8_t>(x);
-	mem[hXPosLo - 1] = static_cast<uint8_t>(x >> 8);
-	mem[hXPosLo - 2] = mem.wario_y().lo();
-	mem[hXPosLo - 3] = mem.wario_y().hi();
+	mem.pos_x() = x;
+	mem.pos_y() = mem.wario_y();
 }
 
 void block_below(GB *gb)
@@ -51,11 +49,8 @@ void release_owl(GB *gb)
 {
 	Memory mem(gb);
 	// hPos = wWarioPos + (-$18, 0)
-	mem.pos_x().lo() = mem.wario_x().lo();
-	mem[hXPosLo - 1] = mem.wario_x().hi();
-	uint16_t y = static_cast<uint16_t>(mem.wario_y() - 0x18);
-	mem[hXPosLo - 2] = static_cast<uint8_t>(y);
-	mem[hXPosLo - 3] = static_cast<uint8_t>(y >> 8);
+	mem.pos_x() = mem.wario_x();
+	mem.pos_y() = static_cast<uint16_t>(mem.wario_y() - 0x18);
 	Routines(gb).in_bank(BANK_CreateParticle, ADDR_CreateParticle, [&] { level::create_particle(gb, PARTICLE_OWL); });
 }
 

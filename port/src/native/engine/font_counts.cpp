@@ -13,8 +13,8 @@ void load_font_tiles(GB *gb)
 
 void load_font_pals(GB *gb)
 {
-	home::load_pals_to_temp_pals1(gb, ROM(gb, Pals_1f3610));
-	home::load_pals_to_temp_pals2(gb, ROM(gb, Pals_1f3610));
+	home::load_bg_pals(gb, ROM(gb, Pals_1f3610));
+	home::load_ob_pals(gb, ROM(gb, Pals_1f3610));
 }
 
 void load_language_selection_text(GB *gb)
@@ -39,12 +39,12 @@ void load_gb_incompatible_screen_map(GB *gb)
 
 namespace {
 
-void print_bcd3(GB *gb, uint16_t dest, uint16_t number)
+void print_bcd3(GB *gb, uint16_t dest, const Big16 &number)
 {
 	Memory mem(gb);
-	uint8_t digits[3] = {static_cast<uint8_t>(mem[number] & 0x0f),
-		static_cast<uint8_t>(mem[static_cast<uint16_t>(number + 1)] >> 4),
-		static_cast<uint8_t>(mem[static_cast<uint16_t>(number + 1)] & 0x0f)};
+	uint8_t digits[3] = {static_cast<uint8_t>(number.hi() & 0x0f),
+		static_cast<uint8_t>(number.lo() >> 4),
+		static_cast<uint8_t>(number.lo() & 0x0f)};
 	for (uint8_t digit : digits) {
 		uint8_t tile = static_cast<uint8_t>(0xa0 + digit * 2);
 		mem[dest] = tile;
@@ -57,12 +57,12 @@ void print_bcd3(GB *gb, uint16_t dest, uint16_t number)
 
 void print_number_coins(GB *gb, uint16_t dest)
 {
-	print_bcd3(gb, dest, wNumCoins);
+	print_bcd3(gb, dest, GameState(gb).num_coins());
 }
 
 void print_num_collected_treasures(GB *gb, uint16_t dest)
 {
-	print_bcd3(gb, dest, wNumCollectedTreasures);
+	print_bcd3(gb, dest, GameState(gb).num_collected_treasures());
 }
 
 } // namespace wl3::engine

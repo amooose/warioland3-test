@@ -8,10 +8,8 @@ namespace wl3::pause {
 
 namespace {
 
-constexpr uint16_t PROGRESS_WRAM = 0xca00; // STARTOF("Progress WRAM")
 constexpr uint8_t PROGRESS_WRAM_SIZE = 0x5b;
 constexpr uint8_t PROGRESS_AND_LEVEL_WRAM_SIZE = 0xca; // with "Level WRAM"
-constexpr uint16_t WRAMX = 0xd000;
 constexpr uint8_t TREASURES_SIZE = static_cast<uint8_t>((wOWLevel - wTreasuresCollected) + 2);
 constexpr uint8_t LEVEL_OBJECTS_WRAM_BANK = 0x01;
 constexpr uint16_t LEVEL_OBJECTS_WRAM_SIZE = 0x14a;
@@ -29,68 +27,69 @@ constexpr uint16_t BACKUP_SRAM2_SUMS[3] = {s0a79f, s0a7ef, s0afaf};
 // ---- checksum.asm ----
 
 // CalculateChecksum (and the loop over bc bytes in the backup SRAM
-// checksums): count bytes from addr
-uint16_t SaveData::sum(uint16_t sum, uint16_t &addr, uint16_t count)
+// checksums): count bytes from `from`, which goes on past them
+uint16_t SaveData::sum(uint16_t sum, Source &from, uint16_t count)
 {
-	while (count--)
-		sum = static_cast<uint16_t>(sum + mem_[addr++]);
+	for (int i = 0; i < count; i++)
+		sum = static_cast<uint16_t>(sum + from.read(mem_.gb(), static_cast<uint32_t>(i)));
+	from += count;
 	return sum;
 }
 
 // CalculateChecksumLong. bug: after the first byte it goes on into
 // CalculateChecksum, which counts only the count's high byte (b, where 0
 // is 256).
-uint16_t SaveData::sum_long(uint16_t total, uint16_t &addr, uint16_t count)
+uint16_t SaveData::sum_long(uint16_t total, Source &from, uint16_t count)
 {
-	total = static_cast<uint16_t>(total + mem_[addr++]);
+	total = sum(total, from, 1);
 	count = static_cast<uint16_t>(count - 1);
 	if (!count)
 		return total;
 	uint8_t b = count >> 8;
-	return sum(total, addr, b ? b : 0x100);
+	return sum(total, from, b ? b : 0x100);
 }
 
 void SaveData::increment_save_counter()
 {
 	for (int i = 3; i >= 0; i--)
-		if (++mem_[static_cast<uint16_t>(wSaveCounter + i)])
+		if (++(&mem_.save_counter())[i])
 			break;
 }
 
-// Func_1f0b5b: a level save (as CalculateWRAMDataChecksum sums WRAM) at addr
-uint16_t SaveData::level_data_checksum(uint16_t addr)
+// Func_1f0b5b: a level save (as CalculateWRAMDataChecksum sums WRAM) at from
+uint16_t SaveData::level_data_checksum(Source from)
 {
-	uint16_t total = sum(0, addr, PROGRESS_AND_LEVEL_WRAM_SIZE);
+	uint16_t total = sum(0, from, PROGRESS_AND_LEVEL_WRAM_SIZE);
 	uint8_t wram_bank = mem_[rWBK];
 	switch_wram(0x02);
-	total = sum(total, addr, 0x11);
+	total = sum(total, from, 0x11);
 	switch_wram(wram_bank);
 	wram_bank = mem_[rWBK];
 	switch_wram(BANK_wObjects);
-	total = sum_long(total, addr, LEVEL_OBJECTS_WRAM_SIZE);
+	total = sum_long(total, from, LEVEL_OBJECTS_WRAM_SIZE);
 	switch_wram(wram_bank);
 	return total;
 }
 
 uint16_t SaveData::wram_data_checksum()
 {
-	uint16_t addr = PROGRESS_WRAM;
-	uint16_t total = sum(0, addr, PROGRESS_AND_LEVEL_WRAM_SIZE);
+	Source from = &mem_.save_counter();
+	uint16_t total = sum(0, from, PROGRESS_AND_LEVEL_WRAM_SIZE);
 	uint8_t wram_bank = mem_[rWBK];
 	switch_wram(BANK_wTreasuresCollected);
-	addr = wTreasuresCollected;
-	total = sum(total, addr, TREASURES_SIZE);
+	from = &mem_.treasures_collected();
+	total = sum(total, from, TREASURES_SIZE);
 	switch_wram(wram_bank);
 	wram_bank = mem_[rWBK];
 	switch_wram(BANK_wObjects);
-	addr = wObjects;
-	total = sum_long(total, addr, LEVEL_OBJECTS_WRAM_SIZE);
+	from = &mem_.objects();
+	total = sum_long(total, from, LEVEL_OBJECTS_WRAM_SIZE);
 	switch_wram(wram_bank);
 	return total;
 }
 
 // the whole of an SRAM bank, then half of SRAM bank 2
-uint16_t SaveData::backup_sram_checksum(uint8_t bank, uint16_t start, uint16_t sram2)
+uint16_t SaveData::backup_sram_checksum(uint8_t bank, Source start, Source sram2)
 {
 	uint8_t sram_bank = wram_.sram_bank();
 	switch_sram(bank);
@@ -124,23 +123,23 @@ bool SaveData::check_vals(uint16_t addr, const uint8_t (&vals)[4]) const
 
 uint16_t SaveData::game_data_checksum()
 {
-	uint16_t addr = PROGRESS_WRAM;
-	uint16_t total = sum(0, addr, PROGRESS_WRAM_SIZE);
+	Source from = &mem_.save_counter();
+	uint16_t total = sum(0, from, PROGRESS_WRAM_SIZE);
 	uint8_t wram_bank = mem_[rWBK];
 	switch_wram(BANK_wTreasuresCollected);
-	addr = wTreasuresCollected;
-	total = sum(total, addr, TREASURES_SIZE);
+	from = &mem_.treasures_collected();
+	total = sum(total, from, TREASURES_SIZE);
 	switch_wram(wram_bank);
 	return total;
 }
 
-// the game data saved at addr
-uint16_t SaveData::game_data_checksum_at(uint16_t addr)
+// the game data saved at from
+uint16_t SaveData::game_data_checksum_at(Source from)
 {
-	uint16_t total = sum(0, addr, PROGRESS_WRAM_SIZE);
+	uint16_t total = sum(0, from, PROGRESS_WRAM_SIZE);
 	uint8_t wram_bank = mem_[rWBK];
 	switch_wram(0x02);
-	total = sum(total, addr, 0x11);
+	total = sum(total, from, 0x11);
 	switch_wram(wram_bank);
 	return total;
 }
@@ -190,23 +189,23 @@ void SaveData::match_checksums(uint16_t sum, uint16_t echo1, uint16_t echo2)
 		break;
 	}
 	wram_.checksum_mismatches() = mismatches;
-	write_sum(wChecksum, best);
-	write_sum(wcee9, next);
-	write_sum(wceeb, last);
+	mem_.checksum() = best;
+	mem_.second_checksum() = next;
+	mem_.third_checksum() = last;
 }
 
 // Whether a calculated checksum matches wChecksum, or (with a mismatch)
 // wcee9, or (with all three mismatched) wceeb.
 bool SaveData::checksum_ok(uint16_t sum) const
 {
-	if (read_sum(wChecksum) == sum)
+	if (mem_.checksum() == sum)
 		return true;
 	uint8_t mismatches = wram_.checksum_mismatches();
 	if (!mismatches)
 		return false;
-	if (read_sum(wcee9) == sum)
+	if (mem_.second_checksum() == sum)
 		return true;
-	return mismatches == (MISMATCH_ORIG | MISMATCH_ECHO1 | MISMATCH_ECHO2) && read_sum(wceeb) == sum;
+	return mismatches == (MISMATCH_ORIG | MISMATCH_ECHO1 | MISMATCH_ECHO2) && mem_.third_checksum() == sum;
 }
 
 // Func_1f0d60: checks the game data, the level saves and the backup SRAM
@@ -371,32 +370,32 @@ void SaveData::restore()
 		}
 	}
 	for (int i = 0; i < 2 * NUM_LEVELS; i++)
-		mem_[static_cast<uint16_t>(wLevelTimeAttackScores + i)] = (10 << 4) | 10;
+		(&mem_.level_time_attack_scores())[i] = (10 << 4) | 10;
 	for (int i = 0; i < 4; i++)
-		mem_[static_cast<uint16_t>(wGolfBestScores + i)] = (10 << 4) | 10;
+		mem_.golf_best_scores(i) = (10 << 4) | 10;
 }
 
-void SaveData::restore_game_data(uint16_t src)
+void SaveData::restore_game_data(Source src)
 {
-	copy(src, PROGRESS_WRAM, PROGRESS_WRAM_SIZE);
+	copy(src, &mem_.save_counter(), PROGRESS_WRAM_SIZE);
 	uint8_t wram_bank = mem_[rWBK];
 	switch_wram(0x02);
-	copy(static_cast<uint16_t>(src + PROGRESS_WRAM_SIZE), WRAMX, 0x11);
+	copy(src + PROGRESS_WRAM_SIZE, &mem_.treasures_collected(), 0x11);
 	switch_wram(wram_bank);
 }
 
-void SaveData::restore_wram(uint16_t src)
+void SaveData::restore_wram(Source src)
 {
-	copy(src, wSaveCounter, PROGRESS_AND_LEVEL_WRAM_SIZE);
-	src = static_cast<uint16_t>(src + PROGRESS_AND_LEVEL_WRAM_SIZE);
+	copy(src, &mem_.save_counter(), PROGRESS_AND_LEVEL_WRAM_SIZE);
+	src += PROGRESS_AND_LEVEL_WRAM_SIZE;
 	uint8_t wram_bank = mem_[rWBK];
 	switch_wram(0x02);
-	copy(src, WRAMX, 0x11);
+	copy(src, &mem_.treasures_collected(), 0x11);
 	switch_wram(wram_bank);
-	src = static_cast<uint16_t>(src + 0x11);
+	src += 0x11;
 	wram_bank = mem_[rWBK];
 	switch_wram(LEVEL_OBJECTS_WRAM_BANK);
-	copy(src, WRAMX, LEVEL_OBJECTS_WRAM_SIZE);
+	copy(src, &mem_.objects(), LEVEL_OBJECTS_WRAM_SIZE);
 	switch_wram(wram_bank);
 }
 
@@ -440,10 +439,9 @@ void SaveData::copy_sram(uint8_t from, uint8_t to)
 	switch_sram(sram_bank);
 }
 
-void SaveData::copy(uint16_t src, uint16_t dest, uint16_t count)
+void SaveData::copy(Source src, Place dest, uint16_t count)
 {
-	while (count--)
-		mem_[dest++] = mem_[src++];
+	home::copy(mem_.gb(), src, dest, count);
 }
 
 void SaveData::validate()

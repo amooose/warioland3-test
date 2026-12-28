@@ -14,34 +14,27 @@ namespace {
 constexpr uint16_t VBLANK_88D_FUNC = ADDR_VBlank_88d + 25;
 constexpr uint16_t VBLANK_8BF_FUNC = ADDR_VBlank_8bf + 14;
 constexpr int COLOURS = 8 * PAL_SIZE; // 64: through wTempBGPals and wTempOBPals
+constexpr uint8_t PALS_END = 2 * COLOURS; // e after them
 
 // The steps, each over every colour from wTempBGPals on; a colour is
 // RGB555, little-endian. They walk with inc e / dec e, never carrying
 // into d.
-struct Colour {
-	uint16_t lo, hi;
-};
-Colour colour(uint16_t page, uint8_t e)
+void unpack(const uint8_t *colour, uint8_t *rgb)
 {
-	return {static_cast<uint16_t>((page & 0xff00) | e), static_cast<uint16_t>((page & 0xff00) | static_cast<uint8_t>(e + 1))};
-}
-
-void unpack(Memory mem, Colour at, uint16_t rgb)
-{
-	mem[rgb + 0] = mem[at.lo] & 0x1f;
-	mem[rgb + 1] = static_cast<uint8_t>(((mem[at.lo] & 0xe0) >> 5) | ((mem[at.hi] & 0x03) << 3));
-	mem[rgb + 2] = static_cast<uint8_t>((mem[at.hi] & 0x7c) >> 2);
+	rgb[0] = colour[0] & 0x1f;
+	rgb[1] = static_cast<uint8_t>(((colour[0] & 0xe0) >> 5) | ((colour[1] & 0x03) << 3));
+	rgb[2] = static_cast<uint8_t>((colour[1] & 0x7c) >> 2);
 }
 
 // wCurRGB back into the colour. Components aren't masked, so one that
 // wrapped below 0 spills into the others, as in the asm.
-void pack(Memory mem, Colour at, FadeFrame &f)
+void pack(Memory mem, uint8_t *colour, FadeFrame &f)
 {
 	uint8_t r = mem.cur_red(), g = mem.cur_green(), b = mem.cur_blue();
-	mem[at.lo] = static_cast<uint8_t>(r | (g & 0x07) << 5);
+	colour[0] = static_cast<uint8_t>(r | (g & 0x07) << 5);
 	f.c = static_cast<uint8_t>((g & 0x18) >> 3);
 	f.a = static_cast<uint8_t>((b << 2 | b >> 6) | f.c); // rlca / rlca / or c
-	mem[at.hi] = f.a;
+	colour[1] = f.a;
 }
 
 int speed_steps(Memory mem)
@@ -55,39 +48,39 @@ void lighten(GB *gb, FadeFrame &f)
 {
 	Memory mem(gb);
 	int step = speed_steps(mem);
-	uint8_t e = static_cast<uint8_t>(wTempBGPals);
-	for (int i = 0; i < COLOURS; i++, e += 2) {
-		Colour at = colour(wTempBGPals, e);
-		unpack(mem, at, wCurRGB);
+	uint8_t *rgb = &mem.cur_rgb();
+	for (int i = 0; i < COLOURS; i++) {
+		uint8_t *colour = mem.shown_bg_pals() + 2 * i;
+		unpack(colour, rgb);
 		for (int c = 2; c >= 0; c--) {
-			uint8_t v = static_cast<uint8_t>(mem[wCurRGB + c] + step);
-			mem[wCurRGB + c] = v >= 0x1f ? 0x1f : v;
+			uint8_t v = static_cast<uint8_t>(rgb[c] + step);
+			rgb[c] = v >= 0x1f ? 0x1f : v;
 		}
 		uint8_t r = mem.cur_red(), g = mem.cur_green(), b = mem.cur_blue();
-		mem[at.lo] = static_cast<uint8_t>(r | (g & 0x07) << 5);
+		colour[0] = static_cast<uint8_t>(r | (g & 0x07) << 5);
 		f.c = static_cast<uint8_t>((g & 0x18) >> 3);
 		f.a = static_cast<uint8_t>(b << 2 | f.c);
-		mem[at.hi] = f.a;
+		colour[1] = f.a;
 	}
-	f.e = e;
+	f.e = PALS_END;
 }
 
 // towards wTempPals1 (on page target), each component by towards(cur,
 // target)
 template <class Towards>
-void towards_pals1(GB *gb, FadeFrame &f, uint16_t target_page, uint16_t cur_page, Towards towards)
+void towards_pals1(GB *gb, FadeFrame &f, Towards towards)
 {
 	Memory mem(gb);
-	uint8_t e = static_cast<uint8_t>(wTempPals1);
-	for (int i = 0; i < COLOURS; i++, e += 2) {
-		Colour cur = colour(cur_page, e);
-		unpack(mem, colour(target_page, e), wTargetRGB);
-		unpack(mem, cur, wCurRGB);
+	uint8_t *rgb = &mem.cur_rgb(), *target = &mem.target_rgb();
+	for (int i = 0; i < COLOURS; i++) {
+		uint8_t *colour = mem.shown_bg_pals() + 2 * i;
+		unpack(mem.bg_pals() + 2 * i, target);
+		unpack(colour, rgb);
 		for (int c = 2; c >= 0; c--)
-			mem[wCurRGB + c] = towards(mem[wCurRGB + c], mem[wTargetRGB + c]);
-		pack(mem, cur, f);
+			rgb[c] = towards(rgb[c], target[c]);
+		pack(mem, colour, f);
 	}
-	f.e = e;
+	f.e = PALS_END;
 }
 
 // Down by the speed's step, stopping at 0, then up to the target if below
@@ -123,7 +116,7 @@ FadeFrame frame(GB *gb, uint8_t limit, bool unreferenced, Step step)
 	if (++mem.pal_fade_counter() < limit)
 		return f;
 	gb->cpu.ime = false; // di
-	copy(gb, wBackupVBlankFunc, wVBlankFunc, 3);
+	copy(gb, &mem.backup_vblank_func(), &mem.vblank_func(), 3);
 	gb->cpu.ime = true; // ei
 	gb->cpu.ime_delay = 0;
 	if (!unreferenced)
@@ -155,8 +148,9 @@ void vblank_88d(GB *gb)
 {
 	gb->cpu.ime = false; // di
 	gb->cpu.ime_delay = 0;
-	copy(gb, wVBlankFunc, wBackupVBlankFunc, 3);
-	copy(gb, VBLANK_88D_FUNC, wVBlankFunc, 3);
+	GameState state(gb);
+	copy(gb, &state.vblank_func(), &state.backup_vblank_func(), 3);
+	copy(gb, VBLANK_88D_FUNC, &state.vblank_func(), 3);
 	gb->cpu.ime = true; // ei
 }
 
@@ -164,7 +158,7 @@ void vblank_8bf(GB *gb)
 {
 	gb->cpu.ime = false; // di
 	gb->cpu.ime_delay = 0;
-	copy(gb, VBLANK_8BF_FUNC, wVBlankFunc, 3);
+	copy(gb, VBLANK_8BF_FUNC, &GameState(gb).vblank_func(), 3);
 	gb->cpu.ime = true; // ei
 }
 
@@ -179,14 +173,14 @@ FadeFrame darken_bg_to_pal(GB *gb, uint8_t speed)
 	set_speed(gb, speed);
 	Memory mem(gb);
 	return frame(gb, frames_by_speed(mem), false, [&](FadeFrame &f) {
-		towards_pals1(gb, f, wTempPals1, wTempBGPals, [&](uint8_t v, uint8_t t) { return darken(mem, v, t); });
+		towards_pals1(gb, f, [&](uint8_t v, uint8_t t) { return darken(mem, v, t); });
 	});
 }
 
 FadeFrame slow_fade_in_screen(GB *gb)
 {
 	return frame(gb, 33, false, [&](FadeFrame &f) {
-		towards_pals1(gb, f, wTempPals1, wTempBGPals, [](uint8_t v, uint8_t t) {
+		towards_pals1(gb, f, [](uint8_t v, uint8_t t) {
 			return t == v ? v : t > v ? static_cast<uint8_t>(v + 1) : static_cast<uint8_t>(v - 1);
 		});
 	});
@@ -200,16 +194,16 @@ FadeFrame func_54e(GB *gb)
 {
 	return frame(gb, 0x21, true, [&](FadeFrame &f) {
 		Memory mem(gb);
-		uint8_t e = static_cast<uint8_t>(wTempBGPals);
-		for (int i = 0; i < COLOURS; i++, e += 2) {
-			Colour at = colour(wTempBGPals, e);
-			unpack(mem, at, wCurRGB);
+		uint8_t *rgb = &mem.cur_rgb();
+		for (int i = 0; i < COLOURS; i++) {
+			uint8_t *colour = mem.shown_bg_pals() + 2 * i;
+			unpack(colour, rgb);
 			for (int c = 2; c >= 0; c--)
-				if (uint8_t v = mem[wCurRGB + c])
-					mem[wCurRGB + c] = static_cast<uint8_t>(v - 1);
-			pack(mem, at, f);
+				if (rgb[c])
+					rgb[c]--;
+			pack(mem, colour, f);
 		}
-		f.e = e;
+		f.e = PALS_END;
 	});
 }
 
@@ -218,7 +212,7 @@ FadeFrame func_54e(GB *gb)
 FadeFrame func_7cf(GB *gb)
 {
 	return frame(gb, 0x21, true, [&](FadeFrame &f) {
-		towards_pals1(gb, f, 0xc000, 0xc100, [](uint8_t v, uint8_t t) { return v == t ? v : static_cast<uint8_t>(v + 1); });
+		towards_pals1(gb, f, [](uint8_t v, uint8_t t) { return v == t ? v : static_cast<uint8_t>(v + 1); });
 	});
 }
 
@@ -352,11 +346,11 @@ static void apply_vblank(GB *gb, uint16_t bg, uint16_t ob)
 		// in play nothing reads the registers the palette routines leave
 		// (VBlank pops them all after its function): the plain routines
 		if (bg == ADDR_StoreBGPals) {
-			wl3::home::store_bg_pals(gb, wTempBGPals);
-			wl3::home::store_ob_pals(gb, wTempOBPals);
+			wl3::home::store_bg_pals(gb, mem.shown_bg_pals());
+			wl3::home::store_ob_pals(gb, mem.shown_ob_pals());
 		} else {
-			wl3::home::apply_bg_pals(gb, wTempBGPals);
-			wl3::home::apply_ob_pals(gb, wTempOBPals);
+			wl3::home::apply_bg_pals(gb, mem.shown_bg_pals());
+			wl3::home::apply_ob_pals(gb, mem.shown_ob_pals());
 		}
 	} else {
 		gb_call(gb, bg);

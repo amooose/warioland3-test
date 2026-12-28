@@ -54,17 +54,17 @@ void Object::move_wario(uint16_t routine, uint8_t n)
 
 void Object::despawn()
 {
-	routines_.in_bank(BANK_DespawnObject, ADDR_DespawnObject, [&] { despawn_object(gb_, wCurObjUnk02); });
+	routines_.in_bank(BANK_DespawnObject, ADDR_DespawnObject, [&] { despawn_object(gb_, mem_.current_object()); });
 }
 
 void Object::set_block_object(uint8_t nybble)
 {
-	routines_.in_bank(BANK_Func_ba42, ADDR_Func_ba42, [&] { set_object_block(gb_, wCurObjUnk02, nybble); });
+	routines_.in_bank(BANK_Func_ba42, ADDR_Func_ba42, [&] { set_object_block(gb_, mem_.current_object(), nybble); });
 }
 
 void Object::collect()
 {
-	routines_.in_bank(BANK_Func_bb2d, ADDR_Func_bb2d, [&] { clear_object_block(gb_, wCurObjUnk02); });
+	routines_.in_bank(BANK_Func_bb2d, ADDR_Func_bb2d, [&] { clear_object_block(gb_, mem_.current_object()); });
 }
 
 void Object::start(uint16_t update, uint16_t frameset)

@@ -17,13 +17,13 @@ SpriteEnd load_sprite(GB *gb, RomPtr table)
 			return {data.addr(), oam, true};
 		if (*data == 0x80)
 			return {data.addr(), oam, false};
-		uint16_t dest = static_cast<uint16_t>((wVirtualOAM & 0xff00) | oam);
-		mem[dest++] = static_cast<uint8_t>(data[0] + y);
-		mem[dest++] = static_cast<uint8_t>(data[1] + x);
-		mem[dest++] = data[2];
-		mem[dest++] = static_cast<uint8_t>(data[3] ^ mem.cur_sprite_attributes());
+		uint8_t *sprite = &mem.virtual_oam() + oam;
+		sprite[0] = static_cast<uint8_t>(data[0] + y);
+		sprite[1] = static_cast<uint8_t>(data[1] + x);
+		sprite[2] = data[2];
+		sprite[3] = static_cast<uint8_t>(data[3] ^ mem.cur_sprite_attributes());
 		data += 4;
-		oam = static_cast<uint8_t>(dest);
+		oam = static_cast<uint8_t>(oam + 4);
 		mem.virtual_oam_byte_size() = oam;
 	}
 }
@@ -54,84 +54,44 @@ bool draw_wario(GB *gb, SpriteEnd *end)
 	return true;
 }
 
-namespace {
-
-// Where an animation step reads and writes: for a new frame, the offset
-// and duration are written at offset2 and duration2 (the same bytes but
-// where the object's walk crosses a page).
-struct AnimBytes {
-	uint16_t frameset, duration, offset, frame, offset2, duration2, ended;
-};
-
-// bank: the frameset's, or -1 for the bank mapped (the hooks)
-AnimStep step(GB *gb, const AnimBytes &at, int bank)
+AnimStep step_animation(GB *gb, const Animation &at, int bank)
 {
-	Memory mem(gb);
-	mem[at.ended] = FALSE;
-	uint8_t left = static_cast<uint8_t>(mem[at.duration] - 1);
-	mem[at.duration] = left;
+	at.ended = FALSE;
+	uint8_t left = --at.duration;
 	if (left != 0xff)
 		return {false, false, 0, left};
-	uint16_t entry = static_cast<uint16_t>(at.frameset + mem[at.offset]);
+	uint16_t entry = static_cast<uint16_t>(at.frameset + at.frameset_offset);
 	auto rom = [&](uint16_t addr) {
 		return bank < 0 ? RomPtr::mapped(gb, addr)[0] : RomPtr(gb, static_cast<uint8_t>(bank), addr)[0];
 	};
 	uint8_t next = rom(entry);
 	if (next == 0xff) {
-		mem[at.offset] = 0;
-		mem[at.duration] = 0;
-		mem[at.ended] = TRUE;
+		at.frameset_offset = 0;
+		at.duration = 0;
+		at.ended = TRUE;
 		return {true, true, entry, 0};
 	}
-	mem[at.frame] = next;
-	uint8_t offset = mem[at.offset2];
-	mem[at.offset2] = static_cast<uint8_t>(offset + 2);
-	mem[at.duration2] = rom(++entry);
+	at.frame = next;
+	uint8_t offset = at.frameset_offset;
+	at.frameset_offset = static_cast<uint8_t>(offset + 2);
+	at.duration = rom(++entry);
 	return {true, false, entry, offset};
-}
-
-// The asm walks the object's bytes down with dec hl, then to the frame and
-// back with dec l / inc l, which never carry into h.
-AnimBytes obj_anim_bytes(GB *gb, uint16_t frameset_hi)
-{
-	Memory mem(gb);
-	uint16_t offset = static_cast<uint16_t>(frameset_hi - 3);
-	uint16_t frame = static_cast<uint16_t>((offset & 0xff00) | static_cast<uint8_t>(offset - 2));
-	uint16_t offset2 = static_cast<uint16_t>(frame + 1);
-	offset2 = static_cast<uint16_t>((offset2 & 0xff00) | static_cast<uint8_t>(offset2 + 1));
-	uint16_t frameset = static_cast<uint16_t>(mem[static_cast<uint16_t>(frameset_hi - 1)] << 8 | mem[frameset_hi]);
-	return {frameset, static_cast<uint16_t>(frameset_hi - 2), offset, frame, offset2,
-		static_cast<uint16_t>(offset2 + 1), wObjAnimWasReset};
-}
-
-// His frameset pointer is big-endian in wWarioFramesetPtr.
-AnimBytes wario_anim_bytes(GB *gb)
-{
-	Memory mem(gb);
-	uint16_t frameset = mem.wario_frameset_ptr();
-	return {frameset, wFrameDuration, wAnimationFrame, wWarioFrame, wAnimationFrame, wFrameDuration,
-		wWarioAnimationEnded};
-}
-
-} // namespace
-
-AnimStep update_obj_anim(GB *gb, uint16_t frameset, int bank)
-{
-	return step(gb, obj_anim_bytes(gb, frameset), bank);
 }
 
 AnimStep update_wario_animation(GB *gb, int bank)
 {
-	return step(gb, wario_anim_bytes(gb), bank);
+	Memory mem(gb);
+	return step_animation(gb, {mem.wario_frameset_ptr(), mem.wario_frame(), mem.animation_frame(), mem.frame_duration(),
+		mem.wario_animation_ended()}, bank);
 }
 
 uint8_t queue_block_update(GB *gb, uint16_t block)
 {
 	Memory mem(gb);
 	uint8_t at = mem.unk_c19e();
-	uint16_t entry = static_cast<uint16_t>(wc18e + at);
-	mem[entry] = static_cast<uint8_t>(((mem.block_ptr_bank() - 1) << 5) + (block >> 8));
-	mem[static_cast<uint16_t>(entry + 1)] = static_cast<uint8_t>(block);
+	uint8_t *entry = &mem.unk_c18e() + at;
+	entry[0] = static_cast<uint8_t>(((mem.block_ptr_bank() - 1) << 5) + (block >> 8));
+	entry[1] = static_cast<uint8_t>(block);
 	mem.unk_c19e() = static_cast<uint8_t>((at + 2) & 0x0f);
 	return at;
 }
@@ -139,12 +99,12 @@ uint8_t queue_block_update(GB *gb, uint16_t block)
 namespace {
 
 // wCurSprite* from a sprite's 4 bytes, its position on screen made OAM's
-void set_cur_sprite(Memory mem, uint16_t obj)
+void set_cur_sprite(Memory mem, const uint8_t *sprite)
 {
-	mem.cur_sprite_y_coord() = static_cast<uint8_t>(mem.sprite(obj).y() + OAM_Y_OFS);
-	mem.cur_sprite_x_coord() = static_cast<uint8_t>(mem.sprite(obj).x() + OAM_X_OFS);
-	mem.cur_sprite_frame() = mem.sprite(obj).frame();
-	mem.cur_sprite_attributes() = mem.sprite(obj).attributes();
+	mem.cur_sprite_y_coord() = static_cast<uint8_t>(sprite[0] + OAM_Y_OFS);
+	mem.cur_sprite_x_coord() = static_cast<uint8_t>(sprite[1] + OAM_X_OFS);
+	mem.cur_sprite_frame() = sprite[2];
+	mem.cur_sprite_attributes() = sprite[3];
 }
 
 SpriteEnd load_sprite_in(GB *gb, uint8_t bank, uint16_t table, uint16_t routine)
@@ -158,60 +118,57 @@ SpriteEnd load_sprite_in(GB *gb, uint8_t bank, uint16_t table, uint16_t routine)
 
 } // namespace
 
-SpriteEnd load_game_over_sprite(GB *gb, uint16_t obj)
+SpriteEnd load_game_over_sprite(GB *gb, const uint8_t *sprite)
 {
-	set_cur_sprite(Memory(gb), obj);
+	set_cur_sprite(Memory(gb), sprite);
 	return load_sprite_in(gb, BANK_OAM_aab5c, ADDR_OAM_aab5c, ADDR_LoadGameOverSprite);
 }
 
-SpriteEnd load_credits_music_box_sprite(GB *gb, uint16_t obj)
+SpriteEnd load_credits_music_box_sprite(GB *gb, const uint8_t *sprite)
 {
 	Memory mem(gb);
-	set_cur_sprite(mem, obj);
+	set_cur_sprite(mem, sprite);
 	mem.temp_bank() = mem.credits_music_box_oam_bank();
 	uint16_t table = mem.credits_music_box_oam_ptr();
 	return load_sprite_in(gb, mem.temp_bank(), table, ADDR_LoadCreditsMusicBoxSprite);
 }
 
-bool update_golf_object_animation(GB *gb, uint16_t frameset, uint16_t duration, uint8_t *new_duration, int bank)
+bool update_golf_object_animation(GB *gb, uint16_t frameset, uint8_t *animation, uint8_t *new_duration, int bank)
 {
-	Memory mem(gb);
+	uint8_t &duration = animation[0], &offset = animation[1], &frame = animation[2];
 	auto rom = [&](uint16_t addr) {
 		return bank < 0 ? RomPtr::mapped(gb, addr)[0] : RomPtr(gb, static_cast<uint8_t>(bank), addr)[0];
 	};
-	uint8_t left = static_cast<uint8_t>(mem[duration] - 1);
-	mem[duration] = left;
-	if (left != 0xff)
+	if (--duration != 0xff)
 		return false;
-	uint16_t offset = static_cast<uint16_t>(duration + 1), frame = static_cast<uint16_t>(duration + 2);
-	uint16_t entry = static_cast<uint16_t>(frameset + mem[offset]);
+	uint16_t entry = static_cast<uint16_t>(frameset + offset);
 	uint8_t next = rom(entry);
 	if (next == 0xff) {
-		mem.golf_anim_last_frame() = mem[frame];
-		mem[frame] = rom(frameset);
-		mem[offset] = 2;
+		Memory(gb).golf_anim_last_frame() = frame;
+		frame = rom(frameset);
+		offset = 2;
 		uint8_t next_duration = rom(static_cast<uint16_t>(frameset + 1));
-		mem[duration] = next_duration;
+		duration = next_duration;
 		if (new_duration)
 			*new_duration = next_duration;
 		return true;
 	}
-	mem[frame] = next;
-	mem[offset] = static_cast<uint8_t>(mem[offset] + 2);
+	frame = next;
+	offset += 2;
 	uint8_t next_duration = rom(static_cast<uint16_t>(entry + 1));
-	mem[duration] = next_duration;
+	duration = next_duration;
 	if (new_duration)
 		*new_duration = next_duration;
 	return false;
 }
 
-SpriteEnd load_golf_sprite(GB *gb, uint16_t obj, uint8_t bank)
+SpriteEnd load_golf_sprite(GB *gb, const uint8_t *sprite, uint8_t bank)
 {
 	Memory mem(gb);
-	mem.cur_sprite_y_coord() = mem.sprite(obj).y();
-	mem.cur_sprite_x_coord() = mem.sprite(obj).x();
-	mem.cur_sprite_frame() = mem.sprite(obj).frame();
-	mem.cur_sprite_attributes() = mem.sprite(obj).attributes();
+	mem.cur_sprite_y_coord() = sprite[0];
+	mem.cur_sprite_x_coord() = sprite[1];
+	mem.cur_sprite_frame() = sprite[2];
+	mem.cur_sprite_attributes() = sprite[3];
 	return load_sprite(gb, RomPtr(gb, bank, mem.golf_oam_ptr()));
 }
 
@@ -248,30 +205,31 @@ void backup_vram(GB *gb, bool save)
 	if (save) {
 		mem.unk_3d500() = mem.scy();
 		mem.unk_3d501() = mem.scx();
-		copy(gb, wTempPals1, w3d280, 16 * PAL_SIZE);
+		copy(gb, mem.bg_pals(), &mem.unk_3d280(), 16 * PAL_SIZE);
 	} else {
 		mem.scy() = mem.unk_3d500();
 		mem.scx() = mem.unk_3d501();
-		copy(gb, w3d280, wTempPals1, 16 * PAL_SIZE);
+		copy(gb, &mem.unk_3d280(), mem.bg_pals(), 16 * PAL_SIZE);
 	}
 	mem[rWBK] = wram_bank;
 	static constexpr struct {
 		uint8_t vram, wram;
-		uint16_t tiles, backup;
+		uint16_t tiles;
+		Field backup;
 	} QUARTERS[4] = {
-		{0, BANK_w4d000, v0Tiles0, w4d000},
-		{0, BANK_w5d000, v0Tiles2, w5d000},
-		{BANK_v1Tiles0, BANK_w6d000, v1Tiles0, w6d000},
-		{BANK_v1Tiles0, BANK_w7d000, v1Tiles2, w7d000},
+		{0, BANK_w4d000, v0Tiles0, &GameState::unk_4d000},
+		{0, BANK_w5d000, v0Tiles2, &GameState::unk_5d000},
+		{BANK_v1Tiles0, BANK_w6d000, v1Tiles0, &GameState::unk_6d000},
+		{BANK_v1Tiles0, BANK_w7d000, v1Tiles2, &GameState::unk_7d000},
 	};
 	for (const auto &quarter : QUARTERS) {
 		mem[rVBK] = quarter.vram;
 		wram_bank = mem[rWBK];
 		mem[rWBK] = quarter.wram;
 		if (save)
-			copy(gb, quarter.tiles, quarter.backup, 0x1000);
+			copy(gb, quarter.tiles, &mem[quarter.backup], 0x1000);
 		else
-			copy(gb, quarter.backup, quarter.tiles, 0x1000);
+			copy(gb, &mem[quarter.backup], quarter.tiles, 0x1000);
 		mem[rWBK] = wram_bank;
 	}
 	mem[rVBK] = 0;
@@ -381,8 +339,16 @@ PORT_EX(UpdateObjAnim, 0, 0)
 	wl3::Memory mem(gb);
 	gb->cpu.e = mem[hl];
 	gb->cpu.d = mem[static_cast<uint16_t>(hl - 1)];
-	AnimBytes at = obj_anim_bytes(gb, hl);
-	anim_regs(gb, update_obj_anim(gb, hl), at.offset, at.duration, at.duration2, -1);
+	// the asm walks the object's bytes with l alone, which only garbage
+	// makes wrap in its page
+	if (static_cast<uint8_t>(hl) < 5) {
+		gb->test.unrealistic = true;
+		return;
+	}
+	uint8_t *obj = wl3::stored_struct(gb, -1, static_cast<uint16_t>(hl - 5), 6); // its frame on
+	AnimStep step = step_animation(gb, {REG_DE(gb), obj[0], obj[2], obj[3], mem.obj_anim_was_reset()});
+	uint16_t offset = static_cast<uint16_t>(hl - 3), duration = static_cast<uint16_t>(hl - 2);
+	anim_regs(gb, step, offset, duration, duration, -1);
 }
 
 PORT_EX(UpdateWarioAnimation, 0, 0)
@@ -458,7 +424,7 @@ PORT_EX(LoadGameOverSprite, 0, 0)
 	uint16_t obj = REG_HL(gb);
 	uint8_t bank = wl3::Memory(gb).rom_bank();
 	uint8_t f = x_add_flags(gb, obj);
-	loaded_sprite_regs(gb, bank, f, load_game_over_sprite(gb, obj));
+	loaded_sprite_regs(gb, bank, f, load_game_over_sprite(gb, wl3::Memory(gb).sprite(obj).oam()));
 }
 
 PORT_EX(LoadCreditsMusicBoxSprite, 0, 0)
@@ -466,7 +432,7 @@ PORT_EX(LoadCreditsMusicBoxSprite, 0, 0)
 	uint16_t obj = REG_HL(gb);
 	uint8_t bank = wl3::Memory(gb).rom_bank();
 	uint8_t f = x_add_flags(gb, obj);
-	loaded_sprite_regs(gb, bank, f, load_credits_music_box_sprite(gb, obj));
+	loaded_sprite_regs(gb, bank, f, load_credits_music_box_sprite(gb, wl3::Memory(gb).sprite(obj).oam()));
 }
 
 PORT_EX(LoadWarioGfx, 0, 0)
@@ -484,7 +450,7 @@ PORT_EX(UpdateGolfObjectAnimation, 0, 0)
 	uint8_t offset = mem[static_cast<uint16_t>(duration + 1)];
 	uint16_t entry = static_cast<uint16_t>(frameset + offset);
 	uint8_t next_duration = 0;
-	bool over = update_golf_object_animation(gb, frameset, duration, &next_duration);
+	bool over = update_golf_object_animation(gb, frameset, wl3::stored_struct(gb, -1, duration, 3), &next_duration);
 	gb->cpu.c = 0;
 	if (left != 0xff) {
 		gb->cpu.a = left;
@@ -509,5 +475,5 @@ PORT_EX(UpdateGolfObjectAnimation, 0, 0)
 // hl = the golf object's sprite
 PORT_EX(LoadGolfSprite, 0, 0)
 {
-	set_sprite_regs(gb, load_golf_sprite(gb, REG_HL(gb), static_cast<uint8_t>(gb->rom_bank))); // the bank mapped
+	set_sprite_regs(gb, load_golf_sprite(gb, wl3::Memory(gb).sprite(REG_HL(gb)).oam(), static_cast<uint8_t>(gb->rom_bank))); // the bank mapped
 }

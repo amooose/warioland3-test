@@ -228,7 +228,7 @@ void ActionHelp::run_special_power_up()
 
 void ActionHelp::set_vblank()
 {
-	routines_.copy(RomPtr(gb_, BANK_VBlank_1fb6b7, VBLANK_FUNC), wVBlankFunc, VBLANK_FUNC_SIZE);
+	home::set_vblank_function(gb_, RomPtr(gb_, BANK_VBlank_1fb6b7, VBLANK_FUNC), VBLANK_FUNC_SIZE);
 }
 
 // Left and right move between the power-ups Wario can see: the one left
@@ -284,7 +284,7 @@ void ActionHelp::colour_slot(uint8_t slot, uint8_t attributes)
 void ActionHelp::load_common_pals()
 {
 	wram_.action_help_blacked_out() = TRUE;
-	routines_.load_pals_to_temp_pals1(ROM(gb_, Pals_1e4eef));
+	routines_.load_bg_pals(ROM(gb_, Pals_1e4eef));
 }
 
 // The OB palettes: garlic and the later power-ups, and the vampire, recolour
@@ -292,11 +292,11 @@ void ActionHelp::load_common_pals()
 void ActionHelp::load_power_up_pals()
 {
 	bool main = main_power_up();
-	routines_.load_pals_to_temp_pals2(main ? ROM(gb_, Pals_1e4f2f) : ROM(gb_, Pals_1e4f7f));
+	routines_.load_ob_pals(main ? ROM(gb_, Pals_1e4f2f) : ROM(gb_, Pals_1e4f7f));
 	uint8_t power_up = wram_.action_help_power_up();
 	if (main ? power_up < GARLIC : power_up != POWER_UP_VAMPIRE)
 		return;
-	routines_.copy_short(main ? ROM(gb_, Pals_1e4f6f) : ROM(gb_, Pals_1e4fbf), wTempPals2, 2 * PAL_SIZE);
+	routines_.copy_short(main ? ROM(gb_, Pals_1e4f6f) : ROM(gb_, Pals_1e4fbf), mem_.ob_pals(), 2 * PAL_SIZE);
 }
 
 void ActionHelp::load_gfx()

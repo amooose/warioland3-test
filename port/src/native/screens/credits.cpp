@@ -11,12 +11,6 @@ constexpr uint16_t VBLANK_CREDITS_FUNC = ADDR_VBlank_160439 + 0x0c; // VBlank_16
 constexpr uint8_t VBLANK_CREDITS_FUNC_SIZE = 0x6c;
 constexpr uint8_t NEWLINE = 0x7f; // in the credits charmap
 
-// inc e: the next byte of a buffer that stays in its 256-byte page
-uint16_t next_in_page(uint16_t addr)
-{
-	return static_cast<uint16_t>((addr & 0xff00) | static_cast<uint8_t>(addr + 1));
-}
-
 } // namespace
 
 void Credits::run_state()
@@ -43,14 +37,14 @@ void Credits::init()
 	routines_.disable_lcd();
 	home::fill_bg_map0(gb_, 0x7f);
 	routines_.clear_virtual_oam();
-	routines_.load_pals_to_temp_pals1(ROM(gb_, Pals_1604cc));
-	routines_.load_pals_to_temp_pals2(ROM(gb_, Pals_16050c));
+	routines_.load_bg_pals(ROM(gb_, Pals_1604cc));
+	routines_.load_ob_pals(ROM(gb_, Pals_16050c));
 	load_gfx();
 	mem_[rVBK] = VRAM1;
 	routines_.decompress(ROM(gb_, CreditsAttrmap), v1BGMap1);
 	mem_[rVBK] = 0;
 	routines_.decompress(ROM(gb_, CreditsTilemap), v0BGMap1);
-	routines_.copy(VBLANK_CREDITS_FUNC, wVBlankFunc, VBLANK_CREDITS_FUNC_SIZE);
+	home::set_vblank_function(gb_, routines_.rom(VBLANK_CREDITS_FUNC), VBLANK_CREDITS_FUNC_SIZE);
 
 	mem_[rSCX] = 0x04;
 	wram_.scx() = 0x04;
@@ -61,9 +55,9 @@ void Credits::init()
 	wram_.unk_cee4() = 0;
 	mem_[rWX] = 0 + WX_OFS;
 
-	mem_.word_be(wCreditsBGMapPtr) = v0BGMap0 + 0x2e7;
-	mem_.word_be(wCreditsTextPtr) = ADDR_CreditsText;
-	mem_.word_be(wCreditsPalsMapPtr) = ADDR_CreditsPalsMap;
+	mem_.credits_next_row() = v0BGMap0 + 0x2e7;
+	mem_.credits_next_text() = ADDR_CreditsText;
+	mem_.credits_next_pals() = ADDR_CreditsPalsMap;
 
 	set_music_box(0x5b, 0x18, ADDR_Frameset_161cc4, ADDR_OAM_1617e8, BANK_OAM_1617e8);
 	wram_.credits_music_box_var() = 0;
@@ -109,7 +103,7 @@ void Credits::animate_music_box()
 
 void Credits::draw_music_box()
 {
-	home::load_credits_music_box_sprite(gb_, wCreditsMusicBox);
+	home::load_credits_music_box_sprite(gb_, music_box().oam());
 }
 
 // The names scroll up a pixel a frame (every other frame but on the first
@@ -154,28 +148,24 @@ void Credits::show()
 
 void Credits::write_next_line()
 {
-	uint16_t text = mem_.word_be(wCreditsTextPtr);
-	uint16_t buffer = wCreditsTextBuffer;
+	uint16_t text = mem_.credits_next_text();
 	uint8_t c;
+	int n = 0;
 	do {
 		c = mem_[text++];
-		mem_[buffer] = c;
-		buffer = next_in_page(buffer);
+		mem_.in_page(&mem_.credits_text_buffer(), n++) = c;
 	} while (c != NEWLINE);
-	mem_.word_be(wCreditsTextPtr) = text;
+	mem_.credits_next_text() = text;
 
 	// each letter's palette
-	uint16_t pals = mem_.word_be(wCreditsPalsMapPtr);
-	uint16_t dest = wCreditsTextPals;
-	for (int i = 0; i < CREDITS_TEXT_LENGTH; i++) {
-		mem_[dest] = mem_[pals++];
-		dest = next_in_page(dest);
-	}
-	mem_.word_be(wCreditsPalsMapPtr) = pals;
+	uint16_t pals = mem_.credits_next_pals();
+	for (int i = 0; i < CREDITS_TEXT_LENGTH; i++)
+		mem_.in_page(&mem_.credits_text_pals(), i) = mem_[pals++];
+	mem_.credits_next_pals() = pals;
 
 	// the next row, wrapping within the BG map
-	uint16_t row = static_cast<uint16_t>(mem_.word_be(wCreditsBGMapPtr) + TILEMAP_WIDTH);
-	mem_.word_be(wCreditsBGMapPtr) = static_cast<uint16_t>(row & 0xfbff);
+	uint16_t row = static_cast<uint16_t>(mem_.credits_next_row() + TILEMAP_WIDTH);
+	mem_.credits_next_row() = static_cast<uint16_t>(row & 0xfbff);
 	wram_.unk_cee4() = 1 << 7; // the V-Blank function writes it
 }
 
@@ -230,8 +220,8 @@ void Credits::close_up()
 	uint8_t &timer = wram_.timer();
 	if (!--timer) {
 		set_music_box(0x50, 0x50, ADDR_Frameset_15e7ed, ADDR_OAM_15e44a, BANK_OAM_15e44a);
-		routines_.load_pals_to_temp_pals1(ROM(gb_, Pals_16054c));
-		routines_.load_pals_to_temp_pals2(ROM(gb_, Pals_16058c));
+		routines_.load_bg_pals(ROM(gb_, Pals_16054c));
+		routines_.load_ob_pals(ROM(gb_, Pals_16058c));
 		wram_.unk_cee4() = 0x2 | (1 << 7);
 		++wram_.sub_state();
 		animate_music_box();
@@ -248,8 +238,8 @@ void Credits::music_box_stops()
 	animate_music_box();
 	draw_music_box();
 	routines_.clear_unused_virtual_oam();
-	routines_.load_pals_to_temp_pals1(ROM(gb_, Pals_1605cc));
-	routines_.load_pals_to_temp_pals2(ROM(gb_, Pals_16060c));
+	routines_.load_bg_pals(ROM(gb_, Pals_1605cc));
+	routines_.load_ob_pals(ROM(gb_, Pals_16060c));
 	++wram_.sub_state();
 }
 

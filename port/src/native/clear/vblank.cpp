@@ -41,12 +41,10 @@ public:
 		transfer_sprites();
 	}
 
-	// the queue's next (big-endian address, byte) entry at at
-	uint16_t write_queued(uint16_t at)
+	void write_queued(int n)
 	{
-		uint16_t dest = mem_.word_be(at);
-		mem_[dest] = mem_[at + 2];
-		return static_cast<uint16_t>(at + 3);
+		const QueuedTile &queued = mem_.queued_tile(n);
+		mem_[queued.at] = queued.tile;
 	}
 
 	// VBlank_MusicalCoinsScreen.Func: the scroll, and the queued writes
@@ -58,9 +56,10 @@ public:
 		if (queued & 0x80) {
 			if (queued & 0x7f) { // .asm_d47d9
 				mem_[rVBK] = 1; // BANK("VRAM1")
-				write_queued(wBGMapTileVRAM0Queue);
+				write_queued(0);
 			} else {
-				write_queued(write_queued(wBGMapTileVRAM0Queue));
+				write_queued(0);
+				write_queued(1);
 			}
 			mem_.unk_cee4() &= 0x7f;
 		}

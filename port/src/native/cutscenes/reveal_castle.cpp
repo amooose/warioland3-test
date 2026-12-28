@@ -28,13 +28,9 @@ void RevealCastle::play()
 {
 	// .asm_9d302: BG palette 2 from pals
 	auto set_pal2 = [&](uint16_t pals) {
-		constexpr uint16_t PAL2 = wTempPals1 + 2 * PAL_SIZE;
-		routines_.copy(RomPtr(gb_, BANK_Pals_9fc8b, pals), PAL2, PAL_SIZE); // all three in one bank
-		wram_.pal_config1_source_hi() = PAL2 >> 8;
-		wram_.pal_config1_source_lo() = PAL2 & 0xff;
-		wram_.pal_config1_index() = BGPI_AUTOINC | 2 * PAL_SIZE;
-		wram_.pal_config1_number() = 1;
-		wram_.pal_config1_register() = static_cast<uint8_t>(rBGPI);
+		routines_.copy(RomPtr(gb_, BANK_Pals_9fc8b, pals), mem_.bg_pals(2), PAL_SIZE); // all three in one bank
+		mem_.bg_pal_config().set(BGPI_AUTOINC | 2 * PAL_SIZE, 1, mem_.bg_pals(2));
+		mem_.bg_pal_config().reg() = static_cast<uint8_t>(rBGPI);
 		advance();
 	};
 	switch (wram_.scene_step()) {

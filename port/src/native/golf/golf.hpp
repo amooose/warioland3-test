@@ -18,8 +18,9 @@ public:
 	uint8_t &frameset_offset() const { return byte(2); }
 	uint8_t &current_frame() const { return byte(3); }
 	// its duration, frameset offset and current frame
-	uint16_t animation() const { return static_cast<uint16_t>(base_ + 1); }
-	uint16_t sprite() const { return static_cast<uint16_t>(base_ + 4); }
+	uint8_t *animation() const { return &duration(); }
+	const uint8_t *sprite() const { return &y(); } // y, x, frame and attributes
+	void clear() const { for (int i = 0; i < 8; i++) byte(i) = 0; }
 	uint8_t &y() const { return byte(4); }
 	uint8_t &x() const { return byte(5); }
 	uint8_t &frame() const { return byte(6); }
@@ -32,7 +33,6 @@ public:
 
 protected:
 	Byte ram(uint16_t addr) const { return mem_[addr]; }
-	Word ram_word(uint16_t addr) const { return mem_.word(addr); }
 	GolfObject object(int n) const { return GolfObject(gb_, static_cast<uint16_t>(wGolfObj1 + (n - 1) * 8)); } // 1 to 5
 	GolfObject wario() const { return GolfObject(gb_, wGolfWario); }
 	GolfObject paragoom_sprite() const { return GolfObject(gb_, wGolfParaGoom); }
@@ -42,7 +42,7 @@ protected:
 	// sets the object's position, animates it and loads its sprite
 	void update_object(GolfObject obj, uint8_t y, uint8_t x, uint16_t frameset);
 	void load_object_sprite(GolfObject obj); // frame = current frame, load the sprite
-	void clear_golf_ram_from(uint16_t start);
+	void clear_golf_ram_from(uint8_t *start);
 	void reset_scroll();
 	// a jump table index out of range: the original jumps to whatever
 	// follows the table

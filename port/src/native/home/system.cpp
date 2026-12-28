@@ -77,7 +77,7 @@ bool enable_double_speed(GB *gb)
 
 void init_hram_call_func(GB *gb)
 {
-	copy(gb, HCALL_FUNC, hCallFunc, HCALL_FUNC_SIZE);
+	copy(gb, HCALL_FUNC, &GameState(gb).call_func(), HCALL_FUNC_SIZE);
 }
 
 void clear_save_data(GB *gb)
@@ -107,12 +107,12 @@ void init_lcd(GB *gb)
 
 void vblank_ret(GB *gb)
 {
-	copy(gb, VBLANK_RET_FUNC, wVBlankFunc, VBLANK_RET_SIZE);
+	copy(gb, VBLANK_RET_FUNC, &GameState(gb).vblank_func(), VBLANK_RET_SIZE);
 }
 
 void set_default_vblank(GB *gb)
 {
-	copy(gb, VBLANK_TA_FUNC, wVBlankFunc, VBLANK_TA_SIZE);
+	copy(gb, VBLANK_TA_FUNC, &GameState(gb).vblank_func(), VBLANK_TA_SIZE);
 }
 
 namespace {
@@ -231,9 +231,9 @@ CoinFlagCheck check_musical_coin_flags(GB *gb)
 	Memory mem(gb);
 	for (int byte = 0; byte < 3; byte++)
 		for (int bit = 0; bit < 8; bit++)
-			if (!(mem[static_cast<uint16_t>(wMusicalCoinFlags + byte)] >> bit & 1))
+			if (!(mem.musical_coin_flags(byte) >> bit & 1))
 				return {false, byte, bit};
-	return {(mem[wMusicalCoinFlags + 3] & 1) != 0, 3, 0};
+	return {(mem.musical_coin_flags(3) & 1) != 0, 3, 0};
 }
 
 } // namespace

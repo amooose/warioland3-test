@@ -39,7 +39,7 @@ private:
 	void set_limits(RomPtr header);
 	// Entry n of a table of pointers, all in this bank
 	uint16_t pointer(uint16_t table, uint8_t n) const { return mem_.word(static_cast<uint16_t>(table + static_cast<uint8_t>(n * 2))); }
-	void copy_from(uint8_t bank, uint16_t src, uint16_t dest, uint16_t count)
+	void copy_from(uint8_t bank, uint16_t src, Place dest, uint16_t count)
 	{
 		mem_.temp_bank() = bank;
 		home::copy(gb_, RomPtr::unmapped(gb_, bank, src), dest, count);

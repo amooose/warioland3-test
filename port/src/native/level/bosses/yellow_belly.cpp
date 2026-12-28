@@ -108,7 +108,7 @@ void YellowBelly::start()
 
 void YellowBelly::copy_pals(uint16_t pals)
 {
-	copy_and_apply_ob_pals(pals, wTempPals2 + 4 * PAL_SIZE, 3, 4);
+	copy_and_apply_ob_pals(pals, mem_.ob_pals(4), 3, 4);
 }
 
 // the palettes fading in

@@ -113,7 +113,7 @@ void Muddee::hidden()
 		return;
 	mem_.is_boss_battle() = TRUE;
 	set_update(SURFACING);
-	copy_and_apply_ob_pals(ADDR_Pals_55e46, wTempPals2 + PAL_SIZE * 6, 1, 6);
+	copy_and_apply_ob_pals(ADDR_Pals_55e46, mem_.ob_pals(6), 1, 6);
 }
 
 void Muddee::surfacing()

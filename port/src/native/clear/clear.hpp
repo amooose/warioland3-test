@@ -21,7 +21,7 @@ public:
 
 private:
 	MenuObject object(int n) const { return menu_object(gb_, n); }
-	MenuObject wario() const { return MenuObject(gb_, wClearScreenWario); }
+	MenuObject wario() const { return screen_object(gb_); }
 	void unrealistic();
 	// animates obj and draws it (LoadClearScreenSprite)
 	void update_object(MenuObject obj);
@@ -45,7 +45,7 @@ private:
 	// time_attack_clear.asm
 	void init_time_attack(); // InitTimeAttackClearScreen
 	void time_attack_result(); // Func_1e005f
-	void print_time(uint16_t coord, uint16_t time);
+	void print_time(uint16_t coord, const Big16 &time);
 	void set_up_time_attack_sprites(); // Func_1e028a
 	void update_time_attack(); // Func_d434c
 

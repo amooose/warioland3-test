@@ -428,7 +428,7 @@ bool MapWalk::go_to_temple()
 		return false;
 	if (wram_.next_treasure() == TREASURES_END && has_bit(wram_.game_mode_flags(), MODE_GAME_CLEARED_F))
 		return false;
-	home::fill(gb_, w2d0c0, 0, 0x10); // Func_3c76
+	home::fill(gb_, &mem_.unk_2d0c0(), 0, 0x10); // Func_3c76
 	set_wario_oam(OWWARIO_UP);
 	play_sfx(mem_, SFX_113);
 	wram_.scene_step() = TEMPLE;
@@ -480,7 +480,7 @@ void MapWalk::get_allowed_dpad_input()
 		wram_.ow_allowed_d_pad_input() = PAD_RIGHT | PAD_UP | PAD_DOWN;
 		return;
 	}
-	uint16_t tile = home::ow_coord_in_tilemap(gb_, w2d069);
+	uint8_t *tile = home::ow_map_tile(gb_, wram_.wario_level_y(), wram_.wario_level_x());
 	uint8_t allowed = 0;
 	struct {
 		int offset;
@@ -488,11 +488,10 @@ void MapWalk::get_allowed_dpad_input()
 	} constexpr NEIGHBOURS[4] = {
 		{1, PAD_RIGHT}, {-1, PAD_LEFT}, {-TILEMAP_WIDTH, PAD_UP}, {TILEMAP_WIDTH, PAD_DOWN}};
 	for (auto n : NEIGHBOURS) {
-		uint16_t at = static_cast<uint16_t>(tile + n.offset);
-		uint8_t t = mem_[at];
-		if (t != 1 && t != 2)
+		uint8_t *at = tile + n.offset;
+		if (*at != 1 && *at != 2)
 			continue;
-		if (Byte(gb_, static_cast<uint16_t>(at - 0x300)).bit(B_BG_BANK1)) // wAttrmap
+		if (has_bit(mem_.attribute_of(at), B_BG_BANK1))
 			allowed |= n.direction;
 	}
 	wram_.ow_allowed_d_pad_input() = allowed;
@@ -524,7 +523,7 @@ uint8_t MapWalk::next_path_leg()
 	uint8_t &shape = mem_.ow_path_shape();
 	switch (shape) {
 	case PATH_NONE: // the end (marked in the byte after)
-		mem_[static_cast<uint16_t>((wOWPathShape & 0xff00) | static_cast<uint8_t>(wOWPathShape + 1))] = 0xff;
+		mem_.unk_2d072() = 0xff;
 		return 0xff;
 	case PATH_BEELINE: // to (w2d06f, w2d070)
 		wram_.owy_coord2() = wram_.path_target_y();
@@ -595,8 +594,10 @@ void MapWalk::path_step()
 		return;
 	--left;
 	auto step = [this](bool x) { // .asm_82234
-		uint16_t coord = x ? wOWXCoord1 : wOWYCoord1;
-		mem_[coord] = static_cast<uint8_t>(mem_[coord] + mem_[x ? w2d0a6 : w2d0a5]);
+		if (x)
+			wram_.owx_coord1() += mem_.unk_2d0a6();
+		else
+			wram_.owy_coord1() += mem_.unk_2d0a5();
 	};
 	uint8_t longer = mem_.unk_2d0a2();
 	uint8_t &accumulated = mem_.unk_2d0a3();
@@ -689,7 +690,7 @@ void MapWalk::set_wario_oam(uint8_t oam)
 	mem_.map_wario_frameset() = frameset;
 	mem_.map_wario_sprites() = sprites;
 	mem_.map_wario_duration() = 0;
-	mem_[w2d104 + 1] = 0;
+	mem_.map_wario().frameset_offset() = 0;
 }
 
 // Func_8208d: Wario's animation and sprite
@@ -697,8 +698,8 @@ void MapWalk::draw_wario()
 {
 	if (!wram_.map_wario_pose())
 		return;
-	home::update_ow_animation(gb_, OW_ANIMATION_BANK, w2d104, mem_.map_wario_frameset());
-	home::load_ow_sprite_with_scroll(gb_, OW_ANIMATION_BANK, mem_.map_wario_sprites(), w2d100);
+	home::update_ow_animation(gb_, OW_ANIMATION_BANK, mem_.map_wario(), mem_.map_wario_frameset());
+	home::load_ow_sprite_with_scroll(gb_, OW_ANIMATION_BANK, mem_.map_wario_sprites(), mem_.map_wario());
 }
 
 } // namespace wl3::overworld

@@ -9,23 +9,23 @@ namespace {
 
 constexpr uint8_t PALS_SIZE = 8 * PAL_SIZE;
 
-uint8_t apply_pals(GB *gb, uint16_t src, uint16_t index_reg, uint8_t index, uint16_t data_reg)
+uint8_t apply_pals(GB *gb, Source src, uint16_t index_reg, uint8_t index, uint16_t data_reg)
 {
 	Memory mem(gb);
 	mem[index_reg] = index;
 	uint8_t last = 0;
 	for (int i = 0; i < PALS_SIZE; i++)
-		mem[data_reg] = last = mem[src++];
+		mem[data_reg] = last = src.read(gb, static_cast<uint32_t>(i));
 	return last;
 }
 
-uint8_t store_pals(GB *gb, uint16_t dest, uint16_t index_reg, uint16_t data_reg)
+uint8_t store_pals(GB *gb, Place dest, uint16_t index_reg, uint16_t data_reg)
 {
 	Memory mem(gb);
 	uint8_t last = 0;
 	for (uint8_t i = 0; i < PALS_SIZE; i++) {
 		mem[index_reg] = i;
-		mem[dest++] = last = mem[data_reg];
+		dest.write(gb, i, last = mem[data_reg]);
 	}
 	return last;
 }
@@ -51,88 +51,44 @@ TreasurePal treasure_pal(GB *gb)
 {
 	Memory mem(gb);
 	uint8_t index = static_cast<uint8_t>((mem.level_end_screen() & 0x7f) - 1);
-	uint8_t colour = mem[static_cast<uint16_t>(wLevelTreasurePals + index)];
+	uint8_t colour = (&mem.level_treasure_pals())[index];
 	uint8_t offset = static_cast<uint8_t>((colour - OBPAL_TREASURE_YELLOW) * 8);
 	return {index, static_cast<uint16_t>(ADDR_TreasurePals + offset)};
 }
 
 } // namespace
 
-uint8_t copy_short(GB *gb, uint16_t src, uint16_t dest, int count)
+uint8_t copy_short(GB *gb, Source src, Place dest, int count)
 {
-	Memory mem(gb);
-	if (!count)
-		count = 256;
-	uint8_t page = dest >> 8, low = static_cast<uint8_t>(dest);
 	uint8_t last = 0;
-	while (count--)
-		mem[static_cast<uint16_t>(page << 8 | low++)] = last = mem[src++];
+	for (uint32_t i = 0; i < (count ? static_cast<uint32_t>(count) : 256); i++)
+		dest.in_page(i).write(gb, 0, last = src.read(gb, i));
 	return last;
 }
 
-uint8_t copy_short(GB *gb, RomPtr src, uint16_t dest, int count)
-{
-	Memory mem(gb);
-	if (!count)
-		count = 256;
-	uint8_t page = dest >> 8, low = static_cast<uint8_t>(dest);
-	uint8_t last = 0;
-	while (count--) {
-		mem[static_cast<uint16_t>(page << 8 | low++)] = last = *src;
-		++src;
-	}
-	return last;
-}
-
-uint8_t apply_bg_pals(GB *gb, uint16_t src)
+uint8_t apply_bg_pals(GB *gb, Source src)
 {
 	return apply_pals(gb, src, rBGPI, BGPI_AUTOINC | 0, rBGPD);
 }
 
-uint8_t apply_ob_pals(GB *gb, uint16_t src)
+uint8_t apply_ob_pals(GB *gb, Source src)
 {
 	return apply_pals(gb, src, rOBPI, OBPI_AUTOINC | 0, rOBPD);
 }
 
-uint8_t store_bg_pals(GB *gb, uint16_t dest)
+uint8_t store_bg_pals(GB *gb, Place dest)
 {
 	return store_pals(gb, dest, rBGPI, rBGPD);
 }
 
-uint8_t store_ob_pals(GB *gb, uint16_t dest)
+uint8_t store_ob_pals(GB *gb, Place dest)
 {
 	return store_pals(gb, dest, rOBPI, rOBPD);
 }
 
-void load_pals_to_temp_pals1(GB *gb, uint16_t pals)
-{
-	copy_short(gb, pals, wTempPals1, PALS_SIZE);
-}
-
-void load_pals_to_temp_pals2(GB *gb, uint16_t pals)
-{
-	copy_short(gb, pals, wTempPals2, PALS_SIZE);
-}
-
-void load_obj_pals(GB *gb, uint16_t pals)
-{
-	copy_short(gb, pals, wTempPals2 + 4 * PAL_SIZE, 4 * PAL_SIZE);
-}
-
-void load_pals_to_temp_pals1(GB *gb, RomPtr pals)
-{
-	copy_short(gb, pals, wTempPals1, PALS_SIZE);
-}
-
-void load_pals_to_temp_pals2(GB *gb, RomPtr pals)
-{
-	copy_short(gb, pals, wTempPals2, PALS_SIZE);
-}
-
-void load_obj_pals(GB *gb, RomPtr pals)
-{
-	copy_short(gb, pals, wTempPals2 + 4 * PAL_SIZE, 4 * PAL_SIZE);
-}
+void load_bg_pals(GB *gb, Source pals) { copy_short(gb, pals, GameState(gb).bg_pals(), PALS_SIZE); }
+void load_ob_pals(GB *gb, Source pals) { copy_short(gb, pals, GameState(gb).ob_pals(), PALS_SIZE); }
+void load_obj_pals(GB *gb, Source pals) { copy_short(gb, pals, GameState(gb).ob_pals(4), 4 * PAL_SIZE); }
 
 void set_wario_pal(GB *gb, uint16_t pals)
 {
@@ -142,7 +98,7 @@ void set_wario_pal(GB *gb, uint16_t pals)
 	bankswitch(gb, BANK_WarioDefaultPal, ADDR_SetWarioPal); // BANK("Wario Palettes")
 	mem.call_func_bank() = BANK_WarioDefaultPal;
 	RomPtr src(gb, BANK_WarioDefaultPal, pals);
-	hcall(gb, ADDR_CopyHLToDE_Short, [&] { copy_short(gb, src, wTempPals2, 2 * PAL_SIZE); });
+	hcall(gb, ADDR_CopyHLToDE_Short, [&] { copy_short(gb, src, mem.ob_pals(), 2 * PAL_SIZE); });
 	mem[rOBPI] = OBPI_AUTOINC | 0;
 	for (int i = 0; i < 2; i++)
 		src = apply_ob_pal(gb, src);
@@ -159,7 +115,7 @@ void load_collected_treasure_pal_clear_screen(GB *gb)
 	bankswitch(gb, BANK_TreasurePals, ADDR_LoadCollectedTreasurePal_ClearScreen);
 	// an unneeded farcall, the bank being mapped
 	farcall(gb, BANK_TreasurePals, ADDR_CopyHLToDE_Short,
-		[&] { copy_short(gb, RomPtr(gb, BANK_TreasurePals, pal.pals), wTempPals2 + 7 * PAL_SIZE, PAL_SIZE); });
+		[&] { copy_short(gb, RomPtr(gb, BANK_TreasurePals, pal.pals), mem.ob_pals(7), PAL_SIZE); });
 	bankswitch(gb, bank, ADDR_LoadCollectedTreasurePal_ClearScreen);
 	mem[rWBK] = wram_bank;
 }
@@ -173,8 +129,8 @@ void load_collected_treasure_pal_level(GB *gb)
 	uint8_t bank = mem.rom_bank();
 	bankswitch(gb, BANK_TreasurePals, ADDR_LoadCollectedTreasurePal_Level);
 	uint8_t offset = static_cast<uint8_t>(pal.index * 8);
-	uint16_t dest = static_cast<uint16_t>(((wTempPals2 + 4 * PAL_SIZE) & 0xff00)
-		| static_cast<uint8_t>((wTempPals2 + 4 * PAL_SIZE) + offset));
+	// in its page, for any index
+	uint8_t *dest = &mem.in_page(mem.ob_pals(4), offset);
 	farcall(gb, BANK_TreasurePals, ADDR_CopyHLToDE_Short, [&] { copy_short(gb, RomPtr(gb, BANK_TreasurePals, pal.pals), dest, PAL_SIZE); });
 	mem[rOBPI] = static_cast<uint8_t>(OBPI_AUTOINC | (4 * PAL_SIZE) | offset);
 	apply_ob_pal(gb, RomPtr(gb, BANK_TreasurePals, pal.pals));
@@ -214,7 +170,7 @@ void black_out_pals(GB *gb, bool bg, uint8_t count, uint8_t first)
 	}
 }
 
-void copy_and_apply_ob_pals(GB *gb, uint16_t src, uint16_t dest, uint8_t count, uint8_t first, int code_bank)
+void copy_and_apply_ob_pals(GB *gb, uint16_t src, Place dest, uint8_t count, uint8_t first, int code_bank)
 {
 	Memory mem(gb);
 	RomPtr from = code_bank < 0 ? RomPtr::mapped(gb, src) : RomPtr(gb, static_cast<uint8_t>(code_bank), src);

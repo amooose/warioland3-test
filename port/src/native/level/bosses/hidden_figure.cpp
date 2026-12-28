@@ -162,8 +162,11 @@ uint8_t HiddenFigure::next_offset(uint8_t &index, uint16_t offsets)
 		unrealistic();
 	const RomPtr table(gb_, BANK_HiddenFigureFunc, offsets);
 	const uint8_t a = table[index];
-	if (a == 0x80)
+	if (a == 0x80) {
+		if (!static_cast<uint8_t>(index + offsets)) // garbage: no offset before the end
+			unrealistic();
 		return table[index - 1];
+	}
 	++index;
 	return a;
 }

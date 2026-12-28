@@ -7,15 +7,15 @@ namespace wl3::overworld {
 
 void LevelTreasures::clear()
 {
-	home::fill(gb_, wTileBuffer, 0, 16 * TILE_SIZE);
-	home::fill(gb_, wLevelTreasureIDs, 0, 0x10);
+	home::fill(gb_, &mem_.tile_buffer(), 0, 16 * TILE_SIZE);
+	home::fill(gb_, treasure_ids(), 0, 0x10);
 }
 
 void LevelTreasures::load_ids()
 {
 	const auto ids = static_cast<uint16_t>(ADDR_LevelTreasureIDs + static_cast<uint8_t>(mem_.ow_level() * 4));
 	for (int i = 0; i < NUM_LEVEL_TREASURES; i++)
-		mem_[static_cast<uint16_t>(wLevelTreasureIDs + i)] = mem_[static_cast<uint16_t>(ids + i)];
+		treasure_ids()[i] = mem_[static_cast<uint16_t>(ids + i)];
 }
 
 void LevelTreasures::load_pals()
@@ -29,18 +29,18 @@ void LevelTreasures::load_pals()
 
 // Its 4 tiles to dest; gives the last byte copied. The offset is id * $40
 // only for an id under $80: the asm rotates bit 7 back in at the bottom.
-uint8_t LevelTreasures::load_tiles_of(uint8_t treasure, uint16_t &dest)
+uint8_t LevelTreasures::load_tiles_of(uint8_t treasure, uint8_t *&dest)
 {
 	const auto rotated = static_cast<uint8_t>(treasure << 2 | treasure >> 7);
 	const auto offset = static_cast<uint16_t>((treasure & 0x40) << 6 | rotated << 4);
 	const uint8_t last = home::copy(gb_, ROM(gb_, TreasureGfx) + offset, dest, 4 * TILE_SIZE);
-	dest = static_cast<uint16_t>(dest + 4 * TILE_SIZE);
+	dest += 4 * TILE_SIZE;
 	return last;
 }
 
 void LevelTreasures::load_tiles()
 {
-	uint16_t dest = wTileBuffer;
+	uint8_t *dest = &mem_.tile_buffer();
 	load_tiles_of(mem_.level_grey_treasure_id(), dest);
 	load_tiles_of(mem_.level_red_treasure_id(), dest);
 	load_tiles_of(mem_.level_green_treasure_id(), dest);
@@ -50,7 +50,7 @@ void LevelTreasures::load_tiles()
 
 void LevelTreasures::copy_ids_to_bottom_bar()
 {
-	home::copy(gb_, wLevelTreasureIDs, wBottomBarTreasureIDs, NUM_LEVEL_TREASURES);
+	home::copy(gb_, treasure_ids(), &mem_.bottom_bar_treasure_i_ds(), NUM_LEVEL_TREASURES);
 }
 
 // A mark in the bar if the level's musical coins are all collected
@@ -68,7 +68,7 @@ void LevelTreasures::hide_uncollected()
 	const uint8_t collected = mem_.key_and_treasure_flags() >> 4;
 	for (int i = 0; i < NUM_LEVEL_TREASURES; i++) {
 		if (!(collected >> i & 1))
-			mem_[static_cast<uint16_t>(wLevelTreasureIDs + i)] = TREASURE_NONE;
+			treasure_ids()[i] = TREASURE_NONE;
 	}
 }
 
@@ -98,9 +98,9 @@ void LevelTreasures::load_time_attack_score()
 {
 	if (!on_level())
 		return;
-	const auto score = static_cast<uint16_t>(wLevelTimeAttackScores + static_cast<uint8_t>((mem_.ow_level() - 1) * 2));
-	mem_[w2d0ee] = mem_[score];
-	mem_[w2d0ee + 1] = mem_[static_cast<uint16_t>(score + 1)];
+	const Big16 &time = mem_.best_time((mem_.ow_level() - 1) & 0x7f);
+	mem_.unk_2d0ee() = time.hi();
+	mem_.unk_2d0ef() = time.lo();
 }
 
 void LevelTreasures::load_for_level()
@@ -112,7 +112,7 @@ void LevelTreasures::load_for_level()
 	load_pals();
 	load_tiles();
 	set_vram1(false);
-	home::copy(gb_, wTileBuffer, v0Tiles1 + 0x10 * TILE_SIZE, 0x100);
+	home::copy(gb_, &mem_.tile_buffer(), v0Tiles1 + 0x10 * TILE_SIZE, 0x100);
 	mem_[rWBK] = wram_bank;
 }
 
@@ -133,11 +133,7 @@ void LevelTreasures::load_for_bottom_bar()
 	hide_uncollected();
 	load_pals();
 	load_tiles();
-	mem_.hdma_source_hi() = static_cast<uint8_t>(wTileBuffer >> 8);
-	mem_.hdma_source_lo() = static_cast<uint8_t>(wTileBuffer);
-	mem_.hdma_dest_hi() = 0x09;
-	mem_.hdma_dest_lo() = 0;
-	mem_.hdma_mode() = 0x10 - 1; // 16 tiles
+	mem_.scene_hdma().set(&mem_.tile_buffer(), 0x0900, 0x10 - 1); // 16 tiles
 }
 
 } // namespace wl3::overworld

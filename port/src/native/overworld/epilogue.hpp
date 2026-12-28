@@ -16,7 +16,7 @@ public:
 	void update(); // Func_af13c
 
 private:
-	void far_pals(uint8_t bank, uint16_t src, uint16_t dest);
+	void far_pals(uint8_t bank, uint16_t src, uint8_t *dest);
 	void wait_fade(); // .Func_af41c
 	void hdma(uint8_t bank, uint8_t vram_bank, uint16_t src, uint8_t dest_hi, uint8_t mode);
 	void load_pals(); // .Func_af1bd

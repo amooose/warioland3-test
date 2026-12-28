@@ -18,8 +18,6 @@ constexpr uint16_t COURSE_SCROLL_X = ADDR_GetGolfCourseTargetSCX + 0x0f; // .scr
 constexpr uint16_t FIRST_GOLF_HOLES = ADDR_Func_1c8911 + 0x42;        // .first_golf_holes
 constexpr uint16_t COURSE_WARIO_FRAMESETS = ADDR_Func_1c86f8 + 0xdb;  // .framesets
 
-constexpr uint16_t GOLF_RAM_START = 0xd800; // STARTOF("Golf RAM")
-constexpr uint16_t GOLF_RAM_END = 0xe000;
 constexpr uint8_t VRAM1 = BANK_v1Tiles0;
 
 } // namespace
@@ -94,10 +92,9 @@ void GolfScreen::load_object_sprite(GolfObject obj)
 	routines_.load_golf_sprite(obj.sprite());
 }
 
-void GolfScreen::clear_golf_ram_from(uint16_t start)
+void GolfScreen::clear_golf_ram_from(uint8_t *start)
 {
-	for (uint16_t addr = start; addr < GOLF_RAM_END; addr++)
-		ram(addr) = 0;
+	home::fill(gb_, start, 0, static_cast<uint32_t>(&mem_.golf_ram_end() - start));
 }
 
 void GolfScreen::reset_scroll()
@@ -119,9 +116,9 @@ void Golf::init_lobby()
 		routines_.save_backup_vram();
 	wram_.unk_1d800() = 0x02;
 	wram_.room_animated_tiles_enabled() = 0;
-	clear_golf_ram_from(wPredeterminedGolfHole);
-	routines_.load_pals_to_temp_pals1(ROM(gb_, Pals_1ca1cf));
-	routines_.load_pals_to_temp_pals2(ROM(gb_, Pals_1ca20f));
+	clear_golf_ram_from(&mem_.predetermined_golf_hole());
+	routines_.load_bg_pals(ROM(gb_, Pals_1ca1cf));
+	routines_.load_ob_pals(ROM(gb_, Pals_1ca20f));
 	load_lobby_gfx();
 
 	if (!wram_.golf_menu_option()) {
@@ -426,9 +423,9 @@ void Golf::init_clear_cutscene()
 {
 	routines_.disable_lcd();
 	routines_.clear_virtual_oam();
-	clear_golf_ram_from(GOLF_RAM_START);
-	routines_.load_pals_to_temp_pals1(ROM(gb_, Pals_1ca24f));
-	routines_.load_pals_to_temp_pals2(ROM(gb_, Pals_1ca34f));
+	clear_golf_ram_from(&mem_.golf_ram_start());
+	routines_.load_bg_pals(ROM(gb_, Pals_1ca24f));
+	routines_.load_ob_pals(ROM(gb_, Pals_1ca34f));
 
 	ram(rVBK) = 0;
 	routines_.far_decompress(BANK_GolfMenuGfx, ADDR_GolfMenuGfx, v0Tiles0);
@@ -440,7 +437,7 @@ void Golf::init_clear_cutscene()
 	object(1).y() = 0x70;
 	update_clear_cutscene_animation();
 	// VBlank_1c84e0: its V-Blank function
-	routines_.copy(ROM(gb_, VBlank_1c84e0) + 0x0b, wVBlankFunc, 0x0e);
+	home::set_vblank_function(gb_, ROM(gb_, VBlank_1c84e0) + 0x0b, 0x0e);
 	reset_scroll();
 	ram(rLCDC) = LCDC_DEFAULT;
 	++wram_.sub_state();
@@ -498,12 +495,12 @@ void Golf::init_building()
 		routines_.save_backup_vram();
 	if (!wram_.golf_menu_option())
 		wram_.unk_1d800() = 0x01;
-	clear_golf_ram_from(wPredeterminedGolfHole);
+	clear_golf_ram_from(&mem_.predetermined_golf_hole());
 	wram_.has_all_musical_coin_flags() = routines_.check_has_all_musical_coin_flags();
 
 	draw_course_menu();
-	routines_.load_pals_to_temp_pals1(w1db00);
-	routines_.load_pals_to_temp_pals2(ROM(gb_, Pals_1ca34f));
+	routines_.load_bg_pals(&mem_.unk_1db00());
+	routines_.load_ob_pals(ROM(gb_, Pals_1ca34f));
 	mem_.golf_num_coins() = mem_.num_coins();
 	update_building_animations();
 	GolfHole(gb_).set_building_vblank();
@@ -528,7 +525,7 @@ void Golf::draw_course_menu()
 	wram_.golf_course() = wram_.golf_menu_option();
 	load_course();
 	set_course_target_scx();
-	routines_.copy(wGolfCourseTileMap, v0BGMap0 + 6 * TILEMAP_WIDTH, 7 * TILEMAP_WIDTH);
+	routines_.copy(&mem_.golf_course_tile_map(), v0BGMap0 + 6 * TILEMAP_WIDTH, 7 * TILEMAP_WIDTH);
 	ram(rVBK) = 0;
 	// (in the ROM bank load_course left in wTempBank)
 	uint16_t tilemap = wram_.has_all_musical_coin_flags() ? ADDR_GolfBuildingCoursesUnlockedTilemap :
@@ -542,7 +539,7 @@ void Golf::draw_course_menu()
 	uint8_t pos = static_cast<uint8_t>(start);
 	auto put = [&](uint8_t tile) { ram(static_cast<uint16_t>((start & 0xff00) | pos)) = tile; };
 	for (int course = 0; course < NUM_GOLF_COURSES; course++) {
-		uint8_t score = ram(static_cast<uint16_t>(wGolfBestScores + course));
+		uint8_t score = mem_.golf_best_scores(course);
 		uint8_t tens, ones;
 		if (score >= GOLF_BASE_SCORE + 100) { // no score yet
 			tens = ones = 10;
@@ -584,8 +581,8 @@ void Golf::load_course()
 {
 	wram_.temp_bank() = BANK_GolfBuildingCourse1Tilemap; // BANK("Golf Gfx 2")
 	uint16_t entry = static_cast<uint16_t>(COURSE_DATA + static_cast<uint8_t>(wram_.golf_course() * 4));
-	routines_.far_copy(GOLF(entry).word(), wGolfCourseTileMap, 7 * TILEMAP_WIDTH);
-	routines_.copy(GOLF(GOLF(static_cast<uint16_t>(entry + 2)).word()), w1db00, 8 * 8);
+	routines_.far_copy(GOLF(entry).word(), &mem_.golf_course_tile_map(), 7 * TILEMAP_WIDTH);
+	routines_.copy(GOLF(GOLF(static_cast<uint16_t>(entry + 2)).word()), &mem_.unk_1db00(), 8 * 8);
 }
 
 void Golf::set_course_target_scx()
@@ -657,7 +654,7 @@ void Golf::handle_course_menu()
 	wram_.golf_vblank_mode() = 0x01;
 	wram_.golf_course() = option;
 	load_course();
-	routines_.far_copy(ADDR_GolfBuildingCourseScrollingAttrmap, wGoldBuildingCourseAttrMap, 7 * TILEMAP_WIDTH);
+	routines_.far_copy(ADDR_GolfBuildingCourseScrollingAttrmap, &mem_.gold_building_course_attr_map(), 7 * TILEMAP_WIDTH);
 	set_course_target_scx();
 }
 

@@ -54,7 +54,7 @@ private:
 	// bank7d.asm
 	void load_gfx(); // LoadPauseMenuGfx
 	void draw_maps(); // Func_1f403f
-	void draw_time(uint16_t coord, uint16_t time);
+	void draw_time(uint16_t coord, const Big16 &time);
 
 	GB *gb_;
 	Memory mem_;
@@ -79,7 +79,7 @@ public:
 private:
 	void mark(uint8_t step);
 	uint16_t write_check_values(uint16_t dest, const uint8_t (&values)[4]);
-	uint16_t copy(uint16_t src, uint16_t dest, uint8_t count); // returns the end
+	uint16_t copy(Source src, uint16_t dest, uint8_t count); // returns the end
 	uint16_t copy_treasures(uint16_t dest);
 	void save_game_data(uint16_t dest);
 	void save_level_data(uint16_t dest);
@@ -116,23 +116,23 @@ public:
 
 private:
 	// checksum.asm
-	uint16_t sum(uint16_t sum, uint16_t &addr, uint16_t count);
-	uint16_t sum_long(uint16_t sum, uint16_t &addr, uint16_t count);
-	uint16_t level_data_checksum(uint16_t addr); // Func_1f0b5b
-	uint16_t backup_sram_checksum(uint8_t bank, uint16_t start, uint16_t sram2);
+	uint16_t sum(uint16_t sum, Source &from, uint16_t count);
+	uint16_t sum_long(uint16_t sum, Source &from, uint16_t count);
+	uint16_t level_data_checksum(Source from); // Func_1f0b5b
+	uint16_t backup_sram_checksum(uint8_t bank, Source start, Source sram2);
 
 	// validate_save.asm
 	bool check_vals(uint16_t addr, const uint8_t (&vals)[4]) const; // CheckSaveVals1/2
-	uint16_t game_data_checksum_at(uint16_t addr); // Func_1f0d60.CalculateChecksumAtHL
+	uint16_t game_data_checksum_at(Source from); // Func_1f0d60.CalculateChecksumAtHL
 	void match_checksums(uint16_t sum, uint16_t echo1, uint16_t echo2); // .GetMatchingChecksum
 	bool checksum_ok(uint16_t sum) const;
 	void check(); // Func_1f0d60
 	void restore(); // Func_1f1246
-	void restore_game_data(uint16_t src);
-	void restore_wram(uint16_t src);
+	void restore_game_data(Source src);
+	void restore_wram(Source src);
 	void restore_backup_sram();
 	void copy_sram(uint8_t from, uint8_t to); // a whole SRAM bank
-	void copy(uint16_t src, uint16_t dest, uint16_t count);
+	void copy(Source src, Place dest, uint16_t count);
 
 	void mark(uint8_t step);
 	void clear_check_vals(uint16_t addr);

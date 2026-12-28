@@ -48,7 +48,7 @@ public:
 	void return_from_action_help();
 
 private:
-	MenuObject plane() const { return MenuObject(gb_, wPlaneWario); }
+	MenuObject plane() const { return screen_object(gb_); }
 
 	// intro.asm
 	void init_intro(); // InitIntroSequence
@@ -77,7 +77,7 @@ private:
 	// intro_animation.asm, plane_sfx.asm
 	void scroll_layers(); // ScrollIntroBackgroundLayers
 	void finish_scroll(); // FinishIntroBackgroundScroll
-	void align_layer(uint16_t layer);
+	void align_layer(uint8_t &layer);
 	void move_clouds(); // Func_4d45
 	void move_cloud(Byte x);
 	void play_plane_sfx_close(); // PlayIntroSFXPlane_Close
@@ -107,7 +107,7 @@ public:
 	void load_hidden_figure_gfx(); // LoadHiddenFigureGfx (for the final battle)
 
 private:
-	MenuObject wario() const { return MenuObject(gb_, wGameOverWario); }
+	MenuObject wario() const { return screen_object(gb_); }
 
 	void init(); // InitGameOverScreen
 	void update(); // UpdateGameOverScreen

@@ -50,22 +50,11 @@ void GolfHole::init()
 	routines_.clear_virtual_oam();
 	wram_.room_animated_tiles_enabled() = 0;
 
-	// clears the hole's RAM; the loop's counter (c, then b) runs out after
-	// c + 256 * (b - 1) bytes, not bc
-	uint16_t size = wGolfRAMEnd - wGolfHoleRAMStart;
-	uint8_t b = static_cast<uint8_t>(size >> 8), c = static_cast<uint8_t>(size);
-	uint16_t addr = wGolfHoleRAMStart;
-	for (;;) {
-		ram(addr++) = 0;
-		if (--c)
-			continue;
-		if (!--b)
-			break;
-	}
+	clear_golf_ram_from(&mem_.golf_hole_ram_start());
 
 	uint16_t pals = GOLF(static_cast<uint16_t>(COURSE_PALS + static_cast<uint8_t>(wram_.golf_menu_option() * 2))).word();
-	routines_.load_pals_to_temp_pals1(GOLF(pals));
-	routines_.load_pals_to_temp_pals2(ROM(gb_, Pals_1ca18f));
+	routines_.load_bg_pals(GOLF(pals));
+	routines_.load_ob_pals(ROM(gb_, Pals_1ca18f));
 
 	ram(rVBK) = VRAM1;
 	routines_.far_decompress(BANK_GolfGfx, ADDR_GolfFlagGfx, v1Tiles0);
@@ -129,9 +118,8 @@ void GolfHole::pick_and_load_hole()
 	routines_.far_decompress(BANK_GolfGfx, ADDR_GolfBackground1Tilemap, v0BGMap0);
 	routines_.far_decompress(BANK_GolfGfx, pointer(1), 7 * TILEMAP_WIDTH + v0BGMap1);
 	routines_.far_decompress(BANK_GolfGfx, ADDR_GolfBackground2Tilemap, v0BGMap1);
-	routines_.far_copy(pointer(0), wGolfHoleData, wGolfHoleDataEnd - wGolfHoleData);
-	mem_.golf_hole_hole_x_pos().lo() = mem_.unk_1db82();
-	mem_.golf_hole_hole_x_pos().hi() = ram(w1db82 + 1);
+	routines_.far_copy(pointer(0), &mem_.golf_hole_data(), static_cast<uint16_t>(&mem_.golf_hole_data_end() - &mem_.golf_hole_data()));
+	mem_.golf_hole_hole_x_pos() = mem_.golf_hole_x();
 }
 
 // The flag's hole number, the par, the flag (outside the golf building)
@@ -166,7 +154,7 @@ void GolfHole::show_flag_and_par()
 	}
 
 	print_stroke_number();
-	routines_.copy(w1db90, tiles(0xf0), 4 * 0x10);
+	routines_.copy(&mem_.unk_1db90(), tiles(0xf0), 4 * 0x10);
 	ram(rVBK) = 0;
 }
 
@@ -180,7 +168,7 @@ void GolfHole::set_up_objects()
 		0x80, 0x00, // the Para-Goom's y and x
 	};
 	for (unsigned i = 0; i < sizeof(positions); i++)
-		ram(static_cast<uint16_t>(wGolfWarioYPos + i)) = positions[i];
+		(&mem_.golf_wario_y_pos())[i] = positions[i];
 	update_ui();
 	update_paragoom();
 	update_wario();
@@ -193,8 +181,8 @@ void GolfHole::print_stroke_number()
 {
 	uint8_t stroke = wram_.golf_stroke();
 	uint8_t tens = static_cast<uint8_t>(stroke / 10), ones = static_cast<uint8_t>(stroke % 10);
-	routines_.copy(ROM(gb_, GolfStrokeNumbersGfx) + (tens * 2 * 16), w1db90, 2 * 16);
-	routines_.copy(ROM(gb_, GolfStrokeNumbersGfx) + (ones * 2 * 16), w1db90 + 2 * 16, 2 * 16);
+	routines_.copy(ROM(gb_, GolfStrokeNumbersGfx) + (tens * 2 * 16), &mem_.unk_1db90(), 2 * 16);
+	routines_.copy(ROM(gb_, GolfStrokeNumbersGfx) + (ones * 2 * 16), &mem_.unk_1db90() + 2 * 16, 2 * 16);
 }
 
 // ---------------------------------------------------------------------------
@@ -263,14 +251,14 @@ void GolfHole::state_wait_input()
 	}
 	if (pressed & PAD_A) {
 		play_sfx(mem_, SFX_0E9);
-		for (uint16_t i = 0; i < 8; i++) // wGolfOverlayText
-			ram(static_cast<uint16_t>(wGolfOverlayText + i)) = 0;
+		overlay_text().clear();
 		wram_.golf_result() = 0;
 		wram_.golf_hole_state() = GOLFHOLESTATE_SELECT_SHOT_POWER;
 		wram_.stroke_golf_terrain() = wram_.golf_terrain();
 		wram_.unk_1dc53() = wram_.unk_1dc47();
 		// where the Para-Goom was, for a ball out of play
-		routines_.copy(wGolfParaGoomYPos, wLastGolfParaGoomYPos, 4);
+		mem_.last_golf_para_goom_y_pos() = mem_.golf_para_goom_y_pos();
+		mem_.last_golf_para_goom_x_pos() = mem_.golf_para_goom_x_pos();
 		return;
 	}
 	uint8_t dir;
@@ -832,7 +820,7 @@ void GolfHole::state_cleared()
 	paragoom_ghost().frameset_offset() = 0;
 	uint8_t score = wram_.golf_course_score();
 	wram_.golf_result() = score < GOLF_BASE_SCORE + 1 ? GOLFRESULT_COURSE_UNDER_PAR : GOLFRESULT_COURSE_OVER_PAR;
-	if (score < ram(static_cast<uint16_t>(wGolfBestScores + wram_.golf_course()))) {
+	if (score < mem_.golf_best_scores(wram_.golf_course())) {
 		play_sfx(mem_, SFX_0FA);
 		wram_.golf_wario_state() = GOLF_WARIO_CLEARED;
 	} else {
@@ -907,7 +895,7 @@ void GolfHole::state_result()
 	}
 	if (!(wram_.joypad_pressed() & PAD_A))
 		return;
-	Byte best = ram(static_cast<uint16_t>(wGolfBestScores + wram_.golf_course()));
+	uint8_t &best = mem_.golf_best_scores(wram_.golf_course());
 	if (score < best)
 		best = score;
 	wram_.sub_state() = 0;
@@ -941,7 +929,9 @@ void GolfHole::update_paragoom_x()
 	if (!out_of_bounds) {
 		uint16_t block = static_cast<uint16_t>(x >> 5);
 		wram_.unk_1dc3e() = block;
-		uint8_t terrain = ram(static_cast<uint16_t>(wGolfTerrainBlocks + block));
+		if (block >= 0x100) // far past the hole's end
+			unrealistic();
+		uint8_t terrain = mem_.golf_terrain_blocks(block & 0xff);
 		wram_.golf_terrain() = terrain;
 		uint8_t kind = terrain & GOLF_TERRAIN_MASK;
 		if (kind == GOLF_TERRAIN_TEE_BOX) {
@@ -1101,7 +1091,7 @@ void GolfHole::set_respawn_y_if_enough_strokes()
 void GolfHole::update_hole_direction()
 {
 	uint16_t x = wram_.golf_para_goom_x_pos();
-	bool past_hole = compare16(x, ram_word(static_cast<uint16_t>(wGolfParaGoomXPos + 2))) >= 2;
+	bool past_hole = compare16(x, mem_.golf_hole_hole_x_pos()) >= 2;
 	wram_.golf_hole_direction() = past_hole ? 1 : 0;
 	wram_.golf_wario_target_x_pos() = static_cast<uint16_t>(past_hole ? x + 0x40 : x - 0x40);
 }
@@ -1277,14 +1267,13 @@ void GolfHole::load_wario_state_gfx()
 
 void GolfHole::copy_vblank_func(uint16_t func, uint8_t length)
 {
-	home::copy(gb_, RomPtr(gb_, BANK_VBlank_1c9d1d, func), wVBlankFunc, length ? length : 0x100); // all in golf's bank
+	home::set_vblank_function(gb_, RomPtr(gb_, BANK_VBlank_1c9d1d, func), length ? length : 0x100); // all in golf's bank
 }
 
 // for the V-Blank functions that DMA an attribute map
 void GolfHole::set_attrmap_dma()
 {
-	ram(wdc11 + 0) = static_cast<uint8_t>(((v1BGMap0 + 6 * TILEMAP_WIDTH) >> 8) - 0x80);
-	ram(wdc11 + 1) = static_cast<uint8_t>(v1BGMap0 + 6 * TILEMAP_WIDTH);
+	mem_.golf_attributes_dest() = v1BGMap0 + 6 * TILEMAP_WIDTH - 0x8000;
 	wram_.unk_1dc13() = 0x0d; // 7 dma_rows
 }
 
@@ -1304,7 +1293,7 @@ void GolfHole::set_hole_vblank()
 		// the waving pin flag, 4 frames of 8
 		uint8_t counter = wram_.unk_1dc0b();
 		uint8_t frame = counter >= 0x18 ? 0x0c : counter >= 0x10 ? 0x08 : counter >= 0x08 ? 0x04 : 0x00;
-		home::copy(gb_, ROM(gb_, GolfPinFlagGfx) + frame * 16, wGolfPinFlagTiles, 4 * 16);
+		home::copy(gb_, ROM(gb_, GolfPinFlagGfx) + frame * 16, &mem_.golf_pin_flag_tiles(), 4 * 16);
 		wram_.unk_1dc0b() = static_cast<uint8_t>((wram_.unk_1dc0b() + 1) & 0x1f);
 		copy_vblank_func(ADDR_VBlank_1c9d1d + 0x0e, 0x2f);
 		break;

@@ -116,7 +116,7 @@ void ObjectLoader::despawn_all()
 			continue;
 		}
 		routines_.in_bank(BANK_DespawnObject, ADDR_DespawnObject,
-			[&] { despawn_object(gb_, static_cast<uint16_t>(object.addr() + OBJ_UNK_02)); });
+			[&] { despawn_object(gb_, object); });
 	}
 }
 
@@ -165,7 +165,7 @@ void ObjectLoader::load_group()
 	const RomPtr items = entry.with_addr(entry.word(0)), enemies = entry.with_addr(entry.word(2));
 	for (int i = 0; i < 6; i++)
 		mem_.item_data(i) = items[i];
-	home::copy_short(gb_, items + 6, wTempPals2 + 3 * PAL_SIZE, PAL_SIZE);
+	home::copy_short(gb_, items + 6, mem_.ob_pals(3), PAL_SIZE);
 
 	mem_[rVBK] = 1;
 	uint8_t &set = mem_.unk_ffa0();

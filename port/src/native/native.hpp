@@ -17,6 +17,7 @@
 #include "hooks.h"
 #include "syms.h"
 
+#include <cstddef>
 #include <cstdint>
 
 namespace wl3 {
@@ -254,6 +255,86 @@ inline uint8_t rom_read(GB *gb, uint8_t bank, uint16_t addr) { return RomPtr(gb,
 // RomPtr at a label: ROM(gb, Pals_86a4d)
 #define ROM(gb, label) ::wl3::RomPtr((gb), BANK_##label, ADDR_##label)
 
+// Whether from[i] is still in from's WRAM bank (or outside the WRAM). A copy
+// never leaves it in play; the fuzzer's garbage counts do, and can't be
+// compared then.
+inline bool in_state(GB *gb, const uint8_t *from, uint32_t i)
+{
+	const ptrdiff_t at = from - gb->wram[0];
+	if (at < 0 || at >= static_cast<ptrdiff_t>(sizeof(gb->wram)) || (at & 0xfff) + i < 0x1000)
+		return true;
+	gb->test.unrealistic = true;
+	return false;
+}
+
+// Where a copy reads: the ROM, the game's state, or an address (VRAM; and
+// RAM for the routines called with one)
+class Source {
+public:
+	Source(RomPtr rom) : rom_(rom), kind_(ROM_DATA) {}
+	Source(const uint8_t *bytes) : bytes_(bytes), kind_(BYTES) {}
+	Source(uint16_t addr) : addr_(addr), kind_(ADDRESS) {}
+	Source(int addr) : Source(static_cast<uint16_t>(addr)) {}
+
+	// whether it's an address in the ROM's switchable banks
+	bool in_romx() const { return kind_ == ADDRESS && addr_ >= 0x4000 && addr_ < 0x8000; }
+	uint16_t address() const { return addr_; }
+	Source operator+(int n) const
+	{
+		Source on = *this;
+		if (kind_ == BYTES)
+			on.bytes_ += n;
+		else if (kind_ == ROM_DATA)
+			on.rom_ += n;
+		else
+			on.addr_ = static_cast<uint16_t>(addr_ + n);
+		return on;
+	}
+	Source &operator+=(int n) { return *this = *this + n; }
+
+	uint8_t read(GB *gb, uint32_t i) const
+	{
+		if (kind_ == BYTES)
+			return in_state(gb, bytes_, i) ? bytes_[i] : 0xff;
+		if (kind_ == ROM_DATA)
+			return rom_[i];
+		return mem_read(gb, -1, static_cast<uint16_t>(addr_ + i));
+	}
+
+private:
+	const uint8_t *bytes_ = nullptr;
+	RomPtr rom_ = RomPtr(nullptr, 0, 0);
+	uint16_t addr_ = 0;
+	enum { ROM_DATA, BYTES, ADDRESS } kind_;
+};
+
+// Where a copy writes: the game's state, or an address (as Source's)
+class Place {
+public:
+	Place(uint8_t *bytes) : bytes_(bytes) {}
+	Place(uint16_t addr) : addr_(addr) {}
+	Place(int addr) : addr_(static_cast<uint16_t>(addr)) {}
+
+	void write(GB *gb, uint32_t i, uint8_t v) const
+	{
+		if (bytes_) {
+			if (in_state(gb, bytes_, i))
+				bytes_[i] = v;
+		} else
+			gb_write(gb, static_cast<uint16_t>(addr_ + i), v);
+	}
+	Place operator+(int n) const { return bytes_ ? Place(bytes_ + n) : Place(static_cast<uint16_t>(addr_ + n)); }
+	// i bytes on, an address staying in its page
+	Place in_page(uint32_t i) const
+	{
+		return bytes_ ? Place(bytes_ + i) : Place(static_cast<uint16_t>((addr_ & 0xff00) | static_cast<uint8_t>(addr_ + i)));
+	}
+
+private:
+	uint8_t *bytes_ = nullptr;
+	uint16_t addr_ = 0;
+};
+
 // The storage of the switchable WRAM bank with the state's things of bank
 // `bank`: that one, whichever is mapped. Under test it's the one mapped, as
 // for the asm, which may be run with any (see gb_switches_banks).
@@ -273,10 +354,26 @@ inline uint8_t *stored_struct(GB *gb, int bank, uint16_t addr, int size)
 		return wram_storage(gb, bank) + (addr - 0xd000);
 	if (addr >= 0xc000 && addr + size <= 0xd000)
 		return &gb->wram[0][addr - 0xc000];
-	static uint8_t nowhere[0x40];
+	if (addr >= 0xff80 && addr + size <= 0xffff)
+		return &gb->hram[addr - 0xff80];
+	static uint8_t nowhere[0x200];
 	gb->test.unrealistic = true;
 	return nowhere;
 }
+
+// A place in the level, in pixels
+struct Position {
+	Big16 y, x;
+};
+inline Position &position_at(GB *gb, uint16_t addr) // for the hooks
+{
+	return *reinterpret_cast<Position *>(stored_struct(gb, -1, addr, sizeof(Position)));
+}
+// A tile (or an attribute) for V-Blank to write to the BG map
+struct QueuedTile {
+	Big16 at;
+	uint8_t tile;
+};
 
 // The game's state by name: each a plain byte or word in the state's own
 // storage. The names come from the disassembly's labels (ram_fields.h,
@@ -311,8 +408,27 @@ public:
 	Big16 &bg_pointer() const { return field<Big16, 0>(wBGPtr); }
 	Big16 &sfx() const { return hram_field<Big16>(hSFXID); }
 	Big16 &music() const { return hram_field<Big16>(hMusicID); }
-	Big16 &pos_y() const { return hram_field<Big16>(hYPosHi); } // hPos
-	Big16 &pos_x() const { return hram_field<Big16>(hXPosHi); }
+	Position &point() const { return hram_field<Position>(hPos); } // the one being looked at
+	Big16 &pos_y() const { return point().y; }
+	Big16 &pos_x() const { return point().x; }
+	Position &block_point() const { return field<Position, 0>(wBlockPos); } // block_y and block_x
+	Position &backup_block_point() const { return field<Position, 0>(wBackupBlockPos); }
+	Little16 &picked_up_obj_x() const { return hram_field<Little16>(hPickedUpObjPos + 2); }
+	Big16 &level_time_word() const { return field<Big16, 0>(wLevelTime); } // minutes and seconds
+	Big16 &shown_best_time() const { return field<Big16, BANK_w3d511>(w3d511); }
+	// the saved checksums to try after wChecksum
+	Big16 &second_checksum() const { return field<Big16, 0>(wcee9); }
+	Big16 &third_checksum() const { return field<Big16, 0>(wceeb); }
+	Big16 &multi_block() const { return field<Big16, 0>(wcedc); } // the last block of a big one broken
+	// the credits': the next line's text, palettes and place
+	Big16 &credits_next_text() const { return field<Big16, 0>(wCreditsTextPtr); }
+	Big16 &credits_next_pals() const { return field<Big16, 0>(wCreditsPalsMapPtr); }
+	Big16 &credits_next_row() const { return field<Big16, 0>(wCreditsBGMapPtr); }
+	// how far the SFX and the music are to their next beat
+	Little16 &sfx_beat() const { return field<Little16, 3>(w3d008); }
+	Little16 &music_beat() const { return field<Little16, 3>(w3d00d); }
+	Little16 &golf_hole_x() const { return field<Little16, 1>(w1db82); } // in the hole's data
+	Big16 &golf_attributes_dest() const { return field<Big16, 1>(wdc11); } // where V-Blank loads them
 	// the path preview's: this level's paths
 	Little16 &preview_level_paths() const { return field<Little16, BANK_w2d889>(w2d889); }
 	uint8_t &preview_arrow_wait() const { return field<uint8_t, BANK_w2d880>(w2d880 + 8); }
@@ -330,13 +446,63 @@ public:
 	Little16 &object_data(int n) const { return field<Little16, BANK_wObjDataPointers>(static_cast<uint16_t>(wObjDataPointers + 2 * n)); }
 	// what a block in the room does (a routine of the block types)
 	Little16 &block_function(uint8_t block) const { return field<Little16, 0>(static_cast<uint16_t>(wBlockFunctionTable + block * 2)); }
+	QueuedTile &queued_tile(int n) const { return field<QueuedTile, 0>(static_cast<uint16_t>(wBGMapTileVRAM0Queue + n * 3)); }
+	// where the next block's tiles, or attributes, go in their queue
+	Big16 &tile_queue_place(bool attributes) const { return field<Big16, 0>(attributes ? wc0b3 : wcce7); }
+	uint8_t &golf_best_scores(int course) const { return *bytes<0>(wGolfBestScores + course); }
+	uint8_t &golf_terrain_blocks(int block) const { return *bytes<1>(wGolfTerrainBlocks + block); }
 	// where the Hidden Figure's hands go back to
 	Little16 &hand_home_y(bool right) const { return field<Little16, 1>(right ? w1d156 : w1d152); }
 	Little16 &hand_home_x(bool right) const { return field<Little16, 1>(static_cast<uint16_t>((right ? w1d156 : w1d152) + 2)); }
 
+	// The buffers, from their n-th palette, line, cell...
+	// the palettes to show: BG and objects'
+	uint8_t *bg_pals(int pal = 0) const { return bytes<0>(wTempPals1 + pal * PAL_SIZE); }
+	uint8_t *ob_pals(int pal = 0) const { return bytes<0>(wTempPals2 + pal * PAL_SIZE); }
+	// the ones on the screen as they fade
+	uint8_t *shown_bg_pals(int pal = 0) const { return bytes<0>(wTempBGPals + pal * PAL_SIZE); }
+	uint8_t *shown_ob_pals(int pal = 0) const { return bytes<0>(wTempOBPals + pal * PAL_SIZE); }
+	// the overworld's map: its tiles and their attributes, and the tiles'
+	// graphics kept after them
+	uint8_t *map_tiles(int row = 0, int col = 0) const { return bytes<BANK_wTilemap>(wTilemap + row * TILEMAP_WIDTH + col); }
+	uint8_t *map_attributes(int row = 0, int col = 0) const { return bytes<BANK_wAttrmap>(wAttrmap + row * TILEMAP_WIDTH + col); }
+	uint8_t *map_tile_gfx(int tile) const { return bytes<BANK_wTilemap>(wTilemap + tile * TILE_SIZE); }
+	uint8_t *map_attribute_gfx(int tile) const { return bytes<BANK_wAttrmap>(wAttrmap + tile * TILE_SIZE); }
+	// the scenes' text: all of it, the 4 lines of the text box, blank ones
+	uint8_t *scene_text(int line = 0) const { return bytes<BANK_wTextBuffer>(wTextBuffer + line * TEXT_LINE_LENGTH); }
+	uint8_t *text_box(int line = 0) const { return bytes<BANK_wText>(wText + line * TEXT_LINE_LENGTH); }
+	uint8_t *blank_text() const { return bytes<BANK_wClearedTextBuffer>(wClearedTextBuffer); }
+	// a map tile's attribute (they are 3 pages below the tiles)
+	uint8_t &attribute_of(uint8_t *map_tile) const { return *(map_tile - (wTilemap - wAttrmap)); }
+	// what the save keeps: treasures by bit, best times, coins by level's bit
+	uint8_t &treasures_collected(int n) const { return *bytes<BANK_wTreasuresCollected>(wTreasuresCollected + n); }
+	uint8_t &musical_coin_flags(int n) const { return *bytes<BANK_wMusicalCoinFlags>(wMusicalCoinFlags + n); }
+	Big16 &best_time(int level) const { return field<Big16, BANK_wLevelTimeAttackScores>(static_cast<uint16_t>(wLevelTimeAttackScores + level * 2)); }
+
+	// i bytes after start, in its page of $100 bytes (as the asm's inc l)
+	uint8_t &in_page(uint8_t *start, int i) const
+	{
+		const auto at = static_cast<size_t>(start - gb_->wram[0]);
+		return gb_->wram[0][(at & ~size_t{0xff}) | static_cast<uint8_t>(at + static_cast<size_t>(i))];
+	}
+
+	// where a byte of the state is in the original's address space, for what
+	// keeps it as an address (the palette and HDMA configs)
+	uint16_t address(const uint8_t *byte) const
+	{
+		for (int bank = 0; bank < 8; bank++) {
+			ptrdiff_t at = byte - gb_->wram[bank];
+			if (at >= 0 && at < 0x1000)
+				return static_cast<uint16_t>((bank ? 0xd000 : 0xc000) + at);
+		}
+		return static_cast<uint16_t>(0xff80 + (byte - gb_->hram));
+	}
+
 	GB *gb() const { return gb_; }
 
 protected:
+	template <int BANK>
+	uint8_t *bytes(int label) const { return &field<uint8_t, BANK>(static_cast<uint16_t>(label)); }
 	template <class T, int BANK>
 	T &field(uint16_t label) const
 	{
@@ -399,8 +565,20 @@ public:
 	class SceneObject scene_object(int n) const; // 1 to 15, 0 the current one (wCurSceneObj)
 	class SceneObject scene_object_at(uint16_t base) const;
 	class SceneObject ui_object(int n) const; // the overworld's bars' (wOWUIObj1 on), 1 to 8
+	class SpriteOam shadow(int n) const; // the cutscenes' two, over the current object
+	class SceneObject scene_wario() const; // Wario in the scenes (wSceneWario)
+	class SceneObject map_wario() const; // Wario on the map (w2d100)
+	class SceneObject compass() const; // wCompassObj
+	class SceneObject bar_coin() const; // the bottom bar's 8 coin (over the compass)
+	class SceneObject preview_arrow() const; // the path preview's arrow being moved
+	class SceneObject preview_arrow(int n) const; // and each one's slot
+	uint8_t *preview_arrow_slot(int n) const { return &unk_2d800() + n * 0x20; } // $20 bytes
 	class HdmaConfig hdma_config(uint16_t base) const; // wHDMA or w2d0b5
 	class PalConfig pal_config(uint16_t base) const; // wPalConfig1 or 2
+	class PalConfig bg_pal_config() const; // the BG palettes to load or fade
+	class PalConfig ob_pal_config() const; // the objects'
+	class HdmaConfig scene_hdma() const; // tiles for V-Blank to load (wHDMA)
+	class HdmaConfig name_hdma() const; // and the level names' and bars' (w2d0b5)
 	class ObjectSlot object_slot(int n) const;
 	class ObjectSlot current_object() const;
 	class Particle particle(int n) const; // of MAX_NUM_PARTICLES

@@ -19,6 +19,10 @@ private:
 	void fill_bg_pals(); // _GolfBuilding.FillBGPalettes
 	void leave(); // Func_adbfe.exit
 	void step(); // Func_adbfe.Func_adc2f
+	// the scene's state, in a palette fade's bytes (unused here)
+	uint8_t &scene_phase() const { return mem_.pal_fade6_colour2_green_current(); }
+	uint8_t &scene_step() const { return mem_.pal_fade6_colour2_green_target(); }
+	uint8_t &scene_frames() const { return mem_.pal_fade6_colour2_green_sign(); }
 };
 
 } // namespace wl3::overworld

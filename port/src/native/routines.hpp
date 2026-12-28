@@ -31,6 +31,15 @@ public:
 		return bank_ < 0 ? RomPtr::mapped(gb_, src) : RomPtr(gb_, static_cast<uint8_t>(bank_), src);
 	}
 
+	// the same, for what a copy reads: an address in the switchable banks is
+	// in the module's bank, or the one given
+	Source source(Source src, uint8_t bank = 0) const
+	{
+		if (!src.in_romx())
+			return src;
+		return bank ? RomPtr(gb_, bank, src.address()) : rom(src.address());
+	}
+
 	// any routine, by address (one in a ROMX bank runs from the bank mapped)
 	void call(uint16_t addr)
 	{
@@ -88,92 +97,50 @@ public:
 	void load_backup_vram() { home::load_backup_vram(gb_); }
 
 	// decompresses src from the given ROM bank (wTempBank) to dest
-	void far_decompress(uint8_t bank, uint16_t src, uint16_t dest)
+	void far_decompress(uint8_t bank, uint16_t src, Place dest)
 	{
 		Memory(gb_).temp_bank() = bank;
 		home::far_decompress(gb_, src, dest);
 	}
 
-	// decompresses src (from the ROM bank mapped) to dest
-	void decompress(uint16_t src, uint16_t dest)
-	{
-		home::decompress(gb_, rom(src), dest);
-	}
+	void decompress(RomPtr src, Place dest) { home::decompress(gb_, src, dest); }
+	// from the module's bank
+	void decompress(uint16_t src, Place dest) { decompress(rom(src), dest); }
 
 	// copies count bytes from src, in the ROM bank wTempBank, to dest
-	void far_copy(uint16_t src, uint16_t dest, uint16_t count)
+	void far_copy(uint16_t src, Place dest, uint16_t count)
 	{
 		home::far_copy(gb_, src, dest, count ? count : 0x10000);
 	}
 
-	void copy(uint16_t src, uint16_t dest, uint8_t count)
+	// a count of 0 is 256
+	void copy(Source src, Place dest, uint8_t count)
 	{
-		home::copy(gb_, rom(src), dest, count ? count : 0x100);
-	}
-
-	// from ROM by bank (a label: ROM(gb_, Label))
-	void copy(RomPtr src, uint16_t dest, uint8_t count)
-	{
-		home::copy(gb_, src, dest, count ? count : 0x100);
-	}
-
-	void decompress(RomPtr src, uint16_t dest)
-	{
-		home::decompress(gb_, src, dest);
+		home::copy(gb_, source(src), dest, count ? count : 0x100);
 	}
 
 	// CopyHLToDE_BC and CopyHLToDE_Short, with bank mapped (farcall) or
 	// from the bank mapped (bank 0)
-	void copy_bc(uint16_t src, uint16_t dest, uint16_t count, uint8_t bank = 0)
+	void copy_bc(Source src, Place dest, uint16_t count, uint8_t bank = 0)
 	{
-		RomPtr from = bank ? RomPtr(gb_, bank, src) : rom(src);
-		auto copy = [&] { home::copy(gb_, from, dest, count ? count : 0x10000); };
+		auto copy = [&] { home::copy(gb_, source(src, bank), dest, count ? count : 0x10000); };
 		if (bank)
 			home::farcall(gb_, bank, ADDR_CopyHLToDE_BC, copy);
 		else
 			copy();
 	}
 
-	void copy_bc(RomPtr src, uint16_t dest, uint16_t count, uint8_t bank = 0)
+	void copy_short(Source src, Place dest, uint8_t count, uint8_t bank = 0)
 	{
-		auto copy = [&] { home::copy(gb_, src, dest, count ? count : 0x10000); };
-		if (bank)
-			home::farcall(gb_, bank, ADDR_CopyHLToDE_BC, copy);
-		else
-			copy();
-	}
-
-	void copy_short(uint16_t src, uint16_t dest, uint8_t count, uint8_t bank = 0)
-	{
-		RomPtr from = bank ? RomPtr(gb_, bank, src) : rom(src);
-		auto copy = [&] { home::copy_short(gb_, from, dest, count); };
+		auto copy = [&] { home::copy_short(gb_, source(src, bank), dest, count); };
 		if (bank)
 			home::farcall(gb_, bank, ADDR_CopyHLToDE_Short, copy);
 		else
 			copy();
 	}
 
-	void copy_short(RomPtr src, uint16_t dest, uint8_t count, uint8_t bank = 0)
-	{
-		auto copy = [&] { home::copy_short(gb_, src, dest, count); };
-		if (bank)
-			home::farcall(gb_, bank, ADDR_CopyHLToDE_Short, copy);
-		else
-			copy();
-	}
-
-	void load_pals_to_temp_pals1(RomPtr pals) { home::load_pals_to_temp_pals1(gb_, pals); }
-	void load_pals_to_temp_pals2(RomPtr pals) { home::load_pals_to_temp_pals2(gb_, pals); }
-
-	void load_pals_to_temp_pals1(uint16_t pals)
-	{
-		home::load_pals_to_temp_pals1(gb_, rom(pals));
-	}
-
-	void load_pals_to_temp_pals2(uint16_t pals)
-	{
-		home::load_pals_to_temp_pals2(gb_, rom(pals));
-	}
+	void load_bg_pals(Source pals) { home::load_bg_pals(gb_, source(pals)); }
+	void load_ob_pals(Source pals) { home::load_ob_pals(gb_, source(pals)); }
 
 	void play_new_music(uint16_t music) { audio::play_new_music(gb_, music); }
 
@@ -189,12 +156,12 @@ public:
 
 	// Golf objects (src/home/load_golf_sprite.asm). True when the
 	// animation finished.
-	bool update_golf_object_animation(uint16_t frameset, uint16_t duration)
+	bool update_golf_object_animation(uint16_t frameset, uint8_t *animation)
 	{
-		return home::update_golf_object_animation(gb_, frameset, duration, nullptr, BANK_Func_1c86f8); // golf's framesets, in its bank
+		return home::update_golf_object_animation(gb_, frameset, animation, nullptr, BANK_Func_1c86f8); // golf's framesets, in its bank
 	}
 
-	void load_golf_sprite(uint16_t sprite)
+	void load_golf_sprite(const uint8_t *sprite)
 	{
 		home::load_golf_sprite(gb_, sprite, BANK_OAM_1ca6cf); // the golf objects' tables' bank
 	}

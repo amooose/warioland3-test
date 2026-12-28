@@ -47,8 +47,7 @@ Events::Unlocked Events::event_unlocked(uint8_t event)
 {
 	load_event_treasures(event);
 	Unlocked result = {true, true};
-	for (uint16_t slot : {w2dffd, w2dffe, w2dfff}) { // CheckEventTreasure
-		uint8_t treasure = mem_[slot];
+	for (uint8_t treasure : {mem_.unk_2dffd(), mem_.unk_2dffe(), mem_.unk_2dfff()}) { // CheckEventTreasure
 		if (treasure == INVALID_TREASURE)
 			continue;
 		if (treasure == wram_.last_transition_param()) {
@@ -178,9 +177,9 @@ void Events::show_missing_treasure_indicators()
 				uint16_t coords = map_level_coords(gb_, mem_.unk_2dffe());
 				wram_.owy_coord1() = mem_[coords];
 				wram_.owx_coord1() = mem_[coords + 1];
-				uint16_t tile = home::ow_coord_in_tilemap(gb_, wOWCoords1);
-				mem_[tile] = 0x7b;
-				mem_[static_cast<uint16_t>(tile - 0x300)] = 0x0d; // its attribute
+				uint8_t *tile = home::ow_map_tile(gb_, wram_.owy_coord1(), wram_.owx_coord1());
+				*tile = 0x7b;
+				mem_.attribute_of(tile) = 0x0d;
 			}
 		}
 		skip = false;

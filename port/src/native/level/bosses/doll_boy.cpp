@@ -144,7 +144,7 @@ void DollBoy::init()
 
 void DollBoy::copy_pals(uint16_t pals)
 {
-	copy_and_apply_ob_pals(pals, wTempPals2 + 4 * PAL_SIZE, 2, 4);
+	copy_and_apply_ob_pals(pals, mem_.ob_pals(4), 2, 4);
 }
 
 void DollBoy::after_fall()

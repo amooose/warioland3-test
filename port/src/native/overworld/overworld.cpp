@@ -152,7 +152,7 @@ void Overworld::set_compass()
 // LoadCompassSprite
 void Overworld::load_compass()
 {
-	home::load_ow_sprite_with_scroll(gb_, BANK_OAM_aa580, ADDR_OAM_aa580, wCompassObj);
+	home::load_ow_sprite_with_scroll(gb_, BANK_OAM_aa580, ADDR_OAM_aa580, mem_.compass());
 }
 
 // The level for wOWLevel: its variant (by the treasures that change it)
@@ -445,18 +445,17 @@ void Overworld::finish_map_side()
 void Overworld::show_top_bar()
 {
 	constexpr uint16_t WINDOW_ROWS = v0BGMap0 + 30 * TILEMAP_WIDTH;
-	constexpr uint16_t TILES = wAttrmap + 21 * TILEMAP_WIDTH;
-	constexpr uint16_t ATTRS = wAttrmap + 19 * TILEMAP_WIDTH;
-	routines_.copy(WINDOW_ROWS, TILES, 2 * TILEMAP_WIDTH);
+	uint8_t *tiles = mem_.map_attributes(21), *attrs = mem_.map_attributes(19);
+	routines_.copy(WINDOW_ROWS, tiles, 2 * TILEMAP_WIDTH);
 	set_vram1(true);
-	routines_.copy(WINDOW_ROWS, ATTRS, 2 * TILEMAP_WIDTH);
+	routines_.copy(WINDOW_ROWS, attrs, 2 * TILEMAP_WIDTH);
 	set_vram1(false);
 	if (wram_.ow_bars_state() != OWBARS_INPUT_TOP)
 		return;
 	TopBar(gb_).init_buttons();
-	routines_.copy(TILES, WINDOW_ROWS, 2 * TILEMAP_WIDTH);
+	routines_.copy(tiles, WINDOW_ROWS, 2 * TILEMAP_WIDTH);
 	set_vram1(true);
-	routines_.copy(ATTRS, WINDOW_ROWS, 2 * TILEMAP_WIDTH);
+	routines_.copy(attrs, WINDOW_ROWS, 2 * TILEMAP_WIDTH);
 	set_vram1(false);
 	wram_.transition_param() = wram_.unk_2d02c();
 	home::play_overworld_music(gb_);
@@ -574,8 +573,8 @@ void Overworld::copy_level_name_gfx(uint16_t dest)
 void Overworld::load_bg_maps(uint8_t tilemap_bank, uint16_t tilemap, uint8_t attrmap_bank, uint16_t attrmap)
 {
 	wram_.unk_2dfff() = tilemap_bank;
-	decompress(attrmap_bank, attrmap, wAttrmap, true);
-	decompress(tilemap_bank, tilemap, w3d500);
+	decompress(attrmap_bank, attrmap, mem_.map_attributes(), true);
+	decompress(tilemap_bank, tilemap, mem_.map_tiles());
 }
 
 void Overworld::load_common_gfx()
@@ -641,8 +640,8 @@ void Overworld::load_map_side_pals(bool scene)
 	}
 	if (wram_.is_night())
 		bg = static_cast<uint16_t>(bg + 24 * PAL_SIZE); // night
-	routines_.load_pals_to_temp_pals1(RomPtr(gb_, BANK_Pals_84000, bg)); // bank21's palettes
-	routines_.load_pals_to_temp_pals2(ROM(gb_, Pals_84900) + side * 8 * PAL_SIZE);
+	routines_.load_bg_pals(RomPtr(gb_, BANK_Pals_84000, bg)); // bank21's palettes
+	routines_.load_ob_pals(ROM(gb_, Pals_84900) + side * 8 * PAL_SIZE);
 	if (scene && wram_.ow_exit_unlocked())
 		Palettes(gb_).load_grey();
 }
@@ -671,35 +670,32 @@ void Overworld::load_east_maps()
 
 void Overworld::write_bg_map_from_wram()
 {
-	routines_.copy_bc(wTilemap, v0BGMap0, 19 * TILEMAP_WIDTH);
+	routines_.copy_bc(mem_.map_tiles(), v0BGMap0, 19 * TILEMAP_WIDTH);
 	set_vram1(true);
-	routines_.copy_bc(wAttrmap, v1BGMap0, 19 * TILEMAP_WIDTH);
+	routines_.copy_bc(mem_.map_attributes(), v1BGMap0, 19 * TILEMAP_WIDTH);
 	set_vram1(false);
 }
 
 // the clouds' starting state
 void Overworld::reset_clouds()
 {
-	wram_.unk_2d032() = 0x1e;
-	wram_.unk_2d035() = 0x04;
-	wram_.unk_2d038() = 0x24;
-	wram_.unk_2d03b() = 0x24;
-	wram_.unk_2d03e() = 0x0e;
-	wram_.unk_2d041() = 0x14;
-	for (uint16_t addr : {w2d031, wCloudType, w2d049, w2d033, w2d036, w2d039, w2d03c, w2d03f,
-		 w2d042, w2d034, w2d037, w2d03a, w2d03d, w2d040, w2d043})
-		mem_[addr] = 0;
-	wram_.unk_2d046() = 0x10;
+	static constexpr uint8_t PERIODS[4] = {0x1e, 0x04, 0x24, 0x24};
+	for (int n = 0; n < 4; n++)
+		big_cloud(gb_, n).start(PERIODS[n]);
+	sea(gb_).start(0x0e);
+	small_clouds(gb_).start(0x14);
+	wram_.unk_2d031() = 0;
+	wram_.cloud_type() = 0;
+	wram_.unk_2d049() = 0;
+	cliffs(gb_).start(0x10);
 	wram_.unk_2d044().hi() = 0;
-	wram_.unk_2d047() = 0;
-	wram_.unk_2d048() = 0;
 	switch (wram_.cur_map_side()) {
 	case WEST:
 	case EAST:
 		wram_.cloud_type() = 0x01;
 		break;
 	case SOUTH:
-		wram_.unk_2d03b() = 0x04;
+		big_cloud(gb_, 3).period() = 0x04;
 		break;
 	}
 }
@@ -707,7 +703,7 @@ void Overworld::reset_clouds()
 void Overworld::clear_pal7_colours()
 {
 	for (int i = 0; i < 6; i++)
-		mem_[static_cast<uint16_t>(wTempPals1 + PAL_SIZE * 7 + COLOR_SIZE * 1 + i)] = 0;
+		mem_.bg_pals(7)[COLOR_SIZE * 1 + i] = 0;
 }
 
 } // namespace wl3::overworld

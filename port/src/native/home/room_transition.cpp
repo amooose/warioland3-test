@@ -5,16 +5,14 @@
 #include "../routines.hpp"
 #include "wario.hpp"
 
-#include <initializer_list>
 
 namespace wl3::home {
 
 void trigger_room_transition(GB *gb)
 {
 	Memory mem(gb);
-	for (uint16_t at : {wGrabState, wRoomPalCycleDuration, wRoomAnimatedPalsEnabled, wWaterCurrent,
-			wLastWaterCurrent, wCurWaterCurrent, wBossState, wIsBossBattle})
-		mem[at] = 0;
+	zero(mem.grab_state(), mem.room_pal_cycle_duration(), mem.room_animated_pals_enabled(), mem.water_current(),
+		mem.last_water_current(), mem.cur_water_current(), mem.boss_state(), mem.is_boss_battle());
 	mem.is_intangible() = TRUE;
 
 	uint8_t param = mem.room_transition_param();

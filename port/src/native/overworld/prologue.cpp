@@ -8,7 +8,7 @@
 
 namespace wl3::overworld {
 
-void Prologue::far_copy(uint8_t bank, uint16_t src, uint16_t dest, uint8_t count)
+void Prologue::far_copy(uint8_t bank, uint16_t src, uint8_t *dest, uint8_t count)
 {
 	home::copy_far_bytes(gb_, bank, src, dest, count);
 }
@@ -34,9 +34,9 @@ void Prologue::place_music_box()
 // them and the first object palette
 void Prologue::load_pals(uint16_t pals)
 {
-	far_copy(BANK_Pals_86a0d, pals, wTempPals1, 8 * PAL_SIZE);
-	SceneCommon(gb_).set_pal_config(wPalConfig1, ADDR_Data_ac9f5);
-	SceneCommon(gb_).set_pal_config(wPalConfig2, ADDR_Data_ac9ff);
+	far_copy(BANK_Pals_86a0d, pals, mem_.bg_pals(), 8 * PAL_SIZE);
+	SceneCommon(gb_).set_pal_config(mem_.bg_pal_config(), ADDR_Data_ac9f5);
+	SceneCommon(gb_).set_pal_config(mem_.ob_pal_config(), ADDR_Data_ac9ff);
 	next_step();
 }
 
@@ -45,7 +45,7 @@ void Prologue::hdma(uint8_t vram_bank, uint16_t src, uint8_t dest_hi, uint8_t mo
 {
 	mem_.hdma_dest_vram_bank() = vram_bank;
 	mem_.hdma_bank() = BANK_TempleTilemap;
-	mem_.hdma_config(wHDMA).set(src, static_cast<uint16_t>(dest_hi << 8), mode);
+	mem_.scene_hdma().set(src, static_cast<uint16_t>(dest_hi << 8), mode);
 	next_step();
 }
 
@@ -71,13 +71,13 @@ void Prologue::load()
 
 	// the prologue's text to the buffer
 	if (mem_.language())
-		decompress(BANK_TextEN_HiddenFigureAreYouAware, ADDR_TextEN_HiddenFigureAreYouAware, wTextBuffer);
+		decompress(BANK_TextEN_HiddenFigureAreYouAware, ADDR_TextEN_HiddenFigureAreYouAware, mem_.scene_text());
 	else
-		decompress(BANK_TextJP_HiddenFigureAreYouAware, ADDR_TextJP_HiddenFigureAreYouAware, wTextBuffer);
+		decompress(BANK_TextJP_HiddenFigureAreYouAware, ADDR_TextJP_HiddenFigureAreYouAware, mem_.scene_text());
 	common.fill_cleared_text_buffer();
 
-	home::fill(gb_, wTempPals1, 0, 8 * PAL_SIZE);
-	home::fill(gb_, wTempPals2, 0, 8 * PAL_SIZE);
+	home::fill(gb_, mem_.bg_pals(), 0, 8 * PAL_SIZE);
+	home::fill(gb_, mem_.ob_pals(), 0, 8 * PAL_SIZE);
 
 	// the scene's Wario
 	mem_.scene_wario_y_coord() = 96; // y
@@ -140,7 +140,7 @@ void Prologue::step()
 		object(8).x() = 80;
 		set_state(object(8), 0x0d);
 		set_state(object(3), 0x00);
-		far_copy(BANK_Pals_86a8d, ADDR_Pals_86a8d, wTempOBPals, PAL_SIZE);
+		far_copy(BANK_Pals_86a8d, ADDR_Pals_86a8d, mem_.shown_ob_pals(), PAL_SIZE);
 		load_pals(ADDR_Pals_86a0d);
 		return;
 	case 13: music_box_close_up(); return; // Func_ae1de
@@ -152,7 +152,7 @@ void Prologue::step()
 		place_music_box();
 		set_state(object(1), 0x0e);
 		set_state(object(8), 0x00);
-		routines_.copy(wTempPals2, wTempOBPals, PAL_SIZE);
+		routines_.copy(mem_.ob_pals(), mem_.shown_ob_pals(), PAL_SIZE);
 		load_pals(ADDR_Pals_869cd);
 		return;
 	case 15: sucked_into_music_box(); return; // Prologue_WarioSuckedIntoMusicBox
@@ -410,10 +410,10 @@ void Prologue::sucked_into_music_box()
 		return;
 	case 5: // .WarioShortHopBack
 		if (frames == 0x01) { // .hop_up
-			--mem_.scene_wario();
+			--mem_.scene_wario().y();
 			--mem_.owui_obj1_x_coord();
 		} else if (frames == 0x05) { // .hop_down
-			++mem_.scene_wario();
+			++mem_.scene_wario().y();
 			--mem_.owui_obj1_x_coord();
 		} else if (frames >= 0x30) {
 			next_sub();
@@ -455,11 +455,11 @@ void Prologue::sucked_into_music_box()
 		cur_object().x() = static_cast<uint8_t>(mem_.scene_wario_x_coord() + 2);
 		set_state(cur_object(), 0x15);
 		constexpr uint16_t GREY = 28 | 28 << 5 | 28 << 10;
-		for (uint16_t i = 0; i < 4; i++) {
-			mem_[wTempOBPals + i * 2] = static_cast<uint8_t>(GREY);
-			mem_[wTempOBPals + i * 2 + 1] = static_cast<uint8_t>(GREY >> 8);
+		for (int i = 0; i < 4; i++) {
+			mem_.shown_ob_pals()[i * 2] = static_cast<uint8_t>(GREY);
+			mem_.shown_ob_pals()[i * 2 + 1] = static_cast<uint8_t>(GREY >> 8);
 		}
-		SceneCommon(gb_).set_pal_config(wPalConfig2, ADDR_Data_ac9ff);
+		SceneCommon(gb_).set_pal_config(mem_.ob_pal_config(), ADDR_Data_ac9ff);
 		next_sub();
 		return;
 	}
@@ -705,7 +705,7 @@ void Prologue::fall_from_plane()
 void Prologue::bounce()
 {
 	if (mem_.unk_2d894() && (sub_frames() & 0x03)) {
-		if (home::apply_ow_movement(gb_, wSceneWario, ADDR_Data_aed06, false, mem_.code_bank()).finished)
+		if (home::apply_ow_movement(gb_, mem_.scene_wario(), ADDR_Data_aed06, false, mem_.code_bank()).finished)
 			mem_.unk_2d894() = 0;
 	}
 	uint8_t &action = mem_.unk_2d892();

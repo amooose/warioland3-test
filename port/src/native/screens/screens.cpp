@@ -75,7 +75,7 @@ void LanguageSelection::init()
 	routines_.in_bank(BANK_LoadFontPals, ADDR_LoadFontPals, [&] { engine::load_font_pals(gb_); });
 	routines_.in_bank(BANK_LoadFontTiles, ADDR_LoadFontTiles, [&] { engine::load_font_tiles(gb_); });
 	routines_.in_bank(BANK_LoadLanguageSelectionText, ADDR_LoadLanguageSelectionText, [&] { engine::load_language_selection_text(gb_); });
-	routines_.copy(RomPtr(gb_, BANK_VBlank_LanguageSelection, VBLANK_LANGUAGE_FUNC), wVBlankFunc, VBLANK_LANGUAGE_FUNC_SIZE);
+	home::set_vblank_function(gb_, RomPtr(gb_, BANK_VBlank_LanguageSelection, VBLANK_LANGUAGE_FUNC), VBLANK_LANGUAGE_FUNC_SIZE);
 
 	wram_.scy() = 0;
 	mem_[rSCY] = 0;
@@ -150,8 +150,8 @@ void Perfect::init()
 	routines_.disable_lcd();
 	home::fill_bg_map0(gb_, 0x7f);
 	routines_.clear_virtual_oam();
-	routines_.load_pals_to_temp_pals1(ROM(gb_, Pals_dc173));
-	routines_.load_pals_to_temp_pals2(ROM(gb_, Pals_dc1fb));
+	routines_.load_bg_pals(ROM(gb_, Pals_dc173));
+	routines_.load_ob_pals(ROM(gb_, Pals_dc1fb));
 	mem_[rVBK] = 0;
 	routines_.decompress(ROM(gb_, PerfectGfx), v0Tiles0);
 	mem_[rVBK] = VRAM1;
@@ -225,7 +225,7 @@ void Perfect::next_colours()
 // the last three palettes of wTempPals1
 void Perfect::set_colours(uint16_t pals)
 {
-	routines_.copy_short(pals, wTempPals1 + 5 * PAL_SIZE, 3 * PAL_SIZE);
+	routines_.copy_short(pals, mem_.bg_pals(5), 3 * PAL_SIZE);
 }
 
 void Perfect::draw_sprite()

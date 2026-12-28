@@ -38,12 +38,12 @@ bool pan_intro_background_layers(GB *gb)
 		return false;
 	static const struct {
 		uint8_t ly;
-		uint16_t scx;
+		Field scx;
 	} layers[] = {
-		{0x5b, wIntroBGXOffsetFar},    // after the sky
-		{0x63, wIntroBGXOffsetCentre}, // the far layer
-		{0x73, wIntroBGXOffsetNear},   // the centre layer
-		{0x83, wSCX},                  // the near layer
+		{0x5b, &GameState::intro_bgx_offset_far},    // after the sky
+		{0x63, &GameState::intro_bgx_offset_centre}, // the far layer
+		{0x73, &GameState::intro_bgx_offset_near},   // the centre layer
+		{0x83, &GameState::scx},                  // the near layer
 	};
 	for (const auto &layer : layers)
 		scroll_after(gb, layer.ly, mem[layer.scx], mem[rSCY]);

@@ -11,19 +11,19 @@
 
 namespace wl3::home {
 
-uint16_t ow_coord_in_tilemap(GB *gb, uint16_t pos)
+uint8_t *ow_map_tile(GB *gb, uint8_t y_pos, uint8_t x_pos)
 {
 	Memory mem(gb);
-	uint8_t y = mem[pos] & 0xf8;
+	uint8_t y = y_pos & 0xf8;
 	uint8_t rows = static_cast<uint8_t>(y << 2 | y >> 6); // rlca / rlca: y / 8 * 32
-	uint8_t x = mem[pos + 1] & 0xf8;
+	uint8_t x = x_pos & 0xf8;
 	x = static_cast<uint8_t>(x << 1 | x >> 7); // rlca
 	x = static_cast<uint8_t>(x << 4 | x >> 4); // swap: x / 8
 	uint8_t lo = static_cast<uint8_t>(x + (rows & 0xf0));
 	mem.ow_tilemap_ptr().lo() = lo;
-	uint8_t hi = static_cast<uint8_t>((rows & 0x0f) + (wTilemap >> 8));
-	mem.ow_tilemap_ptr().hi() = hi;
-	return static_cast<uint16_t>(hi << 8 | lo);
+	uint8_t *tile = mem.map_tiles() + ((rows & 0x0f) << 8 | lo);
+	mem.ow_tilemap_ptr().hi() = static_cast<uint8_t>(mem.address(tile) >> 8);
+	return tile;
 }
 
 uint16_t load_level_name(GB *gb, uint8_t side, uint8_t index)
@@ -34,11 +34,7 @@ uint16_t load_level_name(GB *gb, uint8_t side, uint8_t index)
 	uint8_t side_hi = static_cast<uint8_t>(side << 4 | side >> 4); // swap: *$10
 	uint16_t src = static_cast<uint16_t>(ADDR_LevelNamesJPGfx + (side_hi << 8)); // aka LevelNamesENGfx
 	src = static_cast<uint16_t>(src + (static_cast<uint8_t>(index * 2) << 8));
-	mem.unk_2d0b5_source_hi() = static_cast<uint8_t>(src >> 8);
-	mem.unk_2d0b5_source_lo() = static_cast<uint8_t>(src);
-	mem.unk_2d0b5_dest_hi() = 0x15;
-	mem.unk_2d0b5_dest_lo() = 0;
-	mem.unk_2d0b5_mode() = 32 - 1; // 32 dma_tiles
+	mem.name_hdma().set(src, 0x1500, 32 - 1); // 32 dma_tiles
 	return src;
 }
 
@@ -46,7 +42,7 @@ void start_hdma(GB *gb, uint8_t bank)
 {
 	Memory mem(gb);
 	mem[rVBK] = BANK_v1Tiles0; // BANK("VRAM1")
-	vram_dma_from(gb, bank, w2d0b5);
+	vram_dma_from(gb, bank, mem.name_hdma());
 	mem.hdma_bank() = 0;
 }
 
@@ -59,10 +55,9 @@ void load_far_bg_map(GB *gb, uint8_t bank, uint16_t src)
 	bankswitch(gb, rom, ADDR_LoadFarBGMap);
 }
 
-PalConfigEnd apply_pal_config(GB *gb, uint16_t config)
+PalConfigEnd apply_pal_config(GB *gb, const PalConfig &pals)
 {
 	Memory mem(gb);
-	PalConfig pals = mem.pal_config(config);
 	uint8_t reg = pals.reg();
 	pals.reg() = 0;
 	mem[static_cast<uint16_t>(0xff00 | reg)] = pals.index();
@@ -174,8 +169,10 @@ PORT(GetByteFromPointerInHL)
 PORT(GetOWCoordInTilemap)
 {
 	uint16_t pos = REG_HL(gb);
-	uint8_t y = Memory(gb)[pos] & 0xf8;
-	uint16_t tile = ow_coord_in_tilemap(gb, pos);
+	Memory mem(gb);
+	uint8_t y = mem[pos] & 0xf8;
+	ow_map_tile(gb, mem[pos], mem[static_cast<uint16_t>(pos + 1)]);
+	uint16_t tile = mem.ow_tilemap_ptr();
 	uint8_t rows = static_cast<uint8_t>(y << 2 | y >> 6);
 	CPU &cpu = gb->cpu;
 	cpu.b = rows & 0x0f;
@@ -265,7 +262,7 @@ PORT(LoadFarBGMap)
 // the last dec b's (carry clear from the xor a)
 PORT(ApplyPalConfig)
 {
-	PalConfigEnd end = apply_pal_config(gb, REG_HL(gb));
+	PalConfigEnd end = apply_pal_config(gb, wl3::PalConfig(gb, REG_HL(gb)));
 	CPU &cpu = gb->cpu;
 	SET_HL(gb, end.src);
 	cpu.b = 0;

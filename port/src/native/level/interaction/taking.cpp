@@ -108,7 +108,7 @@ void Interactions::vanish_other_objects()
 {
 	for (int n = 0; n < NUM_OBJECTS; n++) {
 		const ObjectSlot other = mem_.object_slot(n);
-		if (other.active() && static_cast<uint8_t>(wObjects + n * OBJ_STRUCT_LENGTH) != mem_.obj_ptr().lo())
+		if (other.active() && static_cast<uint8_t>(other.addr()) != mem_.obj_ptr().lo())
 			other.action() = OBJACTION_VANISH_TREASURE;
 	}
 }

@@ -500,8 +500,11 @@ uint8_t Shoot::kick_offset(uint16_t offsets)
 		unrealistic();
 	const RomPtr table = routines_.rom(offsets);
 	const uint8_t a = table[var3()];
-	if (a == 0x80)
+	if (a == 0x80) {
+		if (!static_cast<uint8_t>(var3() + offsets)) // garbage: no offset before the end
+			unrealistic();
 		return table[var3() - 1];
+	}
 	++var3();
 	return a;
 }

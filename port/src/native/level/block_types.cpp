@@ -409,14 +409,14 @@ void BlockTypes::spill(uint16_t block, bool colour_coin)
 		in_objects_wram([&] {
 			if (!colour_coin)
 				mem_.coin_cooldown() = COIN_COOLDOWN;
-			home::copy(gb_, wCurObjUnk01, hCurObjBackup, OBJ_ID - OBJ_UNK_01);
+			home::copy(gb_, &mem_.cur_obj_unk01(), &mem_.cur_obj_backup(), OBJ_ID - OBJ_UNK_01);
 			mem_.cur_obj_unk01() = 0;
 			mem_.cur_obj_unk02() = 0;
 			mem_.cur_obj_y() = mem_.pos_y();
 			mem_.cur_obj_x() = mem_.pos_x();
 			routines_.in_bank(BANK__CreateObjectFromCurObjPos, ADDR__CreateObjectFromCurObjPos,
 				[&] { create_object_from_cur_obj_pos(gb_, colour_coin ? ADDR_ObjParams_ColourCoin : ADDR_ObjParams_Coin); });
-			home::copy(gb_, hCurObjBackup, wCurObjUnk01, OBJ_ID - OBJ_UNK_01);
+			home::copy(gb_, &mem_.cur_obj_backup(), &mem_.cur_obj_unk01(), OBJ_ID - OBJ_UNK_01);
 		});
 	}
 
@@ -567,8 +567,7 @@ BlockTypes::Touch BlockTypes::yarn()
 void BlockTypes::remember()
 {
 	mem_.unk_cedb() = mem_.sram_bank();
-	mem_[wcedc + 0] = mem_.block_pointer().hi();
-	mem_[wcedc + 1] = mem_.block_pointer().lo();
+	mem_.multi_block() = mem_.block_pointer();
 	mem_.unk_cedf() = mem_[mem_.block_pointer()];
 }
 

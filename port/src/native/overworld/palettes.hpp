@@ -20,6 +20,21 @@ public:
 };
 inline IceStream ice_stream(GB *gb, int n) { return {gb, static_cast<uint16_t>(wOWUIObj1 + n * 8)}; }
 
+// colour_fade_struct: a component (red, green or blue) of a colour, on its
+// way from base to target
+class ColourFade : public Struct<BANK_wFadePals, 8> {
+public:
+	static constexpr int LENGTH = 8;
+
+	using Struct::Struct;
+	uint8_t &base() const { return byte(0); }
+	uint8_t &target() const { return byte(1); }
+	uint8_t &sign() const { return byte(2); } // 1 up, 2 down
+	uint8_t &diff() const { return byte(3); }
+	uint8_t &accumulator() const { return byte(4); }
+	uint8_t &current() const { return byte(5); }
+};
+
 class Palettes : public MapPart {
 public:
 	explicit Palettes(GB *gb) : MapPart(gb, BANK_DayNightTransition) {}
@@ -51,14 +66,14 @@ public:
 	void freeze_column(IceStream ice); // Func_85a68, Func_85aa2, Func_85acb
 
 private:
-	bool fade_pal_config(uint16_t steps); // FadePalConfig; whether short of 0x20
+	bool fade_pal_config(uint8_t &steps); // FadePalConfig; whether short of 0x20
 	bool fade_bg(); // FadeBGPalConfig
 	bool fade_bg_slow(); // Func_851bc
 	bool fade_ob_slow(); // Func_851d1
-	void config(uint16_t config, uint16_t src, uint8_t index, uint8_t count);
 	bool fade_all(bool ob);
 	void next_step();
-	void to_fade_structs(uint16_t src, uint16_t dest); // CopyPalToColourFadeStructs
+	using FadeField = uint8_t &(ColourFade::*)() const;
+	void to_fade_structs(Source src, FadeField field); // CopyPalToColourFadeStructs
 	void init_fade_structs(); // InitColourFadeStructs
 	void apply_fade_structs(); // ApplyPalFadeColours
 	void next_transition(); // DayNightTransition.AdvanceTable

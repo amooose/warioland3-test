@@ -67,12 +67,12 @@ int update_ow_animation(GB *gb, uint8_t bank, uint16_t duration, uint16_t frames
 	});
 }
 
-void copy_far_bytes(GB *gb, uint8_t bank, uint16_t src, uint16_t dest, uint8_t count)
+void copy_far_bytes(GB *gb, uint8_t bank, uint16_t src, Place dest, uint8_t count)
 {
 	in_bank(gb, bank, ADDR_CopyFarBytes, [&] { return copy(gb, RomPtr(gb, bank, src), dest, count ? count : 0x100); });
 }
 
-void copy_far_bytes_long(GB *gb, uint8_t bank, uint16_t src, uint16_t dest, uint8_t pages)
+void copy_far_bytes_long(GB *gb, uint8_t bank, uint16_t src, Place dest, uint8_t pages)
 {
 	in_bank(gb, bank, ADDR_CopyFarBytes_Long, [&] { return copy(gb, RomPtr(gb, bank, src), dest, pages ? pages * 0x100u : 0x10000u); });
 }
@@ -84,12 +84,12 @@ void load_far_tiles(GB *gb, uint8_t bank, uint16_t src)
 
 void load_far_pals_to_temp_pals1(GB *gb, uint8_t bank, uint16_t pals)
 {
-	in_bank(gb, bank, ADDR_LoadFarPalsToTempPals1, [&] { return copy_short(gb, RomPtr(gb, bank, pals), wTempPals1, 8 * PAL_SIZE); });
+	in_bank(gb, bank, ADDR_LoadFarPalsToTempPals1, [&] { return copy_short(gb, RomPtr(gb, bank, pals), GameState(gb).bg_pals(), 8 * PAL_SIZE); });
 }
 
 void load_far_pals_to_temp_pals2(GB *gb, uint8_t bank, uint16_t pals)
 {
-	in_bank(gb, bank, ADDR_LoadFarPalsToTempPals2, [&] { return copy_short(gb, RomPtr(gb, bank, pals), wTempPals2, 8 * PAL_SIZE); });
+	in_bank(gb, bank, ADDR_LoadFarPalsToTempPals2, [&] { return copy_short(gb, RomPtr(gb, bank, pals), GameState(gb).ob_pals(), 8 * PAL_SIZE); });
 }
 
 void set_scene_obj_state(GB *gb, uint16_t state_addr, uint8_t state)
@@ -121,7 +121,7 @@ SpriteEnd load_ow_sprite_got_params(GB *gb, uint8_t bank, uint16_t table)
 // a byte per 8 treasures, bit by the treasure's low 3 bits
 bool is_treasure_collected(GB *gb, uint8_t treasure)
 {
-	return Memory(gb)[static_cast<uint16_t>(wTreasuresCollected + treasure / 8)] >> (treasure & 7) & 1;
+	return GameState(gb).treasures_collected(treasure / 8) >> (treasure & 7) & 1;
 }
 
 void play_overworld_music(GB *gb)

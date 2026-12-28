@@ -47,12 +47,12 @@ void TempleScene::init()
 		decompress(BANK_HiddenFigureCutsceneAttrmap, ADDR_HiddenFigureCutsceneAttrmap, v1BGMap1, true);
 		decompress(BANK_TextJP_HiddenFigureReplenishPower,
 			wram_.language() ? ADDR_TextEN_HiddenFigureReplenishPower : ADDR_TextJP_HiddenFigureReplenishPower,
-			wTextBuffer, false);
+			mem_.scene_text(), false);
 	} else {
 		wram_.temple_scene() = TEMPLE_SCENE_ENTERING;
 		decompress(BANK_TextJP_HiddenFigureHeadFor,
 			wram_.language() ? ADDR_TextEN_HiddenFigureHeadFor : ADDR_TextJP_HiddenFigureHeadFor,
-			wTextBuffer, false);
+			mem_.scene_text(), false);
 		SceneCommon(gb_).load_next_objective();
 	}
 
@@ -226,7 +226,7 @@ void TempleScene::hdma(uint8_t vram_bank, uint16_t src, uint8_t dest_hi)
 {
 	mem_.hdma_dest_vram_bank() = vram_bank;
 	mem_.hdma_bank() = BANK_HiddenFigure1Gfx;
-	mem_.hdma_config(wHDMA).set(src, static_cast<uint16_t>(dest_hi << 8), 0x80 - 1);
+	mem_.scene_hdma().set(src, static_cast<uint16_t>(dest_hi << 8), 0x80 - 1);
 	panic_then_next();
 }
 
@@ -298,7 +298,7 @@ void TempleScene::reveal()
 		mem_.unk_2d896() = 0x01;
 		shake();
 		for (uint16_t rock = 0; rock < NUM_TEMPLE_ROCKS; rock++)
-			mem_[static_cast<uint16_t>(wTempleRock1Size + rock * TEMPLE_ROCK_STRUCT_LENGTH)] = 0;
+			(&mem_.temple_rock1_size())[rock * TEMPLE_ROCK_STRUCT_LENGTH] = 0;
 		panic_then_next();
 		return;
 	case 17: { // .Func_ad12f: once the rocks are all down, the other map
@@ -306,7 +306,7 @@ void TempleScene::reveal()
 		shake();
 		uint8_t sum = 0;
 		for (uint16_t rock = 0; rock < NUM_TEMPLE_ROCKS; rock++)
-			sum = static_cast<uint8_t>(sum + mem_[static_cast<uint16_t>(wTempleRocks + rock * TEMPLE_ROCK_STRUCT_LENGTH)]);
+			sum = static_cast<uint8_t>(sum + (&mem_.temple_rocks())[rock * TEMPLE_ROCK_STRUCT_LENGTH]);
 		if (sum)
 			return;
 		mem_.lcdc_flags_to_flip() = LCDC_BG_MAP;

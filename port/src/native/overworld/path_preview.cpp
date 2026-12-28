@@ -5,6 +5,9 @@
 // swapped in and out of the path walking's variables (w2d880, w2d0a0,
 // wOWCoords1) to move along its path as Wario does. See overworld.hpp.
 #include "path_preview.hpp"
+
+#include <algorithm>
+
 #include "map_walk.hpp"
 #include "overworld.hpp"
 
@@ -12,12 +15,7 @@ namespace wl3::overworld {
 
 namespace {
 
-constexpr uint16_t SLOTS = w2d800;
-constexpr uint16_t SLOT_SIZE = 0x20;
-constexpr uint16_t SLOTS_SIZE = 0x8e;
-
-// the arrow being moved: w2d880 (9 bytes), w2d0a0 (7) and wOWCoords1 (8)
-constexpr uint16_t ARROW = w2d880;
+constexpr uint32_t SLOTS_SIZE = 0x8e;
 
 // .Func_81615's steps
 enum Step : uint8_t {
@@ -92,8 +90,7 @@ void PathPreview::next_step()
 // Func_814ec: the arrows' slots and objects cleared, and the level's paths
 void PathPreview::start_arrows()
 {
-	for (uint16_t i = 0; i < SLOTS_SIZE; i++)
-		mem_[SLOTS + i] = 0;
+	home::fill(gb_, mem_.preview_arrow_slot(0), 0, SLOTS_SIZE);
 	for (int n = 1; n <= 8; n++)
 		mem_.ui_object(n).clear();
 	uint16_t paths = MapWalk(gb_).level_paths();
@@ -135,22 +132,19 @@ void PathPreview::swap_arrow(uint8_t index, bool in)
 {
 	if (in)
 		mem_.unk_2d88b() = index;
-	// rlca / swap a: index * 32 for the four slots
-	uint8_t rotated = static_cast<uint8_t>(index << 1 | index >> 7);
-	uint8_t offset = static_cast<uint8_t>(rotated << 4 | rotated >> 4);
-	uint16_t slot = static_cast<uint16_t>(SLOTS + offset);
-	static constexpr struct {
-		uint16_t addr;
-		uint8_t size;
-	} PARTS[3] = {{ARROW, 9}, {w2d0a0, 7}, {wOWCoords1, 8}};
-	for (auto part : PARTS) {
-		for (uint8_t i = 0; i < part.size; i++) {
-			if (in)
-				mem_[static_cast<uint16_t>(part.addr + i)] = mem_[slot];
-			else
-				mem_[slot] = mem_[static_cast<uint16_t>(part.addr + i)];
-			slot = static_cast<uint16_t>(slot + 1);
-		}
+	uint8_t *slot = mem_.preview_arrow_slot(index & 0x07); // garbage: the asm's rotates
+	const struct {
+		uint8_t *vars;
+		int size;
+	} parts[3] = {{&mem_.unk_2d880(), 9}, {&mem_.path_line_flags(), 7}, {&mem_.owy_coord1(), 8}};
+	if (index > 7)
+		unrealistic();
+	for (auto part : parts) {
+		if (in)
+			std::copy_n(slot, part.size, part.vars);
+		else
+			std::copy_n(part.vars, part.size, slot);
+		slot += part.size;
 	}
 }
 
@@ -294,12 +288,12 @@ void PathPreview::draw_arrow(SceneObject obj)
 		return;
 	uint8_t offset = static_cast<uint8_t>((obj.state() - 1) * 2);
 	uint16_t frameset = mem_.word(static_cast<uint16_t>(ARROW_FRAMESETS + offset));
-	home::update_ow_animation(gb_, OW_ANIMATION_BANK, static_cast<uint16_t>(obj.addr() + 4), frameset);
-	home::load_ow_sprite_with_scroll(gb_, BANK_OAM_aa0cf, ADDR_OAM_aa0cf, obj.addr());
+	home::update_ow_animation(gb_, OW_ANIMATION_BANK, obj, frameset);
+	home::load_ow_sprite_with_scroll(gb_, BANK_OAM_aa0cf, ADDR_OAM_aa0cf, obj);
 }
 
-SceneObject PathPreview::arrow() const { return mem_.scene_object_at(ARROW); }
-SceneObject PathPreview::arrow(int n) const { return mem_.scene_object_at(static_cast<uint16_t>(SLOTS + n * SLOT_SIZE)); }
+SceneObject PathPreview::arrow() const { return mem_.preview_arrow(); }
+SceneObject PathPreview::arrow(int n) const { return mem_.preview_arrow(n); }
 
 void PathPreview::set_wario_oam(uint8_t oam)
 {

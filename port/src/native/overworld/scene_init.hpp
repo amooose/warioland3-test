@@ -19,7 +19,7 @@ private:
 	};
 	void place(SceneObject obj, Place place); // InitSceneObjParams
 	void tiles(uint16_t data); // Func_b586d
-	void priority(uint16_t attrs, uint8_t count); // SetBGMapBytesPriority
+	void priority(uint8_t *attrs, uint8_t count); // SetBGMapBytesPriority
 	void gfx(uint8_t bank, uint16_t src, uint8_t tile); // the LoadOverworld*Gfx
 	bool unlockable() const;
 

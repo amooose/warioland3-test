@@ -56,10 +56,10 @@ uint16_t multiply(uint8_t b, uint8_t c)
 // ---------------------------------------------------------------------------
 // Channels, tracks and the sound data
 
-void Engine::set_channels(uint16_t first, uint8_t count)
+void Engine::set_channels(Channel first, uint8_t count)
 {
 	wram_.num_audio_channels() = count;
-	wram_.cur_channel_ptr() = first;
+	wram_.cur_channel_ptr() = first.base();
 }
 
 bool Engine::next_channel()
@@ -72,10 +72,10 @@ bool Engine::next_channel()
 	return true;
 }
 
-void Engine::set_tracks(uint16_t first, uint8_t count, uint8_t sound_register)
+void Engine::set_tracks(Track first, uint8_t count, uint8_t sound_register)
 {
 	wram_.num_tracks() = count;
-	wram_.cur_track_ptr() = first;
+	wram_.cur_track_ptr() = first.base();
 	wram_.cur_sound_register() = sound_register;
 }
 
@@ -121,8 +121,8 @@ void Engine::init()
 {
 	wram_.audio_engine_flags() = 0xff;
 	uint8_t bank_backup = wram_.audio_bank_backup();
-	for (uint16_t addr = wAudioBankBackup; addr <= wStartChannel; addr++)
-		ram(addr) = 0;
+	for (uint8_t *byte = &wram_.audio_bank_backup(); byte <= &wram_.start_channel(); byte++)
+		*byte = 0;
 	wram_.audio_bank_backup() = bank_backup;
 
 	wram_.sfx_base_tempo() = 74;
@@ -134,9 +134,9 @@ void Engine::init()
 	wram_.cur_wave_sample() = 0xff;
 
 	for (int i = 0; i < NUM_CHANNELS; i++)
-		Channel(gb_, static_cast<uint16_t>(wChannels + i * CHANNEL_STRUCT_LENGTH)).flags() = 0;
+		channel(i).flags() = 0;
 	for (int i = 0; i < NUM_TRACKS; i++)
-		Track(gb_, static_cast<uint16_t>(wTracks + i * TRACK_STRUCT_LENGTH)).flags() = 0;
+		track(i).flags() = 0;
 
 	mem_[rAUDENA] = AUDENA_ON;
 	mem_[rAUDTERM] = 0x00;
@@ -159,20 +159,16 @@ void Engine::update(uint8_t caller_c)
 	// The SFX, then the music: each steps its channels once per $4a of
 	// tempo accumulated (with no step due, only the channels' outputs are
 	// updated).
-	struct Part {
-		bool sfx;
-		uint16_t tempo, accumulator;
-	};
-	static const Part parts[] = {{true, wSFXTempo, w3d008}, {false, wMusicTempo, w3d00d}};
-	for (const Part &part : parts) {
-		if (part.sfx)
+	for (int part = 0; part < 2; part++) {
+		const bool sfx = part == 0;
+		if (sfx)
 			set_bit(wram_.audio_engine_flags(), AUDIOENG_HANDLING_SFX_F);
 		else
 			clear_bit(wram_.audio_engine_flags(), AUDIOENG_HANDLING_SFX_F);
-		Word accumulator = ram_word(part.accumulator);
-		accumulator = static_cast<uint16_t>(accumulator + ram(part.tempo));
-		auto set_part_channels = [&] { part.sfx ? set_sfx_channels() : set_music_channels(); };
-		if (accumulator < 0x4a) {
+		const Tempo tempo = this->tempo(sfx);
+		tempo.beat += tempo.tempo;
+		auto set_part_channels = [&] { sfx ? set_sfx_channels() : set_music_channels(); };
+		if (tempo.beat < 0x4a) {
 			set_part_channels();
 			do
 				update_channel_without_commands();
@@ -180,16 +176,16 @@ void Engine::update(uint8_t caller_c)
 			continue;
 		}
 		do {
-			accumulator = static_cast<uint16_t>(accumulator - 0x4a);
+			tempo.beat -= 0x4a;
 			set_all_tracks();
 			do
-				part.sfx ? update_sfx_track() : update_music_track();
+				sfx ? update_sfx_track() : update_music_track();
 			while (next_track());
 			set_part_channels();
 			do
 				update_channel();
 			while (next_channel());
-		} while (accumulator >= 0x4a);
+		} while (tempo.beat >= 0x4a);
 	}
 
 	set_all_tracks();
@@ -203,7 +199,7 @@ void Engine::update(uint8_t caller_c)
 	// clear the channels' update flags, and collect which are active
 	uint8_t active = 0;
 	for (int i = 0; i < NUM_CHANNELS; i++) {
-		Channel ch(gb_, static_cast<uint16_t>(wChannels + i * CHANNEL_STRUCT_LENGTH));
+		Channel ch = channel(i);
 		uint8_t flags = ch.flags() & ~CHANNEL_UPDATES;
 		ch.flags() = flags;
 		active = static_cast<uint8_t>(active >> 1 | (flags & CHANFLAGS_ACTIVE));
@@ -257,7 +253,7 @@ void Engine::play_sfx(uint16_t id)
 	if (start >= CHAN5_F)
 		return;
 	wram_.num_audio_channels() = static_cast<uint8_t>(CHAN5_F - start);
-	wram_.cur_channel_ptr() = static_cast<uint16_t>(wChannels + start * CHANNEL_STRUCT_LENGTH);
+	wram_.cur_channel_ptr() = channel(start).base();
 	for (;;) {
 		Channel ch = cur_channel();
 		bool load = !ch.active() || wram_.sound_priority() >= ch[CHANNEL_PRIORITY];
@@ -313,7 +309,7 @@ void Engine::resume_music()
 	do {
 		Channel ch = cur_channel();
 		if (ch.flags() & (CHANFLAGS_5 | CHANFLAGS_6))
-			ch.flags().set_bit(CHANFLAGS_ACTIVE_F);
+			set_bit(ch.flags(), CHANFLAGS_ACTIVE_F);
 	} while (next_channel());
 }
 
@@ -419,7 +415,7 @@ void Engine::deactivate_music_channels()
 	wram_.unk_3d025() = 0xff;
 	set_music_channels();
 	do
-		cur_channel().flags().reset_bit(CHANFLAGS_ACTIVE_F);
+		clear_bit(cur_channel().flags(), CHANFLAGS_ACTIVE_F);
 	while (next_channel());
 }
 
@@ -429,9 +425,7 @@ uint16_t Engine::playing_sound_id(uint8_t which)
 		return (wram_.active_channels() & MUSIC_CHANNELS) ? static_cast<uint16_t>(wram_.loaded_music()) : 0;
 	if (which >= NUM_SFX_CHANNELS + 1)
 		return 0;
-	// a table of the SFX channels, just before AudioModFunctionTable
-	uint16_t table = static_cast<uint16_t>(ADDR_AudioModFunctionTable - 2 * NUM_MUSIC_CHANNELS - 2);
-	Channel ch(gb_, mem_.word(static_cast<uint16_t>(table + static_cast<uint8_t>(which << 1))));
+	Channel ch = channel(which - 1);
 	if (!ch.active())
 		return 0;
 	return ch.word(CHANNEL_SOUND_ID);
@@ -462,11 +456,11 @@ void Engine::execute_audio_mod_internal(uint8_t mod, uint8_t b, uint8_t c, uint8
 	case ADDR_AudioMod_Tempo:
 		if (wram_.sound_engine_param4()) {
 			wram_.sfx_tempo_mult() = wram_.sound_engine_param2();
-			calculate_tempo(wSFXBaseTempo);
+			calculate_tempo(tempo(true));
 		}
 		if (wram_.sound_engine_param3()) {
 			wram_.music_tempo_mult() = wram_.sound_engine_param2();
-			calculate_tempo(wMusicBaseTempo);
+			calculate_tempo(tempo(false));
 		}
 		return;
 	case ADDR_AudioMod_Pitch:
@@ -516,7 +510,7 @@ void Engine::audio_mod_set_short(int field)
 {
 	uint8_t mask = channel_bitmask();
 	for (int i = 0; i < NUM_CHANNELS; i++, mask = rrca(mask)) {
-		Channel ch(gb_, static_cast<uint16_t>(wChannels + i * CHANNEL_STRUCT_LENGTH));
+		Channel ch = channel(i);
 		if ((mask & 1) && ch.active()) {
 			ch.flags() |= wram_.num_channels();
 			ch[field] = wram_.sound_engine_param2();
@@ -528,7 +522,7 @@ void Engine::audio_mod_set_long(int field)
 {
 	uint8_t mask = channel_bitmask();
 	for (int i = 0; i < NUM_CHANNELS; i++, mask = rrca(mask)) {
-		Channel ch(gb_, static_cast<uint16_t>(wChannels + i * CHANNEL_STRUCT_LENGTH));
+		Channel ch = channel(i);
 		if ((mask & 1) && ch.active()) {
 			ch.flags() |= wram_.num_channels();
 			ch[field] = wram_.sound_engine_param1();
@@ -569,13 +563,13 @@ void Engine::update_music_fade_out(uint8_t caller_c)
 
 // base_tempo: wSFXBaseTempo or wMusicBaseTempo, followed by its multiplier
 // and the resulting tempo
-void Engine::calculate_tempo(uint16_t base_tempo)
+void Engine::calculate_tempo(Tempo of)
 {
-	uint16_t product = multiply(ram(base_tempo), ram(static_cast<uint16_t>(base_tempo + 1)));
+	uint16_t product = multiply(of.base, of.multiplier);
 	if ((product >> 8) >= Q6_256_0_HI)
 		product = 0x3fff; // 255.99
 	uint8_t tempo = static_cast<uint8_t>(static_cast<uint16_t>(product << 2) >> 8);
-	ram(static_cast<uint16_t>(base_tempo + 2)) = tempo ? tempo : 1;
+	of.tempo = tempo ? tempo : 1;
 }
 
 // ---------------------------------------------------------------------------
@@ -851,10 +845,10 @@ bool Engine::cmd_loop(uint16_t &cmd)
 
 bool Engine::cmd_set_tempo(uint16_t &cmd)
 {
-	uint16_t base = has_bit(wram_.audio_engine_flags(), AUDIOENG_HANDLING_SFX_F) ? wSFXBaseTempo : wMusicBaseTempo;
-	ram(base) = wram_.audio_cmd_arg();
+	const Tempo tempo = this->tempo(has_bit(wram_.audio_engine_flags(), AUDIOENG_HANDLING_SFX_F));
+	tempo.base = wram_.audio_cmd_arg();
 	cmd++;
-	calculate_tempo(base);
+	calculate_tempo(tempo);
 	return true;
 }
 
@@ -945,7 +939,7 @@ bool Engine::cmd_set_signed(uint16_t &cmd, int field)
 
 bool Engine::cmd_set_high_nybble(uint16_t &cmd, int field)
 {
-	Byte value = cur_channel()[field];
+	uint8_t &value = cur_channel()[field];
 	value = static_cast<uint8_t>((swap(wram_.audio_cmd_arg()) & 0xf0) | (value & 0x0f));
 	cmd++;
 	return true;
@@ -953,7 +947,7 @@ bool Engine::cmd_set_high_nybble(uint16_t &cmd, int field)
 
 bool Engine::cmd_set_low_nybble(uint16_t &cmd, int field)
 {
-	Byte value = cur_channel()[field];
+	uint8_t &value = cur_channel()[field];
 	value = static_cast<uint8_t>((wram_.audio_cmd_arg() & 0x0f) | (value & 0xf0));
 	cmd++;
 	return true;
@@ -1011,14 +1005,14 @@ bool Engine::cmd_note(uint16_t &cmd, uint8_t duration)
 	uint8_t timbre = ch[CHANNEL_TIMBRE];
 	if (timbre >= 0x10) {
 		if (timbre >= 0x40)
-			set_tracks(wTrack4, 1, SOUND4);
+			set_tracks(track(3), 1, SOUND4);
 		else
-			set_tracks(wTrack3, 1, SOUND3);
+			set_tracks(track(2), 1, SOUND3);
 	} else {
 		if (timbre >= 0x08)
-			set_tracks(wTrack2, 1, SOUND2);
+			set_tracks(track(1), 1, SOUND2);
 		else
-			set_tracks(wTrack1, 1, static_cast<uint8_t>(rAUD1ENV));
+			set_tracks(track(0), 1, static_cast<uint8_t>(rAUD1ENV));
 	}
 
 	uint8_t owner = wram_.num_audio_channels();
@@ -1046,7 +1040,7 @@ bool Engine::cmd_note(uint16_t &cmd, uint8_t duration)
 		tr[TRACK_UNK03] = wram_.sound_engine_param3();
 		tr.word(TRACK_CHANNEL_PTR) = channel;
 		for (int i = 0; i < 7; i++) // CHANNEL_UNK_0A .. CHANNEL_FADE_OUT_ENVELOPE
-			tr[TRACK_UNK06 + i] = mem_[static_cast<uint16_t>(channel + CHANNEL_UNK_0A + i)];
+			tr[TRACK_UNK06 + i] = ch[CHANNEL_UNK_0A + i];
 		tr[TRACK_UNK0D] = 0;
 		tr[TRACK_UNK0E] = wram_.sound_engine_param4();
 	}
@@ -1096,7 +1090,7 @@ void Engine::update_track_duration(bool sfx)
 		return;
 	if (static_cast<bool>(tr[TRACK_UNK02] & 0x80) != sfx)
 		return;
-	if (mem_[static_cast<uint16_t>(tr.word(TRACK_CHANNEL_PTR))] < CHANNEL_PLAYING) {
+	if (Channel(gb_, tr.word(TRACK_CHANNEL_PTR)).flags() < CHANNEL_PLAYING) {
 		release_track(tr);
 		return;
 	}
@@ -1161,7 +1155,7 @@ void Engine::update_track_output()
 		return;
 	uint16_t channel = tr.word(TRACK_CHANNEL_PTR);
 	wram_.cur_channel_ptr() = channel;
-	uint8_t channel_flags = mem_[channel];
+	uint8_t channel_flags = cur_channel().flags();
 	if (channel_flags < CHANNEL_PLAYING) {
 		release_track(tr);
 		return;
@@ -1181,7 +1175,7 @@ void Engine::update_track_output()
 		else
 			step = (flags & TRACKFLAGS_4) ? Step::L30d22 : Step::L30d70;
 	} else {
-		tr.flags().reset_bit(TRACKFLAGS_6_F);
+		clear_bit(tr.flags(), TRACKFLAGS_6_F);
 		if (tr.flags() & TRACKFLAGS_5) {
 			// a new note: fade in
 			set_timbre();
@@ -1231,7 +1225,7 @@ void Engine::update_track_output()
 		case Step::L30cba: {
 			uint8_t fade_in = tr[TRACK_FADE_IN_ENVELOPE];
 			uint8_t volume = tr[TRACK_VOLUME];
-			tr.flags().reset_bit(TRACKFLAGS_4_F);
+			clear_bit(tr.flags(), TRACKFLAGS_4_F);
 			uint8_t faded = set_track_fade_out_volume(tr);
 			uint8_t rate = rrca(static_cast<uint8_t>(~fade_in)) & 0x07;
 			uint8_t envelope;

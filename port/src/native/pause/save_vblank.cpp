@@ -19,7 +19,7 @@ public:
 	void save_screen()
 	{
 		if (mem_.unk_cee4() & 0x80) {
-			uint16_t at = mem_.word_be(wBGMapTileVRAM0Queue);
+			uint16_t at = mem_.queued_tile(0).at;
 			mem_[rVBK] = 1; // BANK("VRAM1")
 			mem_[at] = 0x05; // pal
 			mem_[rVBK] = 0;

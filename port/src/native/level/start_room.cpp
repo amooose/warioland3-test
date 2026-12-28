@@ -146,10 +146,10 @@ void RoomStart::reset_level()
 // or were saved with the level.
 void RoomStart::load_palettes()
 {
-	routines_.copy_short(RomPtr(gb_, BANK_WarioDefaultPal, mem_.wario_pals_ptr()), wTempPals2, 2 * PAL_SIZE, BANK_WarioDefaultPal);
+	routines_.copy_short(RomPtr(gb_, BANK_WarioDefaultPal, mem_.wario_pals_ptr()), mem_.ob_pals(), 2 * PAL_SIZE, BANK_WarioDefaultPal);
 	if (resuming())
-		home::copy(gb_, wcaa1, wTempPals2 + 4 * PAL_SIZE, 4 * PAL_SIZE);
-	routines_.copy_short(ROM(gb_, Pals_d1fe), wTempPals2 + 2 * PAL_SIZE, 1 * PAL_SIZE, BANK_Pals_d1fe);
+		home::copy(gb_, &mem_.unk_caa1(), mem_.ob_pals(4), 4 * PAL_SIZE);
+	routines_.copy_short(ROM(gb_, Pals_d1fe), mem_.ob_pals(2), 1 * PAL_SIZE, BANK_Pals_d1fe);
 }
 
 // In the temple the window's the Hidden Figure, and the level scrolls by

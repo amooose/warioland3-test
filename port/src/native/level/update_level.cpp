@@ -235,7 +235,7 @@ void LevelFrame::change_blocks()
 void LevelFrame::step_to_next_block()
 {
 	enum : uint8_t { RIGHT = 1, LEFT = 2, ABOVE = 3 }; // else below
-	uint8_t bank = mem_.unk_cedb(), row = mem_[wcedc + 0], column = mem_[wcedc + 1];
+	uint8_t bank = mem_.unk_cedb(), row = mem_.multi_block().hi(), column = mem_.multi_block().lo();
 	switch (mem_.multi_block_param() & 7) {
 	case RIGHT:
 		column++;

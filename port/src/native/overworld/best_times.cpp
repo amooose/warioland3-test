@@ -2,6 +2,9 @@
 // on a screen that scrolls by itself or with up and down. See
 // overworld.hpp.
 #include "best_times.hpp"
+
+#include <algorithm>
+
 #include "overworld.hpp"
 
 namespace wl3::overworld {
@@ -16,7 +19,6 @@ constexpr uint8_t DIGIT_TILES = 0xa0;
 constexpr uint8_t COLON_TILE = 0xb6;
 constexpr uint8_t TIME_WIDTH = 5;
 
-constexpr uint16_t TIME_TILES = w2df00;
 constexpr uint16_t TIME_POSITIONS = ADDR_PrintBestTimes + 0x63; // .bg_map_address_table
 
 // _InitBestTimeList.VBlank_158a14's .func, copied to wVBlankFunc
@@ -41,9 +43,9 @@ void BestTimes::init()
 	mem_[rSCY] = scy;
 	wram_.scy() = scy;
 	mem_[rWBK] = 2;
-	routines_.copy(VBLANK_FUNC, wVBlankFunc, VBLANK_FUNC_SIZE);
-	home::fill(gb_, wCollectionRow, 0, SCREEN_WRAM_SIZE);
-	routines_.load_pals_to_temp_pals1(ROM(gb_, Pals_158b63));
+	home::set_vblank_function(gb_, routines_.rom(VBLANK_FUNC), VBLANK_FUNC_SIZE);
+	home::fill(gb_, &mem_.collection_row(), 0, SCREEN_WRAM_SIZE);
+	routines_.load_bg_pals(ROM(gb_, Pals_158b63));
 
 	decompress(BANK_BestTimeListGfx, ADDR_BestTimeListGfx, v0Tiles1 + 0x20 * TILE_SIZE);
 	mem_[rVBK] = 1;
@@ -71,19 +73,18 @@ void BestTimes::print_times()
 // the BG map (the digits' top and bottom halves)
 void BestTimes::print_time(uint8_t level)
 {
-	uint16_t score = static_cast<uint16_t>(wLevelTimeAttackScores + static_cast<uint8_t>(level * 2));
-	uint8_t minutes = mem_[score];
-	uint8_t seconds = mem_[static_cast<uint16_t>(score + 1)];
+	const Big16 &time = mem_.best_time(level & 0x7f);
+	uint8_t minutes = time.hi(), seconds = time.lo();
 	auto digit = [](uint8_t d) { return static_cast<uint8_t>(d * 2 + DIGIT_TILES); };
-	uint8_t tiles[TIME_WIDTH] = {
+	uint8_t *tiles = &mem_.unk_2df00();
+	const uint8_t characters[TIME_WIDTH] = {
 		digit(minutes >> 4), digit(minutes & 0x0f), COLON_TILE, digit(seconds >> 4), digit(seconds & 0x0f)};
-	for (uint16_t i = 0; i < TIME_WIDTH; i++)
-		mem_[static_cast<uint16_t>(TIME_TILES + i)] = tiles[i];
+	std::copy_n(characters, TIME_WIDTH, tiles);
 
 	uint16_t dest = mem_.word(static_cast<uint16_t>(TIME_POSITIONS + static_cast<uint8_t>(level * 2)));
 	for (uint8_t row = 0; row < 2; row++) {
-		for (uint16_t i = 0; i < TIME_WIDTH; i++) {
-			mem_[dest] = static_cast<uint8_t>(mem_[static_cast<uint16_t>(TIME_TILES + i)] + row);
+		for (int i = 0; i < TIME_WIDTH; i++) {
+			mem_[dest] = static_cast<uint8_t>(tiles[i] + row);
 			dest = static_cast<uint16_t>((dest & 0xff00) | static_cast<uint8_t>(dest + 1)); // inc e
 		}
 		dest = static_cast<uint16_t>(dest + TILEMAP_WIDTH - TIME_WIDTH);

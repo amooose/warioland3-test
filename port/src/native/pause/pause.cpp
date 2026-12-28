@@ -108,8 +108,8 @@ void PauseMenu::init_menu()
 	home::fill_bg_map0(gb_, 0xff);
 	routines_.clear_virtual_oam();
 	routines_.in_bank(BANK_LoadPauseMenuPals, ADDR_LoadPauseMenuPals, [&] {
-		routines_.load_pals_to_temp_pals1(ROM(gb_, Pals_1f4182));
-		routines_.load_pals_to_temp_pals2(ROM(gb_, Pals_1f41c2));
+		routines_.load_bg_pals(ROM(gb_, Pals_1f4182));
+		routines_.load_ob_pals(ROM(gb_, Pals_1f41c2));
 	});
 	routines_.in_bank(BANK_LoadPauseMenuGfx, ADDR_LoadPauseMenuGfx, [&] { load_gfx(); });
 	routines_.in_bank(BANK_Func_1f403f, ADDR_Func_1f403f, [&] { draw_maps(); });
@@ -350,18 +350,18 @@ void PauseMenu::draw_maps()
 	routines_.decompress(ta ? ROM(gb_, TimeAttackPauseMenuTilemap) : ROM(gb_, PauseMenuTilemap), dest);
 	if (!ta)
 		return;
-	uint16_t best = static_cast<uint16_t>(wLevelTimeAttackScores + (wram_.level() >> 3) * 2);
-	mem_.word_be(w3d511) = mem_.word_be(best);
-	draw_time(v1BGMap1 + 2 * TILEMAP_WIDTH + 4, w3d511);
-	draw_time(v1BGMap1 + 2 * TILEMAP_WIDTH + 11, wLevelTime);
+	const Big16 &best = mem_.best_time(wram_.level() >> 3);
+	mem_.shown_best_time() = best;
+	draw_time(v1BGMap1 + 2 * TILEMAP_WIDTH + 4, best);
+	draw_time(v1BGMap1 + 2 * TILEMAP_WIDTH + 11, mem_.level_time_word());
 }
 
 // four BCD digits, each two tiles high, a gap after the second
-void PauseMenu::draw_time(uint16_t coord, uint16_t time)
+void PauseMenu::draw_time(uint16_t coord, const Big16 &time)
 {
 	static constexpr uint8_t COLUMNS[4] = {0, 1, 3, 4};
 	for (int i = 0; i < 4; i++) {
-		uint8_t byte = mem_[static_cast<uint16_t>(time + i / 2)];
+		uint8_t byte = i / 2 ? time.lo() : time.hi();
 		uint8_t digit = (i % 2 ? byte : byte >> 4) & 0x0f;
 		uint8_t tile = static_cast<uint8_t>(digit * 2 + 0xa0);
 		uint16_t addr = static_cast<uint16_t>((coord & 0xff00) | static_cast<uint8_t>(coord + COLUMNS[i]));

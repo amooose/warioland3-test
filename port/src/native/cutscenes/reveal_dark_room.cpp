@@ -66,7 +66,7 @@ void RevealDarkRoom::play()
 			break;
 		object(2).state() = 0;
 		wram_.collection_row() = 0x08;
-		copy_far(BANK_Pals_b8800, ADDR_Pals_b8800, wTempPals1, 8 * PAL_SIZE);
+		copy_far(BANK_Pals_b8800, ADDR_Pals_b8800, mem_.bg_pals(), 8 * PAL_SIZE);
 		set_bg_pals_to_load();
 		advance();
 		break;

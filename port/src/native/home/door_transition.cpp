@@ -23,7 +23,7 @@ public:
 	void effect(); // VBlank_DoorTransition.DoTransitionEffect
 
 private:
-	void copy3(uint16_t src, uint16_t dest)
+	void copy3(const uint8_t *src, uint8_t *dest)
 	{
 		gb_->cpu.ime = false; // di
 		copy(gb_, src, dest, 3);
@@ -43,8 +43,8 @@ private:
 void DoorTransition::set_vblank()
 {
 	gb_->cpu.ime = false; // di
-	copy(gb_, wVBlankFunc, wBackupVBlankFunc, 3);
-	copy(gb_, ADDR_VBlank_DoorTransition + 0x19, wVBlankFunc, 3); // .Func, .end - .Func
+	copy(gb_, &mem_.vblank_func(), &mem_.backup_vblank_func(), 3);
+	copy(gb_, ADDR_VBlank_DoorTransition + 0x19, &mem_.vblank_func(), 3); // .Func, .end - .Func
 	gb_->cpu.ime = true; // ei
 	gb_->cpu.ime_delay = 0;
 }
@@ -88,7 +88,7 @@ void DoorTransition::update()
 	} else if (mem_.door_transition_orientation() ^= 1) { // .already_started
 		prepare_next_step();
 	} else if (++mem_.door_transition_counter() >= 17) { // .skip_incr_step
-		copy3(wBackupVBlankFunc, wVBlankFunc);
+		copy3(&mem_.backup_vblank_func(), &mem_.vblank_func());
 		mem_.door_transition_counter() = 0;
 		mem_.unused_c186() = 0;
 		mem_.door_transition_orientation() = 0;

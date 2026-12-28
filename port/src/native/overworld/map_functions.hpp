@@ -85,8 +85,9 @@ private:
 	void summon_snake(const Snake &snake);
 	void tile_update(uint16_t data); // Func_b5868
 	void rain_pals(); // WOWFunc_Rain.UpdatePals
-	void pal_config(uint16_t config, uint8_t reg, uint16_t src);
-	void flash(uint16_t colours, uint8_t count); // Func_b69a6
+	void show_bg_pals(const uint8_t *pals);
+	void show_ob_pals(const uint8_t *pals);
+	void flash(uint8_t *colours, uint8_t count); // Func_b69a6
 	void load_one_pal(uint8_t bank, uint16_t pals, uint8_t pal);
 	void show_button(uint16_t block);
 	void shake_steps();
@@ -104,7 +105,7 @@ private:
 	void lava_fountain(const Fountain &fountain);
 	void freeze_tiles(IceStream ice, uint16_t offset, uint16_t update);
 	void crumble_cliffs();
-	void load_pals(uint8_t bank, uint16_t src, uint16_t dest);
+	void load_pals(uint8_t bank, uint16_t src, uint8_t *dest);
 	void canyon_flash();
 	void bolt_flash();
 	void canyon_pals(uint16_t pals);

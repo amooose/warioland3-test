@@ -18,11 +18,11 @@ uint8_t block_coord(uint8_t hi, uint8_t lo)
 
 } // namespace
 
-BlockPtr block_ptr(GB *gb, uint16_t pos, uint8_t *x)
+BlockPtr block_ptr(GB *gb, const Position &pos, uint8_t *x)
 {
 	Memory mem(gb);
 	// the block map spans several SRAM banks of $20 pages each
-	uint8_t y_hi = mem[pos], y_lo = mem[pos + 1];
+	uint8_t y_hi = pos.y.hi(), y_lo = pos.y.lo();
 	uint8_t page = static_cast<uint8_t>(block_coord(y_hi, y_lo) + (sLevelBlockObjectMap >> 8));
 	uint8_t bank = BANK_sLevelBlockObjectMap;
 	for (int i = 0; i < 2 && page >= 0xc0; i++) { // HIGH(STARTOF(SRAM) + SIZEOF(SRAM))
@@ -32,7 +32,7 @@ BlockPtr block_ptr(GB *gb, uint16_t pos, uint8_t *x)
 	mem.block_pointer().hi() = page;
 	mem.block_ptr_bank() = bank;
 	// (x is read after the writes above, as the asm does)
-	uint8_t x_hi = mem[pos + 2], x_lo = mem[pos + 3];
+	uint8_t x_hi = pos.x.hi(), x_lo = pos.x.lo();
 	if (x) {
 		x[0] = x_hi;
 		x[1] = x_lo;
@@ -62,7 +62,7 @@ using namespace wl3::home;
 PORT(GetBlockPtr)
 {
 	uint8_t x[2];
-	BlockPtr block = block_ptr(gb, REG_HL(gb), x);
+	BlockPtr block = block_ptr(gb, wl3::position_at(gb, REG_HL(gb)), x);
 	uint8_t x_hi = x[0], x_lo = x[1];
 	CPU &cpu = gb->cpu;
 	SET_HL(gb, block.ptr);

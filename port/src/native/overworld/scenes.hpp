@@ -19,8 +19,9 @@ private:
 	uint16_t add_offset(uint16_t hl, uint8_t a); // AddOffsetInPointerTable
 	uint16_t cth_word(uint16_t table, uint8_t a, uint8_t c); // GetCthWordFromAthTable
 	uint16_t map_level_coords(uint8_t level); // GetMapLevelCoords
-	uint16_t coord_in_tilemap(uint16_t coords); // GetOWCoordInTilemap
-	void copy_far_bytes(uint8_t bank, uint16_t src, uint16_t dest, uint8_t count);
+	uint8_t *first_tile(); // GetOWCoordInTilemap: wOWCoords1's
+	uint8_t *second_tile(); // and wOWCoords2's
+	void copy_far_bytes(uint8_t bank, uint16_t src, Place dest, uint8_t count);
 
 	bool read_params(uint16_t ptr); // GetOWSceneParams_GotPtr
 	bool next_params();
@@ -29,12 +30,12 @@ private:
 	void draw_unlocked_levels(); // DrawUnlockedLevels
 	void draw_connection(); // DrawUnlockedLevels.Func_81e88
 	void draw_arrow();
-	void place_tile(uint16_t tile);
+	void place_tile(uint8_t *tile);
 	bool left_exit_or_junction(); // IsLeftExitOrJunction
 	void get_unlocked_level_data(); // GetUnlockedOWLevelData
 	void get_unlocked_level_arrows(); // GetUnlockedLevelArrows
 	void move_to_arrow(uint8_t arrows); // GetConnectedLevel1ArrowCoord
-	uint16_t connected_level_tile(); // GetConnectedLevel1CoordsInTilemap
+	uint8_t *connected_level_tile(); // GetConnectedLevel1CoordsInTilemap
 	void show_level_arrow(uint8_t arrows); // ShowLevelArrowInOW
 	void show_level_point(); // ShowLevelPointInOW
 	void apply_tile_pal(); // Func_81feb

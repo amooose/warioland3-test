@@ -20,32 +20,39 @@ namespace wl3::audio {
 // A channel_struct in the Audio RAM, by its CHANNEL_* fields.
 class Channel {
 public:
-	Channel(GB *gb, uint16_t base) : gb_(gb), base_(base) {}
+	Channel(GB *gb, uint16_t base) : base_(base), bytes_(stored_struct(gb, BANK_wChannels, base, 0x140)) {} // (with room for a garbage call depth)
 
 	uint16_t base() const { return base_; }
-	Byte operator[](int field) const { return Byte(gb_, static_cast<uint16_t>(base_ + field)); }
-	Word word(int field) const { return Word(gb_, static_cast<uint16_t>(base_ + field)); }
-	Byte flags() const { return (*this)[CHANNEL_FLAGS]; }
-	bool active() const { return flags().bit(CHANFLAGS_ACTIVE_F); }
+	uint8_t &operator[](int field) const { return bytes_[field]; }
+	Little16 &word(int field) const { return reinterpret_cast<Little16 &>(bytes_[field]); }
+	uint8_t &flags() const { return (*this)[CHANNEL_FLAGS]; }
+	bool active() const { return has_bit(flags(), CHANFLAGS_ACTIVE_F); }
 
 private:
-	GB *gb_;
 	uint16_t base_;
+	uint8_t *bytes_;
 };
 
 // A track_struct in the Audio RAM, by its TRACK_* fields.
 class Track {
 public:
-	Track(GB *gb, uint16_t base) : gb_(gb), base_(base) {}
+	Track(GB *gb, uint16_t base) : base_(base), bytes_(stored_struct(gb, BANK_wChannels, base, 0x140)) {} // (with room for a garbage call depth)
 
 	uint16_t base() const { return base_; }
-	Byte operator[](int field) const { return Byte(gb_, static_cast<uint16_t>(base_ + field)); }
-	Word word(int field) const { return Word(gb_, static_cast<uint16_t>(base_ + field)); }
-	Byte flags() const { return (*this)[TRACK_FLAGS]; }
+	uint8_t &operator[](int field) const { return bytes_[field]; }
+	Little16 &word(int field) const { return reinterpret_cast<Little16 &>(bytes_[field]); }
+	uint8_t &flags() const { return (*this)[TRACK_FLAGS]; }
 
 private:
-	GB *gb_;
 	uint16_t base_;
+	uint8_t *bytes_;
+};
+
+// The SFX's or the music's tempo: base * multiplier, and how far they are to
+// the next beat
+struct Tempo {
+	uint8_t &base, &multiplier, &tempo;
+	Little16 &beat;
 };
 
 class Engine {
@@ -74,19 +81,25 @@ private:
 	using CommandFn = bool (Engine::*)(uint16_t &);
 
 	Byte ram(uint16_t addr) const { return mem_[addr]; }
-	Word ram_word(uint16_t addr) const { return mem_.word(addr); }
+	Channel channel(int n) const { return Channel(gb_, static_cast<uint16_t>(wChannels + n * CHANNEL_STRUCT_LENGTH)); } // the SFX's, then the music's
+	Track track(int n) const { return Track(gb_, static_cast<uint16_t>(wTracks + n * TRACK_STRUCT_LENGTH)); } // one per sound generator
+	Tempo tempo(bool sfx) const
+	{
+		return sfx ? Tempo{wram_.sfx_base_tempo(), wram_.sfx_tempo_mult(), wram_.sfx_tempo(), wram_.sfx_beat()} :
+			Tempo{wram_.music_base_tempo(), wram_.music_tempo_mult(), wram_.music_tempo(), wram_.music_beat()};
+	}
 
 	// The channel and track being worked on (wCurChannelPtr, wCurTrackPtr).
 	Channel cur_channel() const { return Channel(gb_, wram_.cur_channel_ptr()); }
 	Track cur_track() const { return Track(gb_, wram_.cur_track_ptr()); }
 
 	// Stepping through channels and tracks, keeping the original's cursors.
-	void set_channels(uint16_t first, uint8_t count);
-	void set_sfx_channels() { set_channels(wChannels, NUM_SFX_CHANNELS); }
-	void set_music_channels() { set_channels(wMusicChannels, NUM_MUSIC_CHANNELS); }
+	void set_channels(Channel first, uint8_t count);
+	void set_sfx_channels() { set_channels(channel(0), NUM_SFX_CHANNELS); }
+	void set_music_channels() { set_channels(channel(NUM_SFX_CHANNELS), NUM_MUSIC_CHANNELS); }
 	bool next_channel();
-	void set_tracks(uint16_t first, uint8_t count, uint8_t sound_register);
-	void set_all_tracks() { set_tracks(wTrack1, NUM_TRACKS, static_cast<uint8_t>(rAUD1ENV)); }
+	void set_tracks(Track first, uint8_t count, uint8_t sound_register);
+	void set_all_tracks() { set_tracks(track(0), NUM_TRACKS, static_cast<uint8_t>(rAUD1ENV)); }
 	bool next_track();
 
 	// Reading a sound's commands from its ROM bank (ReadAudioCommands_*).
@@ -107,7 +120,7 @@ private:
 	void audio_mod_set_short(int field);
 	void audio_mod_set_long(int field);
 	void update_music_fade_out(uint8_t caller_c);
-	void calculate_tempo(uint16_t base_tempo);
+	void calculate_tempo(Tempo of);
 
 	// Updating channels
 	void update_channel_without_commands(); // Func_30547

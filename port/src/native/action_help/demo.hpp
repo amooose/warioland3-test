@@ -22,7 +22,7 @@ public:
 
 protected:
 	MenuObject object(int n) const { return menu_object(gb_, n); }
-	MenuObject wario() const { return MenuObject(gb_, wActionHelpWario); }
+	MenuObject wario() const { return screen_object(gb_); }
 	MenuObject enemy() const { return object(4); }
 	uint8_t &wario_var() const { return wram_.action_help_wario_var(); }
 	uint8_t &timer() const { return wram_.timer(); }

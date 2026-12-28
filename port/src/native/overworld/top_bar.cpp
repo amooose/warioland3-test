@@ -16,11 +16,10 @@ namespace {
 static_assert(TOPBAR_DAY_NIGHT_F == 0 && TOPBAR_PREV_MAP_F == 4);
 static_assert(OWBARS_INPUT_TOP == 4 && OWBARS_DAY_NIGHT_TRANSITION == 11);
 
-// the window's attributes, from row 19 of wAttrmap
-constexpr uint16_t ATTRS = wAttrmap + 19 * TILEMAP_WIDTH;
-constexpr uint16_t DAY_NIGHT_ATTRS = ATTRS + 11;
-constexpr uint16_t CUTSCENE_ATTRS = ATTRS + 9;
-constexpr uint16_t COLLECTION_ATTRS = ATTRS + 7;
+// the buttons' columns in the window
+constexpr int DAY_NIGHT_COLUMN = 11;
+constexpr int CUTSCENE_COLUMN = 9;
+constexpr int COLLECTION_COLUMN = 7;
 
 // a button's 2x2 tiles' attributes: the top row and the bottom row
 using ButtonAttrs = uint8_t[8];
@@ -123,7 +122,7 @@ void TopBar::init_buttons()
 	wram_.owui_obj2_y_coord() = 0;
 	wram_.owui_obj2_x_coord() = 0x1c;
 	draw();
-	copy_far_bytes(BANK_Pals_84a20, ADDR_Pals_84a20, wTempPals2 + 4 * PAL_SIZE, 4 * PAL_SIZE);
+	copy_far_bytes(BANK_Pals_84a20, ADDR_Pals_84a20, mem_.ob_pals(4), 4 * PAL_SIZE);
 }
 
 void TopBar::open()
@@ -156,7 +155,7 @@ void TopBar::close()
 		wram_.ow_bars_state() = OWBARS_NONE;
 		// the map side's object palettes, back from the top bar's
 		uint16_t pals = static_cast<uint16_t>(ADDR_Pals_84900 + 4 * PAL_SIZE + wram_.cur_map_side() * 8 * PAL_SIZE);
-		copy_far_bytes(BANK_Pals_84900, pals, wTempPals2 + 4 * PAL_SIZE, 4 * PAL_SIZE);
+		copy_far_bytes(BANK_Pals_84900, pals, mem_.ob_pals(4), 4 * PAL_SIZE);
 		set_obj_pals_to_load();
 	}
 	draw();
@@ -247,16 +246,16 @@ bool TopBar::handle_selection()
 		return false;
 	uint8_t &selection = wram_.top_bar_selection();
 	if (has_bit(selection, TOPBAR_DAY_NIGHT_F)) {
-		press_button(DAY_NIGHT_ATTRS);
+		press_button(DAY_NIGHT_COLUMN);
 		wram_.ow_bars_state() = OWBARS_DAY_NIGHT;
 	} else if (has_bit(selection, TOPBAR_CUTSCENE_F)) {
 		if (!wram_.stored_transition_param())
 			return false;
-		press_button(CUTSCENE_ATTRS);
+		press_button(CUTSCENE_COLUMN);
 		wram_.ow_bars_state() = OWBARS_EVENT;
 		wram_.ow_bars_state_counter() = 0;
 	} else if (has_bit(selection, TOPBAR_COLLECTION_F)) {
-		press_button(COLLECTION_ATTRS);
+		press_button(COLLECTION_COLUMN);
 		wram_.ow_bars_state() = OWBARS_COLLECTION;
 		wram_.ow_bars_state_counter() = 0;
 		wram_.is_collection_open() = FALSE;
@@ -273,10 +272,10 @@ bool TopBar::handle_selection()
 }
 
 // HandleTopBarSelection.ShowPressedButton and .ApplyPressedButtonAttrs
-void TopBar::press_button(uint16_t attrs)
+void TopBar::press_button(int column)
 {
 	advance_obj_state(mem_.ui_object(1));
-	write_button_attrs(attrs, PRESSED);
+	write_button_attrs(column, PRESSED);
 	apply_button_attributes();
 }
 
@@ -361,32 +360,29 @@ void TopBar::show_selected_button()
 void TopBar::load_button_attributes()
 {
 	uint8_t &selectable = wram_.top_bar_selectable_buttons();
-	write_button_attrs(DAY_NIGHT_ATTRS, has_bit(selectable, TOPBAR_DAY_NIGHT_F) ? DAY_NIGHT : NOT_SELECTABLE);
-	write_button_attrs(CUTSCENE_ATTRS, has_bit(selectable, TOPBAR_CUTSCENE_F) ? CUTSCENE : NOT_SELECTABLE);
-	write_button_attrs(COLLECTION_ATTRS, has_bit(selectable, TOPBAR_COLLECTION_F) ? COLLECTION : NOT_SELECTABLE);
+	write_button_attrs(DAY_NIGHT_COLUMN, has_bit(selectable, TOPBAR_DAY_NIGHT_F) ? DAY_NIGHT : NOT_SELECTABLE);
+	write_button_attrs(CUTSCENE_COLUMN, has_bit(selectable, TOPBAR_CUTSCENE_F) ? CUTSCENE : NOT_SELECTABLE);
+	write_button_attrs(COLLECTION_COLUMN, has_bit(selectable, TOPBAR_COLLECTION_F) ? COLLECTION : NOT_SELECTABLE);
 
 	uint8_t &selection = wram_.top_bar_selection();
 	if (has_bit(selection, TOPBAR_DAY_NIGHT_F))
-		write_button_attrs(DAY_NIGHT_ATTRS, SELECTED);
+		write_button_attrs(DAY_NIGHT_COLUMN, SELECTED);
 	if (has_bit(selection, TOPBAR_CUTSCENE_F))
-		write_button_attrs(CUTSCENE_ATTRS, SELECTED);
+		write_button_attrs(CUTSCENE_COLUMN, SELECTED);
 	if (has_bit(selection, TOPBAR_COLLECTION_F))
-		write_button_attrs(COLLECTION_ATTRS, COLLECTION_SELECTED);
+		write_button_attrs(COLLECTION_COLUMN, COLLECTION_SELECTED);
 }
 
-// Func_8269f: a button's 2x2 tiles at dest, then the same again two rows
-// down (the rows the window shows, and the rows kept for it). The column
-// steps stay in dest's low byte, as inc e does.
-void TopBar::write_button_attrs(uint16_t dest, const uint8_t *attrs)
+// Func_8269f: a button's 2x2 tiles from column on, then their attributes
+// two rows up (rows 21 and 19 of wAttrmap, which keep the window's)
+void TopBar::write_button_attrs(int column, const uint8_t *attrs)
 {
-	auto at = [](uint16_t addr, uint8_t offset) {
-		return static_cast<uint16_t>((addr & 0xff00) | static_cast<uint8_t>(addr + offset));
-	};
-	for (uint16_t row : {static_cast<uint16_t>(dest + 2 * TILEMAP_WIDTH), dest}) {
-		mem_[row] = attrs[0];
-		mem_[at(row, 1)] = attrs[1];
-		mem_[at(row, TILEMAP_WIDTH)] = attrs[2];
-		mem_[at(row, TILEMAP_WIDTH + 1)] = attrs[3];
+	for (int row : {21, 19}) {
+		uint8_t *button = mem_.map_attributes(row, column);
+		button[0] = attrs[0];
+		button[1] = attrs[1];
+		button[TILEMAP_WIDTH] = attrs[2];
+		button[TILEMAP_WIDTH + 1] = attrs[3];
 		attrs += 4;
 	}
 }
@@ -395,18 +391,8 @@ void TopBar::write_button_attrs(uint16_t dest, const uint8_t *attrs)
 // the HDMA (both rows: the two DMA channels)
 void TopBar::apply_button_attributes()
 {
-	constexpr uint16_t SOURCE = wAttrmap + 0x2a * TILE_SIZE;
-	constexpr uint16_t SOURCE2 = wAttrmap + 0x26 * TILE_SIZE;
-	wram_.hdma_source_hi() = SOURCE >> 8;
-	wram_.hdma_source_lo() = SOURCE & 0xff;
-	wram_.hdma_dest_hi() = 0x1b;
-	wram_.hdma_dest_lo() = 0xc0;
-	wram_.hdma_mode() = 4 - 1; // 4 tiles
-	wram_.unk_2d0b5_source_hi() = SOURCE2 >> 8;
-	wram_.unk_2d0b5_source_lo() = SOURCE2 & 0xff;
-	wram_.unk_2d0b5_dest_hi() = 0x1b;
-	wram_.unk_2d0b5_dest_lo() = 0xc0;
-	wram_.unk_2d0b5_mode() = 4 - 1;
+	mem_.scene_hdma().set(mem_.map_attribute_gfx(0x2a), 0x1bc0, 4 - 1); // 4 tiles
+	mem_.name_hdma().set(mem_.map_attribute_gfx(0x26), 0x1bc0, 4 - 1);
 }
 
 // DrawTopBar: the selected button, and the NEXT MAP indicator if shown
@@ -421,7 +407,7 @@ void TopBar::draw()
 void TopBar::draw_obj(SceneObject obj)
 {
 	animate(obj);
-	home::load_ow_sprite_with_scroll(gb_, BANK_OAM_a9fe2, ADDR_OAM_a9fe2, obj.addr());
+	home::load_ow_sprite_with_scroll(gb_, BANK_OAM_a9fe2, ADDR_OAM_a9fe2, obj);
 }
 
 // Func_82521: the object's animation in its state. States 6 and 8 end in
@@ -436,7 +422,7 @@ void TopBar::animate(SceneObject obj)
 		}
 		if (!state)
 			return;
-		home::update_ow_animation(gb_, OW_ANIMATION_BANK, static_cast<uint16_t>(obj.addr() + 4), FRAMESETS[state]);
+		home::update_ow_animation(gb_, OW_ANIMATION_BANK, obj, FRAMESETS[state]);
 		uint8_t next = state == 6 ? 0x07 : state == 8 ? 0x05 : 0;
 		if (!next || wram_.ow_animation_finished() != 0xff)
 			return;
@@ -448,7 +434,7 @@ void TopBar::animate(SceneObject obj)
 // Palettes
 
 // CopyFarBytes: count bytes from bank:src to dest
-void TopBar::copy_far_bytes(uint8_t bank, uint16_t src, uint16_t dest, uint8_t count)
+void TopBar::copy_far_bytes(uint8_t bank, uint16_t src, Place dest, uint8_t count)
 {
 	home::copy_far_bytes(gb_, bank, src, dest, count);
 }
@@ -456,12 +442,8 @@ void TopBar::copy_far_bytes(uint8_t bank, uint16_t src, uint16_t dest, uint8_t c
 // The four object palettes from wTempPals2 palette 4, for the V-Blank.
 void TopBar::set_obj_pals_to_load()
 {
-	constexpr uint16_t PALS = wTempPals2 + 4 * PAL_SIZE;
-	wram_.pal_config1_register() = static_cast<uint8_t>(rOBPI);
-	wram_.pal_config1_source_hi() = PALS >> 8;
-	wram_.pal_config1_source_lo() = PALS & 0xff;
-	wram_.pal_config1_index() = OBPI_AUTOINC | 4 * PAL_SIZE;
-	wram_.pal_config1_number() = 4;
+	mem_.bg_pal_config().reg() = static_cast<uint8_t>(rOBPI);
+	mem_.bg_pal_config().set(OBPI_AUTOINC | 4 * PAL_SIZE, 4, mem_.ob_pals(4));
 }
 
 } // namespace wl3::overworld

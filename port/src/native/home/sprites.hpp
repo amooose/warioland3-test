@@ -36,9 +36,13 @@ struct AnimStep {
 	uint16_t entry; // the frameset entry read last
 	uint8_t value;  // the duration left, or the offset before its + 2
 };
-// frameset: the object's frameset pointer's high byte; below it the low
-// byte, the duration, the offset and, two bytes on, the frame
-AnimStep update_obj_anim(GB *gb, uint16_t frameset, int bank = -1); // bank: the frameset's (-1: the bank mapped)
+// What it steps
+struct Animation {
+	uint16_t frameset;
+	uint8_t &frame, &frameset_offset, &duration;
+	uint8_t &ended; // set to whether the frameset ended
+};
+AnimStep step_animation(GB *gb, const Animation &at, int bank = -1); // bank: the frameset's (-1: the bank mapped)
 AnimStep update_wario_animation(GB *gb, int bank = -1);
 // UpdateWarioAnimation with the registers it leaves (its hook's body)
 void update_wario_animation_regs(GB *gb, int bank);
@@ -48,10 +52,10 @@ void update_wario_animation_regs(GB *gb, int bank);
 uint8_t queue_block_update(GB *gb, uint16_t block);
 
 // LoadGameOverSprite / LoadCreditsMusicBoxSprite: a sprite from its 4
-// bytes at obj (y, x, frame, attributes; the position on screen), from
+// bytes (y, x, frame, attributes; the position on screen), from
 // the game over screen's OAM data or the music box's (wCreditsMusicBox*)
-SpriteEnd load_game_over_sprite(GB *gb, uint16_t obj);
-SpriteEnd load_credits_music_box_sprite(GB *gb, uint16_t obj);
+SpriteEnd load_game_over_sprite(GB *gb, const uint8_t *sprite);
+SpriteEnd load_credits_music_box_sprite(GB *gb, const uint8_t *sprite);
 // LoadWarioGfx: queues the DMA of Wario's graphics (wDMASource*) to
 // v0Tiles0
 void load_wario_gfx(GB *gb);
@@ -61,10 +65,10 @@ void load_wario_gfx(GB *gb);
 // duration), ended by $ff, which keeps the last frame in
 // wGolfAnimLastFrame and starts over); true when it started over.
 // new_duration: the duration it read for the next frame, if any
-bool update_golf_object_animation(GB *gb, uint16_t frameset, uint16_t duration, uint8_t *new_duration = nullptr, int bank = -1); // bank: the frameset's (-1: mapped)
-// LoadGolfSprite: the golf object's 4 bytes at obj (y, x, frame,
+bool update_golf_object_animation(GB *gb, uint16_t frameset, uint8_t *animation, uint8_t *new_duration = nullptr, int bank = -1); // bank: the frameset's (-1: mapped)
+// LoadGolfSprite: the golf object's 4 bytes (y, x, frame,
 // attributes, as OAM takes them), from the OAM data at wGolfOAMPtr
-SpriteEnd load_golf_sprite(GB *gb, uint16_t obj, uint8_t bank); // wGolfOAMPtr's table, in bank
+SpriteEnd load_golf_sprite(GB *gb, const uint8_t *sprite, uint8_t bank); // wGolfOAMPtr's table, in bank
 // The V-Blank functions' pending DMA (wPendingDMASourceBank, then the
 // source, the destination's VRAM bank, the destination, big-endian, and the
 // length), which load_wario_gfx and the action help set up
@@ -72,7 +76,7 @@ void pending_vram_dma(GB *gb);
 // Func_2c30: starts the VDMA from src to wdc11, of w1dc13's length
 void start_golf_vdma(GB *gb, uint16_t src);
 // Func_2c46: 4 BG palettes from src to rBGPD
-void copy_golf_bg_pals(GB *gb, uint16_t src);
+void copy_golf_bg_pals(GB *gb, Source src);
 // UpdateGolfWarioAnimation: Golf Wario's OAM and frameset for his state
 // and direction, his animation step and his sprite
 void update_golf_wario_animation(GB *gb);
