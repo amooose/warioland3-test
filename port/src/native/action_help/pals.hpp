@@ -1,6 +1,5 @@
 // Action Help's palettes (src/engine/action_help/pals.asm): loaded to the
-// temp buffers and applied to palette RAM, a palette per H-Blank as the
-// original does. The OB palettes black out the power-up's colours while
+// temp buffers and applied to palette RAM. The OB palettes black out the power-up's colours while
 // Wario hasn't got it.
 #pragma once
 

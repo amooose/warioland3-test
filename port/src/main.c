@@ -398,6 +398,9 @@ static void usage(const char *argv0)
 		"  --trace-check PATH    replay --input with the ported routines and compare\n"
 		"                        every game frame against the trace\n"
 		"  --asm-profile PATH    with --trace-check: write what still ran as asm\n"
+		"  --screen-diffs DIR    with --trace-check: write a picture of each frame\n"
+		"                        the asm tore (the asm's, the port's before and\n"
+		"                        after the update) and a report\n"
 		"  --romx-report PATH    with --trace-check: write the ROMX reads through the\n"
 		"                        memory map (the bank mapped), by label\n"
 		"  --trace               print CPU state every frame\n"
@@ -520,6 +523,7 @@ int main(int argc, char **argv)
 		else if (!strcmp(a, "--headless")) fe.headless = true;
 		else if (!strcmp(a, "--difftest")) difftest = true;
 #if WL3_INTERPRETER
+		else if (!strcmp(a, "--screen-diffs") && next) trace_screen_diffs(argv[++i]);
 		else if (!strcmp(a, "--play-banks")) difftest_play_banks();
 #endif
 		else if (!strcmp(a, "--trace-write") && next) trace_write_path = argv[++i];
@@ -608,6 +612,8 @@ int main(int argc, char **argv)
 		return 1;
 	}
 #endif
+	if (hooks_enabled())
+		gb.ppu.draw_frame = native_draw_frame;
 
 	if (input_path) {
 		if (!input_load(&fe.script, input_path)) {

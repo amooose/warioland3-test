@@ -117,6 +117,35 @@ scripting and expansion on top. The approach:
   high byte first, unlike `update_function() = v`. AsmModule's `ld_and` /
   `ld_bit` / `st` stay: they name RAM labels and set the registers the
   hooks hand over.
+- **Native renderer (done, 160x144).** video/renderer.hpp's FrameRenderer
+  draws each frame whole at V-Blank (PPU::draw_frame, set when hooks are
+  on) from what the game keeps in video memory: the tile maps, sprites and
+  palettes. The scanline renderer (ppu.c render_line) draws only the asm's
+  runs, as the reference, and isn't in the game build. ppu.c keeps LY, STAT
+  and V-Blank going, which the frame loop waits on, and the VRAM DMA's copy.
+  - The game has no LCD interrupt effects (wLCDFunc is always a reti).
+    Its two raster effects (title/raster.cpp: the intro's layers, the
+    Japanese time attack text) say where the scroll changes,
+    `video::scroll_from(gb, line, scx, scy)`, instead of waiting for the
+    line. No recording has the Japanese text.
+  - Native code no longer waits for H-Blank before writing palettes or
+    tiles.
+  - **Torn frames are drawn whole (the user's decision, 2026-12-28).** The
+    original updates video memory while the screen is drawn, so for one
+    frame the top can be old and the bottom new. That is every frame in
+    the recordings that differs from the asm's: 945 of about 350,000.
+  - The trace check holds it to that: it reruns the asm for each frame
+    whose screen differs, and fails unless every pixel is the port's
+    picture before the update or after it (or, when the asm blanks the
+    palettes and then turns the screen off, that one colour).
+    `--screen-diffs DIR` with --trace-check writes those frames' pictures
+    (asm, before, after) and a report.
+  - The `game_build` test (quick tier) builds the game without the
+    interpreter and compares its pictures with the development build's:
+    the other tests don't cover main.c's setup, which once left the game
+    build's screen black.
+  - Left for later: beyond 160x144 and the sprite limits (draw_map takes
+    any column range; the 10 per line are in draw_sprites).
 - **ROM data by bank (step 3, started).** RomPtr (native.hpp) reads the
   loaded ROM by bank and address (`ROM(gb, Label)`, `RomPtr(gb, bank,
   addr)`), whatever is mapped; RAM addresses still go through the memory
@@ -462,7 +491,8 @@ build/wl3 --headless --input tests/inputs/X.input --trace-check X.trace
       or ret);
     - the reads listed in `sites[]` in trace.c. Add a site there when a
       trace shows a read like `UpdateRoomAnimatedTiles`'s LY check.
-  - A difference in the screen alone is counted but doesn't fail.
+  - A difference in the screen alone fails unless it's the original
+    tearing the frame (see "Native renderer" above).
 - **The original game's bugs are ported as they are**, and listed in
   docs/ASM_BUGS.md to fix at the end (behind an option, so parity can
   still be tested). Add each one found there, with a `// bug:` comment.
@@ -569,8 +599,8 @@ src/ported/audio/engine.c, home/audio.c and home/audio_functions.c.
   whole recordings. The traces no longer compare registers at the top of
   the main loop, where none is live.
 - **Timing:** a module is one native call where the C ports were many, so
-  less emulated time passes per frame. Mid-frame raster timing moves (more
-  "screen alone differs" frames in the traces); nothing else does.
+  less emulated time passes per frame. Nothing the game does depends on
+  it (the renderer draws whole frames).
 
 Cleanup (branch claude/cleanup, from tag native-cpp-complete): the
 register-level C++ that tools/c2cpp.py made is rewritten module by

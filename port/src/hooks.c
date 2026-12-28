@@ -237,6 +237,11 @@ void hooks_set_enabled(bool enabled)
 	all_enabled = enabled;
 }
 
+bool hooks_enabled(void)
+{
+	return all_enabled;
+}
+
 static RamHookFn ram_hooks[0x8000]; // by address - $8000
 
 void ram_hook_register(uint16_t addr, RamHookFn fn)

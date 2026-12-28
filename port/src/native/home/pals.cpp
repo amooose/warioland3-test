@@ -30,21 +30,10 @@ uint8_t store_pals(GB *gb, uint16_t dest, uint16_t index_reg, uint16_t data_reg)
 	return last;
 }
 
-// wait_not_hblank / wait_hblank
-void wait_hblank(GB *gb)
+// a palette from src to rOBPD
+RomPtr apply_ob_pal(GB *gb, RomPtr src)
 {
 	Memory mem(gb);
-	while (!(mem[rSTAT] & STAT_MODE))
-		idle(gb, 32);
-	while (mem[rSTAT] & STAT_MODE)
-		idle(gb, 32);
-}
-
-// a palette from src to rOBPD, in the next H-Blank
-RomPtr apply_ob_pal_in_hblank(GB *gb, RomPtr src)
-{
-	Memory mem(gb);
-	wait_hblank(gb);
 	for (int i = 0; i < PAL_SIZE; i++, ++src)
 		mem[rOBPD] = *src;
 	return src;
@@ -156,7 +145,7 @@ void set_wario_pal(GB *gb, uint16_t pals)
 	hcall(gb, ADDR_CopyHLToDE_Short, [&] { copy_short(gb, src, wTempPals2, 2 * PAL_SIZE); });
 	mem[rOBPI] = OBPI_AUTOINC | 0;
 	for (int i = 0; i < 2; i++)
-		src = apply_ob_pal_in_hblank(gb, src);
+		src = apply_ob_pal(gb, src);
 	bankswitch(gb, bank, ADDR_SetWarioPal);
 }
 
@@ -188,7 +177,7 @@ void load_collected_treasure_pal_level(GB *gb)
 		| static_cast<uint8_t>((wTempPals2 + 4 * PAL_SIZE) + offset));
 	farcall(gb, BANK_TreasurePals, ADDR_CopyHLToDE_Short, [&] { copy_short(gb, RomPtr(gb, BANK_TreasurePals, pal.pals), dest, PAL_SIZE); });
 	mem[rOBPI] = static_cast<uint8_t>(OBPI_AUTOINC | (4 * PAL_SIZE) | offset);
-	apply_ob_pal_in_hblank(gb, RomPtr(gb, BANK_TreasurePals, pal.pals));
+	apply_ob_pal(gb, RomPtr(gb, BANK_TreasurePals, pal.pals));
 	bankswitch(gb, bank, ADDR_LoadCollectedTreasurePal_Level);
 	mem[rWBK] = wram_bank;
 }
@@ -207,7 +196,6 @@ uint16_t set_pals(GB *gb, bool bg, uint16_t src, uint8_t count, uint8_t first, u
 	select_pal(gb, bg, first);
 	uint8_t v = 0;
 	for (int i = 0; i < (count ? count : 256); i++) {
-		wait_hblank(gb);
 		for (int j = 0; j < PAL_SIZE; j++)
 			mem[bg ? rBGPD : rOBPD] = v = mem[src++];
 	}
@@ -221,7 +209,6 @@ void black_out_pals(GB *gb, bool bg, uint8_t count, uint8_t first)
 	Memory mem(gb);
 	select_pal(gb, bg, first);
 	for (int i = 0; i < (count ? count : 256); i++) {
-		wait_hblank(gb);
 		for (int j = 0; j < PAL_SIZE; j++)
 			mem[bg ? rBGPD : rOBPD] = 0;
 	}
@@ -234,7 +221,7 @@ void copy_and_apply_ob_pals(GB *gb, uint16_t src, uint16_t dest, uint8_t count, 
 	copy_short(gb, from, dest, static_cast<uint8_t>(count * 8));
 	mem[rOBPI] = static_cast<uint8_t>((first * 8) | OBPI_AUTOINC);
 	for (int i = 0; i < (count ? count : 256); i++)
-		from = apply_ob_pal_in_hblank(gb, from);
+		from = apply_ob_pal(gb, from);
 }
 
 } // namespace wl3::home

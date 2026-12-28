@@ -1,5 +1,6 @@
 // title/raster (src/engine/title/raster.asm): the title screen's raster
-// effects, which wait on rLY as the original does, and the V-Blank
+// effects, which tell the renderer where the scroll changes rather than
+// waiting for the screen to get there (rLY), and the V-Blank
 // function copied to wVBlankFunc, as plain C++. The raster effects' callers
 // are the title's state table (C++, by address), which leaves a and f as
 // the asm does: their hooks set them.
@@ -7,17 +8,20 @@
 #include "../flags.hpp"
 #include "../home/memory.hpp"
 #include "../home/system.hpp"
+#include "../video/renderer.hpp"
 
 namespace wl3::title {
 
 namespace {
 
-// waits until rLY reaches ly, letting time pass
-void wait_ly(GB *gb, uint8_t ly)
+// The original waits for line ly, then its H-Blank, and changes the scroll:
+// the next line is the first to show it.
+void scroll_after(GB *gb, uint8_t ly, uint8_t scx, uint8_t scy)
 {
+	video::scroll_from(gb, ly + 1, scx, scy);
 	Memory mem(gb);
-	while (mem[rLY] < ly)
-		home::idle(gb, 32);
+	mem[rSCX] = scx;
+	mem[rSCY] = scy;
 }
 
 // PanIntroBackgroundLayers: the intro airplane scene's background, each
@@ -37,11 +41,8 @@ bool pan_intro_background_layers(GB *gb)
 		{0x73, wIntroBGXOffsetNear},   // the centre layer
 		{0x83, wSCX},                  // the near layer
 	};
-	for (const auto &layer : layers) {
-		wait_ly(gb, layer.ly);
-		home::wait_next_hblank(gb);
-		mem[rSCX] = mem[layer.scx];
-	}
+	for (const auto &layer : layers)
+		scroll_after(gb, layer.ly, mem[layer.scx], mem[rSCY]);
 	return true;
 }
 
@@ -55,10 +56,8 @@ bool adjust_japanese_time_attack_description_window(GB *gb, uint8_t *last)
 		return false;
 	static const uint8_t lines[] = {0x2f, 0x38, 0x41, 0x5a, 0x63, 0x6c};
 	for (uint8_t ly : lines) {
-		wait_ly(gb, ly);
-		home::wait_next_hblank(gb);
 		*last = mem[rSCY];
-		mem[rSCY] = static_cast<uint8_t>(*last + 0x07);
+		scroll_after(gb, ly, mem[rSCX], static_cast<uint8_t>(*last + 0x07));
 	}
 	return true;
 }

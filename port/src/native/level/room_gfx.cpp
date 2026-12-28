@@ -37,7 +37,6 @@ public:
 private:
 	uint16_t table_entry(uint16_t table, uint8_t index);
 	void bg_ptr(uint16_t y, uint16_t x);
-	void wait_stat(bool hblank);
 
 	GB *gb_;
 	Memory mem_;
@@ -106,18 +105,8 @@ void RoomGfx::init_animated_pals()
 	mem_.room_pal_cycle_index() = 0;
 }
 
-// wait_not_hblank / wait_hblank, letting emulated time pass as the asm's
-// polling does
-void RoomGfx::wait_stat(bool hblank)
-{
-	while (static_cast<bool>(mem_[rSTAT] & STAT_MODE) == hblank) {
-		if (!gb_->no_tick)
-			gb_tick(gb_, 32);
-	}
-}
-
 // copies the next frame of the room's animated tiles to v1Tiles2 tile $70,
-// a row of 8 bytes per H-Blank, when the frame's duration has passed
+// when the frame's duration has passed (the original: 8 bytes per H-Blank)
 void RoomGfx::update_animated_tiles()
 {
 	uint8_t ly = mem_[rLY];
@@ -157,8 +146,6 @@ void RoomGfx::update_animated_tiles()
 	uint16_t dest = v1Tiles2 + TILE_SIZE * 0x70;
 	mem_[rVBK] = VRAM1;
 	for (int row = 0; row < TILE_SIZE; row++) {
-		wait_stat(false);
-		wait_stat(true);
 		for (int i = 0; i < 8; i++) {
 			mem_[dest] = RomPtr(gb_, BANK_AnimatedTilesGfx, src++)[0];
 			dest = static_cast<uint16_t>((dest & 0xff00) | static_cast<uint8_t>(dest + 1)); // inc e

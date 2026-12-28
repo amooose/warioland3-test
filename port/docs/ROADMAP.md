@@ -108,9 +108,10 @@ option can charge native routines the cycles the original would have taken.
 
 ## Phase 4: beyond the Game Boy
 
-- **Native renderer**: draw layers and sprites directly instead of emulating
-  the PPU. Lifts the 160x144 screen, 40-sprite and 10-per-line limits and
-  the palette count. Widescreen and higher internal resolution.
+- **Native renderer** (done at 160x144: src/native/video): draws layers and
+  sprites directly instead of emulating the PPU. Next: lift the 160x144
+  screen, 40-sprite and 10-per-line limits and the palette count, for
+  widescreen and higher internal resolution.
 - **Audio**: keep the APU emulation for authenticity, optionally with
   higher-quality output, or replace the sound engine entirely.
 - **Quality of life**: rebindable controls, save slots, options menu.

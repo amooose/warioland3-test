@@ -1728,16 +1728,11 @@ public:
 		return true;
 	}
 
-	// n palette pairs from index black, a pair per H-Blank (as the asm's
-	// wait_not_hblank / wait_hblank polls)
-	void zero_pals_hblank(uint16_t index_reg, uint8_t index, uint8_t n, uint16_t data_reg)
+	// n palette pairs from index black
+	void zero_pals(uint16_t index_reg, uint8_t index, uint8_t n, uint16_t data_reg)
 	{
 		wr8(index_reg, index);
 		do {
-			while (!(rd8(rSTAT) & STAT_MODE))
-				idle(32);
-			while (rd8(rSTAT) & STAT_MODE)
-				idle(32);
 			for (int i = 0; i < 2 * PAL_SIZE; i++)
 				wr8(data_reg, 0);
 		} while (--n);
@@ -1761,8 +1756,8 @@ public:
 		mem_.sting_touch_state() = TOUCH_VULNERABLE;
 		mem_.unk_ca94() = 0x01;
 		FARCALL(SetState_BlindIdling);
-		zero_pals_hblank(rBGPI, BGPI_AUTOINC | (0 * PAL_SIZE), 4, rBGPD);
-		zero_pals_hblank(rOBPI, OBPI_AUTOINC | (3 * PAL_SIZE), 2, rOBPD);
+		zero_pals(rBGPI, BGPI_AUTOINC | (0 * PAL_SIZE), 4, rBGPD);
+		zero_pals(rOBPI, OBPI_AUTOINC | (3 * PAL_SIZE), 2, rOBPD);
 	}
 
 	void port_ObjInteraction_Beam()

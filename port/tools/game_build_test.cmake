@@ -1,0 +1,40 @@
+# Builds the game without the interpreter and plays a recording on it: its
+# pictures must be the development build's (with the native routines), and
+# not all the same one.
+#   cmake -DWL3=<wl3> -DROM=<rom> -DSOURCE=<port> -DBUILD=<dir> -DGENERATOR=<g> -DINPUT=<x.input> -P game_build_test.cmake
+function(run)
+	execute_process(COMMAND ${ARGN} RESULT_VARIABLE result OUTPUT_VARIABLE out ERROR_VARIABLE out)
+	if(result)
+		message(FATAL_ERROR "${ARGN} failed:\n${out}")
+	endif()
+endfunction()
+
+run(${CMAKE_COMMAND} -S ${SOURCE} -B ${BUILD} -G ${GENERATOR} -DWL3_BUILD_ROM=OFF -DWL3_INTERPRETER=OFF -DWL3_ROM=${ROM})
+run(${CMAKE_COMMAND} --build ${BUILD} --target wl3 --parallel 4)
+find_program(GAME wl3 PATHS ${BUILD} NO_DEFAULT_PATH REQUIRED)
+
+set(frames 1000 3000 5000 8000)
+foreach(which GAME WL3)
+	set(shots)
+	foreach(frame ${frames})
+		file(REMOVE ${BUILD}/${which}_${frame}.png)
+		list(APPEND shots --screenshot ${frame}:${BUILD}/${which}_${frame}.png)
+	endforeach()
+	run(${${which}} --headless --hooks --rom ${ROM} --input ${INPUT} --frames 8001 ${shots})
+endforeach()
+
+set(pictures)
+foreach(frame ${frames})
+	file(SHA256 ${BUILD}/GAME_${frame}.png game)
+	file(SHA256 ${BUILD}/WL3_${frame}.png development)
+	if(NOT game STREQUAL development)
+		message(FATAL_ERROR "frame ${frame} differs: ${BUILD}/GAME_${frame}.png, WL3_${frame}.png")
+	endif()
+	list(APPEND pictures ${game})
+endforeach()
+list(REMOVE_DUPLICATES pictures)
+list(LENGTH pictures different)
+if(NOT different EQUAL 4)
+	message(FATAL_ERROR "the pictures aren't all different: is the screen drawn?")
+endif()
+message("the game build draws the same ${different} pictures")

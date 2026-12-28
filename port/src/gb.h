@@ -73,6 +73,15 @@ typedef struct {
 	bool speed_switch_armed;
 } CPU;
 
+struct GB;
+
+// Lines of a frame from which the background scrolls differently (the native
+// renderer's: video/renderer.hpp)
+#define PPU_MAX_SCROLL_SPLITS 8
+typedef struct {
+	uint8_t line, scx, scy;
+} ScrollSplit;
+
 typedef struct {
 	int lx;  // dot within current line (0..455)
 	int mode;
@@ -87,6 +96,12 @@ typedef struct {
 	// of the machine state (the difftest makes many) stay small.
 	uint32_t *framebuffer;
 	bool frame_ready;
+	// Draws a whole frame at V-Blank (native_draw_frame). NULL: a scanline at
+	// a time, as the hardware does, for the asm (the reference).
+	void (*draw_frame)(const struct GB *gb, uint32_t *out);
+	// The next frame's, the first being line 0's; none: the registers'
+	ScrollSplit scroll_split[PPU_MAX_SCROLL_SPLITS + 1];
+	int scroll_splits;
 	// Per-pixel BG info for sprite priority while rendering a line.
 	uint8_t line_bg_color[GB_SCREEN_W];
 	uint8_t line_bg_attr[GB_SCREEN_W];
@@ -335,6 +350,9 @@ bool gb_call_ret_unwind(GB *gb, uint16_t addr, uint16_t ret);
 // Debugging: dump recently executed instructions, stop-and-dump at an address.
 void cpu_dump_history(GB *gb, int n);
 void cpu_set_breakpoint(int bank, uint16_t addr);
+
+// src/native/video/renderer.cpp
+void native_draw_frame(const GB *gb, uint32_t *out);
 
 // ppu.c
 void ppu_tick(GB *gb, int cycles);

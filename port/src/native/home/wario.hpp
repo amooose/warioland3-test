@@ -21,7 +21,7 @@ void open_action_help(GB *gb); // OpenActionHelp
 // at $04 from $08 while falling
 void cap_walk_vel(GB *gb);
 // ClearTransformationValues: back to normal Wario (after Blind, the
-// palettes it darkened are restored, one per H-Blank)
+// palettes it darkened are restored)
 void clear_transformation_values(GB *gb);
 
 // wario_mechanics1.cpp:

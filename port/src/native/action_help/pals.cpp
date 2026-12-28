@@ -11,19 +11,14 @@ namespace wl3::action_help {
 
 namespace {
 
-// count palettes from src to the palette data register, a palette per
-// H-Blank (wait_not_hblank / wait_hblank)
+// count palettes from src to the palette data register
 // (the palettes all in this module's bank, LoadActionHelpBGPals's; or wTempPals2)
 constexpr uint8_t PALS_BANK = BANK_LoadActionHelpBGPals;
 
-void apply_pals_in_hblank(GB *gb, uint16_t src, uint16_t data_reg, int count)
+void apply_pals(GB *gb, uint16_t src, uint16_t data_reg, int count)
 {
 	Memory mem(gb, PALS_BANK);
 	while (count--) {
-		while (!(mem[rSTAT] & STAT_MODE))
-			home::idle(gb, 32);
-		while (mem[rSTAT] & STAT_MODE)
-			home::idle(gb, 32);
 		for (int i = 0; i < PAL_SIZE; i++)
 			mem[data_reg] = mem[src++];
 	}
@@ -60,7 +55,7 @@ void load_ob_pals(GB *gb)
 		break;
 	}
 	mem[rOBPI] = OBPI_AUTOINC | 0;
-	apply_pals_in_hblank(gb, src, rOBPD, 8);
+	apply_pals(gb, src, rOBPD, 8);
 }
 
 void load_ob_pals_4_to_7(GB *gb)
@@ -81,14 +76,14 @@ void load_ob_pals_4_to_7(GB *gb)
 		break;
 	}
 	mem[rOBPI] = OBPI_AUTOINC | (4 * PAL_SIZE);
-	apply_pals_in_hblank(gb, src, rOBPD, 4);
+	apply_pals(gb, src, rOBPD, 4);
 }
 
 void load_bg_pals(GB *gb, uint16_t pals)
 {
 	home::copy_short(gb, RomPtr(gb, PALS_BANK, pals), wTempPals1, 8 * PAL_SIZE);
 	Memory(gb).byte(rBGPI) = BGPI_AUTOINC | 0;
-	apply_pals_in_hblank(gb, pals, rBGPD, 8);
+	apply_pals(gb, pals, rBGPD, 8);
 }
 
 void load_pals_with_water(GB *gb)

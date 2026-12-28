@@ -10,6 +10,8 @@
 // them match anyway. For the same reason a trace check feeds the buttons per
 // game frame, as the asm run saw them, not per video frame.
 #include "trace.h"
+
+#include "png.h"
 #include "hooks.h"
 
 #include <setjmp.h>
@@ -90,6 +92,12 @@ static int audio_backup_bank = -1;
 static uint16_t audio_backup_addr;
 static const InputScript *script;
 static uint64_t screen_hash;
+static uint32_t last_screen[GB_SCREEN_W * GB_SCREEN_H]; // --screen-diffs: the last video frame
+static uint16_t state_addr; // wState
+// rerunning the asm for its pictures: what its video memory holds at the
+// end of the frame drawn, all of it one colour, if it is (blanked)
+static bool rerunning, blanked;
+static uint32_t blank_colour;
 // trace_check: the buttons of the game frame being run, once the first
 // frame end is reached (before that, the script's).
 static bool joypad_from_trace;
@@ -192,11 +200,27 @@ static void hash_state(const GB *gb, uint64_t h[NREGIONS])
 	h[R_SCREEN] = screen_hash;
 }
 
+// Whether the asm left the screen one colour at the end of the video frame
+static void check_blanked(const GB *gb)
+{
+	static uint32_t whole[GB_SCREEN_W * GB_SCREEN_H];
+	if (!(gb->io[0x40] & 0x80))
+		return; // off: the last picture stays
+	native_draw_frame(gb, whole);
+	blanked = true;
+	blank_colour = whole[0];
+	for (int i = 1; blanked && i < GB_SCREEN_W * GB_SCREEN_H; i++)
+		blanked = whole[i] == blank_colour;
+}
+
 static void trace_frame(GB *gb)
 {
+	if (rerunning)
+		check_blanked(gb);
 	gb->joypad = joypad_from_trace ? trace_joypad : (script ? input_buttons(script, (int)gb->frame_count) : 0);
 	gb->apu.buffer_len = 0;
 	screen_hash = fnv(FNV_START, gb->ppu.framebuffer, GB_SCREEN_W * GB_SCREEN_H * sizeof(uint32_t));
+	memcpy(last_screen, gb->ppu.framebuffer, sizeof(last_screen));
 	// called from wherever the CPU is, native routines' wait loops included
 	if (frame_deadline && gb->frame_count > frame_deadline)
 		longjmp(stuck, CHECK_STUCK);
@@ -314,10 +338,77 @@ static const Record *chk_recs;
 static size_t chk_n, chk_i;
 static uint64_t chk_h[NREGIONS];
 // Game frames whose last drawn video frame differs, though everything the
-// screen is drawn from matches: a split screen timed by an interrupt, or a
-// frame the asm drew mid-update, comes out differently at other moments. It
-// doesn't fail a check.
+// screen is drawn from matches: frames the asm drew mid-update. They fail the
+// check unless every pixel is explained by that (unexplained_pixels).
 static size_t screen_diffs, first_screen_diff;
+
+// --screen-diffs: the port's pictures of those frames
+#define SCREEN_PIXELS (GB_SCREEN_W * GB_SCREEN_H)
+#define SCREEN_SIZE (SCREEN_PIXELS * sizeof(uint32_t))
+typedef struct {
+	size_t frame;
+	uint32_t *screen; // as the port drew it
+	uint32_t *before; // the picture before the game frame's update
+} ScreenDiff;
+static uint32_t before_update[SCREEN_PIXELS];
+static const char *screen_dir;
+static ScreenDiff *sdiffs;
+
+void trace_screen_diffs(const char *dir)
+{
+	screen_dir = dir;
+}
+
+static void keep_screen(size_t frame)
+{
+	sdiffs = realloc(sdiffs, (screen_diffs + 1) * sizeof(*sdiffs));
+	uint32_t *copy = malloc(SCREEN_SIZE);
+	memcpy(copy, last_screen, SCREEN_SIZE);
+	uint32_t *before = malloc(SCREEN_SIZE);
+	memcpy(before, before_update, SCREEN_SIZE);
+	sdiffs[screen_diffs] = (ScreenDiff){frame, copy, before};
+}
+
+// The pixels of the asm's picture in neither of the port's, before and after
+// the update. The original updates video memory while the screen is drawn, so
+// a frame can be part one and part the other (torn); the port draws it whole.
+// Or, when the asm blanks the palettes before turning the screen off, part
+// that one colour, which the port, turning it off at once, never shows.
+static int unexplained_pixels(const ScreenDiff *d)
+{
+	int n = 0;
+	for (int i = 0; i < SCREEN_PIXELS; i++)
+		n += last_screen[i] != d->screen[i] && last_screen[i] != d->before[i]
+			&& !(blanked && last_screen[i] == blank_colour);
+	return n;
+}
+
+// one line per frame, and the pictures side by side: the asm's, the port's
+// before and after
+static void report_screen_diff(FILE *f, const GB *gb, const ScreenDiff *d)
+{
+	static uint32_t both[SCREEN_PIXELS * 3];
+	int top = -1, bottom = -1, pixels = 0;
+	for (int y = 0; y < GB_SCREEN_H; y++) {
+		const uint32_t *a = &last_screen[y * GB_SCREEN_W], *b = &d->screen[y * GB_SCREEN_W];
+		memcpy(&both[y * GB_SCREEN_W * 3], a, GB_SCREEN_W * sizeof(uint32_t));
+		memcpy(&both[y * GB_SCREEN_W * 3 + GB_SCREEN_W], &d->before[y * GB_SCREEN_W], GB_SCREEN_W * sizeof(uint32_t));
+		memcpy(&both[y * GB_SCREEN_W * 3 + GB_SCREEN_W * 2], b, GB_SCREEN_W * sizeof(uint32_t));
+		for (int x = 0; x < GB_SCREEN_W; x++) {
+			if (a[x] == b[x])
+				continue;
+			pixels++;
+			bottom = y;
+			if (top < 0)
+				top = y;
+		}
+	}
+	fprintf(f, "%zu state %u.%u rows %d-%d pixels %d unexplained %d\n", d->frame, state_addr ? gb->wram[0][state_addr - 0xc000] : 0,
+		state_addr ? gb->wram[0][state_addr - 0xc000 + 1] : 0, top, bottom, pixels, unexplained_pixels(d));
+	char path[512];
+	snprintf(path, sizeof(path), "%s/%zu.png", screen_dir, d->frame);
+	png_write(path, both, GB_SCREEN_W * 3, GB_SCREEN_H);
+}
 
 static void check_frame_end(GB *gb)
 {
@@ -326,8 +417,12 @@ static void check_frame_end(GB *gb)
 	hash_state(gb, chk_h);
 	if (memcmp(chk_h, chk_recs[chk_i].hash, R_SCREEN * sizeof(*chk_h)))
 		longjmp(stuck, CHECK_MISMATCH);
-	if (chk_h[R_SCREEN] != chk_recs[chk_i].hash[R_SCREEN] && !screen_diffs++)
-		first_screen_diff = chk_i;
+	if (chk_h[R_SCREEN] != chk_recs[chk_i].hash[R_SCREEN]) {
+		keep_screen(chk_i);
+		if (!screen_diffs++)
+			first_screen_diff = chk_i;
+	}
+	native_draw_frame(gb, before_update);
 	joypad_from_trace = true;
 	gb->joypad = trace_joypad = chk_recs[chk_i].joypad;
 	end_game_frame(gb);
@@ -352,6 +447,8 @@ static bool setup(void)
 		param1_bank = -1;
 	if (!sym_lookup("wAudioBankBackup", &audio_backup_bank, &audio_backup_addr))
 		audio_backup_bank = -1;
+	if (!sym_lookup("wState", &bank, &state_addr))
+		state_addr = 0;
 	if (!sym_lookup("wROMBank", &bank, &rom_bank_addr))
 		rom_bank_addr = 0;
 	if (!sym_lookup("hCallFuncBank", &bank, &call_bank_addr))
@@ -739,6 +836,7 @@ bool trace_check(GB *gb, const InputScript *input, const char *path, const char 
 	gb->pc_cb = trace_pc;
 	gb->read_cb = trace_read;
 	gb->loop_cb = check_frame_end;
+	gb->ppu.draw_frame = native_draw_frame;
 	chk_recs = recs;
 	chk_n = n;
 	chk_i = 0;
@@ -784,7 +882,39 @@ bool trace_check(GB *gb, const InputScript *input, const char *path, const char 
 		printf("trace: the screen alone differs in %zu game frames, the first at %zu\n", screen_diffs,
 			first_screen_diff);
 	if (ok) {
-		printf("trace: PASS, all %zu game frames match\n", n);
+		size_t unexplained = 0;
+		if (screen_diffs) {
+			*gb = *start; // pure asm from here, as below
+			gb->ppu.draw_frame = NULL;
+			joypad_from_trace = false;
+			hooks_set_enabled(false);
+			gb->frame_cb = trace_frame;
+			rerunning = true;
+			FILE *f = NULL;
+			if (screen_dir) {
+				char report[512];
+				snprintf(report, sizeof(report), "%s/report.txt", screen_dir);
+				f = fopen(report, "w");
+			}
+			for (size_t at = 0, k = 0; k < screen_diffs; gb_tick(gb, cpu_step(gb))) {
+				if (!at_frame_end(gb) || at++ != sdiffs[k].frame)
+					continue;
+				if (unexplained_pixels(&sdiffs[k]) && !unexplained++)
+					printf("trace: the asm's screen is neither the port's before the update nor after it "
+						"at game frame %zu\n", sdiffs[k].frame);
+				if (f)
+					report_screen_diff(f, gb, &sdiffs[k]);
+				k++;
+			}
+			if (f)
+				fclose(f);
+		}
+		if (unexplained) {
+			printf("trace: FAIL, all %zu game frames match but for %zu screens\n", n, unexplained);
+			ok = false;
+		} else {
+			printf("trace: PASS, all %zu game frames match\n", n);
+		}
 	} else {
 		printf("trace: FAIL at game frame %zu of %zu (video frame %u in the asm, %llu here); "
 			"the first %zu match. Differences:\n",
@@ -793,6 +923,7 @@ bool trace_check(GB *gb, const InputScript *input, const char *path, const char 
 		GB *nat = malloc(sizeof(GB));
 		*nat = *gb;
 		*gb = *start; // pure asm from here: no timing reads to hand out
+		gb->ppu.draw_frame = NULL;
 		joypad_from_trace = false;
 		hooks_set_enabled(false);
 		gb->frame_cb = trace_frame;

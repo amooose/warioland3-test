@@ -60,13 +60,6 @@ private:
 		gb_push16(gb_, static_cast<uint16_t>(rom << 8 | f));
 		gb_tail_jump(gb_, ADDR_Init);
 	}
-	void wait_next_hblank()
-	{
-		while (!(mem_[rSTAT] & STAT_MODE))
-			idle(gb_, 32);
-		while (mem_[rSTAT] & STAT_MODE)
-			idle(gb_, 32);
-	}
 
 	GB *gb_;
 	Memory mem_;
@@ -110,7 +103,7 @@ void RoomLoader::load_palettes()
 }
 
 // the room's palette cycle: when its duration has passed, the next of its
-// palettes into the BG palettes, 12 bytes per H-Blank (only with at least
+// palettes into the BG palettes (only with at least
 // 8 scanlines to V-Blank)
 void RoomLoader::update_animated_pals()
 {
@@ -139,11 +132,9 @@ void RoomLoader::update_animated_pals()
 	switch_bank(LEVEL_PALETTES);
 	mem_[rBGPI] = BGPI_AUTOINC | 0;
 	for (int i = 0; i < 5; i++) {
-		wait_next_hblank();
 		for (int j = 0; j < 12; j++, ++pals)
 			mem_[rBGPD] = *pals;
 	}
-	wait_next_hblank();
 	for (int j = 0; j < 4; j++, ++pals)
 		mem_[rBGPD] = *pals;
 	switch_bank(rom);

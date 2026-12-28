@@ -97,6 +97,7 @@ Hook *hook_get(int i);
 bool hooks_write_report(const char *path);
 // Disable all hooks (pure interpreter), or re-enable them.
 void hooks_set_enabled(bool enabled);
+bool hooks_enabled(void);
 
 // Native code for the routines the game copies or builds in RAM (the HRAM
 // call trampoline and OAM DMA routine, the V-Blank functions in WRAM). Run

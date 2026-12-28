@@ -1,4 +1,7 @@
-// CGB picture processing unit: a scanline renderer.
+// CGB picture processing unit: its timing, which the game waits on, and the
+// scanline renderer the asm's runs are drawn with (the reference). Native
+// code's frames are drawn whole at V-Blank (draw_frame,
+// src/native/video/renderer.cpp).
 //
 // Each line is drawn in one go at the end of mode 3, using the register values
 // at that moment. Mid-line raster tricks aren't supported, but per-line
@@ -18,6 +21,7 @@
 
 enum { MODE_HBLANK, MODE_VBLANK, MODE_OAM, MODE_DRAW };
 
+#if WL3_INTERPRETER
 static uint32_t cgb_color(const uint8_t *pal, int palette, int color)
 {
 	int i = palette * 8 + color * 2;
@@ -119,6 +123,8 @@ static void render_line(GB *gb)
 	}
 }
 
+#endif // WL3_INTERPRETER
+
 static void hdma_copy_block(GB *gb)
 {
 	uint16_t src = (uint16_t)((gb->io[0x51] << 8 | gb->io[0x52]) & 0xfff0);
@@ -208,6 +214,7 @@ static void frame_done(GB *gb)
 {
 	gb->frame_count++;
 	gb->ppu.frame_ready = true;
+	gb->ppu.scroll_splits = 0;
 	if (gb->frame_cb)
 		gb->frame_cb(gb);
 }
@@ -225,7 +232,10 @@ static void set_mode(GB *gb, int mode)
 {
 	gb->ppu.mode = mode;
 	if (mode == MODE_HBLANK) {
-		render_line(gb);
+#if WL3_INTERPRETER
+		if (!gb->ppu.draw_frame)
+			render_line(gb);
+#endif
 		hblank_hdma(gb);
 	}
 }
@@ -271,6 +281,8 @@ void ppu_tick(GB *gb, int dots)
 				set_mode(gb, MODE_VBLANK);
 				gb->io[0x0f] |= INT_VBLANK;
 				update_stat_irq(gb);
+				if (gb->ppu.draw_frame)
+					gb->ppu.draw_frame(gb, gb->ppu.framebuffer);
 				frame_done(gb);
 			} else if (LY == GB_LINES_PER_FRAME) {
 				LY = 0;

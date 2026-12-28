@@ -73,15 +73,11 @@ void cap_walk_vel(GB *gb)
 
 namespace {
 
-// count palettes from src to the palette data register, one per H-Blank
-void apply_pals_in_hblank(GB *gb, uint16_t src, uint16_t data_reg, int count)
+// count palettes from src to the palette data register
+void apply_pals(GB *gb, uint16_t src, uint16_t data_reg, int count)
 {
 	Memory mem(gb);
 	while (count--) {
-		while (!(mem[rSTAT] & STAT_MODE))
-			idle(gb, 32);
-		while (mem[rSTAT] & STAT_MODE)
-			idle(gb, 32);
 		for (int i = 0; i < PAL_SIZE; i++)
 			mem[data_reg] = mem[src++];
 	}
@@ -94,9 +90,9 @@ void clear_transformation_values(GB *gb)
 	Memory mem(gb);
 	if (mem.transformation() == TRANSFORMATION_BLIND) { // .RestoreBlindPalettes
 		mem[rBGPI] = BGPI_AUTOINC | 0;
-		apply_pals_in_hblank(gb, wTempPals1, rBGPD, 8);
+		apply_pals(gb, wTempPals1, rBGPD, 8);
 		mem[rOBPI] = OBPI_AUTOINC | (3 * PAL_SIZE);
-		apply_pals_in_hblank(gb, wTempPals2 + 3 * PAL_SIZE, rOBPD, 4);
+		apply_pals(gb, wTempPals2 + 3 * PAL_SIZE, rOBPD, 4);
 	}
 	for (uint16_t at : std::initializer_list<uint16_t>{wInvincibleCounter, wTransformation, wTransformationProgress, wStingTouchState, wTouchState,
 			wca94, wIsIntangible, static_cast<uint16_t>(wTransformationDuration + 0),

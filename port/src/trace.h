@@ -20,6 +20,10 @@ bool trace_write(GB *gb, const InputScript *input, int end_frame, const char *pa
 // profile_path, also write there what the interpreter still ran (asm the
 // native routines don't cover yet), by label.
 bool trace_check(GB *gb, const InputScript *input, const char *path, const char *profile_path);
+// --screen-diffs: when the trace matches, rerun the asm for the frames whose
+// screen alone differs and write dir/<game frame>.png (the asm's screen,
+// then the port's) and dir/report.txt (the rows and pixels that differ)
+void trace_screen_diffs(const char *dir);
 // --romx-report: gb->romx_reads by label
 bool write_romx_report(const GB *gb, const char *path);
 

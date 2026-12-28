@@ -235,6 +235,16 @@ foreach(input ${TEST_INPUTS})
 	list(APPEND COVERAGE_ARGS --coverage ${CMAKE_CURRENT_BINARY_DIR}/coverage/${name}.txt)
 endforeach()
 
+# The game build, without the interpreter (what players run): the tests above
+# all run the development build.
+if(ROM AND WL3_INTERPRETER)
+	add_test(NAME game_build COMMAND ${CMAKE_COMMAND} -DWL3=$<TARGET_FILE:wl3> -DROM=${ROM}
+		-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR} -DBUILD=${CMAKE_CURRENT_BINARY_DIR}/game -DGENERATOR=${CMAKE_GENERATOR}
+		-DINPUT=${CMAKE_CURRENT_SOURCE_DIR}/tests/inputs/boot_through_n1.input
+		-P ${CMAKE_CURRENT_SOURCE_DIR}/tools/game_build_test.cmake)
+	set_tests_properties(game_build PROPERTIES LABELS quick PROCESSORS 4)
+endif()
+
 # Porting progress report: cmake --build build --target progress
 # Runs every test input for coverage first.
 file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/coverage)

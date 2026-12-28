@@ -127,6 +127,8 @@ static void sync_gb(Ser *s, GB *gb)
 	if (s->loading)
 		p->hdma_bank = 0; // not saved: no transfer from ROM outlives a V-Blank
 	SYNC_INT(s, p->window_line);
+	if (s->loading)
+		p->scroll_splits = 0; // not saved: they are the running frame's
 	for (int i = 0; i < GB_SCREEN_W * GB_SCREEN_H; i++)
 		u32(s, &p->framebuffer[i]);
 
