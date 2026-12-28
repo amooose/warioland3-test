@@ -181,7 +181,7 @@ void LevelFrame::end_level()
 		     wSwimmingDirectionInput})
 		mem_[var] = 0;
 
-	Byte modes = mem_.game_mode_flags();
+	uint8_t &modes = mem_.game_mode_flags();
 	const uint8_t end = mem_.level_end_screen();
 	if (end != LVLEND_GAME_OVER && end != LVLEND_EPILOGUE) {
 		++mem_.state(); // ST_CLEAR

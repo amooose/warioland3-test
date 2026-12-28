@@ -105,7 +105,7 @@ void Bird::perched(uint16_t page)
 	uint8_t wario_x = static_cast<uint8_t>(mem_.wario_screen_x_pos() + 0x2a);
 	uint8_t dx = static_cast<uint8_t>(bird_x - wario_x);
 	bool wario_right = bird_x < wario_x;
-	bool facing = (turned ? substate() : sub) & OBJSUBFLAG_HDIR;
+	bool facing = (turned ? substate() : static_cast<uint8_t>(sub)) & OBJSUBFLAG_HDIR;
 	if (facing != wario_right) { // facing away: turns to him
 		set_frameset(ADDR_Frameset_687ff);
 		state_duration() = 12;

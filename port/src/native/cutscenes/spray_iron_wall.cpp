@@ -39,7 +39,7 @@ void SprayIronWall::play()
 	auto move = [&](bool down) {
 		if (frame() & 0x03)
 			return;
-		Byte y = mem_.scene_obj2_y_coord();
+		uint8_t &y = mem_.scene_obj2_y_coord();
 		if (down)
 			++y;
 		else

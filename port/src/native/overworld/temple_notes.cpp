@@ -102,7 +102,7 @@ void TempleNotes::staff()
 	case 2: {
 		if (counter & 0x03)
 			return;
-		Byte y = mem_.scene_obj1();
+		uint8_t &y = mem_.scene_obj1();
 		++y;
 		if (y != 0x58)
 			return;

@@ -276,7 +276,7 @@ bool TileQueue::queue_changed_block()
 {
 	if (mem_.is_dma_transfer_pending())
 		return false;
-	Byte next = mem_.unk_c19f();
+	uint8_t &next = mem_.unk_c19f();
 	const uint16_t changed = static_cast<uint16_t>(wc18e + next);
 	uint8_t row = mem_[changed];
 	if (!row)
@@ -322,7 +322,7 @@ void TileQueue::draw_room()
 	const uint16_t top = mem_.block_y(), left = mem_.block_x();
 	mem_.word_be(wBackupBlockPos) = top;
 	mem_.word_be(wBackupBlockPos + 2) = left;
-	Byte columns = mem_.draw_room_width_loop_var();
+	uint8_t &columns = mem_.draw_room_width_loop_var();
 	for (columns = TILEMAP_WIDTH; columns; --columns) {
 		queue_addresses(block_bg_ptr(gb_), TILEMAP_HEIGHT, tile_below);
 		const uint16_t block = block_at_pos();

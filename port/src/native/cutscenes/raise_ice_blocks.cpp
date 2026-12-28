@@ -117,7 +117,7 @@ void RaiseIceBlocks::draw_scene()
 			if (mem_[state] == 0x02) {
 				// .Func_9f5e5
 				uint8_t frame = mem_.scene_obj2_frame();
-				Byte hit = mem_.scene_obj2_unk7();
+				uint8_t &hit = mem_.scene_obj2_unk7();
 				if (!hit) {
 					if (frame == 0x03) {
 						play_sfx(mem_, SFX_0BA);

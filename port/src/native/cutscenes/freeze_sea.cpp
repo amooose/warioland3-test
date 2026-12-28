@@ -81,7 +81,7 @@ void FreezeSea::play()
 		advance();
 		break;
 	case 8: { // .Func_9d3f9: up 2 pixels a frame
-		Byte y = mem_.scene_obj2_y_coord();
+		uint8_t &y = mem_.scene_obj2_y_coord();
 		y -= 2;
 		if (y == 0x74) {
 			play_sfx(mem_, SFX_113); // .asm_9d438
@@ -103,7 +103,7 @@ void FreezeSea::play()
 		advance();
 		break;
 	case 17: { // .Func_9d426: up and right 2 pixels a frame
-		Byte y = mem_.scene_obj2_y_coord();
+		uint8_t &y = mem_.scene_obj2_y_coord();
 		y -= 2;
 		mem_.scene_obj2_x_coord() += 2;
 		if (y == 0x70) {

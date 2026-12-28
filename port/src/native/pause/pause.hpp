@@ -49,7 +49,7 @@ private:
 	void choose(uint16_t frameset, uint16_t sfx); // the cursor's chosen animation
 	// by the transformation: owl, rail, vampire, or none
 	uint16_t transformation_frameset(uint16_t owl, uint16_t rail, uint16_t vampire, uint16_t other) const;
-	bool time_attack() const { return wram_.game_mode_flags().bit(MODE_TIME_ATTACK_F); }
+	bool time_attack() const { return has_bit(wram_.game_mode_flags(), MODE_TIME_ATTACK_F); }
 
 	// bank7d.asm
 	void load_gfx(); // LoadPauseMenuGfx

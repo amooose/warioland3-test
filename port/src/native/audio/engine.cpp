@@ -166,9 +166,9 @@ void Engine::update(uint8_t caller_c)
 	static const Part parts[] = {{true, wSFXTempo, w3d008}, {false, wMusicTempo, w3d00d}};
 	for (const Part &part : parts) {
 		if (part.sfx)
-			wram_.audio_engine_flags().set_bit(AUDIOENG_HANDLING_SFX_F);
+			set_bit(wram_.audio_engine_flags(), AUDIOENG_HANDLING_SFX_F);
 		else
-			wram_.audio_engine_flags().reset_bit(AUDIOENG_HANDLING_SFX_F);
+			clear_bit(wram_.audio_engine_flags(), AUDIOENG_HANDLING_SFX_F);
 		Word accumulator = ram_word(part.accumulator);
 		accumulator = static_cast<uint16_t>(accumulator + ram(part.tempo));
 		auto set_part_channels = [&] { part.sfx ? set_sfx_channels() : set_music_channels(); };
@@ -851,7 +851,7 @@ bool Engine::cmd_loop(uint16_t &cmd)
 
 bool Engine::cmd_set_tempo(uint16_t &cmd)
 {
-	uint16_t base = wram_.audio_engine_flags().bit(AUDIOENG_HANDLING_SFX_F) ? wSFXBaseTempo : wMusicBaseTempo;
+	uint16_t base = has_bit(wram_.audio_engine_flags(), AUDIOENG_HANDLING_SFX_F) ? wSFXBaseTempo : wMusicBaseTempo;
 	ram(base) = wram_.audio_cmd_arg();
 	cmd++;
 	calculate_tempo(base);
@@ -1022,7 +1022,7 @@ bool Engine::cmd_note(uint16_t &cmd, uint8_t duration)
 	}
 
 	uint8_t owner = wram_.num_audio_channels();
-	if (wram_.audio_engine_flags().bit(AUDIOENG_HANDLING_SFX_F))
+	if (has_bit(wram_.audio_engine_flags(), AUDIOENG_HANDLING_SFX_F))
 		owner |= 0x80;
 	wram_.temp_track_unk02() = owner;
 	uint8_t priority = ch[CHANNEL_PRIORITY];
@@ -1069,7 +1069,7 @@ bool Engine::cmd_stop_note(uint16_t &cmd)
 
 	set_all_tracks();
 	uint8_t owner = wram_.num_audio_channels();
-	if (wram_.audio_engine_flags().bit(AUDIOENG_HANDLING_SFX_F))
+	if (has_bit(wram_.audio_engine_flags(), AUDIOENG_HANDLING_SFX_F))
 		owner |= 0x80;
 	for (;;) {
 		Track tr = cur_track();

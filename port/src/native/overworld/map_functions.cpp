@@ -201,7 +201,7 @@ void MapFunctions::magic_seed(const Seed &seed)
 		return;
 	case 6: { // .SeedFall
 		uint8_t dy = falling_offset(wOWFuncCounter);
-		Byte y = mem_.scene_obj4_y_coord();
+		uint8_t &y = mem_.scene_obj4_y_coord();
 		y += dy;
 		if (y < seed.land_y)
 			return;
@@ -379,7 +379,7 @@ void MapFunctions::crayon()
 		return;
 	case 3: { // .CrayonFall, with its shadow 6 above
 		uint8_t dy = falling_offset(wOWFuncCounter);
-		Byte y = mem_.scene_obj5_y_coord();
+		uint8_t &y = mem_.scene_obj5_y_coord();
 		y += dy;
 		mem_.scene_obj1_y_coord() = static_cast<uint8_t>(y - 6);
 		if (y < 0x40)
@@ -445,7 +445,7 @@ void MapFunctions::north_bottom_bar()
 	case 3: { // .RaiseBBtnIndicator: a pixel every 2 frames
 		if (wram_.ow_func_counter() & 1)
 			return;
-		Byte y = mem_.scene_obj1();
+		uint8_t &y = mem_.scene_obj1();
 		--y;
 		if (y != 0x94)
 			return;
@@ -564,7 +564,7 @@ void MapFunctions::day_night_spell()
 	case 1: wait(30); return; // .Wait1
 	case 2: wait_level_name(); return;
 	case 4: { // .OpenTopBar: 2 a frame
-		Byte scy = mem_.scy();
+		uint8_t &scy = mem_.scy();
 		scy -= 2;
 		if (scy == 0xec)
 			next_step();
@@ -599,7 +599,7 @@ void MapFunctions::prologue()
 	shake();
 	routines_.in_bank(BANK_Func_15868e, ADDR_Func_15868e, [&] { TempleNotes(gb_).update_prologue_objects(); });
 	if (mem_.owui_obj2_attributes()) { // .Func_b59e5
-		Byte wind = mem_.owui_obj2_duration();
+		uint8_t &wind = mem_.owui_obj2_duration();
 		++wind;
 		if (wind == 0x01)
 			play_sfx(mem_, SFX_08E);
@@ -666,7 +666,7 @@ void MapFunctions::prologue()
 void MapFunctions::shake()
 {
 	shake_steps();
-	Byte phase = mem_.owui_obj1_y_coord();
+	uint8_t &phase = mem_.owui_obj1_y_coord();
 	if (!phase)
 		return;
 	++mem_.owui_obj1_x_coord();
@@ -754,10 +754,10 @@ void MapFunctions::shake_steps()
 		{0, 0, 0, 3, 0, false},
 		{0, 1, 0, 0, 0, true}, // .Func_b7371
 	};
-	Byte step = mem_.owui_obj1_frame();
+	uint8_t &step = mem_.owui_obj1_frame();
 	if (!step)
 		return;
-	Byte frames = mem_.owui_obj1_attributes();
+	uint8_t &frames = mem_.owui_obj1_attributes();
 	++frames;
 	uint8_t i = step - 1;
 	if (i >= sizeof(STEPS) / sizeof(STEPS[0])) {
@@ -796,7 +796,7 @@ void MapFunctions::rain()
 {
 	rain_pals();
 	// .PlayThunderSFX: every 0x1a frames while w2d13f
-	Byte thunder = mem_.unk_2d13f();
+	uint8_t &thunder = mem_.unk_2d13f();
 	if (thunder) {
 		++thunder;
 		if (thunder >= 0x1b) {
@@ -828,7 +828,7 @@ void MapFunctions::rain()
 		return;
 	case 6: wait(120); return; // .Wait2
 	case 7: { // .WaitRainAndHideClouds
-		Byte steps = wram_.pal_config1_total_steps();
+		uint8_t &steps = wram_.pal_config1_total_steps();
 		if (steps < 0x3c)
 			return;
 		steps = 0;
@@ -848,7 +848,7 @@ void MapFunctions::rain()
 // wPalConfig1TotalSteps (from 1 to 0x81, again)
 void MapFunctions::rain_pals()
 {
-	Byte steps = wram_.pal_config1_total_steps();
+	uint8_t &steps = wram_.pal_config1_total_steps();
 	if (!steps)
 		return;
 	++steps;
@@ -991,7 +991,7 @@ void MapFunctions::rumble()
 {
 	if (!mem_.owui_obj2_attributes())
 		return;
-	Byte frames = mem_.owui_obj2_duration();
+	uint8_t &frames = mem_.owui_obj2_duration();
 	++frames;
 	if (frames < 0x1a)
 		return;
@@ -1083,10 +1083,10 @@ void MapFunctions::crumble_cliffs()
 		{wSceneObj14State, 0x14}, // .Func_b5d3e
 		{wSceneObj12State, 0x15}, // .Func_b5d48
 	};
-	Byte phase = mem_.owui_obj1_duration();
+	uint8_t &phase = mem_.owui_obj1_duration();
 	if (!phase)
 		return;
-	Byte frames = mem_.owui_obj1_frameset_offset();
+	uint8_t &frames = mem_.owui_obj1_frameset_offset();
 	++frames;
 	uint8_t i = phase - 1;
 	if (i == 8) { // .Func_b5d5a
@@ -1225,7 +1225,7 @@ void MapFunctions::west_volcano()
 void MapFunctions::red_music_box()
 {
 	// .Func_b608a
-	Byte thunder = mem_.scene_obj6_unk7();
+	uint8_t &thunder = mem_.scene_obj6_unk7();
 	if (thunder) {
 		if (thunder == 0x01)
 			play_sfx(mem_, SFX_076);
@@ -1393,7 +1393,7 @@ void MapFunctions::canyon_thunder()
 // white again)
 void MapFunctions::canyon_flash()
 {
-	Byte steps = wram_.pal_config1_total_steps();
+	uint8_t &steps = wram_.pal_config1_total_steps();
 	uint8_t old = steps;
 	if (!old)
 		return;
@@ -1411,7 +1411,7 @@ void MapFunctions::canyon_flash()
 // SOWFunc_CanyonThunder.Func_b6869: a bolt's flash
 void MapFunctions::bolt_flash()
 {
-	Byte steps = wram_.pal_config1_total_steps();
+	uint8_t &steps = wram_.pal_config1_total_steps();
 	uint8_t old = steps;
 	if (!old)
 		return;
@@ -1452,10 +1452,10 @@ void MapFunctions::canyon_bolts()
 		{wSceneObj1, 0x3e, 0x38, 0x12}, // .Func_b6942
 		{wSceneObj10, 0x3b, 0x1f, 0x12}, // .Func_b694c
 	};
-	Byte bolt = mem_.unk_2d124();
+	uint8_t &bolt = mem_.unk_2d124();
 	if (!bolt)
 		return;
-	Byte frames = mem_.unk_2d125();
+	uint8_t &frames = mem_.unk_2d125();
 	++frames;
 	uint8_t i = bolt - 1;
 	if (i == 10) { // .Func_b6960
@@ -1493,7 +1493,7 @@ void MapFunctions::canyon_bolts()
 // z flag (down to 0, or up to 0x48); a, their a.
 MapFunctions::Bob MapFunctions::bob_tower(uint8_t period, uint8_t step_mask)
 {
-	Byte y = mem_.scene_obj3_y_coord();
+	uint8_t &y = mem_.scene_obj3_y_coord();
 	uint8_t c = wram_.global_counter() & period;
 	if (!c) { // .asm_b6a28
 		uint8_t old = y;
@@ -1581,7 +1581,7 @@ bool MapFunctions::blow_gusts(uint16_t flag, uint16_t obj)
 void MapFunctions::fan()
 {
 	// .Func_b6af2
-	Byte gusts1 = mem_.unk_2d122();
+	uint8_t &gusts1 = mem_.unk_2d122();
 	if (gusts1 && blow_gusts(w2d122, wSceneObj1)) {
 		if (gusts1 == 7) { // .Func_b6b3b
 			set_state(wSceneObj1State, 0x00);
@@ -1591,9 +1591,9 @@ void MapFunctions::fan()
 		}
 	}
 	// .Func_b6b48
-	Byte gusts2 = mem_.unk_2d124();
+	uint8_t &gusts2 = mem_.unk_2d124();
 	if (gusts2 && blow_gusts(w2d124, wSceneObj2)) {
-		Byte frames = mem_.unk_2d125();
+		uint8_t &frames = mem_.unk_2d125();
 		switch (gusts2) {
 		case 7: // .Func_b6b95
 			set_state(wSceneObj2State, 0x00);
@@ -1645,11 +1645,11 @@ void MapFunctions::fan()
 		return;
 	case 7: wait(12); return; // .Func_b6acf
 	case 8: { // .Func_b6ad4: up a pixel every 8 frames, to 0x45
-		Byte counter = wram_.ow_func_counter();
+		uint8_t &counter = wram_.ow_func_counter();
 		if (counter != 0x08)
 			return;
 		counter = 0;
-		Byte y = mem_.scene_obj9_y_coord();
+		uint8_t &y = mem_.scene_obj9_y_coord();
 		--y;
 		if (y == 0x45)
 			next_step();
@@ -1826,7 +1826,7 @@ void MapFunctions::full_moon()
 		if (wram_.global_counter() & 0x07)
 			return;
 		--mem_.scene_obj14();
-		Byte x = mem_.scene_obj14_x_coord();
+		uint8_t &x = mem_.scene_obj14_x_coord();
 		++x;
 		if (x == 0x7b)
 			play_sfx(mem_, SFX_11A);
@@ -1880,7 +1880,7 @@ void MapFunctions::send_seeds()
 		if (mem_.unk_2d125()) { // .MoveSeed2
 			uint8_t dx = seed_x_offset(w2d125);
 			mem_.scene_obj2_x_coord() -= dx;
-			Byte y = mem_.scene_obj2_y_coord();
+			uint8_t &y = mem_.scene_obj2_y_coord();
 			y -= 3;
 			if (y == 0x1a) {
 				mem_.unk_2d129() = 0x01;
@@ -1890,7 +1890,7 @@ void MapFunctions::send_seeds()
 			}
 		}
 		if (mem_.unk_2d129()) { // .MoveSeed1
-			Byte y = mem_.scene_obj4_y_coord();
+			uint8_t &y = mem_.scene_obj4_y_coord();
 			y -= 3;
 			if (y == 0x1a) {
 				mem_.unk_2d127() = 0x01;
@@ -1961,13 +1961,13 @@ void MapFunctions::freeze_sea()
 
 	// .Func_b6f77: the boat, 2 right a frame, rising a pixel every 4 once
 	// past 0x60, until off the screen
-	Byte boat = mem_.scene_obj1_unk7();
+	uint8_t &boat = mem_.scene_obj1_unk7();
 	if (boat == 1) {
 		mem_.unk_2d122() = 0;
 		++boat;
 	} else if (boat == 2) {
 		uint8_t frame = ++mem_.unk_2d122();
-		Byte x = mem_.scene_obj1_x_coord();
+		uint8_t &x = mem_.scene_obj1_x_coord();
 		x += 2;
 		uint8_t right = static_cast<uint8_t>(x + 0x18);
 		if (right >= 0xc0)
@@ -2097,7 +2097,7 @@ void MapFunctions::east_earthquake()
 void MapFunctions::burn_vines()
 {
 	// .Func_b77ce
-	Byte frames = mem_.unk_2d123();
+	uint8_t &frames = mem_.unk_2d123();
 	++frames;
 	if (frames >= 0x0f) {
 		frames = 0;
@@ -2203,10 +2203,10 @@ void MapFunctions::daytime()
 void MapFunctions::castle_pals()
 {
 	static constexpr uint16_t STEPS = ADDR_EOWFunc_FormCastle + 0x1bb; // .data
-	Byte phase = mem_.owui_obj2_y_coord();
+	uint8_t &phase = mem_.owui_obj2_y_coord();
 	if (!phase)
 		return;
-	Byte frames = mem_.owui_obj2_x_coord();
+	uint8_t &frames = mem_.owui_obj2_x_coord();
 	++frames;
 	uint16_t lengths = static_cast<uint16_t>(STEPS + static_cast<uint8_t>(mem_.owui_obj2_frame() * 2));
 	switch (phase) {
@@ -2382,9 +2382,9 @@ void MapFunctions::east_volcano()
 	// in wOWUIObj1Unk7)
 	fly_rock(LEFT_ROCK);
 	fly_rock(RIGHT_ROCK);
-	Byte thrower = mem_.owui_obj1_state();
+	uint8_t &thrower = mem_.owui_obj1_state();
 	if (thrower) {
-		Byte frames = mem_.owui_obj1_unk7();
+		uint8_t &frames = mem_.owui_obj1_unk7();
 		++frames;
 		auto throw_rock = [&](uint8_t wait_frames, uint16_t flag, uint8_t phase) {
 			if (frames < wait_frames)

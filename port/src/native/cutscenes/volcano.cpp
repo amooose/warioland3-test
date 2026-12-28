@@ -48,7 +48,7 @@ void VolcanoEruption::play()
 	};
 	// .Func_9edce: a rumble every 10 frames, deeper from its frame 9
 	auto rumble = [&] {
-		Byte c = wram_.colour_fade_diff();
+		uint8_t &c = wram_.colour_fade_diff();
 		++c;
 		if (c < 0x0a)
 			return;
@@ -130,7 +130,7 @@ void VolcanoEruption::play()
 		advance();
 		break;
 	case 10: { // .Func_9ed9c: rumbling (.Func_9eda4)
-		Byte c = wram_.colour_fade_diff();
+		uint8_t &c = wram_.colour_fade_diff();
 		++c;
 		if (c >= 0x0a) {
 			c = 0;
@@ -156,7 +156,7 @@ void VolcanoEruption::play()
 		rumble();
 		uint8_t f = wram_.scene_frames();
 		uint8_t dy = f < 0x08 ? 1 : f < 0x10 ? 2 : 3;
-		Byte y = mem_.scene_obj5();
+		uint8_t &y = mem_.scene_obj5();
 		y += dy;
 		if (y >= 0x70)
 			advance();
@@ -168,7 +168,7 @@ void VolcanoEruption::play()
 			advance();
 		break;
 	case 16: { // .Func_9ee23: the last rumbles, and the fade
-		Byte c = wram_.colour_fade_diff(); // .Func_9ee2a
+		uint8_t &c = wram_.colour_fade_diff(); // .Func_9ee2a
 		++c;
 		if (c == 0x0a)
 			play_sfx(mem_, SFX_114);

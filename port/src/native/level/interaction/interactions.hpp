@@ -46,10 +46,10 @@ private:
 	void add_side() { mem_.interaction_side() = mem_.interaction_side() | side_of_object(); }
 
 	// How far he overlaps it, measured from each side, or 0xff
-	Byte depth_above() const { return mem_.unk_c1c1(); }
-	Byte depth_below() const { return mem_.unk_c1c2(); }
-	Byte depth_on_right() const { return mem_.unk_c1c3(); }
-	Byte depth_on_left() const { return mem_.unk_c1c4(); }
+	uint8_t &depth_above() const { return mem_.unk_c1c1(); }
+	uint8_t &depth_below() const { return mem_.unk_c1c2(); }
+	uint8_t &depth_on_right() const { return mem_.unk_c1c3(); }
+	uint8_t &depth_on_left() const { return mem_.unk_c1c4(); }
 
 	void face_away() { mem_.direction() = object_on_left() ? DIRECTION_RIGHT : DIRECTION_LEFT; }
 	bool is_heavy() const { return mem_.obj_interaction_type() & HEAVY_OBJ; }

@@ -103,7 +103,7 @@ void LeavesFall::draw_scene()
 			if (now == 0x02) {
 				// .Func_9f45a
 				uint8_t frame = mem_.scene_obj3_frame();
-				Byte foot = mem_.scene_obj3_unk7();
+				uint8_t &foot = mem_.scene_obj3_unk7();
 				if (frame == (foot ? 0x08 : 0x07)) {
 					foot = static_cast<uint8_t>(foot ^ 1);
 					play_sfx(mem_, SFX_FAT_WALK);

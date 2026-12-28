@@ -183,7 +183,7 @@ void SideAnimations::west(uint8_t state)
 	case 0x06: { // Func_b7ac0: the elevator, by night
 		if (wram_.cur_event())
 			return;
-		Byte waiting = mem_.scene_obj8_unk7();
+		uint8_t &waiting = mem_.scene_obj8_unk7();
 		if (!waiting) {
 			if (mem_.scene_obj7_state() || mem_.ow_pal_transition_state())
 				return;
@@ -204,7 +204,7 @@ void SideAnimations::west(uint8_t state)
 	case 0x08: { // Func_b7afb: and by day
 		if (wram_.cur_event())
 			return;
-		Byte waiting = mem_.scene_obj8_unk7();
+		uint8_t &waiting = mem_.scene_obj8_unk7();
 		if (!waiting) {
 			if (mem_.ow_pal_transition_state())
 				return;
@@ -262,7 +262,7 @@ void SideAnimations::moon()
 	if (wram_.cur_event())
 		return;
 	uint8_t x = mem_.scene_obj14_x_coord();
-	Byte started = mem_.unk_2d07d();
+	uint8_t &started = mem_.unk_2d07d();
 	if (mem_.unk_2d07c()) { // .asm_b7cc0
 		if (x == 0x80)
 			return;
@@ -284,7 +284,7 @@ void SideAnimations::moon()
 	if (wram_.global_counter() & 0x03)
 		return;
 	--mem_.scene_obj14_y_coord();
-	Byte moved = mem_.scene_obj14_x_coord();
+	uint8_t &moved = mem_.scene_obj14_x_coord();
 	++moved;
 	if (moved != 0x88)
 		return;

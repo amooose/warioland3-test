@@ -24,8 +24,8 @@ protected:
 	MenuObject object(uint16_t base) const { return MenuObject(gb_, base); }
 	MenuObject wario() const { return object(wActionHelpWario); }
 	MenuObject enemy() const { return object(wMenuObj4); }
-	Byte wario_var() const { return wram_.action_help_wario_var(); }
-	Byte timer() const { return wram_.timer(); }
+	uint8_t &wario_var() const { return wram_.action_help_wario_var(); }
+	uint8_t &timer() const { return wram_.timer(); }
 	void unrealistic();
 
 	void next_state() { ++wram_.action_help_state(); }
@@ -83,14 +83,14 @@ protected:
 	template <class F>
 	void finish(F restart)
 	{
-		Byte level = wram_.power_up_level();
-		if (level.bit(ACTION_HELP_LEVEL_CLEAR_F)) {
+		uint8_t &level = wram_.power_up_level();
+		if (has_bit(level, ACTION_HELP_LEVEL_CLEAR_F)) {
 			level = level & POWER_UP_MASK;
 			routines_.in_bank(BANK_Func_4628, ADDR_Func_4628, [&] { title::Title(gb_).return_from_action_help(); });
 			home::resume_normal_volume(gb_);
 			return;
 		}
-		if (level.bit(ACTION_HELP_TITLE_SCREEN_F)) {
+		if (has_bit(level, ACTION_HELP_TITLE_SCREEN_F)) {
 			home::reset_after_demo(gb_);
 			return;
 		}
@@ -546,7 +546,7 @@ protected:
 	template <class F>
 	void finish_special(F restart)
 	{
-		if (wram_.power_up_level().bit(ACTION_HELP_TITLE_SCREEN_F)) {
+		if (has_bit(wram_.power_up_level(), ACTION_HELP_TITLE_SCREEN_F)) {
 			home::reset_after_demo(gb_);
 			return;
 		}

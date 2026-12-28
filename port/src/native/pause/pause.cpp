@@ -136,11 +136,11 @@ void PauseMenu::init_menu()
 			ADDR_Frameset_1f1c4d, ADDR_Frameset_1f1cf6, ADDR_Frameset_1f1cf3},
 	};
 	for (const auto &c : COLOURS)
-		if (wram_.key_and_treasure_flags().bit(c.key))
+		if (has_bit(wram_.key_and_treasure_flags(), c.key))
 			show(object(c.key_obj), 0x54, c.x, c.attributes, c.key_frameset);
 	for (const auto &c : COLOURS)
 		show(object(c.treasure_obj), 0x64, c.x, c.attributes,
-			wram_.key_and_treasure_flags().bit(c.treasure) ? c.got : c.not_got);
+			has_bit(wram_.key_and_treasure_flags(), c.treasure) ? c.got : c.not_got);
 
 	mem_[rLCDC] = LCDC_ON | LCDC_BG_9C00 | LCDC_OBJ_16 | LCDC_OBJ_ON | LCDC_BG_ON;
 	++wram_.sub_state();
@@ -164,7 +164,7 @@ void PauseMenu::update()
 		{GREY_KEY_F, wMenuObj4}, {RED_KEY_F, wMenuObj5}, {GREEN_KEY_F, wMenuObj6}, {BLUE_KEY_F, wMenuObj7},
 	};
 	for (const auto &k : KEYS)
-		if (wram_.key_and_treasure_flags().bit(k.flag))
+		if (has_bit(wram_.key_and_treasure_flags(), k.flag))
 			draw(object(k.obj));
 	draw(object(wMenuObj8));
 	draw(object(wMenuObj9));
@@ -175,8 +175,8 @@ void PauseMenu::update()
 	routines_.clear_unused_virtual_oam();
 
 	// once the chosen option's animation is over
-	Byte selection = wram_.pause_menu_selection();
-	if (!selection.bit(PAUSEMENUF_B_PAD_SELECT) || !wram_.obj_anim_was_reset())
+	uint8_t &selection = wram_.pause_menu_selection();
+	if (!has_bit(selection, PAUSEMENUF_B_PAD_SELECT) || !wram_.obj_anim_was_reset())
 		return;
 	switch (selection & 0x0f) {
 	case PAUSEMENU_TO_MAP:
@@ -266,7 +266,7 @@ void PauseMenu::highlight_return()
 void PauseMenu::choose(uint16_t frameset, uint16_t sfx)
 {
 	cursor().set_frameset(frameset);
-	wram_.pause_menu_selection().set_bit(PAUSEMENUF_B_PAD_SELECT);
+	set_bit(wram_.pause_menu_selection(), PAUSEMENUF_B_PAD_SELECT);
 	play_sfx(mem_, sfx);
 }
 
@@ -274,53 +274,53 @@ void PauseMenu::choose(uint16_t frameset, uint16_t sfx)
 // attack); A picks one, B goes back to the level.
 void PauseMenu::handle_input()
 {
-	Byte selection = wram_.pause_menu_selection();
-	if (selection.bit(PAUSEMENUF_B_PAD_SELECT))
+	uint8_t &selection = wram_.pause_menu_selection();
+	if (has_bit(selection, PAUSEMENUF_B_PAD_SELECT))
 		return;
-	Byte pressed = wram_.joypad_pressed();
-	if (pressed.bit(B_PAD_B)) {
+	uint8_t &pressed = wram_.joypad_pressed();
+	if (has_bit(pressed, B_PAD_B)) {
 		highlight(PAUSEMENU_RETURN, 0x38, 0x20, ADDR_Frameset_1f1cbb);
-		wram_.pause_menu_selection().set_bit(PAUSEMENUF_B_PAD_SELECT);
+		set_bit(wram_.pause_menu_selection(), PAUSEMENUF_B_PAD_SELECT);
 		play_sfx(mem_, SFX_0E7);
 		return;
 	}
 	switch (selection) {
 	case PAUSEMENU_SAVE:
-		if (pressed.bit(B_PAD_LEFT))
+		if (has_bit(pressed, B_PAD_LEFT))
 			highlight_return();
-		else if (pressed.bit(B_PAD_RIGHT))
+		else if (has_bit(pressed, B_PAD_RIGHT))
 			highlight_action_help();
-		else if (pressed.bit(B_PAD_A))
+		else if (has_bit(pressed, B_PAD_A))
 			choose(ADDR_Frameset_1f1c9f, SFX_SELECTION);
 		return;
 	case PAUSEMENU_ACTION_HELP:
-		if (pressed.bit(B_PAD_LEFT)) {
+		if (has_bit(pressed, B_PAD_LEFT)) {
 			if (time_attack())
 				highlight_return();
 			else
 				highlight_save();
-		} else if (pressed.bit(B_PAD_RIGHT)) {
+		} else if (has_bit(pressed, B_PAD_RIGHT)) {
 			highlight_to_map();
-		} else if (pressed.bit(B_PAD_A)) {
+		} else if (has_bit(pressed, B_PAD_A)) {
 			choose(transformation_frameset(ADDR_Frameset_1f1d0a, ADDR_Frameset_1f1d20,
 				ADDR_Frameset_1f1d4c, ADDR_Frameset_1f1c69), SFX_SELECTION);
 		}
 		return;
 	case PAUSEMENU_TO_MAP:
-		if (pressed.bit(B_PAD_LEFT))
+		if (has_bit(pressed, B_PAD_LEFT))
 			highlight_action_help();
-		else if (pressed.bit(B_PAD_A))
+		else if (has_bit(pressed, B_PAD_A))
 			choose(ADDR_Frameset_1f1c77, SFX_SELECTION);
 		return;
 	default: // return
-		if (pressed.bit(B_PAD_RIGHT)) {
+		if (has_bit(pressed, B_PAD_RIGHT)) {
 			if (time_attack())
 				highlight_action_help();
 			else
 				highlight_save();
-		} else if (pressed.bit(B_PAD_A)) {
+		} else if (has_bit(pressed, B_PAD_A)) {
 			highlight(PAUSEMENU_RETURN, 0x38, 0x20, ADDR_Frameset_1f1cbb);
-			wram_.pause_menu_selection().set_bit(PAUSEMENUF_B_PAD_SELECT);
+			set_bit(wram_.pause_menu_selection(), PAUSEMENUF_B_PAD_SELECT);
 			play_sfx(mem_, SFX_0E7);
 		}
 		return;

@@ -107,7 +107,7 @@ void RevealDarkRoom::draw_scene()
 		if (now == 0x01 || now == 0x02) {
 			// .Func_9f953
 			uint8_t frame = mem_.scene_obj2_frame();
-			Byte heard = mem_.scene_obj2_unk7();
+			uint8_t &heard = mem_.scene_obj2_unk7();
 			bool key = frame == 0x02 || frame == 0x04 || frame == 0x05;
 			if (heard) {
 				if (!key)

@@ -91,7 +91,7 @@ uint8_t Collisions::at_hpos(uint8_t point)
 
 uint8_t Collisions::beside(bool right)
 {
-	Byte column = mem_.block_pointer().lo();
+	uint8_t &column = mem_.block_pointer().lo();
 	column += right ? 1 : -1;
 	return column == (right ? 0x00 : 0xff) ? last_ : touch();
 }
@@ -99,7 +99,7 @@ uint8_t Collisions::beside(bool right)
 // The block a row up from the last one
 uint8_t Collisions::touch_above()
 {
-	Byte row = mem_.block_pointer().hi();
+	uint8_t &row = mem_.block_pointer().hi();
 	--row;
 	if (row == MAP_TOP - 1) {
 		row = MAP_END - 1;

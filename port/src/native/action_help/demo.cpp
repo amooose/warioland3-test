@@ -34,7 +34,7 @@ uint8_t Demo::jump_wario()
 
 void Demo::play_sfx_rept(uint8_t frames, uint16_t sfx)
 {
-	Byte timer = wram_.sfx_timer();
+	uint8_t &timer = wram_.sfx_timer();
 	bool due = timer == 0;
 	--timer;
 	if (!due)
@@ -141,7 +141,7 @@ void Demo::high_jump()
 
 uint8_t Demo::capped_velocity()
 {
-	Byte step = wario_var();
+	uint8_t &step = wario_var();
 	++step;
 	if (step >= 0x28)
 		step = 0x27;
@@ -161,7 +161,7 @@ bool Demo::ground_shake(uint16_t at_5)
 		call(at_5);
 		clear_dpad();
 	}
-	Byte scy = wram_.scy();
+	uint8_t &scy = wram_.scy();
 	switch (timer() & 0x03) {
 	case 0x03: scy += 2; break;
 	case 0x01: scy -= 2; break;

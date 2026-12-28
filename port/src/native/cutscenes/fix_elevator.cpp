@@ -103,7 +103,7 @@ void FixElevator::play()
 		advance();
 		break;
 	case 22: { // .Func_9d274: up to y $18
-		Byte y = mem_.scene_obj2_y_coord();
+		uint8_t &y = mem_.scene_obj2_y_coord();
 		--y;
 		if (y < 0x18)
 			advance();

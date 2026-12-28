@@ -24,7 +24,7 @@ constexpr uint8_t VBLANK_SAVE_SCREEN_SIZE = 0x23; // with the progress bar's til
 
 void SaveScreen::handle_complete_box()
 {
-	if (!wram_.joypad_pressed().bit(B_PAD_A)) {
+	if (!has_bit(wram_.joypad_pressed(), B_PAD_A)) {
 		if (--mem_.timer_word().lo())
 			return;
 		if (--mem_.timer_word().hi())

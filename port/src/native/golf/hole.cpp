@@ -348,7 +348,7 @@ void GolfHole::scroll_by_input()
 // the power. Letting it fall to 0 is a miss.
 void GolfHole::state_select_shot_power()
 {
-	Byte cursor = wram_.shot_power_gauge_cursor();
+	uint8_t &cursor = wram_.shot_power_gauge_cursor();
 	if (!wram_.is_power_gauge_falling()) {
 		uint8_t power = static_cast<uint8_t>(cursor + (cursor >= 16 ? 2 : 1));
 		cursor = power;
@@ -407,7 +407,7 @@ void GolfHole::state_select_shot_power()
 // The gauge again, for the spin: A picks it by how far it went.
 void GolfHole::state_select_shot_spin()
 {
-	Byte gauge = wram_.selected_shot_power_gauge();
+	uint8_t &gauge = wram_.selected_shot_power_gauge();
 	bool check_a = true;
 	if (!wram_.is_power_gauge_falling()) {
 		uint8_t value = static_cast<uint8_t>(gauge + (gauge >= 16 ? 2 : 1));
@@ -552,7 +552,7 @@ void GolfHole::state_special_terrain()
 			if (counter >= 0x18)
 				return; // a delay
 			// rolling into the hole
-			Word x = wram_.golf_para_goom_x_pos();
+			Little16 &x = wram_.golf_para_goom_x_pos();
 			uint8_t offset = GOLF(static_cast<uint16_t>(HOLE_X_OFFSETS + counter))[0];
 			x = static_cast<uint16_t>(GOLF(static_cast<uint16_t>(HOLE_X_OFFSET_SIGNS + counter))[0] ? x - offset : x + offset);
 			wram_.golf_para_goom_y_pos().lo() =
@@ -642,7 +642,7 @@ void GolfHole::state_special_terrain()
 		if (!wram_.golf_para_goom_y_pos())
 			play_sfx(mem_, SFX_0EE);
 		uint16_t last = wram_.last_golf_para_goom_y_pos();
-		Word y = wram_.golf_para_goom_y_pos();
+		Little16 &y = wram_.golf_para_goom_y_pos();
 		y = static_cast<uint16_t>(y + 2);
 		if (compare16(last, y) == 2)
 			return;
@@ -708,7 +708,7 @@ void GolfHole::state_walk()
 	}
 
 	// walking
-	Word x = wram_.golf_wario_x_pos();
+	Little16 &x = wram_.golf_wario_x_pos();
 	uint16_t target = wram_.golf_wario_target_x_pos();
 	bool reached;
 	uint16_t next;
@@ -925,7 +925,7 @@ void GolfHole::update_paragoom_x()
 	if (!(frames & 0x07))
 		--wram_.shot_x_vel();
 
-	Word x = wram_.golf_para_goom_x_pos();
+	Little16 &x = wram_.golf_para_goom_x_pos();
 	bool out_of_bounds = false;
 	if (!wram_.shot_direction()) {
 		x = static_cast<uint16_t>(x + wram_.shot_x_vel());
@@ -976,9 +976,9 @@ void GolfHole::update_paragoom_x()
 // terrain's effect (penalty strokes for water and out of bounds).
 void GolfHole::update_paragoom_y()
 {
-	Word y_vel = wram_.shot_y_vel();
+	Little16 &y_vel = wram_.shot_y_vel();
 	y_vel = static_cast<uint16_t>(y_vel - 1);
-	Word y = wram_.golf_para_goom_y_pos();
+	Little16 &y = wram_.golf_para_goom_y_pos();
 	y = static_cast<uint16_t>(y - y_vel); // the y velocity points up
 	if ((y >> 8) != GROUND_HI)
 		return;

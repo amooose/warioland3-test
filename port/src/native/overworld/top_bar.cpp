@@ -128,7 +128,7 @@ void TopBar::init_buttons()
 
 void TopBar::open()
 {
-	Byte scy = wram_.scy();
+	uint8_t &scy = wram_.scy();
 	scy -= 2;
 	if (scy == 0xec) {
 		wram_.unk_2d02c() = wram_.transition_param();
@@ -149,7 +149,7 @@ void TopBar::handle_input()
 
 void TopBar::close()
 {
-	Byte scy = wram_.scy();
+	uint8_t &scy = wram_.scy();
 	scy += 2;
 	if (scy == 0x04) {
 		wram_.scene_step() = 0;
@@ -166,7 +166,7 @@ void TopBar::close()
 // before doing their thing; the bar is then back to taking input.
 bool TopBar::wait_for_selection()
 {
-	if (!wram_.joypad_pressed().bit(B_PAD_A) && wram_.ow_bars_state_counter() < 30)
+	if (!has_bit(wram_.joypad_pressed(), B_PAD_A) && wram_.ow_bars_state_counter() < 30)
 		return false;
 	wram_.ow_bars_state_counter() = 0;
 	wram_.ow_bars_state() = OWBARS_INPUT_TOP;
@@ -193,7 +193,7 @@ void TopBar::next_map()
 {
 	if (wait_for_selection()) {
 		bool prev = wram_.owui_obj1_state() == PREV_MAP_PRESSED;
-		Byte side = wram_.next_map_side();
+		uint8_t &side = wram_.next_map_side();
 		side = (side + (prev ? 0xff : 1)) & 0x03;
 		uint8_t level = MAP_SIDE_ENTRIES[side][prev ? 1 : 0];
 		wram_.map_side_level_id() = level;
@@ -243,24 +243,24 @@ void TopBar::do_day_night_transition()
 // HandleTopBarSelection: A does the selected button's thing; whether it did
 bool TopBar::handle_selection()
 {
-	if (!wram_.joypad_pressed().bit(B_PAD_A))
+	if (!has_bit(wram_.joypad_pressed(), B_PAD_A))
 		return false;
-	Byte selection = wram_.top_bar_selection();
-	if (selection.bit(TOPBAR_DAY_NIGHT_F)) {
+	uint8_t &selection = wram_.top_bar_selection();
+	if (has_bit(selection, TOPBAR_DAY_NIGHT_F)) {
 		press_button(DAY_NIGHT_ATTRS);
 		wram_.ow_bars_state() = OWBARS_DAY_NIGHT;
-	} else if (selection.bit(TOPBAR_CUTSCENE_F)) {
+	} else if (has_bit(selection, TOPBAR_CUTSCENE_F)) {
 		if (!wram_.stored_transition_param())
 			return false;
 		press_button(CUTSCENE_ATTRS);
 		wram_.ow_bars_state() = OWBARS_EVENT;
 		wram_.ow_bars_state_counter() = 0;
-	} else if (selection.bit(TOPBAR_COLLECTION_F)) {
+	} else if (has_bit(selection, TOPBAR_COLLECTION_F)) {
 		press_button(COLLECTION_ATTRS);
 		wram_.ow_bars_state() = OWBARS_COLLECTION;
 		wram_.ow_bars_state_counter() = 0;
 		wram_.is_collection_open() = FALSE;
-	} else if (selection.bit(TOPBAR_NEXT_MAP_F) || selection.bit(TOPBAR_PREV_MAP_F)) {
+	} else if (has_bit(selection, TOPBAR_NEXT_MAP_F) || has_bit(selection, TOPBAR_PREV_MAP_F)) {
 		advance_obj_state(wOWUIObj1State);
 		advance_obj_state(wOWUIObj2State); // the NEXT MAP indicator flashes
 		wram_.ow_bars_state() = OWBARS_NEXT_MAP;
@@ -292,14 +292,14 @@ void TopBar::advance_obj_state(uint16_t state)
 // that can be selected; whether it moved
 bool TopBar::handle_dpad()
 {
-	Byte pressed = wram_.joypad_pressed();
+	uint8_t &pressed = wram_.joypad_pressed();
 	uint8_t selectable = wram_.top_bar_selectable_buttons();
 	uint8_t selection = wram_.top_bar_selection();
-	if (!selection && (pressed.bit(B_PAD_RIGHT) || pressed.bit(B_PAD_LEFT))) {
+	if (!selection && (has_bit(pressed, B_PAD_RIGHT) || has_bit(pressed, B_PAD_LEFT))) {
 		unrealistic(); // the asm looks for a button forever
 		return false;
 	}
-	if (pressed.bit(B_PAD_RIGHT)) {
+	if (has_bit(pressed, B_PAD_RIGHT)) {
 		// rrc b, stopping when the bit falls off the right
 		do {
 			bool out = selection & 1;
@@ -307,7 +307,7 @@ bool TopBar::handle_dpad()
 			if (out)
 				return false;
 		} while (!(selectable & selection));
-	} else if (pressed.bit(B_PAD_LEFT)) {
+	} else if (has_bit(pressed, B_PAD_LEFT)) {
 		do {
 			selection = static_cast<uint8_t>(selection << 1);
 			if (selection & (1 << (TOPBAR_PREV_MAP_F + 1)))
@@ -335,15 +335,15 @@ bool TopBar::handle_dpad()
 // previous map selected, the NEXT MAP indicator
 void TopBar::show_selected_button()
 {
-	Byte selection = wram_.top_bar_selection();
+	uint8_t &selection = wram_.top_bar_selection();
 	int button;
-	if (selection.bit(TOPBAR_DAY_NIGHT_F))
+	if (has_bit(selection, TOPBAR_DAY_NIGHT_F))
 		button = wram_.is_night() ? 5 : 0; // the night spell
-	else if (selection.bit(TOPBAR_CUTSCENE_F))
+	else if (has_bit(selection, TOPBAR_CUTSCENE_F))
 		button = 1;
-	else if (selection.bit(TOPBAR_COLLECTION_F))
+	else if (has_bit(selection, TOPBAR_COLLECTION_F))
 		button = 2;
-	else if (selection.bit(TOPBAR_NEXT_MAP_F))
+	else if (has_bit(selection, TOPBAR_NEXT_MAP_F))
 		button = 3;
 	else
 		button = 4;
@@ -362,17 +362,17 @@ void TopBar::show_selected_button()
 // buttons, greyed out when they can't be selected, lit when selected
 void TopBar::load_button_attributes()
 {
-	Byte selectable = wram_.top_bar_selectable_buttons();
-	write_button_attrs(DAY_NIGHT_ATTRS, selectable.bit(TOPBAR_DAY_NIGHT_F) ? DAY_NIGHT : NOT_SELECTABLE);
-	write_button_attrs(CUTSCENE_ATTRS, selectable.bit(TOPBAR_CUTSCENE_F) ? CUTSCENE : NOT_SELECTABLE);
-	write_button_attrs(COLLECTION_ATTRS, selectable.bit(TOPBAR_COLLECTION_F) ? COLLECTION : NOT_SELECTABLE);
+	uint8_t &selectable = wram_.top_bar_selectable_buttons();
+	write_button_attrs(DAY_NIGHT_ATTRS, has_bit(selectable, TOPBAR_DAY_NIGHT_F) ? DAY_NIGHT : NOT_SELECTABLE);
+	write_button_attrs(CUTSCENE_ATTRS, has_bit(selectable, TOPBAR_CUTSCENE_F) ? CUTSCENE : NOT_SELECTABLE);
+	write_button_attrs(COLLECTION_ATTRS, has_bit(selectable, TOPBAR_COLLECTION_F) ? COLLECTION : NOT_SELECTABLE);
 
-	Byte selection = wram_.top_bar_selection();
-	if (selection.bit(TOPBAR_DAY_NIGHT_F))
+	uint8_t &selection = wram_.top_bar_selection();
+	if (has_bit(selection, TOPBAR_DAY_NIGHT_F))
 		write_button_attrs(DAY_NIGHT_ATTRS, SELECTED);
-	if (selection.bit(TOPBAR_CUTSCENE_F))
+	if (has_bit(selection, TOPBAR_CUTSCENE_F))
 		write_button_attrs(CUTSCENE_ATTRS, SELECTED);
-	if (selection.bit(TOPBAR_COLLECTION_F))
+	if (has_bit(selection, TOPBAR_COLLECTION_F))
 		write_button_attrs(COLLECTION_ATTRS, COLLECTION_SELECTED);
 }
 

@@ -297,7 +297,7 @@ void HiddenFigure::run(uint8_t phase)
 		return;
 	}
 	case P_SHAKE: {
-		Byte grab = mem_.unk_1d14e();
+		uint8_t &grab = mem_.unk_1d14e();
 		if (grab) {
 			if (grab != 0x80) {
 				--grab;
@@ -457,7 +457,7 @@ void HiddenFigure::face()
 	state_duration() = 60;
 	set_update(FACE_HURT);
 	mem_.unk_1d151() = 0x01;
-	Byte lives = mem_.unk_1d15a();
+	uint8_t &lives = mem_.unk_1d15a();
 	if (!lives)
 		return;
 	if (--lives) {
@@ -610,7 +610,7 @@ void HiddenFigure::hand_back(bool right)
 
 void HiddenFigure::left_slam()
 {
-	Byte grab = mem_.unk_1d14f();
+	uint8_t &grab = mem_.unk_1d14f();
 	if (grab) {
 		if (grab != 0x80) {
 			--grab;
@@ -671,7 +671,7 @@ void HiddenFigure::left_slam()
 
 void HiddenFigure::right_slam()
 {
-	Byte grab = mem_.unk_1d150();
+	uint8_t &grab = mem_.unk_1d150();
 	if (grab) {
 		if (grab != 0x80) {
 			--grab;

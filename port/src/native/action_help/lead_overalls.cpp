@@ -178,7 +178,7 @@ void LeadOverallsDemo::jump_off()
 // Wario falls off the block; a Futamogu and the debris come in.
 void LeadOverallsDemo::fall_off()
 {
-	Byte step = wario_var();
+	uint8_t &step = wario_var();
 	if (step != 0x27)
 		++step;
 	wario().y() += ROM(gb_, JumpVelTable_Normal)[step];

@@ -214,7 +214,7 @@ bool SaveData::checksum_ok(uint16_t sum) const
 // values of the bad ones are cleared.
 void SaveData::check()
 {
-	auto good = wram_.unk_ceee();
+	uint8_t &good = wram_.unk_ceee();
 	good = 0;
 
 	// game data

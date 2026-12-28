@@ -57,8 +57,8 @@ void DoorTransition::prepare_next_step()
 		return;
 	mem_.transition_effect_step() = static_cast<uint8_t>(mem_.transition_effect_step() + 2);
 	// wDoorTransitionEffectBGPtr (low byte first): one row below
-	Byte lo = mem_.door_transition_effect_bg_ptr().lo();
-	Byte hi = mem_.door_transition_effect_bg_ptr().hi();
+	uint8_t &lo = mem_.door_transition_effect_bg_ptr().lo();
+	uint8_t &hi = mem_.door_transition_effect_bg_ptr().hi();
 	unsigned below = lo + TILEMAP_WIDTH;
 	lo = static_cast<uint8_t>(below);
 	uint8_t row = static_cast<uint8_t>(hi + (below >> 8));

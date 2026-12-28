@@ -82,8 +82,8 @@ void BottomBar::handle_closed()
 {
 	if (!wram_.has_magnifying_glass())
 		return;
-	Byte counter = wram_.magnifying_glass_counter();
-	if (!wram_.joypad_down().bit(B_PAD_B)) {
+	uint8_t &counter = wram_.magnifying_glass_counter();
+	if (!has_bit(wram_.joypad_down(), B_PAD_B)) {
 		counter = 0;
 		return;
 	}
@@ -97,7 +97,7 @@ void BottomBar::handle_closed()
 // Letting go of B closes it.
 void BottomBar::handle_opened()
 {
-	if (wram_.joypad_down().bit(B_PAD_B))
+	if (has_bit(wram_.joypad_down(), B_PAD_B))
 		return;
 	start_closing(true);
 }
@@ -105,7 +105,7 @@ void BottomBar::handle_opened()
 void BottomBar::start_closing(bool clear_open_flag)
 {
 	if (clear_open_flag)
-		wram_.bottom_bar_flags().reset_bit(FLAG_OPEN);
+		clear_bit(wram_.bottom_bar_flags(), FLAG_OPEN);
 	wram_.bottom_bar_action() = BOTBAR_CLOSING;
 	wram_.bottom_bar_state() = 0;
 }
@@ -113,20 +113,20 @@ void BottomBar::start_closing(bool clear_open_flag)
 // HandleBottomBar.OpenBottomBar
 void BottomBar::open()
 {
-	if (!wram_.joypad_down().bit(B_PAD_B)) {
+	if (!has_bit(wram_.joypad_down(), B_PAD_B)) {
 		start_closing(true);
 		return;
 	}
-	Byte state = wram_.bottom_bar_state();
+	uint8_t &state = wram_.bottom_bar_state();
 	switch (state) {
 	case 0: // .InitBar
-		wram_.bottom_bar_flags().set_bit(FLAG_OPEN);
+		set_bit(wram_.bottom_bar_flags(), FLAG_OPEN);
 		wram_.hdma() = 0;
 		wram_.unk_2d0b5() = 0;
 		++state;
 		return;
 	case 1: { // .OpenWindow
-		Byte wy = wram_.wy();
+		uint8_t &wy = wram_.wy();
 		if (wy > OPEN_WY) {
 			wy -= WINDOW_STEP;
 			return;
@@ -142,9 +142,9 @@ void BottomBar::open()
 	case 3: { // .SetBottomBarAsOpen
 		wram_.bottom_bar_action() = BOTBAR_OPENED;
 		state = 0;
-		Byte flags = wram_.bottom_bar_flags();
-		if (flags.bit(FLAG_ALL_TREASURES))
-			flags.set_bit(FLAG_8_COIN);
+		uint8_t &flags = wram_.bottom_bar_flags();
+		if (has_bit(flags, FLAG_ALL_TREASURES))
+			set_bit(flags, FLAG_8_COIN);
 		return;
 	}
 	default:
@@ -157,13 +157,13 @@ void BottomBar::open()
 // level's treasures, picked at random (from rDIV) among those not shown
 void BottomBar::show_next_treasure()
 {
-	Byte counter = wram_.magnifying_glass_counter();
+	uint8_t &counter = wram_.magnifying_glass_counter();
 	++counter;
 	if (counter < 3)
 		return;
 	counter = 0;
 
-	Byte flags = wram_.bottom_bar_flags();
+	uint8_t &flags = wram_.bottom_bar_flags();
 	uint8_t bit;
 	for (;;) {
 		// rl c, (DIV & $0f) + 1 times from a set carry: the bit goes round
@@ -184,10 +184,10 @@ void BottomBar::show_next_treasure()
 // HandleBottomBar.CloseBottomBar
 void BottomBar::close()
 {
-	Byte state = wram_.bottom_bar_state();
+	uint8_t &state = wram_.bottom_bar_state();
 	switch (state) {
 	case 0: { // .CloseWindow
-		Byte wy = wram_.wy();
+		uint8_t &wy = wram_.wy();
 		if (wy < CLOSED_WY) {
 			wy += WINDOW_STEP;
 			return;
@@ -197,7 +197,7 @@ void BottomBar::close()
 		return;
 	}
 	case 1: { // .DeinitBar
-		Byte flags = wram_.bottom_bar_flags();
+		uint8_t &flags = wram_.bottom_bar_flags();
 		flags &= 1 << FLAG_ALL_TREASURES;
 		wram_.compass_obj_state() = 0;
 		wram_.compass_obj_unk7() = 0;
@@ -217,7 +217,7 @@ void BottomBar::close()
 
 void BottomBar::draw()
 {
-	if (wram_.game_mode_flags().bit(MODE_TIME_ATTACK_F)) {
+	if (has_bit(wram_.game_mode_flags(), MODE_TIME_ATTACK_F)) {
 		draw_best_time(); // Func_82997
 		return;
 	}
@@ -226,7 +226,7 @@ void BottomBar::draw()
 	static constexpr uint16_t PALS[4] = {
 		wLevelGreyTreasurePal, wLevelRedTreasurePal, wLevelGreenTreasurePal, wLevelBlueTreasurePal};
 	for (int i = 0; i < 4; i++) {
-		bool shown = wram_.bottom_bar_flags().bit(i);
+		bool shown = has_bit(wram_.bottom_bar_flags(), i);
 		uint8_t x = static_cast<uint8_t>(0x20 + i * 0x1c);
 		if (shown)
 			load_sprite(LOW_ROW, x, static_cast<uint8_t>(i), mem_[PALS[i]]);
@@ -260,7 +260,7 @@ void BottomBar::draw_button_prompt()
 	uint8_t frame = 0x04;
 	if (!static_cast<uint8_t>(wram_.ow_level() << 1))
 		frame = 0x06;
-	else if (wram_.bottom_bar_flags().bit(FLAG_OPEN))
+	else if (has_bit(wram_.bottom_bar_flags(), FLAG_OPEN))
 		frame = 0x05;
 	wram_.cur_sprite_frame() = frame;
 	wram_.cur_sprite_y_coord() = static_cast<uint8_t>(wram_.wy() + 0x10);
@@ -274,7 +274,7 @@ void BottomBar::draw_button_prompt()
 // draws is wCompassObjDuration (the asm's own odd offsets).
 void BottomBar::draw_8_coin()
 {
-	if (!wram_.bottom_bar_flags().bit(FLAG_8_COIN))
+	if (!has_bit(wram_.bottom_bar_flags(), FLAG_8_COIN))
 		return;
 	home::update_ow_animation(gb_, BANK_Frameset_aa2fb, wCompassObjState, ADDR_Frameset_aa2fb);
 	load_sprite(LOW_ROW, 0x90, wram_.compass_obj_duration(), 0x00);

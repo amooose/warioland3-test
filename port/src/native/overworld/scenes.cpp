@@ -298,17 +298,17 @@ uint16_t Scenes::connected_level_tile()
 // ShowLevelArrowInOW: the arrow's tile and flips
 void Scenes::show_level_arrow(uint8_t arrows)
 {
-	Byte attr = wram_.attr_to_place_in_ow();
+	uint8_t &attr = wram_.attr_to_place_in_ow();
 	attr = 0;
 	if (arrows & PAD_RIGHT) {
 		wram_.tile_to_place_in_ow() = HORIZONTAL_ARROW;
 	} else if (arrows & PAD_LEFT) {
-		attr.set_bit(5);
+		set_bit(attr, 5);
 		wram_.tile_to_place_in_ow() = HORIZONTAL_ARROW;
 	} else if (arrows & PAD_UP) {
 		wram_.tile_to_place_in_ow() = VERTICAL_ARROW;
 	} else if (arrows & PAD_DOWN) {
-		attr.set_bit(6);
+		set_bit(attr, 6);
 		wram_.tile_to_place_in_ow() = VERTICAL_ARROW;
 	}
 	static_assert(X_FLIP == 1 << 5 && Y_FLIP == 1 << 6);
@@ -328,7 +328,7 @@ void Scenes::apply_tile_pal()
 		return;
 	uint8_t unused = mem_[wram_.ow_tilemap_ptr()]; // read, and never used
 	(void)unused;
-	Byte attr = wram_.attr_to_place_in_ow();
+	uint8_t &attr = wram_.attr_to_place_in_ow();
 	attr = static_cast<uint8_t>((attr & ~BG_PALMASK) | 7 | BG_BANK1);
 	if (wram_.unk_2d07f() != 1)
 		unrealistic(); // debug_nop
@@ -362,7 +362,7 @@ void Scenes::update()
 {
 	routines_.in_bank(BANK_UpdateCommonOWAnimations, ADDR_UpdateCommonOWAnimations, [&] { CommonAnimations(gb_).update(); });
 	routines_.in_bank(BANK_UpdateMapSideOWAnimations, ADDR_UpdateMapSideOWAnimations, [&] { SideAnimations(gb_).update(); });
-	if (wram_.ow_bars_state() && wram_.joypad_pressed().bit(B_PAD_B)) {
+	if (wram_.ow_bars_state() && has_bit(wram_.joypad_pressed(), B_PAD_B)) {
 		end(); // skipped
 		return;
 	}

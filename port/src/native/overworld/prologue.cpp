@@ -107,7 +107,7 @@ void Prologue::step()
 	case 3: case 8: case 10: case 17: SceneCommon(gb_).prologue_fade(); return;
 	case 4: fall_from_plane(); return; // Prologue_WarioFallFromPlane
 	case 5: { // .ScrollRight40Pixels
-		Byte scx = wram_.scx();
+		uint8_t &scx = wram_.scx();
 		++scx;
 		if (scx == 40)
 			next_step();
@@ -320,7 +320,7 @@ void Prologue::enter_cave()
 // (from 3) twice
 void Prologue::music_box_glow()
 {
-	Byte glow = mem_.unk_2d8b0();
+	uint8_t &glow = mem_.unk_2d8b0();
 	auto next = [&] { // Func_ae2f5
 		mem_.unk_2d8b1() = 0;
 		++glow;
@@ -356,7 +356,7 @@ void Prologue::music_box_glow()
 void Prologue::wario_flicker()
 {
 	static constexpr uint16_t PALETTES = ADDR_Func_ae523 + 0x28; // .data_ae54b
-	Byte flicker = mem_.unk_2d150();
+	uint8_t &flicker = mem_.unk_2d150();
 	if (!flicker)
 		return;
 	if (flicker == 0x80) {
@@ -364,7 +364,7 @@ void Prologue::wario_flicker()
 		flicker = 0;
 		return;
 	}
-	Byte frames = mem_.unk_2d151();
+	uint8_t &frames = mem_.unk_2d151();
 	++frames;
 	if (frames < 0x02)
 		return;
@@ -471,8 +471,8 @@ void Prologue::sucked_into_music_box()
 		return;
 	case 13: wait_sub(60); return; // .Wait60
 	case 14: { // .Func_ae447: the light flies into the box
-		Byte y = mem_.cur_scene_obj();
-		Byte x = mem_.cur_scene_obj_x_coord();
+		uint8_t &y = mem_.cur_scene_obj();
+		uint8_t &x = mem_.cur_scene_obj_x_coord();
 		if (y >= 181) {
 			if (frames & 0x03)
 				return;
@@ -508,10 +508,10 @@ void Prologue::sucked_into_music_box()
 		return;
 	case 17: wait_sub(40); return; // .Wait40
 	case 18: { // .Func_ae4a9: and falls back to 195
-		Byte counter = sub_frames();
+		uint8_t &counter = sub_frames();
 		if (counter >= 0x14) // .Func_ae4c0
 			counter = 0x10;
-		Byte y = mem_.scene_obj3_y_coord();
+		uint8_t &y = mem_.scene_obj3_y_coord();
 		y += mem_[static_cast<uint16_t>(FALL + counter)];
 		if (y < 195)
 			return;
@@ -526,7 +526,7 @@ void Prologue::sucked_into_music_box()
 		uint8_t last = mem_[static_cast<uint16_t>(entry + 1)];
 		if (!dy)
 			return;
-		Byte y = mem_.scene_obj3_y_coord();
+		uint8_t &y = mem_.scene_obj3_y_coord();
 		y += dy;
 		if (y == 195)
 			bump();
@@ -708,7 +708,7 @@ void Prologue::bounce()
 		if (home::apply_ow_movement(gb_, wSceneWario, ADDR_Data_aed06, false, mem_.code_bank()).finished)
 			mem_.unk_2d894() = 0;
 	}
-	Byte action = mem_.unk_2d892();
+	uint8_t &action = mem_.unk_2d892();
 	auto next = [&] { // .asm_ae768
 		++action;
 		mem_.unk_2d893() = 0;
@@ -889,7 +889,7 @@ void Prologue::plane_parts()
 {
 	for (int i = 0; i < 4; i++)
 		plane_part(i);
-	Byte frames = mem_.unk_2d8a1();
+	uint8_t &frames = mem_.unk_2d8a1();
 	++frames;
 	uint8_t part = mem_.unk_2d8a0();
 	if (part == 4) // .Func_ae8d8: all started

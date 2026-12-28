@@ -137,8 +137,8 @@ void TreasureCollection::load_page_gfx()
 // hidden.
 void TreasureCollection::apply_page_pals()
 {
-	Byte cell = mem_.unk_2dffe();
-	Byte treasure = mem_.unk_2dfff();
+	uint8_t &cell = mem_.unk_2dffe();
+	uint8_t &treasure = mem_.unk_2dfff();
 	cell = 0;
 	treasure = static_cast<uint8_t>(wram_.collection_page() * NUM_COLLECTION_CELLS + 1);
 	do {
@@ -209,24 +209,24 @@ void TreasureCollection::update()
 // the cursor, across pages at the sides.
 void TreasureCollection::handle_input()
 {
-	if (wram_.joypad_pressed().bit(B_PAD_B)) {
+	if (has_bit(wram_.joypad_pressed(), B_PAD_B)) {
 		stop_music2(mem_);
 		mem_.sfx().hi() = 0xff; // stop_sfx
 		mem_.sfx().lo() = 0x00;
 		wram_.sub_state() = 0x08;
 		return;
 	}
-	Byte page = wram_.collection_page();
-	Byte held = wram_.joypad_down();
-	if (held.bit(B_PAD_A)) {
+	uint8_t &page = wram_.collection_page();
+	uint8_t &held = wram_.joypad_down();
+	if (has_bit(held, B_PAD_A)) {
 		if (!wram_.collection_scroll_mode()) {
 			wram_.collection_scroll_mode() = TRUE;
 			set_state(wSceneObj9State, 0x03);
 			set_state(wSceneObj10State, 0x04);
 		}
-		if (held.bit(B_PAD_RIGHT))
+		if (has_bit(held, B_PAD_RIGHT))
 			page = page == 0x04 ? 0 : static_cast<uint8_t>(page + 1);
-		else if (held.bit(B_PAD_LEFT))
+		else if (has_bit(held, B_PAD_LEFT))
 			page = page ? static_cast<uint8_t>(page - 1) : 0x04;
 		else
 			return;
@@ -239,11 +239,11 @@ void TreasureCollection::handle_input()
 	wram_.collection_scroll_mode() = 0;
 	wram_.scene_obj9_state() = 0;
 	wram_.scene_obj10_state() = 0;
-	Byte pressed = wram_.joypad_pressed();
-	Byte col = wram_.collection_col();
-	Byte row = wram_.collection_row();
+	uint8_t &pressed = wram_.joypad_pressed();
+	uint8_t &col = wram_.collection_col();
+	uint8_t &row = wram_.collection_row();
 	uint8_t cell;
-	if (pressed.bit(B_PAD_RIGHT)) {
+	if (has_bit(pressed, B_PAD_RIGHT)) {
 		if (col == NUM_COLLECTION_COLS - 1) { // the next page
 			col = 0;
 			wram_.collection_cell() = static_cast<uint8_t>(wram_.collection_cell() - NUM_COLLECTION_ROWS);
@@ -254,7 +254,7 @@ void TreasureCollection::handle_input()
 		}
 		++col;
 		cell = static_cast<uint8_t>(wram_.collection_cell() + 1);
-	} else if (pressed.bit(B_PAD_LEFT)) {
+	} else if (has_bit(pressed, B_PAD_LEFT)) {
 		if (!col) { // the page before
 			col = NUM_COLLECTION_ROWS;
 			wram_.collection_cell() = static_cast<uint8_t>(wram_.collection_cell() + NUM_COLLECTION_ROWS);
@@ -266,8 +266,8 @@ void TreasureCollection::handle_input()
 		--col;
 		cell = static_cast<uint8_t>(wram_.collection_cell() - 1);
 	} else {
-		bool up = pressed.bit(B_PAD_UP);
-		if (!up && !pressed.bit(B_PAD_DOWN)) {
+		bool up = has_bit(pressed, B_PAD_UP);
+		if (!up && !has_bit(pressed, B_PAD_DOWN)) {
 			process_link_state();
 			return;
 		}

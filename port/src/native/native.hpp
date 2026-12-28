@@ -21,8 +21,6 @@
 
 namespace wl3 {
 
-// A byte of the Game Boy's address space. Reads and writes go through the
-// memory map (WRAM banking, I/O side effects), as the original's did.
 // A read of ROM bank `bank` at addr (RomPtr's; defined after it)
 uint8_t rom_read(GB *gb, uint8_t bank, uint16_t addr);
 
@@ -37,15 +35,53 @@ inline uint8_t mem_read(GB *gb, int code_bank, uint16_t addr)
 	return gb_read(gb, addr);
 }
 
+// The words of the game's state, in its storage, of either byte order
+template <bool BIG>
+class StoredWord {
+public:
+	operator uint16_t() const { return static_cast<uint16_t>(hi() << 8 | lo()); }
+	StoredWord &operator=(uint16_t v)
+	{
+		hi() = static_cast<uint8_t>(v >> 8);
+		lo() = static_cast<uint8_t>(v);
+		return *this;
+	}
+	StoredWord &operator+=(int v) { return *this = static_cast<uint16_t>(*this + v); }
+	StoredWord &operator-=(int v) { return *this = static_cast<uint16_t>(*this - v); }
+	StoredWord &operator++() { return *this += 1; }
+	StoredWord &operator--() { return *this -= 1; }
+	uint8_t &hi() { return bytes_[BIG ? 0 : 1]; }
+	uint8_t &lo() { return bytes_[BIG ? 1 : 0]; }
+	uint8_t hi() const { return bytes_[BIG ? 0 : 1]; }
+	uint8_t lo() const { return bytes_[BIG ? 1 : 0]; }
+
+private:
+	uint8_t bytes_[2];
+};
+using Big16 = StoredWord<true>; // the game's positions, and most of its pointers
+using Little16 = StoredWord<false>;
+static_assert(sizeof(Big16) == 2 && alignof(Big16) == 1);
+
+inline bool has_bit(uint8_t value, int n) { return (value >> n) & 1; }
+inline void set_bit(uint8_t &value, int n) { value = static_cast<uint8_t>(value | 1u << n); }
+inline void clear_bit(uint8_t &value, int n) { value = static_cast<uint8_t>(value & ~(1u << n)); }
+
+// A byte of the Game Boy's address space: reads and writes go through the
+// memory map (WRAM banking, I/O side effects), as the original's did. Or a
+// field of the state, for code that takes either.
 class Byte {
 public:
 	Byte(GB *gb, uint16_t addr, int code_bank = -1) : gb_(gb), addr_(addr), bank_(code_bank) {}
+	Byte(uint8_t &field) : field_(&field) {} // a field of the game's state
 	Byte(const Byte &) = default; // another view of the same byte
 
-	operator uint8_t() const { return mem_read(gb_, bank_, addr_); }
+	operator uint8_t() const { return field_ ? *field_ : mem_read(gb_, bank_, addr_); }
 	Byte &operator=(uint8_t v)
 	{
-		gb_write(gb_, addr_, v);
+		if (field_)
+			*field_ = v;
+		else
+			gb_write(gb_, addr_, v);
 		return *this;
 	}
 	Byte &operator=(const Byte &other) { return *this = static_cast<uint8_t>(other); }
@@ -65,37 +101,47 @@ public:
 	class Word word() const;
 
 private:
-	GB *gb_;
-	uint16_t addr_;
-	int bank_;
+	uint8_t *field_ = nullptr;
+	GB *gb_ = nullptr;
+	uint16_t addr_ = 0;
+	int bank_ = -1;
 };
 
 // A 16-bit value stored little-endian (dw): low byte first.
 class Word {
 public:
 	Word(GB *gb, uint16_t addr, int code_bank = -1) : gb_(gb), addr_(addr), bank_(code_bank) {}
+	Word(Little16 &field) : field_(&field) {}
 	Word(const Word &) = default;
 
 	operator uint16_t() const
 	{
+		if (field_)
+			return *field_;
 		return static_cast<uint16_t>(mem_read(gb_, bank_, addr_)
 			| mem_read(gb_, bank_, static_cast<uint16_t>(addr_ + 1)) << 8);
 	}
 	Word &operator=(uint16_t v)
 	{
+		if (field_) {
+			*field_ = v;
+			return *this;
+		}
 		gb_write(gb_, addr_, static_cast<uint8_t>(v));
 		gb_write(gb_, static_cast<uint16_t>(addr_ + 1), static_cast<uint8_t>(v >> 8));
 		return *this;
 	}
 	Word &operator=(const Word &other) { return *this = static_cast<uint16_t>(other); }
-	Byte lo() const { return Byte(gb_, addr_, bank_); }
-	Byte hi() const { return Byte(gb_, static_cast<uint16_t>(addr_ + 1), bank_); }
+	Word &operator=(const Little16 &other) { return *this = static_cast<uint16_t>(other); }
+	Byte lo() const { return field_ ? Byte(field_->lo()) : Byte(gb_, addr_, bank_); }
+	Byte hi() const { return field_ ? Byte(field_->hi()) : Byte(gb_, static_cast<uint16_t>(addr_ + 1), bank_); }
 	uint16_t addr() const { return addr_; }
 
 private:
-	GB *gb_;
-	uint16_t addr_;
-	int bank_;
+	Little16 *field_ = nullptr;
+	GB *gb_ = nullptr;
+	uint16_t addr_ = 0;
+	int bank_ = -1;
 };
 
 inline Word Byte::word() const { return Word(gb_, addr_, bank_); }
@@ -105,6 +151,7 @@ inline Word Byte::word() const { return Word(gb_, addr_, bank_); }
 class WordBE {
 public:
 	WordBE(GB *gb, uint16_t addr) : gb_(gb), addr_(addr) {}
+	WordBE(Big16 &field) : field_(&field) {}
 	WordBE(const WordBE &) = default;
 
 	operator uint16_t() const { return static_cast<uint16_t>(hi() << 8 | lo()); }
@@ -115,16 +162,17 @@ public:
 		return *this;
 	}
 	WordBE &operator=(const WordBE &other) { return *this = static_cast<uint16_t>(other); }
-	Byte hi() const { return Byte(gb_, addr_); }
-	Byte lo() const { return Byte(gb_, static_cast<uint16_t>(addr_ + 1)); }
+	WordBE &operator=(const Big16 &other) { return *this = static_cast<uint16_t>(other); }
+	Byte hi() const { return field_ ? Byte(field_->hi()) : Byte(gb_, addr_); }
+	Byte lo() const { return field_ ? Byte(field_->lo()) : Byte(gb_, static_cast<uint16_t>(addr_ + 1)); }
 	uint16_t addr() const { return addr_; }
 
 private:
-	GB *gb_;
-	uint16_t addr_;
+	Big16 *field_ = nullptr;
+	GB *gb_ = nullptr;
+	uint16_t addr_ = 0;
 };
 
-// The Game Boy's address space, as the CPU sees it.
 // A place in the ROM by its bank and address (BANK(label) / label), read
 // straight from the loaded ROM whatever bank is mapped. Indexing and
 // stepping stay in the bank, as the asm's reads do within a ROMX bank.
@@ -200,34 +248,22 @@ inline uint8_t rom_read(GB *gb, uint8_t bank, uint16_t addr) { return RomPtr(gb,
 // RomPtr at a label: ROM(gb, Pals_86a4d)
 #define ROM(gb, label) ::wl3::RomPtr((gb), BANK_##label, ADDR_##label)
 
-class Memory {
+// The game's state by name: each a plain byte or word in the state's own
+// storage. The names come from the disassembly's labels (ram_fields.h,
+// generated by tools/gen.c: wFooBar -> foo_bar), and so does the layout,
+// so that the tests, the traces and the save states compare and keep it as
+// the original's RAM. A field is in its own WRAM bank whichever is mapped.
+// A label for more than a byte gives its first.
+class GameState {
 public:
-	explicit Memory(GB *gb) : gb_(gb) {}
-	// a module's memory: its ROMX reads from code_bank, the bank its code is
-	// in (the one the asm has mapped as it runs), whatever is mapped
-	Memory(GB *gb, uint8_t code_bank) : gb_(gb), bank_(code_bank) {}
+	explicit GameState(GB *gb) : gb_(gb) {}
 
-	Byte operator[](uint16_t addr) const { return Byte(gb_, addr, bank_); }
-	Byte byte(uint16_t addr) const { return Byte(gb_, addr, bank_); }
-	Word word(uint16_t addr) const { return Word(gb_, addr, bank_); }
-	GB *gb() const { return gb_; }
-	// the module's code bank (-1: none, ROM through the memory map), for a
-	// helper reading the module's data: Memory::in(gb, code_bank)
-	int code_bank() const { return bank_; }
-	static Memory in(GB *gb, int code_bank)
-	{
-		return code_bank < 0 ? Memory(gb) : Memory(gb, static_cast<uint8_t>(code_bank));
-	}
-
-	// The RAM by name (ram_fields.h, from the disassembly's labels: wFooBar
-	// -> foo_bar()): the byte at the label, as operator[] gives it
-#define WRAM(name, label) Byte name() const { return Byte(gb_, label); }
-#define HRAM(name, label) Byte name() const { return Byte(gb_, label); }
-	// (the 16-bit fields native code uses whole: words of their byte order)
-#define WRAM_BE(name, label) WordBE name() const { return WordBE(gb_, label); }
-#define HRAM_BE(name, label) WordBE name() const { return WordBE(gb_, label); }
-#define WRAM_LE(name, label) Word name() const { return Word(gb_, label); }
-#define HRAM_LE(name, label) Word name() const { return Word(gb_, label); }
+#define WRAM(name, label, bank) uint8_t &name() const { return field<uint8_t, bank>(label); }
+#define WRAM_BE(name, label, bank) Big16 &name() const { return field<Big16, bank>(label); }
+#define WRAM_LE(name, label, bank) Little16 &name() const { return field<Little16, bank>(label); }
+#define HRAM(name, label) uint8_t &name() const { return hram_field<uint8_t>(label); }
+#define HRAM_BE(name, label) Big16 &name() const { return hram_field<Big16>(label); }
+#define HRAM_LE(name, label) Little16 &name() const { return hram_field<Little16>(label); }
 #include "ram_fields.h"
 #undef WRAM
 #undef HRAM
@@ -236,18 +272,52 @@ public:
 #undef WRAM_LE
 #undef HRAM_LE
 
-	// The 16-bit fields, as words of their byte order
-	WordBE wario_x() const { return WordBE(gb_, wWarioXPos); }
-	WordBE wario_y() const { return WordBE(gb_, wWarioYPos); }
-	WordBE block_y() const { return WordBE(gb_, wBlockYPos); }
-	WordBE block_x() const { return WordBE(gb_, wBlockXPos); }
-	WordBE block_pointer() const { return WordBE(gb_, wBlockPtr); }
-	WordBE bg_pointer() const { return WordBE(gb_, wBGPtr); }
-	WordBE sfx() const { return WordBE(gb_, hSFXID); }
-	WordBE music() const { return WordBE(gb_, hMusicID); }
-	WordBE pos_y() const { return WordBE(gb_, hYPosHi); } // hPos
-	WordBE pos_x() const { return WordBE(gb_, hXPosHi); }
-	Word timer_word() const { return Word(gb_, wTimer); } // wTimer where it counts in 16 bits
+	// The 16-bit fields whose first byte has the plain name
+	Big16 &wario_x() const { return field<Big16, 0>(wWarioXPos); }
+	Big16 &wario_y() const { return field<Big16, 0>(wWarioYPos); }
+	Big16 &block_y() const { return field<Big16, 0>(wBlockYPos); }
+	Big16 &block_x() const { return field<Big16, 0>(wBlockXPos); }
+	Big16 &block_pointer() const { return field<Big16, 0>(wBlockPtr); }
+	Big16 &bg_pointer() const { return field<Big16, 0>(wBGPtr); }
+	Big16 &sfx() const { return hram_field<Big16>(hSFXID); }
+	Big16 &music() const { return hram_field<Big16>(hMusicID); }
+	Big16 &pos_y() const { return hram_field<Big16>(hYPosHi); } // hPos
+	Big16 &pos_x() const { return hram_field<Big16>(hXPosHi); }
+	Little16 &timer_word() const { return field<Little16, 0>(wTimer); } // where it counts in 16 bits
+	Little16 &scroll_word() const { return field<Little16, 0>(wSCY); } // the credits'
+	Little16 &cur_obj_y() const { return field<Little16, 1>(wCurObjYPos); }
+	Little16 &cur_obj_x() const { return field<Little16, 1>(wCurObjXPos); }
+
+	GB *gb() const { return gb_; }
+
+protected:
+	template <class T, int BANK>
+	T &field(uint16_t label) const { return reinterpret_cast<T &>(gb_->wram[BANK][label - (BANK ? 0xd000 : 0xc000)]); }
+	template <class T>
+	T &hram_field(uint16_t label) const { return reinterpret_cast<T &>(gb_->hram[label - 0xff80]); }
+
+	GB *gb_;
+};
+
+// The Game Boy's address space, as the CPU sees it.
+class Memory : public GameState {
+public:
+	explicit Memory(GB *gb) : GameState(gb) {}
+	// a module's memory: its ROMX reads from code_bank, the bank its code is
+	// in (the one the asm has mapped as it runs), whatever is mapped
+	Memory(GB *gb, uint8_t code_bank) : GameState(gb), bank_(code_bank) {}
+
+	Byte operator[](uint16_t addr) const { return Byte(gb_, addr, bank_); }
+	Byte byte(uint16_t addr) const { return Byte(gb_, addr, bank_); }
+	Word word(uint16_t addr) const { return Word(gb_, addr, bank_); }
+	// the module's code bank (-1: none, ROM through the memory map), for a
+	// helper reading the module's data: Memory::in(gb, code_bank)
+	int code_bank() const { return bank_; }
+	static Memory in(GB *gb, int code_bank)
+	{
+		return code_bank < 0 ? Memory(gb) : Memory(gb, static_cast<uint8_t>(code_bank));
+	}
+
 	// The structs (structs.hpp): the object at base, in slot n (0 to 7), the
 	// current one
 	class ObjectSlot object(uint16_t base) const;
@@ -264,11 +334,7 @@ public:
 	template <class F>
 	class ObjectSlot find_object(F wanted) const;
 	class ObjectSlot active_object(uint8_t id) const;
-	Word cur_obj_y() const { return Word(gb_, wCurObjYPos); }
-	Word cur_obj_x() const { return Word(gb_, wCurObjXPos); }
-
 private:
-	GB *gb_;
 	int bank_ = -1;
 };
 

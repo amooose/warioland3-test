@@ -65,11 +65,11 @@ void DemonsBlood::play()
 			advance();
 		break;
 	case 5: { // .Func_9e1d4: the drop falls by .data_9e205's speeds, to y $58
-		Byte f = wram_.scene_frames(); // .Func_9e1f4
+		uint8_t &f = wram_.scene_frames(); // .Func_9e1f4
 		if (f >= 0x2c)
 			f = 0x28;
 		uint8_t dy = ROM(gb_, Cutscene3cFunc)[0x94 + f];
-		Byte y = mem_.scene_obj3_y_coord();
+		uint8_t &y = mem_.scene_obj3_y_coord();
 		y += dy;
 		if (y < 0x58)
 			break;

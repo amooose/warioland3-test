@@ -22,7 +22,7 @@ void HighJumpBootsDemo::run()
 
 uint8_t HighJumpBootsDemo::jump_by(uint16_t table, Step step)
 {
-	Byte var = wario_var();
+	uint8_t &var = wario_var();
 	uint8_t index;
 	if (step == Step::Current) {
 		index = var;

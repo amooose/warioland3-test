@@ -102,7 +102,7 @@ void MapWalk::arrive()
 // The side's music, or by night first the day/night palettes.
 void MapWalk::start_music()
 {
-	if (!wram_.day_night().bit(7)) {
+	if (!has_bit(wram_.day_night(), 7)) {
 		home::play_overworld_music(gb_);
 		update_objects();
 		next_state();
@@ -174,7 +174,7 @@ void MapWalk::on_level()
 		update_objects();
 		return;
 	}
-	if (!wram_.joypad_down().bit(B_PAD_B) && wram_.joypad_pressed().bit(B_PAD_SELECT)) {
+	if (!has_bit(wram_.joypad_down(), B_PAD_B) && has_bit(wram_.joypad_pressed(), B_PAD_SELECT)) {
 		++wram_.ow_bars_state();
 		update_objects();
 		return;
@@ -230,13 +230,13 @@ void MapWalk::start_walk()
 void MapWalk::walk()
 {
 	path_step();
-	Byte run = wram_.unk_2d10e();
-	if (!run.bit(7) && (wram_.joypad_down() & PAD_CTRL_PAD)) {
+	uint8_t &run = wram_.unk_2d10e();
+	if (!has_bit(run, 7) && (wram_.joypad_down() & PAD_CTRL_PAD)) {
 		++run;
 		if (run >= 6)
-			run.set_bit(7);
+			set_bit(run, 7);
 	}
-	if (run.bit(7))
+	if (has_bit(run, 7))
 		path_step();
 
 	wram_.map_wario_y() = wram_.owy_coord1();
@@ -276,7 +276,7 @@ void MapWalk::walk_out()
 		uint8_t step, end;
 		if (!exit_step(step, end, 0xa8, 0xf0))
 			return;
-		Byte x = wram_.map_wario_x();
+		uint8_t &x = wram_.map_wario_x();
 		x += step;
 		if (x == end)
 			next_state();
@@ -291,9 +291,9 @@ void MapWalk::next_side()
 	uint8_t step, end;
 	if (!exit_step(step, end, 0, 0))
 		return;
-	Byte side = wram_.next_map_side();
+	uint8_t &side = wram_.next_map_side();
 	side = (side + step) & 0x03;
-	Byte level = wram_.map_side_level_id();
+	uint8_t &level = wram_.map_side_level_id();
 	level += step;
 	wram_.wario_map_level() = level;
 	uint8_t next = side;
@@ -405,7 +405,7 @@ uint8_t MapWalk::dpad(uint8_t pad)
 bool MapWalk::enter_level()
 {
 	if (wram_.ow_pal_transition_state() || wram_.ow_level() == 0x80
-		|| !wram_.joypad_pressed().bit(B_PAD_A))
+		|| !has_bit(wram_.joypad_pressed(), B_PAD_A))
 		return false;
 	load_map_level_from_level_index();
 	if (!wram_.ow_level()) {
@@ -424,9 +424,9 @@ bool MapWalk::go_to_temple()
 {
 	if (wram_.next_map_side() | wram_.map_side_level_id())
 		return false;
-	if (!wram_.joypad_pressed().bit(B_PAD_UP))
+	if (!has_bit(wram_.joypad_pressed(), B_PAD_UP))
 		return false;
-	if (wram_.next_treasure() == TREASURES_END && wram_.game_mode_flags().bit(MODE_GAME_CLEARED_F))
+	if (wram_.next_treasure() == TREASURES_END && has_bit(wram_.game_mode_flags(), MODE_GAME_CLEARED_F))
 		return false;
 	home::fill(gb_, w2d0c0, 0, 0x10); // Func_3c76
 	set_wario_oam(OWWARIO_UP);
@@ -521,7 +521,7 @@ void MapWalk::set_next_level()
 // end
 uint8_t MapWalk::next_path_leg()
 {
-	Byte shape = mem_.ow_path_shape();
+	uint8_t &shape = mem_.ow_path_shape();
 	switch (shape) {
 	case PATH_NONE: // the end (marked in the byte after)
 		mem_[static_cast<uint16_t>((wOWPathShape & 0xff00) | static_cast<uint8_t>(wOWPathShape + 1))] = 0xff;
@@ -558,7 +558,7 @@ uint8_t MapWalk::next_path_leg()
 // w2d0a3 the shorter axis' accumulator, w2d0a5/6 the y and x steps
 void MapWalk::path_distances()
 {
-	Byte flags = mem_.path_line_flags();
+	uint8_t &flags = mem_.path_line_flags();
 	flags = 0;
 	auto distance = [&](uint8_t from, uint8_t to, uint8_t backwards) { // .CalculateDistance
 		if (to >= from)
@@ -590,7 +590,7 @@ void MapWalk::path_distances()
 // shorter when its accumulator passes the longer distance
 void MapWalk::path_step()
 {
-	Byte left = mem_.path_line_steps_left();
+	uint8_t &left = mem_.path_line_steps_left();
 	if (!left)
 		return;
 	--left;
@@ -599,7 +599,7 @@ void MapWalk::path_step()
 		mem_[coord] = static_cast<uint8_t>(mem_[coord] + mem_[x ? w2d0a6 : w2d0a5]);
 	};
 	uint8_t longer = mem_.unk_2d0a2();
-	Byte accumulated = mem_.unk_2d0a3();
+	uint8_t &accumulated = mem_.unk_2d0a3();
 	accumulated = static_cast<uint8_t>(mem_.unk_2d0a4() + accumulated);
 	bool x_longer = mem_.path_line_flags() & 1;
 	if (accumulated >= longer) { // .Func_82224
@@ -628,12 +628,12 @@ uint16_t MapWalk::level_paths()
 // Func_81142: Wario facing along the path's leg
 void MapWalk::face_path()
 {
-	Byte flags = wram_.path_line_flags();
+	uint8_t &flags = wram_.path_line_flags();
 	uint8_t direction;
-	if (flags.bit(0)) // along x: right, or left
-		direction = flags.bit(2) ? PAD_LEFT : PAD_RIGHT;
+	if (has_bit(flags, 0)) // along x: right, or left
+		direction = has_bit(flags, 2) ? PAD_LEFT : PAD_RIGHT;
 	else // along y: down, or up
-		direction = flags.bit(1) ? PAD_UP : PAD_DOWN;
+		direction = has_bit(flags, 1) ? PAD_UP : PAD_DOWN;
 	wram_.level_arrow_directions1() = direction;
 }
 
@@ -649,13 +649,13 @@ void MapWalk::update_objects()
 // the way he goes
 void MapWalk::update_wario()
 {
-	Byte steps = wram_.unk_2d10d();
+	uint8_t &steps = wram_.unk_2d10d();
 	bool reset = wram_.wario_map_level() == wram_.map_side_level_id();
 	if (!reset) {
 		if (!steps)
 			play_sfx(mem_, SFX_12A);
 		++steps;
-		uint8_t period = wram_.unk_2d10e().bit(7) ? STEP_SFX_FRAMES / 4 : STEP_SFX_FRAMES;
+		uint8_t period = has_bit(wram_.unk_2d10e(), 7) ? STEP_SFX_FRAMES / 4 : STEP_SFX_FRAMES;
 		reset = steps >= period;
 	}
 	if (reset)

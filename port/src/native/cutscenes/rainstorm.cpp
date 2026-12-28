@@ -59,7 +59,7 @@ void Rainstorm::play()
 			break;
 		}
 		uint8_t dy = f < 0x08 ? 0xff : f < 0x10 ? 0xfe : 0xfd;
-		Byte y = mem_.scene_obj2_y_coord();
+		uint8_t &y = mem_.scene_obj2_y_coord();
 		y += dy;
 		if (y < 0x20)
 			advance();
@@ -80,7 +80,7 @@ void Rainstorm::play()
 		break;
 	case 8: { // .Func_9d0c1: the rain's sound every 14 frames, and the cloud
 		// up a pixel every 4
-		Byte rain = wram_.colour_fade_diff(); // .Func_9d0d3
+		uint8_t &rain = wram_.colour_fade_diff(); // .Func_9d0d3
 		++rain;
 		if (rain >= 0x0e) {
 			rain = 0;
@@ -88,7 +88,7 @@ void Rainstorm::play()
 		}
 		if (frame() & 0x03)
 			break;
-		Byte y = mem_.scene_obj2_y_coord();
+		uint8_t &y = mem_.scene_obj2_y_coord();
 		--y;
 		if (y == 0x28)
 			advance();

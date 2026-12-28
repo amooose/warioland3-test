@@ -83,7 +83,7 @@ void RemoveWarps::play()
 	case 4: { // .Func_9e098: the switch down and right, on even frames
 		if (frame() & 1)
 			break;
-		Byte y = mem_.scene_obj2_y_coord();
+		uint8_t &y = mem_.scene_obj2_y_coord();
 		y -= 2;
 		++mem_.scene_obj2_x_coord();
 		if (y == 0x50) {

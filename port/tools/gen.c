@@ -263,7 +263,10 @@ static int gen_ram(const char *in, const char *out)
 			snprintf(name + strlen(name), 8, "_%04x", addr);
 		if (nseen < 8192)
 			snprintf(seen[nseen++], sizeof(seen[0]), "%s", name);
-		fprintf(o, "%s%s(%s, %s)\n", label[0] == 'w' ? "WRAM" : "HRAM", word_order(label), name, label);
+		if (label[0] == 'w')
+			fprintf(o, "WRAM%s(%s, %s, %u)\n", word_order(label), name, label, bank);
+		else
+			fprintf(o, "HRAM%s(%s, %s)\n", word_order(label), name, label);
 	}
 	fclose(f);
 	return fclose(o) != 0;

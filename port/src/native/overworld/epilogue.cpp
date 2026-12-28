@@ -359,7 +359,7 @@ void Epilogue::music_boxes()
 void Epilogue::transformation()
 {
 	auto walk = [this] { // .Func_af7a7
-		Byte x = mem_.scene_obj9_x_coord();
+		uint8_t &x = mem_.scene_obj9_x_coord();
 		++x;
 		return static_cast<uint8_t>(x & 0xfe);
 	};
@@ -380,7 +380,7 @@ void Epilogue::transformation()
 		return;
 	case 2: { // .Func_af775
 		walk();
-		Byte scx = wram_.scx();
+		uint8_t &scx = wram_.scx();
 		++scx;
 		if (scx)
 			return;
@@ -456,7 +456,7 @@ void Epilogue::leave_on_gift()
 			next_sub();
 		return;
 	case 6: { // .Func_af700: the gift rises, slowly then fast
-		Byte y = mem_.cur_scene_obj();
+		uint8_t &y = mem_.cur_scene_obj();
 		if (y >= 0x50) {
 			if (!(frames & 0x03))
 				--y;
@@ -599,7 +599,7 @@ void Epilogue::bounce_wario()
 		if (home::apply_ow_movement(gb_, wOWUIObj1YCoord, ADDR_Data_aed06, true, mem_.code_bank()).finished)
 			mem_.pal_fade2_colour2_green_unk1() = 0;
 	}
-	Byte action = mem_.unk_2d892();
+	uint8_t &action = mem_.unk_2d892();
 	if (action == 0x80)
 		return;
 	auto next = [&] { // .asm_af5bc
@@ -647,7 +647,7 @@ void Epilogue::bounce_treasure()
 		if (home::apply_ow_movement(gb_, wSceneObj9, ADDR_Data_aed06, true, mem_.code_bank()).finished)
 			mem_.pal_fade2_colour4_green_sign() = 0;
 	}
-	Byte action = mem_.temple_rock5_action();
+	uint8_t &action = mem_.temple_rock5_action();
 	if (action == 0x80)
 		return;
 	auto next = [&] { // .asm_af643

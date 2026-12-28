@@ -214,14 +214,14 @@ void Events::set_top_bar_buttons()
 	};
 	for (auto side : SIDES)
 		wram_.accessible_map_sides() |= static_cast<uint8_t>(event_unlocked(side.event).all << side.shift);
-	Byte sides = wram_.accessible_map_sides();
+	uint8_t &sides = wram_.accessible_map_sides();
 	sides |= static_cast<uint8_t>((sides & 1) << 4);
 	wram_.top_bar_selectable_buttons() |= accessible_map_flags();
 	// UpdateNextPrevMapButtonsSelectable: the selection off a side there's
 	// no way to
 	if (!wram_.ow_bars_state())
 		return;
-	Byte selection = wram_.top_bar_selection();
+	uint8_t &selection = wram_.top_bar_selection();
 	uint8_t selected = selection & (TOPBAR_NEXT_MAP | TOPBAR_PREV_MAP);
 	if (!selected || (accessible_map_flags() & selected))
 		return;

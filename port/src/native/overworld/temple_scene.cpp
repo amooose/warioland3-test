@@ -198,7 +198,7 @@ void TempleScene::temple_music()
 {
 	if (mem_.temple_music_is_playing())
 		return;
-	Byte delay = mem_.temple_music_delay_counter();
+	uint8_t &delay = mem_.temple_music_delay_counter();
 	++delay;
 	if (delay < 90)
 		return;
@@ -637,8 +637,8 @@ void TempleScene::music_boxes()
 {
 	for (int i = 0; i < 5; i++)
 		music_box_hover(i);
-	Byte step = mem_.unk_2d8a0();
-	Byte frames = mem_.unk_2d8a1();
+	uint8_t &step = mem_.unk_2d8a0();
+	uint8_t &frames = mem_.unk_2d8a1();
 	++frames;
 	auto next = [&] { // .Next
 		frames = 0;
@@ -777,7 +777,7 @@ void TempleScene::wario_panic()
 	if (mem_.unk_2d894() != 0x01)
 		return;
 	uint8_t frames = ++mem_.unk_2d893();
-	Byte step = mem_.unk_2d892();
+	uint8_t &step = mem_.unk_2d892();
 	auto next = [&] { // .Next
 		++step;
 		mem_.unk_2d893() = 0;

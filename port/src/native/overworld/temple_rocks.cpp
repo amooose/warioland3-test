@@ -118,7 +118,7 @@ void TempleRocks::shake()
 	uint8_t step = wram_.unk_2d896();
 	if (!step)
 		return;
-	Byte frames = wram_.unk_2d897();
+	uint8_t &frames = wram_.unk_2d897();
 	++frames;
 	step = static_cast<uint8_t>(step - 1);
 	if (step >= 20) {

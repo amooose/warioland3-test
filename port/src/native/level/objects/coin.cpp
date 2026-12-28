@@ -242,7 +242,7 @@ void Coin::fall(bool right, bool start)
 // off edges, rests once stopped
 void Coin::slide(bool right)
 {
-	Byte speed = var2();
+	uint8_t &speed = var2();
 	if (!speed) {
 		state() = OBJSTATE_12;
 		return;
@@ -290,7 +290,7 @@ void Coin::resting()
 // hidden every 4th frame, then gone
 void Coin::flicker()
 {
-	Byte duration = state_duration();
+	uint8_t &duration = state_duration();
 	if (!duration) {
 		flags() = 0;
 		return;

@@ -73,20 +73,20 @@ protected:
 	}
 
 	// wCurObj's fields
-	Byte flags() const { return mem_.cur_obj_flags(); }
-	Byte substate() const { return mem_.cur_obj_sub_state(); }
-	Byte state() const { return mem_.cur_obj_state(); }
-	Byte state_duration() const { return mem_.cur_obj_state_duration(); }
-	Byte frame() const { return mem_.cur_obj_frame(); }
-	Byte frame_duration() const { return mem_.cur_obj_frame_duration(); }
-	Byte interaction() const { return mem_.cur_obj_interaction_type(); }
-	Byte screen_x() const { return mem_.cur_obj_screen_x_pos(); }
-	Byte screen_y() const { return mem_.cur_obj_screen_y_pos(); }
-	Byte var1() const { return mem_.cur_obj_var1(); }
-	Byte var2() const { return mem_.cur_obj_var2(); }
-	Byte var3() const { return mem_.cur_obj_var3(); }
-	Word y() const { return mem_.cur_obj_y(); }
-	Word x() const { return mem_.cur_obj_x(); }
+	uint8_t &flags() const { return mem_.cur_obj_flags(); }
+	uint8_t &substate() const { return mem_.cur_obj_sub_state(); }
+	uint8_t &state() const { return mem_.cur_obj_state(); }
+	uint8_t &state_duration() const { return mem_.cur_obj_state_duration(); }
+	uint8_t &frame() const { return mem_.cur_obj_frame(); }
+	uint8_t &frame_duration() const { return mem_.cur_obj_frame_duration(); }
+	uint8_t &interaction() const { return mem_.cur_obj_interaction_type(); }
+	uint8_t &screen_x() const { return mem_.cur_obj_screen_x_pos(); }
+	uint8_t &screen_y() const { return mem_.cur_obj_screen_y_pos(); }
+	uint8_t &var1() const { return mem_.cur_obj_var1(); }
+	uint8_t &var2() const { return mem_.cur_obj_var2(); }
+	uint8_t &var3() const { return mem_.cur_obj_var3(); }
+	Little16 &y() const { return mem_.cur_obj_y(); }
+	Little16 &x() const { return mem_.cur_obj_x(); }
 
 	// -- Sides --
 	enum Side { LEFT, RIGHT };

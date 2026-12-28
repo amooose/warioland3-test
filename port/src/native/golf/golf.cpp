@@ -632,7 +632,7 @@ void Golf::handle_course_menu()
 		wram_.sub_state() = 0x08;
 		return;
 	}
-	Byte option = wram_.golf_menu_option();
+	uint8_t &option = wram_.golf_menu_option();
 	bool all_courses = wram_.has_all_musical_coin_flags();
 	if (pressed & PAD_RIGHT) {
 		wram_.golf_menu_scrolling_dir() = 0;

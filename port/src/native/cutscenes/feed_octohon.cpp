@@ -162,7 +162,7 @@ void FeedOctohon::play()
 // round every $30 frames); its new x
 uint8_t FeedOctohon::octohon_step()
 {
-	Byte i = mem_.scene_obj3_unk7(); // .Func_9ebd3
+	uint8_t &i = mem_.scene_obj3_unk7(); // .Func_9ebd3
 	uint8_t index = i;
 	++i;
 	if (index >= 0x30) {
@@ -171,7 +171,7 @@ uint8_t FeedOctohon::octohon_step()
 		++i;
 	}
 	uint8_t dx = ROM(gb_, Cutscene44Func)[0x11c + index];
-	Byte x = mem_.scene_obj3_x_coord();
+	uint8_t &x = mem_.scene_obj3_x_coord();
 	x += dx;
 	return x;
 }

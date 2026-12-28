@@ -39,7 +39,7 @@ void FootStone::play()
 		advance();
 		break;
 	case 2: { // .Func_9d9c5: up, with the shadow
-		Byte y = mem_.scene_obj2_y_coord();
+		uint8_t &y = mem_.scene_obj2_y_coord();
 		--y;
 		mem_.scene_obj3_y_coord() = y;
 		if (y == 0x86) {
@@ -51,7 +51,7 @@ void FootStone::play()
 		break;
 	}
 	case 3: { // .Func_9d9d8: on up, to y $40
-		Byte y = mem_.scene_obj2_y_coord();
+		uint8_t &y = mem_.scene_obj2_y_coord();
 		--y;
 		if (y >= 0x40)
 			break;
@@ -69,7 +69,7 @@ void FootStone::play()
 		wait(30);
 		break;
 	case 6: { // .Func_9d9f9: the stone falls, 3 pixels a frame
-		Byte y = mem_.scene_obj2_y_coord();
+		uint8_t &y = mem_.scene_obj2_y_coord();
 		y += 3;
 		if (y < 0xb0)
 			break;

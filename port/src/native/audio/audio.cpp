@@ -4,6 +4,9 @@
 #include "engine.hpp"
 
 using wl3::Byte;
+using wl3::clear_bit;
+using wl3::has_bit;
+using wl3::set_bit;
 using wl3::Memory;
 using wl3::audio::Engine;
 
@@ -36,12 +39,12 @@ public:
 	// PrepareAudioJump_NoCallback: whether the engine is free to run
 	bool prepare()
 	{
-		Byte flags = wram_.audio_engine_flags();
-		if (flags.bit(AUDIOENG_HAS_BACKUP_BANK_F)) {
+		uint8_t &flags = wram_.audio_engine_flags();
+		if (has_bit(flags, AUDIOENG_HAS_BACKUP_BANK_F)) {
 			busy();
 			return false;
 		}
-		flags.set_bit(AUDIOENG_HAS_BACKUP_BANK_F);
+		set_bit(flags, AUDIOENG_HAS_BACKUP_BANK_F);
 		backup_bank();
 		return true;
 	}
@@ -49,14 +52,14 @@ public:
 	// PrepareAudioJump_WithCallback
 	bool prepare_with_callback()
 	{
-		Byte flags = wram_.audio_engine_flags();
-		if (!flags.bit(AUDIOENG_HAS_BACKUP_BANK_F)) {
-			flags.set_bit(AUDIOENG_HAS_BACKUP_BANK_F);
+		uint8_t &flags = wram_.audio_engine_flags();
+		if (!has_bit(flags, AUDIOENG_HAS_BACKUP_BANK_F)) {
+			set_bit(flags, AUDIOENG_HAS_BACKUP_BANK_F);
 			backup_bank();
 			return true;
 		}
-		if (!flags.bit(AUDIOENG_HAS_CALLBACK_F)) {
-			flags.set_bit(AUDIOENG_HAS_CALLBACK_F);
+		if (!has_bit(flags, AUDIOENG_HAS_CALLBACK_F)) {
+			set_bit(flags, AUDIOENG_HAS_CALLBACK_F);
 			wram_.audio_bank_callback() = return_address();
 		}
 		busy();
@@ -77,10 +80,10 @@ public:
 	// bank back. plain: the caller passed no c, 0 (see audio.hpp)
 	void finish(Engine &engine, bool plain = false)
 	{
-		Byte flags = wram_.audio_engine_flags();
-		while (flags.bit(AUDIOENG_HAS_CALLBACK_F)) {
+		uint8_t &flags = wram_.audio_engine_flags();
+		while (has_bit(flags, AUDIOENG_HAS_CALLBACK_F)) {
 			uint16_t callback = wram_.audio_bank_callback();
-			flags.reset_bit(AUDIOENG_HAS_CALLBACK_F);
+			clear_bit(flags, AUDIOENG_HAS_CALLBACK_F);
 			if (callback != UPDATE_AUDIO_CALLBACK) {
 				// the original returns to whatever the garbage address holds
 				if (gb_->test.active)
@@ -90,7 +93,7 @@ public:
 			engine.update(plain ? 0 : gb_->cpu.c);
 		}
 		switch_back();
-		flags.reset_bit(AUDIOENG_HAS_BACKUP_BANK_F);
+		clear_bit(flags, AUDIOENG_HAS_BACKUP_BANK_F);
 		SET_HL(gb_, wAudioEngineFlags);
 	}
 

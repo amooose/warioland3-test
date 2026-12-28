@@ -95,16 +95,16 @@ void LanguageSelection::init()
 // A starts a new game; up and down move between the languages.
 void LanguageSelection::update()
 {
-	Byte pressed = wram_.joypad_pressed();
-	if (pressed.bit(B_PAD_A)) {
+	uint8_t &pressed = wram_.joypad_pressed();
+	if (has_bit(pressed, B_PAD_A)) {
 		title::Title(gb_).start_overworld_new_game();
 		return;
 	}
-	if (pressed.bit(B_PAD_DOWN)) {
+	if (has_bit(pressed, B_PAD_DOWN)) {
 		if (!wram_.language())
 			return; // can't go down
 		choose(0, 86);
-	} else if (pressed.bit(B_PAD_UP)) {
+	} else if (has_bit(pressed, B_PAD_UP)) {
 		if (wram_.language() == 1)
 			return; // can't go up
 		choose(1, 70);
@@ -183,7 +183,7 @@ void Perfect::update()
 	draw_sprite();
 	routines_.clear_unused_virtual_oam();
 
-	Byte timer = wram_.timer();
+	uint8_t &timer = wram_.timer();
 	if ((!timer || !--timer) && !(wram_.global_counter() & 0x07)) {
 		home::slow_fade_in_screen(gb_);
 		if (wram_.sub_state() != 3) {
@@ -193,19 +193,19 @@ void Perfect::update()
 	}
 
 	// any button: on to the pause menu, in time attack mode
-	if (wram_.game_mode_flags().bit(MODE_TIME_ATTACK_F) || !wram_.joypad_pressed())
+	if (has_bit(wram_.game_mode_flags(), MODE_TIME_ATTACK_F) || !wram_.joypad_pressed())
 		return;
 	wram_.fade_speed() = 0;
 	wram_.pal_fade_counter() = 0;
 	wram_.unused_c186() = 0;
-	wram_.game_mode_flags().set_bit(MODE_TIME_ATTACK_F);
+	set_bit(wram_.game_mode_flags(), MODE_TIME_ATTACK_F);
 	wram_.state() = ST_PAUSE_MENU;
 	wram_.sub_state() = SST_PAUSE_28;
 }
 
 void Perfect::next_colours()
 {
-	Byte step = wram_.game_over_wario_var();
+	uint8_t &step = wram_.game_over_wario_var();
 	switch (++step) {
 	case 1:
 		wram_.timer() = 240;

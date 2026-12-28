@@ -386,7 +386,7 @@ void Jamano::find_jamano()
 
 void Jamano::range_changed(bool more, bool frame, uint16_t pals)
 {
-	Byte range = mem_.doll_boy_hammer_range();
+	uint8_t &range = mem_.doll_boy_hammer_range();
 	if (more)
 		++range;
 	else
@@ -550,7 +550,7 @@ void Skull::spawner_update()
 		return;
 	}
 	call_home(ADDR_Func_55407);
-	Byte skulls = mem_.jamano_active_skulls();
+	uint8_t &skulls = mem_.jamano_active_skulls();
 	for (int i = 0; i < 4; i++) {
 		if (skulls & (1 << i))
 			continue;

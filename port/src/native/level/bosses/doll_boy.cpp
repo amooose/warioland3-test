@@ -204,7 +204,7 @@ void DollBoy::barrel_phase()
 		}
 		if (state_duration() != 19)
 			return;
-		Byte range = mem_.doll_boy_hammer_range();
+		uint8_t &range = mem_.doll_boy_hammer_range();
 		if (range == HAMMER_LONG)
 			range = 0;
 		++range;

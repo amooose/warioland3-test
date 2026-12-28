@@ -99,7 +99,7 @@ void MixChemicals::draw_scene()
 		// .Func_9f912: when it ends, state 0 (and nothing to draw)
 		if (!next_state_when_done(obj, 0x00))
 			draw(obj, ADDR_OAM_bf2ab);
-		Byte flipped = mem_.scene_obj2_unk7();
+		uint8_t &flipped = mem_.scene_obj2_unk7();
 		if (flipped || mem_.scene_obj2_frame() != 0x07)
 			continue;
 		wram_.lcdc_flags_to_flip() = LCDC_BG_MAP;

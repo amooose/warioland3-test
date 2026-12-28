@@ -196,7 +196,7 @@ void Overworld::init()
 	wram_.room_animated_tiles_enabled() = 0;
 	// a new game has the 0th treasure
 	if (transition == TRANSITION_NEW_GAME)
-		wram_.treasures_collected().set_bit(0);
+		set_bit(wram_.treasures_collected(), 0);
 	get_crayon_flags(gb_);
 
 	if (wram_.ow_bars_state() != OWBARS_INPUT_TOP) {
@@ -273,7 +273,7 @@ void Overworld::load_map_without_scene()
 
 void Overworld::wait_for_a()
 {
-	if (wram_.joypad_pressed().bit(B_PAD_A))
+	if (has_bit(wram_.joypad_pressed(), B_PAD_A))
 		++wram_.sub_state();
 }
 
@@ -309,7 +309,7 @@ void Overworld::init_map_side()
 
 	// day or night (bit 0 of wDayNight)
 	uint8_t day_night = wram_.day_night();
-	Byte time = wram_.is_night();
+	uint8_t &time = wram_.is_night();
 	if (!(day_night & 0x80)) {
 		time = (day_night >> 4) & 0x0f;
 		wram_.day_night() = static_cast<uint8_t>((wram_.day_night() & 0xfe) | (time & 0x01));
@@ -319,7 +319,7 @@ void Overworld::init_map_side()
 		if (!wram_.transition_param()) {
 			time ^= 0x01;
 			wram_.day_night() = static_cast<uint8_t>((wram_.day_night() & 0xfe) | (time & 0x01));
-			wram_.day_night().reset_bit(7);
+			clear_bit(wram_.day_night(), 7);
 		}
 	}
 	wram_.unk_2d07c() = time;
@@ -378,9 +378,9 @@ void Overworld::init_east_map_side()
 // The map side's bars, Wario, the clouds and the level name.
 void Overworld::finish_map_side()
 {
-	Byte flags = wram_.game_mode_flags();
+	uint8_t &flags = wram_.game_mode_flags();
 	wram_.missing_treasure_indicators_enabled() =
-		flags.bit(MODE_TIME_ATTACK_F) ? 0 : static_cast<uint8_t>(flags & MODE_GAME_CLEARED);
+		has_bit(flags, MODE_TIME_ATTACK_F) ? 0 : static_cast<uint8_t>(flags & MODE_GAME_CLEARED);
 	reset_clouds();
 	decompress(BANK_OverworldTopBarTilemap, ADDR_OverworldTopBarTilemap, v0BGMap0 + 29 * TILEMAP_WIDTH);
 	decompress(BANK_OverworldTopBarAttrmap, ADDR_OverworldTopBarAttrmap, v1BGMap0 + 29 * TILEMAP_WIDTH, true);
@@ -404,7 +404,7 @@ void Overworld::finish_map_side()
 	MapWalk(gb_).update_wario();
 	routines_.in_bank(BANK_Func_b4aa9, ADDR_Func_b4aa9, [&] { SceneObjects(gb_).update_after(); });
 	routines_.in_bank(BANK__LoadCloudAndSeaGfx, ADDR__LoadCloudAndSeaGfx, [&] { CommonAnimations(gb_).load_gfx(); });
-	if (!wram_.game_mode_flags().bit(MODE_TIME_ATTACK_F)) {
+	if (!has_bit(wram_.game_mode_flags(), MODE_TIME_ATTACK_F)) {
 		decompress(BANK_OverworldBottomBarTreasuresTilemap, ADDR_OverworldBottomBarTreasuresTilemap, v0BGMap1);
 		decompress(BANK_OverworldBottomBarTreasuresAttrmap, ADDR_OverworldBottomBarTreasuresAttrmap,
 			v1BGMap1, true);

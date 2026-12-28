@@ -64,8 +64,8 @@ void GameOver::init()
 void GameOver::update()
 {
 	MenuObject w = wario();
-	Byte timer = wram_.timer();
-	Byte scy = wram_.scy();
+	uint8_t &timer = wram_.timer();
+	uint8_t &scy = wram_.scy();
 	switch (w.var()) {
 	case 1: // the screen scrolls up to the text
 		scy -= 3;
@@ -91,7 +91,7 @@ void GameOver::update()
 		++w.var();
 		break;
 	case 3: // until A wakes Wario
-		if (!wram_.joypad_pressed().bit(B_PAD_A))
+		if (!has_bit(wram_.joypad_pressed(), B_PAD_A))
 			break;
 		play_sfx(mem_, SFX_SELECTION);
 		w.set_frameset(ADDR_Frameset_aace2);

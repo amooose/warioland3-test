@@ -64,7 +64,7 @@ void Octohon::big() { set_up(BIG_START, 0x08, 0xf7, 0x08); }
 // var2 steps of Data_4a5a9 along (back to its start at the $80)
 void Octohon::step(bool right)
 {
-	Byte index = var2();
+	uint8_t &index = var2();
 	uint8_t speed = ROM(gb_, Data_4a5a9)[index];
 	if (speed == 0x80) {
 		index = 0;

@@ -104,7 +104,7 @@ void CurrentObject::start_wobble()
 // it takes none for
 void CurrentObject::react()
 {
-	Byte action = mem_.cur_obj_action();
+	uint8_t &action = mem_.cur_obj_action();
 	if (action & 1 << NO_ACTIONS_F) {
 		action = action - 1;
 		if (action == 1 << NO_ACTIONS_F)

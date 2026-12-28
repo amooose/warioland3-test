@@ -96,9 +96,9 @@ void Cutscene::shake_screen()
 {
 	static_assert(wCollectionLinkStateCounter + 1 == wCollectionScrollMode);
 	static constexpr uint8_t DY[7] = {0xfc, 0x04, 0xfd, 0x03, 0xfe, 0x02, 0xff};
-	Byte frames = wram_.collection_scroll_mode();
+	uint8_t &frames = wram_.collection_scroll_mode();
 	++frames;
-	Byte step = wram_.collection_link_state_counter();
+	uint8_t &step = wram_.collection_link_state_counter();
 	if (frames < 6)
 		return;
 	if (step < 7) {

@@ -35,13 +35,13 @@ void MakeWire::play()
 	// .Func_9dd3f: up a pixel every 4 frames; .Func_9dd4a / .Func_9dd55:
 	// right / left a pixel on odd frames; each returns the new coord
 	auto up = [&] {
-		Byte y = mem_.scene_obj2_y_coord();
+		uint8_t &y = mem_.scene_obj2_y_coord();
 		if (!(frame() & 0x03))
 			--y;
 		return static_cast<uint8_t>(y);
 	};
 	auto across = [&](uint8_t dx) {
-		Byte x = mem_.scene_obj2_x_coord();
+		uint8_t &x = mem_.scene_obj2_x_coord();
 		if (frame() & 1)
 			x += dx;
 		return static_cast<uint8_t>(x);

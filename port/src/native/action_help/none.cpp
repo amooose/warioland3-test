@@ -164,7 +164,7 @@ void NoPowerUpDemo::paragoom_falls()
 {
 	MenuObject obj = enemy();
 	obj.x() += 2;
-	Byte step = wario_var();
+	uint8_t &step = wario_var();
 	++step;
 	if (step >= 0x28)
 		step = 0x27;

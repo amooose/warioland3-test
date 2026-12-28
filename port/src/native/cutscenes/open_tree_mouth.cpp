@@ -69,11 +69,11 @@ void OpenTreeMouth::play()
 		wait(40);
 		break;
 	case 5: { // .Func_9dbfd: down by .data_9dc1f's speeds (by frame, capped at $40)
-		Byte f = wram_.scene_frames(); // .Func_9dc0e
+		uint8_t &f = wram_.scene_frames(); // .Func_9dc0e
 		if (f >= 0x44)
 			f = 0x40;
 		uint8_t dy = ROM(gb_, Cutscene24Func)[0x87 + f];
-		Byte y = mem_.scene_obj2_y_coord();
+		uint8_t &y = mem_.scene_obj2_y_coord();
 		y += dy;
 		if (y >= 0x88)
 			advance();

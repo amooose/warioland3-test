@@ -59,7 +59,7 @@ void BestTimes::init()
 // PrintBestTimes: each level's, as mm:ss
 void BestTimes::print_times()
 {
-	Byte level = wram_.unk_2dfff();
+	uint8_t &level = wram_.unk_2dfff();
 	level = 0; // LEVEL_OUT_OF_THE_WOODS
 	do {
 		print_time(level);
@@ -98,16 +98,16 @@ void BestTimes::update()
 		auto_scroll();
 		return;
 	}
-	Byte scy = wram_.scy();
-	Byte joypad = wram_.joypad_down();
-	if (joypad.bit(B_PAD_UP)) {
+	uint8_t &scy = wram_.scy();
+	uint8_t &joypad = wram_.joypad_down();
+	if (has_bit(joypad, B_PAD_UP)) {
 		if (!scy)
 			return;
 		--scy;
 		wram_.collection_col() = 0;
 		return;
 	}
-	if (joypad.bit(B_PAD_DOWN)) {
+	if (has_bit(joypad, B_PAD_DOWN)) {
 		if (scy == BOTTOM_SCY)
 			return;
 		++scy;
@@ -115,7 +115,7 @@ void BestTimes::update()
 		return;
 	}
 	// 256 frames without input start the auto scroll
-	Byte idle = wram_.collection_col();
+	uint8_t &idle = wram_.collection_col();
 	++idle;
 	if (!idle) {
 		++wram_.collection_row();
@@ -131,8 +131,8 @@ void BestTimes::auto_scroll()
 		wram_.collection_row() = 0; // .Func_158ac2
 		return;
 	}
-	Byte scy = wram_.scy();
-	Byte counter = wram_.collection_link_state_counter();
+	uint8_t &scy = wram_.scy();
+	uint8_t &counter = wram_.collection_link_state_counter();
 	switch (wram_.colour_fade_diff()) {
 	case 0: // down
 		if (scy < BOTTOM_SCY) {

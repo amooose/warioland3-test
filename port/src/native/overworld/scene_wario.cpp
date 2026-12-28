@@ -192,7 +192,7 @@ void SceneWario::animate()
 // Func_ac4fa: a footstep every 0x24 frames
 void SceneWario::footsteps()
 {
-	Byte steps = mem_.unk_2d14c();
+	uint8_t &steps = mem_.unk_2d14c();
 	if (!steps)
 		play_sfx(mem_, SFX_12A);
 	++steps;
@@ -203,7 +203,7 @@ void SceneWario::footsteps()
 // Func_ac515: and a panicked one every 8
 void SceneWario::panic_steps()
 {
-	Byte steps = mem_.unk_2d14c();
+	uint8_t &steps = mem_.unk_2d14c();
 	++steps;
 	if (steps < 0x08)
 		return;
@@ -219,7 +219,7 @@ void SceneWario::look_around_sounds()
 		return;
 	uint8_t frame = mem_.scene_wario_frame();
 	bool turning = frame == 0x00 || frame == 0x04;
-	Byte played = mem_.unk_2d14c();
+	uint8_t &played = mem_.unk_2d14c();
 	if (played == 0) {
 		if (turning) {
 			play_sfx(mem_, SFX_0F1);
@@ -236,7 +236,7 @@ void SceneWario::look_up_sounds()
 	if (mem_.scene_wario_state() == SCENEWARIO_IDLE_RIGHT)
 		return;
 	uint8_t frame = mem_.scene_wario_frame();
-	Byte played = mem_.unk_2d14c();
+	uint8_t &played = mem_.unk_2d14c();
 	switch (played) {
 	case 0:
 		if (frame == 0x0c) {

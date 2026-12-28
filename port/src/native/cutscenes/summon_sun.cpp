@@ -92,7 +92,7 @@ void SummonSun::play()
 		wait(20);
 		break;
 	case 11: { // .Func_9d504: the owl down, every 4 frames, then every 8
-		Byte y = mem_.scene_obj5();
+		uint8_t &y = mem_.scene_obj5();
 		uint8_t mask = y < 0x44 ? 0x03 : 0x07;
 		if (wram_.scene_frames() & mask)
 			break;

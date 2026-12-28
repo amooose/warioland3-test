@@ -235,7 +235,7 @@ void ActionHelp::set_vblank()
 // goes back to its colour, the one picked shows its own palette.
 void ActionHelp::select_power_up()
 {
-	Byte power_up = wram_.action_help_power_up();
+	uint8_t &power_up = wram_.action_help_power_up();
 	uint8_t pressed = wram_.joypad_pressed();
 	uint8_t previous = power_up;
 	if (pressed & PAD_RIGHT) {

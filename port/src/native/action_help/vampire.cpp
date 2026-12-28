@@ -147,7 +147,7 @@ void VampireDemo::fly_home()
 
 void VampireDemo::land()
 {
-	Byte step = wario_var();
+	uint8_t &step = wario_var();
 	if (step != 0x27)
 		++step;
 	if ((wario().y() += ROM(gb_, JumpVelTable_Normal)[step]) < 0x40)

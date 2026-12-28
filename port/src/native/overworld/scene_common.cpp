@@ -42,7 +42,7 @@ uint8_t SceneCommon::walk(bool right)
 	if (!right)
 		pad >>= 1; // d-left
 	int8_t step = right ? 1 : -1;
-	Byte x = mem_.scene_wario_x_coord();
+	uint8_t &x = mem_.scene_wario_x_coord();
 	x = static_cast<uint8_t>(x + step);
 	if ((mem_.global_counter() | pad) & 1)
 		x = static_cast<uint8_t>(x + step);

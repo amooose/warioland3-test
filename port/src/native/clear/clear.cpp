@@ -162,9 +162,9 @@ void ClearScreen::init()
 		{GREEN_TREASURE_F, 11, 0x5c},
 		{BLUE_TREASURE_F, 15, 0x5c},
 	};
-	Byte flags = wram_.key_and_treasure_flags();
+	uint8_t &flags = wram_.key_and_treasure_flags();
 	for (const auto &t : TREASURES)
-		if (flags.bit(t.flag)) {
+		if (has_bit(flags, t.flag)) {
 			uint16_t addr = static_cast<uint16_t>(v0BGMap0 + 8 * TILEMAP_WIDTH + t.x);
 			mem_[addr] = t.tile;
 			mem_[static_cast<uint16_t>(addr + 1)] = static_cast<uint8_t>(t.tile + 1);
@@ -236,7 +236,7 @@ void ClearScreen::update()
 	for (int i = music_boxes() - 1; i >= 0; i--)
 		draw(object(BOXES[4 - i]));
 	routines_.clear_unused_virtual_oam();
-	if (wram_.joypad_pressed().bit(B_PAD_A))
+	if (has_bit(wram_.joypad_pressed(), B_PAD_A))
 		wram_.sub_state() = SST_CLEAR_MUSICAL_COINS; // OpenMusicalCoinsScreen
 }
 
@@ -275,8 +275,8 @@ void ClearScreen::update_num_collected_treasures()
 {
 	uint8_t wram_bank = mem_[rWBK];
 	mem_[rWBK] = BANK_wTreasuresCollected;
-	Byte high = mem_.num_collected_treasures().hi();
-	Byte low = mem_.num_collected_treasures().lo();
+	uint8_t &high = mem_.num_collected_treasures().hi();
+	uint8_t &low = mem_.num_collected_treasures().lo();
 	low = 0;
 	high = 0;
 	for (uint8_t treasure = NUM_TREASURES - 1; treasure; treasure--) {
@@ -381,7 +381,7 @@ void ClearScreen::init_time_attack()
 	update_object(object(wMenuObj2));
 	update_object(object(wMenuObj3));
 	for (const auto &k : KEYS)
-		if (wram_.key_and_treasure_flags().bit(k.flag))
+		if (has_bit(wram_.key_and_treasure_flags(), k.flag))
 			update_object(object(k.obj));
 	mem_[rLCDC] = LCDC_DEFAULT;
 	++wram_.sub_state();
@@ -396,7 +396,7 @@ void ClearScreen::time_attack_result()
 	mem_[rVBK] = 0;
 	routines_.decompress(ROM(gb_, ClearScreenTimeAttackTilemap), v0BGMap0);
 
-	Byte result = wram_.time_attack_result();
+	uint8_t &result = wram_.time_attack_result();
 	uint16_t best = static_cast<uint16_t>(wLevelTimeAttackScores + (wram_.level() >> 3) * 2);
 	result = TIME_ATTACK_NOT_COMPLETED;
 	if ((wram_.key_and_treasure_flags() & KEYS_MASK) == (GREY_KEY | RED_KEY | GREEN_KEY | BLUE_KEY)) {
@@ -439,7 +439,7 @@ void ClearScreen::set_up_time_attack_sprites()
 	object(wMenuObj2).init(0x28, 0x30, ADDR_Frameset_d5059);
 	object(wMenuObj3).init(0x44, 0x28, ADDR_Frameset_d50a1);
 	for (const auto &k : KEYS)
-		if (wram_.key_and_treasure_flags().bit(k.flag))
+		if (has_bit(wram_.key_and_treasure_flags(), k.flag))
 			object(k.obj).init(k.y, k.x, k.frameset);
 }
 
@@ -453,10 +453,10 @@ void ClearScreen::update_time_attack()
 	draw(object(wMenuObj2));
 	draw(object(wMenuObj3));
 	for (const auto &k : KEYS)
-		if (wram_.key_and_treasure_flags().bit(k.flag))
+		if (has_bit(wram_.key_and_treasure_flags(), k.flag))
 			draw(object(k.obj));
 	routines_.clear_unused_virtual_oam();
-	if (wram_.joypad_pressed().bit(B_PAD_A))
+	if (has_bit(wram_.joypad_pressed(), B_PAD_A))
 		wram_.sub_state() = SST_CLEAR_MUSICAL_COINS; // OpenMusicalCoinsScreen
 }
 
@@ -516,9 +516,9 @@ void ClearScreen::update_coin_box()
 void ClearScreen::count_coins()
 {
 	update_coin_box();
-	Byte shown = wram_.musical_coin_visual_counter();
+	uint8_t &shown = wram_.musical_coin_visual_counter();
 	if (shown != wram_.num_musical_coins()) {
-		Byte timer = wram_.timer();
+		uint8_t &timer = wram_.timer();
 		if (timer) {
 			--timer;
 			return;
@@ -622,7 +622,7 @@ void ClearScreen::draw_pencil()
 void ClearScreen::exit()
 {
 	update_coin_box();
-	if (!wram_.joypad_pressed().bit(B_PAD_A)) {
+	if (!has_bit(wram_.joypad_pressed(), B_PAD_A)) {
 		if (--mem_.timer_word().lo())
 			return;
 		if (--mem_.timer_word().hi())
@@ -630,7 +630,7 @@ void ClearScreen::exit()
 	}
 	mem_.timer_word().lo() = 0;
 	mem_.timer_word().hi() = 0;
-	if (!wram_.game_mode_flags().bit(MODE_TIME_ATTACK_F) &&
+	if (!has_bit(wram_.game_mode_flags(), MODE_TIME_ATTACK_F) &&
 		(wram_.power_up_level() & ACTION_HELP_LEVEL_CLEAR)) {
 		home::open_action_help(gb_);
 		return;
@@ -643,7 +643,7 @@ void ClearScreen::draw_coin_flags()
 {
 	mem_[rVBK] = VRAM1;
 	uint16_t dest = v0BGMap0 + 9 * TILEMAP_WIDTH + 8;
-	Byte level = hram_.unk_ffa0();
+	uint8_t &level = hram_.unk_ffa0();
 	level = 0xff;
 	for (int byte = 0; byte < NUM_LEVELS / 8; byte++) {
 		uint8_t flags = mem_[static_cast<uint16_t>(wMusicalCoinFlags + byte)];

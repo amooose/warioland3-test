@@ -128,7 +128,7 @@ RomPtr ObjectLoader::load_pointers(RomPtr from, uint8_t count)
 {
 	const uint16_t page = wObjDataPtr01 & 0xff00;
 	uint8_t at = static_cast<uint8_t>(wObjDataPtr01);
-	Byte left = mem_.unk_ffa0();
+	uint8_t &left = mem_.unk_ffa0();
 	for (left = count; left; --left) {
 		const uint16_t object = from.word();
 		from += 2;
@@ -167,7 +167,7 @@ void ObjectLoader::load_group()
 	home::copy_short(gb_, items + 6, wTempPals2 + 3 * PAL_SIZE, PAL_SIZE);
 
 	mem_[rVBK] = 1;
-	Byte set = mem_.unk_ffa0();
+	uint8_t &set = mem_.unk_ffa0();
 	set = enemies[0];
 	for (int i = 0; i < 4; i++) {
 		const uint8_t bank = static_cast<uint8_t>(BANK_ENEMY_GFX + set + i);

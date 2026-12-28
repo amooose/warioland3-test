@@ -41,7 +41,7 @@ void ExpelTornado::play()
 		advance();
 		break;
 	case 4: { // .Func_9db5d
-		Byte y = mem_.scene_obj3_y_coord();
+		uint8_t &y = mem_.scene_obj3_y_coord();
 		--y;
 		if (y != 0x4a)
 			break;

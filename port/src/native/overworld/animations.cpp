@@ -46,7 +46,7 @@ void CommonAnimations::copy_tiles(uint16_t src, uint16_t dest, uint8_t dest_offs
 {
 	uint16_t to = static_cast<uint16_t>((dest & 0xff00) | static_cast<uint8_t>(dest + dest_offset));
 	copy_gfx(mem_, src, to, 2 * TILE_SIZE);
-	wram_.unk_2d031().set_bit(bit);
+	set_bit(wram_.unk_2d031(), bit);
 }
 
 // The big clouds, by cloud type: 4 frames, $80 bytes each.
@@ -104,7 +104,7 @@ void CommonAnimations::update()
 	mem_.unk_2d044().hi() = 0;
 	if (!tick(w2d046))
 		return;
-	Byte frame = wram_.unk_2d048();
+	uint8_t &frame = wram_.unk_2d048();
 	frame = frame == 3 ? 0 : static_cast<uint8_t>(frame + 1);
 	mem_.unk_2d044().hi() = static_cast<uint8_t>(frame + (ADDR_OverworldCliffs1Gfx >> 8));
 	mem_.unk_2d044().lo() = static_cast<uint8_t>(frame >> 2 | frame << 6);

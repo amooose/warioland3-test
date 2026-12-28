@@ -68,7 +68,7 @@ void Title::return_from_action_help()
 	wram_.animated_tiles_frame_count() = 0;
 	wram_.animated_tiles_frame() = 0;
 	wram_.unk_3d50d() = 0;
-	wram_.day_night().set_bit(7);
+	set_bit(wram_.day_night(), 7);
 	start_overworld();
 }
 
@@ -110,7 +110,7 @@ void Title::init_intro()
 		init_plane(108, 128, ADDR_Frameset_7198);
 		set_menu_priority();
 
-		bool time_attack = wram_.game_mode_flags().bit(MODE_TIME_ATTACK_F);
+		bool time_attack = has_bit(wram_.game_mode_flags(), MODE_TIME_ATTACK_F);
 		MenuObject obj1 = object(wMenuObj1);
 		obj1.init(0x82, 0x50, time_attack ? ADDR_Frameset_6d1e : ADDR_Frameset_6ce9);
 		obj1.animate_in(BANK_TitleStateTable);
@@ -163,7 +163,7 @@ void Title::intro_phase1()
 	move_clouds();
 
 	MenuObject p = plane();
-	Byte timer = wram_.timer();
+	uint8_t &timer = wram_.timer();
 	switch (p.var()) {
 	case 1: // flies in, slowing down
 		if (p.x() >= 72) {
@@ -239,7 +239,7 @@ void Title::intro_phase2()
 	play_plane_sfx_far();
 
 	MenuObject p = plane();
-	Byte timer = wram_.timer();
+	uint8_t &timer = wram_.timer();
 	switch (p.var()) {
 	case 1:
 		if (--timer)
@@ -358,7 +358,7 @@ void Title::end_intro()
 		start_title_screen();
 		return;
 	}
-	Byte timer = wram_.timer();
+	uint8_t &timer = wram_.timer();
 	if (timer < 120) {
 		++timer;
 		return;
@@ -372,7 +372,7 @@ void Title::end_intro()
 void Title::start_title_screen()
 {
 	play_music(mem_, MUSIC_TITLE_SCREEN);
-	wram_.timer().word() = ACTION_HELP_TIMER;
+	wram_.timer_word() = ACTION_HELP_TIMER;
 	wram_.sub_state() = SST_START_MENU;
 }
 
@@ -515,7 +515,7 @@ void Title::play_plane_sfx_far()
 // play_sfx_rept 12, sfx
 void Title::play_plane_sfx(uint16_t sfx)
 {
-	Byte timer = wram_.sfx_timer();
+	uint8_t &timer = wram_.sfx_timer();
 	bool due = timer == 0;
 	--timer;
 	if (!due)
@@ -547,7 +547,7 @@ void Title::start_menu()
 		select_menu_option();
 		return;
 	}
-	Word timer = wram_.timer().word();
+	Little16 &timer = wram_.timer_word();
 	if (selection != STARTMENU_NEW_GAME && selection != STARTMENU_CONTINUE) {
 		timer = ACTION_HELP_TIMER;
 		return;
@@ -572,7 +572,7 @@ void Title::select_menu_option()
 		wram_.sub_state() = 0;
 		return;
 	case STARTMENU_CONTINUE:
-		if (wram_.game_mode_flags().bit(MODE_TIME_ATTACK_F)) {
+		if (has_bit(wram_.game_mode_flags(), MODE_TIME_ATTACK_F)) {
 			routines_.disable_lcd();
 			home::apply_bg_pals(gb_, ADDR_PalsWhite);
 			home::apply_ob_pals(gb_, ADDR_PalsWhite);
@@ -599,7 +599,7 @@ void Title::select_menu_option()
 	default: // no: back to the menu
 		obj2.y() = 134;
 		obj1.y() = 130;
-		if (wram_.game_mode_flags().bit(MODE_TIME_ATTACK_F)) {
+		if (has_bit(wram_.game_mode_flags(), MODE_TIME_ATTACK_F)) {
 			frameset = ADDR_Frameset_6d1e;
 		} else {
 			wram_.unk_cee4() = 0x80;
@@ -636,7 +636,7 @@ void Title::handle_selection()
 void Title::handle_selection_input()
 {
 	uint8_t pressed = wram_.joypad_pressed();
-	Byte selection = wram_.start_menu_selection();
+	uint8_t &selection = wram_.start_menu_selection();
 	if (pressed & PAD_A) {
 		play_sfx(mem_, SFX_SELECTION);
 		switch (selection & 0x0f) {

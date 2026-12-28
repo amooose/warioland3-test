@@ -116,7 +116,7 @@ void Credits::draw_music_box()
 // and last pages), a new line written every 8 pixels.
 void Credits::show()
 {
-	Byte timer = wram_.timer();
+	uint8_t &timer = wram_.timer();
 	if (timer) {
 		if (!--timer)
 			play_music(mem_, MUSIC_CREDITS);
@@ -144,7 +144,7 @@ void Credits::show()
 		return;
 
 	// wSCY and wCreditsPage are one 16-bit scroll
-	Word scroll = wram_.scy().word();
+	Little16 &scroll = wram_.scroll_word();
 	scroll = static_cast<uint16_t>(scroll + 1);
 	page = wram_.credits_page();
 	if (page < 1 || page >= NUM_CREDITS_PAGES || (wram_.scy() & 0x07))
@@ -183,7 +183,7 @@ void Credits::write_next_line()
 void Credits::music_box_plays()
 {
 	MenuObject box = music_box();
-	Byte var = wram_.credits_music_box_var();
+	uint8_t &var = wram_.credits_music_box_var();
 	bool odd_frame = wram_.global_counter() & 0x01;
 	if (!var) {
 		uint8_t x = box.x();
@@ -227,7 +227,7 @@ add_sprites:
 
 void Credits::close_up()
 {
-	Byte timer = wram_.timer();
+	uint8_t &timer = wram_.timer();
 	if (!--timer) {
 		set_music_box(0x50, 0x50, ADDR_Frameset_15e7ed, ADDR_OAM_15e44a, BANK_OAM_15e44a);
 		routines_.load_pals_to_temp_pals1(ROM(gb_, Pals_16054c));

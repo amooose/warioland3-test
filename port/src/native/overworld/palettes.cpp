@@ -44,7 +44,7 @@ constexpr uint8_t HIGH_TEMP_BG_PALS = wTempBGPals >> 8; // and wTempOBPals
 // at steps. Whether it's still short of 0x20 steps (the asm's carry).
 bool Palettes::fade_pal_config(uint16_t steps)
 {
-	Byte total = mem_.cur_pal_total_steps();
+	uint8_t &total = mem_.cur_pal_total_steps();
 	total = mem_[steps];
 	do {
 		PalConfig config = mem_.pal_config(mem_.pal_config_to_fade() ? wPalConfig2 : wPalConfig1);
@@ -85,7 +85,7 @@ bool Palettes::fade_pal_config(uint16_t steps)
 			target_hi = HIGH_TEMP_PALS1; // the asm resets d to wTempPals1's page
 		} while (--colours);
 		++total;
-		Byte repeat = mem_.pal_fade_repeat();
+		uint8_t &repeat = mem_.pal_fade_repeat();
 		--repeat;
 		if (!repeat)
 			break;
@@ -308,7 +308,7 @@ void Palettes::star_indicator_pals()
 // dest (base or target): red, green, blue a struct apart
 void Palettes::to_fade_structs(uint16_t src, uint16_t dest)
 {
-	Byte count = mem_.unk_2d807();
+	uint8_t &count = mem_.unk_2d807();
 	count = FADE_COLOURS;
 	do {
 		uint8_t lo = OW_ROM(src++)[0]; // ROM palettes or wTempPals1
@@ -326,7 +326,7 @@ void Palettes::to_fade_structs(uint16_t src, uint16_t dest)
 // InitColourFadeStructs: each struct's direction and distance
 void Palettes::init_fade_structs()
 {
-	Byte count = mem_.unk_2d807();
+	uint8_t &count = mem_.unk_2d807();
 	count = FADE_COLOURS * 3;
 	uint16_t s = wFadePals;
 	do {
@@ -352,7 +352,7 @@ void Palettes::init_fade_structs()
 // ApplyPalFadeColours: the structs' current colours to wTempBGPals
 void Palettes::apply_fade_structs()
 {
-	Byte count = mem_.unk_2d807();
+	uint8_t &count = mem_.unk_2d807();
 	count = FADE_COLOURS;
 	uint16_t s = wFadePals + FADE_CURRENT;
 	uint16_t dest = wTempBGPals;
@@ -441,7 +441,7 @@ void Palettes::fade_colours()
 	if (mem_.ow_pal_transition_counter() < mem_.pal_transition_delay())
 		return;
 	mem_.ow_pal_transition_counter() = 0;
-	Byte count = mem_.unk_2d807();
+	uint8_t &count = mem_.unk_2d807();
 	count = FADE_COLOURS * 3;
 	uint16_t s = wFadePals;
 	do {
@@ -465,7 +465,7 @@ void Palettes::fade_colours()
 		--count;
 	} while (count);
 	apply_fade_structs();
-	Byte steps = mem_.day_night_transistion_steps();
+	uint8_t &steps = mem_.day_night_transistion_steps();
 	--steps;
 	if (!steps)
 		next_transition();
@@ -485,7 +485,7 @@ void Palettes::switch_day_night()
 {
 	uint8_t night = mem_.is_night() ^ 1;
 	mem_.is_night() = night;
-	Byte day_night = mem_.day_night();
+	uint8_t &day_night = mem_.day_night();
 	day_night = static_cast<uint8_t>(((day_night >> 1) << 1 | (night & 1)) & 0x7f);
 	home::play_overworld_music(gb_);
 	mem_.path_preview_step() = 0;

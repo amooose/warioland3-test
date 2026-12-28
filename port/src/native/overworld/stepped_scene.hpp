@@ -11,10 +11,10 @@ class SteppedScene : public MapPart {
 protected:
 	using MapPart::MapPart;
 
-	Byte scene_step() { return wram_.scene_step(); }
-	Byte scene_frames() { return wram_.scene_frames(); }
-	Byte sub_step() { return wram_.scene_sub_step(); }
-	Byte sub_frames() { return wram_.scene_sub_frames(); }
+	uint8_t &scene_step() { return wram_.scene_step(); }
+	uint8_t &scene_frames() { return wram_.scene_frames(); }
+	uint8_t &sub_step() { return wram_.scene_sub_step(); }
+	uint8_t &sub_frames() { return wram_.scene_sub_frames(); }
 
 	void next_step()
 	{

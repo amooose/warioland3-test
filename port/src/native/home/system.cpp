@@ -38,7 +38,7 @@ uint8_t process_dpad_repeat(GB *gb)
 	Memory mem(gb);
 	uint8_t wram_bank = mem[rWBK];
 	mem[rWBK] = BANK_wDPadRepeatCounter;
-	auto counter = mem.d_pad_repeat_counter();
+	uint8_t &counter = mem.d_pad_repeat_counter();
 	uint8_t added = 0;
 	uint8_t down = mem.joypad_down() & PAD_CTRL_PAD;
 	if (!counter || (mem.joypad_pressed() & PAD_CTRL_PAD) || !down) {

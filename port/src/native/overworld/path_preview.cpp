@@ -56,7 +56,7 @@ constexpr uint16_t ARROW_FRAMESETS = ADDR_Func_81714 + 0x6f; // Func_81714.frame
 // Func_81477
 void PathPreview::update()
 {
-	if (!wram_.joypad_down().bit(B_PAD_B)) {
+	if (!has_bit(wram_.joypad_down(), B_PAD_B)) {
 		// let go: Wario again, where he was
 		if (!wram_.path_preview_step())
 			return;
@@ -273,12 +273,12 @@ uint8_t PathPreview::next_path_leg()
 // 4 down), its animation from the start
 void PathPreview::face_path()
 {
-	Byte flags = wram_.path_line_flags();
+	uint8_t &flags = wram_.path_line_flags();
 	uint8_t state;
-	if (flags.bit(0))
-		state = flags.bit(2) ? 2 : 1;
+	if (has_bit(flags, 0))
+		state = has_bit(flags, 2) ? 2 : 1;
 	else
-		state = flags.bit(1) ? 3 : 4;
+		state = has_bit(flags, 1) ? 3 : 4;
 	mem_[ARROW_STATE] = state;
 	mem_[ARROW_FRAMESET_OFFSET] = 0;
 	mem_[ARROW_DURATION] = 0;
