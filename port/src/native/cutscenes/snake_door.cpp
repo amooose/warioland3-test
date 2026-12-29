@@ -1,5 +1,6 @@
 #include "cutscene.hpp"
 #include "loaders.hpp"
+#include "../data/cutscenes/snake_door.hpp"
 
 namespace wl3::cutscenes {
 
@@ -25,14 +26,14 @@ private:
 // BG, which scroll apart
 void SnakeDoor::load()
 {
-	static_assert(BANK_Pals_b81c0 == BANK_Pals_b8180 && BANK_Pals_b8e80 == BANK_Pals_b8e40);
-	load_pals1(BANK_Pals_b81c0, pals1_);
-	load_pals2(BANK_Pals_b8e80, pals2_);
-	mem_.lcdc_flags_to_flip() = LCDC_WINDOW; // .asm_9c367
+	static_assert(pals::LOAD == pals::LOAD_2 && pals::LOAD_3 == pals::LOAD_4);
+	load_pals1(pals::LOAD, pals1_);
+	load_pals2(pals::LOAD_3, pals2_);
+	vblank_.lcdc_flags_to_flip() = LCDC_WINDOW; // .asm_9c367
 	display_.set_window_y(0x28);
-	mem_.cutscene_wy() = 0x28;
+	screen_.cutscene_wy() = 0x28;
 	display_.set_window_x(80 + WX_OFS);
-	mem_.cutscene_wx() = 80 + WX_OFS;
+	screen_.cutscene_wx() = 80 + WX_OFS;
 	load_cutscenes2_gfx(gb_);
 	load_cutscene_bg_maps(gb_, 14);
 	load_cutscene_bg_maps(gb_, 13);
@@ -48,7 +49,7 @@ void SnakeDoor::load()
 
 void SnakeDoor::play()
 {
-	switch (mem_.scene_step()) {
+	switch (map_.scene_step()) {
 	case 0:
 		wait(30);
 		break;
@@ -66,7 +67,7 @@ void SnakeDoor::play()
 			break;
 		if (++object(2).y() != 0x45)
 			break;
-		play_sfx(mem_, SFX_CLICK);
+		play_sfx(gb_, SFX_CLICK);
 		advance();
 		break;
 	case 4: // .Func_9da7c
@@ -78,7 +79,7 @@ void SnakeDoor::play()
 	case 5: // .Func_9da8b: the bite (its sound at frame 3), until state 1
 		if (object(2).state() != 0x01) {
 			if (object(2).frame() == 0x03 && !object(2).duration())
-				play_sfx(mem_, SFX_12C);
+				play_sfx(gb_, SFX_12C);
 			break;
 		}
 		set_state(object(2), 0x02);
@@ -95,14 +96,14 @@ void SnakeDoor::play()
 		++rumble;
 		if (rumble >= 0x11) {
 			rumble = 0;
-			play_sfx(mem_, SFX_01F);
+			play_sfx(gb_, SFX_01F);
 		}
 		if (frame() & 0x07)
 			break;
-		++mem_.cutscene_wx();
+		++screen_.cutscene_wx();
 		++object(5).x();
 		++object(3).x();
-		++mem_.scx();
+		++screen_.scx();
 		--object(4).x();
 		if (--object(2).x() == 0x40)
 			advance();
@@ -126,10 +127,10 @@ void SnakeDoor::draw_scene()
 			uint8_t s = obj.state();
 			if (!s)
 				break;
-			animate(obj, frameset(ADDR_Func_9f38d__framesets, s));
+			animate(obj, frameset(frames::DRAW_SCENE, s));
 			if (obj.state() == 0x04 && next_state_when_done(obj, 0x01))
 				continue;
-			draw(obj, ADDR_OAM_bdce6);
+			draw(obj, sprites::DRAW_SCENE);
 			break;
 		}
 	}

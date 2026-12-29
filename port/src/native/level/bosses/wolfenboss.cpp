@@ -5,33 +5,11 @@
 // platform he leaves (opening when he's beaten), the kuri and the igaguri.
 // See object.hpp.
 #include "../object_engine/shared_states.hpp"
+#include "../../data/level/bosses/wolfenboss.hpp"
 
 namespace wl3::level {
 
 namespace {
-
-
-constexpr uint16_t WHISP_WAITING = ADDR_WolfenbossFunc__WhispWaiting;
-constexpr uint16_t WHISP_RISING = ADDR_WolfenbossFunc__WhispRising;
-constexpr uint16_t SMOKE_ENTRANCE = ADDR_WolfenbossFunc__SmokeEntrance;
-constexpr uint16_t EMERGE_FROM_SMOKE = ADDR_WolfenbossFunc__EmergeFromSmoke;
-constexpr uint16_t START_WAIT = ADDR_WolfenbossFunc__StartWait;
-constexpr uint16_t SMOKE_EXIT = ADDR_WolfenbossFunc__SmokeExit;
-constexpr uint16_t DISAPPEAR = ADDR_WolfenbossFunc__Disappear;
-constexpr uint16_t MAIN = ADDR_WolfenbossFunc__Main;
-constexpr uint16_t DEFEAT_FALL = ADDR_WolfenbossFunc__DefeatFall;
-
-constexpr uint16_t SPIRAL_GROW = ADDR_MagicSpiralFunc__Grow;
-constexpr uint16_t SPIRAL_MOVE = ADDR_MagicSpiralFunc__Move;
-constexpr uint16_t SPIRAL_DISAPPEAR = ADDR_MagicSpiralFunc__Disappear;
-constexpr uint16_t PLATFORM_WAIT_OPEN = ADDR_WolfenbossPlatformFunc__WaitOpen;
-constexpr uint16_t PLATFORM_OPEN = ADDR_WolfenbossPlatformFunc__Open;
-constexpr uint16_t PLATFORM_DISAPPEAR = ADDR_WolfenbossPlatformFunc__Disappear;
-constexpr uint16_t KURI_LANDED = ADDR_KuriFunc__Landed;
-constexpr uint16_t KURI_LAUNCHED = ADDR_KuriFunc__Launched;
-constexpr uint16_t IGAGURI_FALL = ADDR_IgaguriFunc__Fall;
-constexpr uint16_t IGAGURI_BOUNCE = ADDR_IgaguriFunc__Bounce;
-constexpr uint16_t IGAGURI_HATCH = ADDR_IgaguriFunc__Hatch;
 
 constexpr uint8_t SPIRAL_ATTACK_DURATION = 103;
 constexpr uint8_t IGAGURI_ATTACK_DURATION = 72;
@@ -102,13 +80,13 @@ void Wolfenboss::start()
 	substate() = (substate() & OBJSUBFLAGS_MASK) | (3 + 1);
 	set_sides(-3, 2);
 	set_bottom(1);
-	set_frameset(ADDR_Frameset_69e97);
+	set_frameset(frames::START);
 	state_duration() = 20;
 	var2() = 0;
-	mem_.wolfenboss_next_attack() = 0;
-	mem_.wolfenboss_igaguri_or_kuri_active() = 0;
-	mem_.wolfenboss_remaining_hits() = 3 + 1;
-	mem_.wolfenboss_consecutive_spirals() = 2;
+	bosses_.wolfenboss_next_attack() = 0;
+	bosses_.wolfenboss_igaguri_or_kuri_active() = 0;
+	bosses_.wolfenboss_remaining_hits() = 3 + 1;
+	bosses_.wolfenboss_consecutive_spirals() = 2;
 }
 
 void Wolfenboss::whisp_waiting()
@@ -117,14 +95,14 @@ void Wolfenboss::whisp_waiting()
 	if (!(flags() & OBJFLAG_ON_SCREEN))
 		return;
 	if (!count_down()) {
-		apply_x_movement_loop(ADDR_Data_60650);
+		apply_x_movement_loop(moves::WHISP_WAITING);
 		return;
 	}
 	set_update(WHISP_RISING);
-	set_frameset(ADDR_Frameset_69ea0);
+	set_frameset(frames::WHISP_WAITING);
 	state_duration() = 64;
-	mem_.is_boss_battle() = TRUE;
-	stop_music2(mem_);
+	room_.is_boss_battle() = TRUE;
+	stop_music2(gb_);
 }
 
 void Wolfenboss::whisp_rising()
@@ -135,7 +113,7 @@ void Wolfenboss::whisp_rising()
 		return;
 	}
 	set_update(SMOKE_ENTRANCE);
-	set_frameset(ADDR_Frameset_69ea9);
+	set_frameset(frames::WHISP_RISING);
 	state_duration() = 19;
 	play_sfx(SFX_0AA);
 }
@@ -146,11 +124,11 @@ void Wolfenboss::smoke_entrance()
 	if (!count_down())
 		return;
 	set_update(EMERGE_FROM_SMOKE);
-	mem_.current_object().frameset_ptr() = ADDR_Frameset_69e0e;
+	object_.current().frameset_ptr() = frames::SMOKE_ENTRANCE;
 	frame_duration() = 0;
-	mem_.cur_obj_frameset_offset() = 2;
+	object_.frameset_offset() = 2;
 	set_box(-8, 12, -8, 7);
-	mem_.boss_state() = BOSS_REGULAR;
+	bosses_.boss_state() = BOSS_REGULAR;
 	home::update_level_music(gb_);
 }
 
@@ -161,7 +139,7 @@ void Wolfenboss::emerge_from_smoke()
 		move_up_slowly();
 		return;
 	}
-	set_frameset(ADDR_Frameset_69dcb);
+	set_frameset(frames::EMERGE_FROM_SMOKE);
 	state_duration() = 40;
 	var1() = 0;
 	var2() = 0;
@@ -176,7 +154,7 @@ void Wolfenboss::start_wait()
 	var1() = 0;
 	var3() = 0;
 	set_update(MAIN);
-	set_frameset(ADDR_Frameset_69dec);
+	set_frameset(frames::START_WAIT);
 }
 
 void Wolfenboss::smoke_exit()
@@ -192,7 +170,7 @@ void Wolfenboss::disappear()
 	no_actions();
 	if (!count_down())
 		return;
-	set_frameset(ADDR_Frameset_69ea9);
+	set_frameset(frames::WHISP_RISING);
 	state_duration() = 14;
 	set_update(SMOKE_EXIT);
 	play_sfx(SFX_0AA);
@@ -201,7 +179,7 @@ void Wolfenboss::disappear()
 void Wolfenboss::start_movement()
 {
 	var1() = 0;
-	set_frameset(facing_right() ? ADDR_Frameset_69de7 : ADDR_Frameset_69dec);
+	set_frameset(facing_right() ? frames::START_MOVEMENT_RIGHT : frames::START_WAIT);
 }
 
 // a spiral, or an igaguri when there are none about and he's thrown his
@@ -210,18 +188,18 @@ void Wolfenboss::start_attack(uint16_t frameset)
 {
 	set_frameset(frameset);
 	bool spiral;
-	uint8_t spirals = mem_.wolfenboss_consecutive_spirals();
+	uint8_t spirals = bosses_.wolfenboss_consecutive_spirals();
 	if (spirals) {
-		mem_.wolfenboss_consecutive_spirals() = static_cast<uint8_t>(spirals - 1);
+		bosses_.wolfenboss_consecutive_spirals() = static_cast<uint8_t>(spirals - 1);
 		spiral = true;
 	} else {
-		spiral = mem_.wolfenboss_igaguri_or_kuri_active();
+		spiral = bosses_.wolfenboss_igaguri_or_kuri_active();
 	}
 	if (!spiral)
-		mem_.wolfenboss_igaguri_or_kuri_active() = TRUE;
+		bosses_.wolfenboss_igaguri_or_kuri_active() = TRUE;
 	state_duration() = spiral ? SPIRAL_ATTACK_DURATION : IGAGURI_ATTACK_DURATION;
 	var1() = 1;
-	mem_.wolfenboss_next_attack() = spiral ? 0x00 : 0x01;
+	bosses_.wolfenboss_next_attack() = spiral ? 0x00 : 0x01;
 }
 
 void Wolfenboss::start_turning(uint16_t frameset)
@@ -237,8 +215,8 @@ void Wolfenboss::defeated()
 	substate() &= OBJSUBFLAG_HDIR;
 	var3() = 0;
 	flags() |= OBJFLAG_PRIORITY;
-	stop_music2(mem_);
-	set_frameset(ADDR_Frameset_69e05);
+	stop_music2(gb_);
+	set_frameset(frames::DEFEATED);
 }
 
 void Wolfenboss::wait_then_start_movement()
@@ -252,14 +230,14 @@ void Wolfenboss::wait_then_start_movement()
 // of 0)
 void Wolfenboss::do_movement()
 {
-	if (!(mem_.global_counter() & 0x1f))
+	if (!(game_.global_counter() & 0x1f))
 		play_sfx(SFX_0C3);
-	apply_y_movement_loop(ADDR_Data_604c0);
+	apply_y_movement_loop(moves::MOVEMENT);
 	bool right = facing_right();
-	if (!mem_.global_counter()) {
-		bool passed = right ? mem_.wario_screen_x_pos() >= screen_x() : screen_x() >= mem_.wario_screen_x_pos();
+	if (!game_.global_counter()) {
+		bool passed = right ? wario_.screen_x_pos() >= screen_x() : screen_x() >= wario_.screen_x_pos();
 		if (passed) {
-			start_attack(right ? ADDR_Frameset_69df6 : ADDR_Frameset_69df1);
+			start_attack(right ? frames::MOVEMENT_RIGHT : frames::MOVEMENT_LEFT);
 			return;
 		}
 		var2() = 1;
@@ -267,30 +245,30 @@ void Wolfenboss::do_movement()
 		move_slowly(right ? RIGHT : LEFT);
 		return;
 	}
-	start_turning(right ? ADDR_Frameset_69dde : ADDR_Frameset_69dd5);
+	start_turning(right ? frames::MOVEMENT_RIGHT_2 : frames::MOVEMENT_LEFT_2);
 }
 
 // the fight: hurt (state 8 or 9), then the move (var1)
 void Wolfenboss::main()
 {
 	no_actions();
-	if (mem_.transformation()) {
-		set_frameset(facing_right() ? ADDR_Frameset_69e1f : ADDR_Frameset_69e0e);
+	if (wario_.transformation()) {
+		set_frameset(facing_right() ? frames::MAIN_RIGHT : frames::SMOKE_ENTRANCE);
 		state_duration() = 70; // WOLFENBOSS_DISAPPEAR_DELAY
 		set_update(DISAPPEAR);
-		mem_.boss_state() = 0;
+		bosses_.boss_state() = 0;
 		return;
 	}
 	uint8_t s = state() & 0xfe;
 	if (s) {
 		if (s == OBJSTATE_WOBBLE_LEFT_START) {
 			state() = OBJSTATE_WOBBLE_LEFT;
-			set_frameset(facing(ADDR_Frameset_69e85, ADDR_Frameset_69e8e));
+			set_frameset(facing(frames::MAIN_LEFT, frames::MAIN_RIGHT_2));
 			state_duration() = 60; // WOLFENBOSS_HURT_DURATION
 			if ((substate() & 0x0f) == 1)
 				return;
 			--substate();
-			--mem_.wolfenboss_remaining_hits();
+			--bosses_.wolfenboss_remaining_hits();
 			return;
 		}
 		if (s == OBJSTATE_WOBBLE_LEFT) {
@@ -299,7 +277,7 @@ void Wolfenboss::main()
 				var1() = 4;
 				flags() &= ~OBJFLAG_NO_COLLISION;
 				state() = 0;
-				set_frameset(facing_right() ? ADDR_Frameset_69e1f : ADDR_Frameset_69e0e);
+				set_frameset(facing_right() ? frames::MAIN_RIGHT : frames::SMOKE_ENTRANCE);
 				return;
 			}
 			uint8_t duration = state_duration();
@@ -316,29 +294,29 @@ void Wolfenboss::main()
 		do_movement();
 		return;
 	case 1: { // the attack thrown 16 frames in
-		uint8_t next = mem_.wolfenboss_next_attack();
+		uint8_t next = bosses_.wolfenboss_next_attack();
 		uint8_t at = next ? IGAGURI_ATTACK_DURATION - 16 : SPIRAL_ATTACK_DURATION - 16;
 		if (state_duration() == at) {
 			--state_duration();
 			bool igaguri = next == 1;
 			if (facing_right())
-				SET_BC(gb_, igaguri ? ADDR_ObjParams_IgaguriRight : ADDR_ObjParams_MagicSpiralRight);
+				SET_BC(gb_, igaguri ? rom::OBJ_PARAMS_IGAGURI_RIGHT : rom::OBJ_PARAMS_MAGIC_SPIRAL_RIGHT);
 			else
-				create_object_at_offset(igaguri ? ADDR_ObjParams_IgaguriLeft : ADDR_ObjParams_MagicSpiralLeft);
+				create_object_at_offset(igaguri ? rom::OBJ_PARAMS_IGAGURI_LEFT : rom::OBJ_PARAMS_MAGIC_SPIRAL_LEFT);
 			return;
 		}
 		if (!count_down())
 			return;
 		state_duration() = 19; // WOLFENBOSS_AFTER_ATTACK_DELAY
 		var1() = 2;
-		set_frameset(facing_right() ? ADDR_Frameset_69e00 : ADDR_Frameset_69dfb);
+		set_frameset(facing_right() ? frames::MAIN_RIGHT_3 : frames::MAIN_LEFT_2);
 		return;
 	}
 	case 2:
 		wait_then_start_movement();
 		return;
 	case 3: // turning, then the attack he turned back for
-		apply_y_movement_loop(ADDR_Data_604c0);
+		apply_y_movement_loop(moves::MOVEMENT);
 		if (!count_down())
 			return;
 		turn_round();
@@ -347,11 +325,11 @@ void Wolfenboss::main()
 			return;
 		}
 		var2() = 0;
-		start_attack(facing_right() ? ADDR_Frameset_69df6 : ADDR_Frameset_69df1);
+		start_attack(facing_right() ? frames::MOVEMENT_RIGHT : frames::MOVEMENT_LEFT);
 		return;
 	case 4: { // after hurt: rises; beaten on the last hit
 		move_up_slowly();
-		if (mem_.cur_obj_frameset_offset() == 0x4 && !frame_duration() && (substate() & 0x0f) == 1) {
+		if (object_.frameset_offset() == 0x4 && !frame_duration() && (substate() & 0x0f) == 1) {
 			defeated();
 			return;
 		}
@@ -370,14 +348,14 @@ void Wolfenboss::defeat_fall()
 	if (screen_y() < 0xc0) {
 		if (var3() == 43)
 			play_sfx(SFX_0A3);
-		apply_y_movement(ADDR_Data_60da0);
+		apply_y_movement(moves::DEFEAT_FALL);
 		return;
 	}
-	mem_.boss_state() = BOSS_DEFEATED;
+	bosses_.boss_state() = BOSS_DEFEATED;
 	home::update_level_music(gb_);
-	mem_.is_boss_battle() = 0;
+	room_.is_boss_battle() = 0;
 	WolfenbossHelper(gb_).platform_done();
-	if (ObjectSlot platform = mem_.active_object(WOLFENBOSS_PLATFORM))
+	if (ObjectSlot platform = object_.active(WOLFENBOSS_PLATFORM))
 		platform.state() = OBJSTATE_SPECIAL_3;
 }
 
@@ -399,14 +377,14 @@ void WolfenbossHelper::spiral_grow()
 	}
 	uint8_t duration = state_duration();
 	if (duration == 69)
-		set_frameset(ADDR_Frameset_69e39);
+		set_frameset(frames::SPIRAL_GROW);
 	else if (duration == 38)
-		set_frameset(ADDR_Frameset_69e42);
+		set_frameset(frames::SPIRAL_GROW_2);
 }
 
 void WolfenbossHelper::spiral_vanish()
 {
-	set_frameset(ADDR_Frameset_69eb2);
+	set_frameset(frames::SPIRAL_VANISH);
 	state_duration() = 27;
 	set_update(SPIRAL_DISAPPEAR);
 	no_actions();
@@ -424,11 +402,11 @@ void WolfenbossHelper::spiral_move()
 {
 	if (state_duration() && !--state_duration())
 		play_sfx(SFX_07C);
-	if (mem_.transformation()) {
+	if (wario_.transformation()) {
 		spiral_vanish();
 		return;
 	}
-	if (mem_.wolfenboss_remaining_hits() == 1) {
+	if (bosses_.wolfenboss_remaining_hits() == 1) {
 		flags() = 0;
 		return;
 	}
@@ -476,7 +454,7 @@ void WolfenbossHelper::platform()
 {
 	flags() = (flags() & ~OBJFLAG_INVISIBLE) | OBJFLAG_NO_COLLISION;
 	set_update(PLATFORM_WAIT_OPEN);
-	set_frameset(ADDR_Frameset_69e72);
+	set_frameset(frames::PLATFORM);
 	substate() = (substate() & ~OBJSUBFLAG_UNINITIALISED) | OBJSUBFLAG_UNK_4;
 	set_sides(-8, 7);
 	set_bottom(8);
@@ -520,7 +498,7 @@ void WolfenbossHelper::platform_done()
 void WolfenbossHelper::kuri()
 {
 	no_actions();
-	apply_y_movement(ADDR_Data_60d60);
+	apply_y_movement(moves::KURI_2);
 	look_at(y(), x());
 	if (!landing_floor())
 		return;
@@ -531,7 +509,7 @@ void WolfenbossHelper::kuri()
 
 void WolfenbossHelper::kuri_vanish()
 {
-	--mem_.wolfenboss_igaguri_or_kuri_active();
+	--bosses_.wolfenboss_igaguri_or_kuri_active();
 	vanish(true);
 }
 
@@ -539,7 +517,7 @@ void WolfenbossHelper::kuri_vanish()
 // launched up
 void WolfenbossHelper::kuri_landed()
 {
-	if (mem_.transformation())
+	if (wario_.transformation())
 		no_actions();
 	uint8_t s = state();
 	if (s) {
@@ -557,7 +535,7 @@ void WolfenbossHelper::kuri_landed()
 			flags() |= OBJFLAG_GRABBED;
 			var2() = 3;
 			set_update(KURI_LAUNCHED);
-			set_frameset(ADDR_Frameset_69e60);
+			set_frameset(frames::KURI_LANDED);
 			return;
 		} else {
 			turn = true;
@@ -570,7 +548,7 @@ void WolfenbossHelper::kuri_landed()
 		flags() = 0;
 		return;
 	}
-	if (!mem_.transformation() && !(mem_.global_counter() & 0x07))
+	if (!wario_.transformation() && !(game_.global_counter() & 0x07))
 		play_sfx(SFX_06A);
 	if (!facing_right()) {
 		if (screen_x() >= 0x10) {
@@ -598,7 +576,7 @@ void WolfenbossHelper::kuri_launched()
 	move_up_fast();
 	if (!(flags() & OBJFLAG_ON_SCREEN)) {
 		flags() = 0;
-		--mem_.wolfenboss_igaguri_or_kuri_active();
+		--bosses_.wolfenboss_igaguri_or_kuri_active();
 		return;
 	}
 	if (!facing_right()) {
@@ -621,22 +599,22 @@ void WolfenbossHelper::kuri_launched()
 
 void WolfenbossHelper::igaguri()
 {
-	if (!(mem_.global_counter() & 0x07))
+	if (!(game_.global_counter() & 0x07))
 		play_sfx(SFX_06B);
 	no_actions();
 	if (!count_down()) {
 		uint8_t duration = state_duration();
 		if (duration == 43)
-			set_frameset(ADDR_Frameset_69e80);
+			set_frameset(frames::IGAGURI);
 		else if (duration == 24)
-			set_frameset(ADDR_Frameset_69e4b);
+			set_frameset(frames::IGAGURI_2);
 		return;
 	}
 	set_update(IGAGURI_FALL);
-	set_frameset(ADDR_Frameset_69e4b);
+	set_frameset(frames::IGAGURI_2);
 	state_duration() = 40;
 	var1() = 3;
-	if (mem_.wolfenboss_remaining_hits() >= 2 + 1) {
+	if (bosses_.wolfenboss_remaining_hits() >= 2 + 1) {
 		play_sfx(SFX_101);
 		var2() = 2;
 	} else {
@@ -689,22 +667,22 @@ void WolfenbossHelper::ground_shake()
 // bouncing
 void WolfenbossHelper::igaguri_fall()
 {
-	if (mem_.transformation())
+	if (wario_.transformation())
 		no_actions();
 	frame_duration() = 2;
-	if (mem_.wolfenboss_remaining_hits() >= 2 + 1) {
-		mem_.cur_obj_y().lo() += 0x4;
-		if (mem_.cur_obj_y().lo() < 0x4)
-			++mem_.cur_obj_y().hi();
+	if (bosses_.wolfenboss_remaining_hits() >= 2 + 1) {
+		object_.y().lo() += 0x4;
+		if (object_.y().lo() < 0x4)
+			++object_.y().hi();
 	} else {
-		apply_y_movement(ADDR_Data_60d80);
+		apply_y_movement(moves::IGAGURI_FALL);
 	}
 	if (!landed()) {
 		igaguri_move_x();
 		return;
 	}
 	ground_shake();
-	if (mem_.wolfenboss_remaining_hits() >= 2 + 1) {
+	if (bosses_.wolfenboss_remaining_hits() >= 2 + 1) {
 		igaguri_skip_bounce();
 		return;
 	}
@@ -715,10 +693,10 @@ void WolfenbossHelper::igaguri_fall()
 
 void WolfenbossHelper::igaguri_bounce()
 {
-	if (mem_.transformation())
+	if (wario_.transformation())
 		no_actions();
 	frame_duration() = 2;
-	apply_y_movement(ADDR_Data_60e00);
+	apply_y_movement(moves::IGAGURI_BOUNCE);
 	if (!landed()) {
 		igaguri_move_x();
 		return;
@@ -734,7 +712,7 @@ void WolfenbossHelper::igaguri_bounce()
 // cracks open, and a kuri comes out
 void WolfenbossHelper::igaguri_hatch()
 {
-	if (mem_.transformation())
+	if (wario_.transformation())
 		no_actions();
 	switch (var1()) {
 	case 0:
@@ -745,13 +723,13 @@ void WolfenbossHelper::igaguri_hatch()
 		++var1();
 		return;
 	case 1:
-		if (!(mem_.global_counter() & 0x1f))
+		if (!(game_.global_counter() & 0x1f))
 			play_sfx(SFX_0C5);
 		if (!count_down())
 			return;
 		state_duration() = 14;
 		++var1();
-		set_frameset(ADDR_Frameset_69e59);
+		set_frameset(frames::IGAGURI_HATCH);
 		return;
 	case 2:
 		if (count_down()) {
@@ -761,7 +739,7 @@ void WolfenbossHelper::igaguri_hatch()
 		if (state_duration() != 5)
 			return;
 		play_sfx(SFX_0C4);
-		create_object_here(ADDR_ObjParams_Kuri);
+		create_object_here(rom::OBJ_PARAMS_KURI);
 		return;
 	default:
 		return;

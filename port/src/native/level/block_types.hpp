@@ -53,9 +53,9 @@ public:
 	Touch floor_for_objects();
 	Touch slippery(Touch (BlockTypes::*ground)());
 	Touch cloud(bool there) { return there ? floor() : free(); }
-	uint8_t cloud_frame() const { return mem_.room_pal_cycle_index(); }
+	uint8_t cloud_frame() const { return animation_.pal_cycle_index(); }
 	Touch small_gap();
-	bool wario() const { return mem_.block_func_wario_flag(); }
+	bool wario() const { return blocks_state_.block_func_wario_flag(); }
 
 	// -- Slopes --
 	enum Rise { RISES_RIGHT, RISES_LEFT };
@@ -68,8 +68,8 @@ public:
 	Touch water();
 	Touch current(uint8_t direction);
 	Touch water_surface();
-	Touch sand() { return in(mem_.is_in_sand(), TRUE); }
-	Touch shallow_water() { return in(mem_.water_interaction(), NON_SUBMERSIBLE_WATER); }
+	Touch sand() { return in(wario_.is_in_sand(), TRUE); }
+	Touch shallow_water() { return in(blocks_state_.water_interaction(), NON_SUBMERSIBLE_WATER); }
 	Touch fence();
 	Touch air_current();
 	Touch ladder();
@@ -123,10 +123,10 @@ public:
 
 private:
 	static uint16_t in_block(uint16_t pos) { return pos & 0x0f; }
-	bool at(uint8_t points) const { return mem_.collision_points() & points; }
+	bool at(uint8_t points) const { return blocks_state_.collision_points() & points; }
 	bool wario_in() const { return wario() && at(BODY); }
-	uint8_t become() const { return mem_.transformation(); }
-	bool pressed_up() const { return mem_.joypad_pressed() & PAD_UP; }
+	uint8_t become() const { return wario_.transformation(); }
+	bool pressed_up() const { return input_.pressed() & PAD_UP; }
 
 	Touch in(Byte var, uint8_t value);
 	Touch use_pipe(bool down, bool left_half);
@@ -134,10 +134,10 @@ private:
 	void set_slope(uint8_t slope);
 	void put_on_slope(uint8_t height);
 
-	bool attacks_side() const { return mem_.attack_counter() || mem_.is_rolling(); }
+	bool attacks_side() const { return wario_.attack_counter() || wario_.is_rolling(); }
 	bool smashes_head() const
 	{
-		return mem_.power_up_level() >= HEAD_SMASH_HELMET && (mem_.jump_vel_table() || mem_.swim_vel_index());
+		return progress_.power_up_level() >= HEAD_SMASH_HELMET && (wario_.jump_vel_table() || wario_.swim_vel_index());
 	}
 	bool breaks_cracked() const;
 	bool breaks_strong(bool rolls_through) const;
@@ -149,10 +149,11 @@ private:
 	void replace_and_spill() { spill(replace(), false); }
 	enum Broken { NO, TOUCHED, NEXT };
 	Broken breaking_big(uint8_t other);
-	bool robo_mouse_passes() const { return mem_.block_func_special_collision() == COLLISION_ROBO_MOUSE_FREE; }
-	bool robo_mouse_breaks() const { return mem_.block_func_special_collision() == COLLISION_ROBO_MOUSE_BREAK; }
+	bool robo_mouse_passes() const { return blocks_state_.block_func_special_collision() == COLLISION_ROBO_MOUSE_FREE; }
+	bool robo_mouse_breaks() const { return blocks_state_.block_func_special_collision() == COLLISION_ROBO_MOUSE_BREAK; }
 
 	uint8_t replacement_;
+	state::Sound sound_{gb_};
 };
 
 // The block at wBlockPtr. b: see BlockTypes' constructor

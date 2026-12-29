@@ -3,16 +3,11 @@
 // where the first three kinds turn back and the others stop and drop
 // him. See object.hpp.
 #include "../object.hpp"
+#include "../../data/level/objects/zip_line.hpp"
 
 namespace wl3::level {
 
 namespace {
-
-constexpr uint16_t RESET = ADDR_ZipLineFunc__Func_49356;
-constexpr uint16_t IDLE = ADDR_ZipLineFunc__Func_49369;
-constexpr uint16_t RIDING = ADDR_ZipLineFunc__Func_493dc;
-constexpr uint16_t LET_GO = ADDR_ZipLineFunc__Func_49405;
-constexpr uint16_t STOPPED = ADDR_ZipLineFunc__Func_49412;
 
 // var1
 constexpr uint8_t WAITING = 0;
@@ -42,7 +37,7 @@ private:
 
 void ZipLine::init()
 {
-	uint8_t id = mem_.cur_obj_id();
+	uint8_t id = object_.id();
 	var2() = id < ZIP_LINE4 ? 1 : 3;
 	face(id == ZIP_LINE4 ? LEFT : RIGHT);
 	substate() &= ~OBJSUBFLAG_UNINITIALISED;
@@ -55,14 +50,14 @@ void ZipLine::init()
 
 void ZipLine::reset()
 {
-	set_frameset(ADDR_Frameset_691c4);
+	set_frameset(frames::RESET);
 	set_update(IDLE);
 	state() = 0;
 }
 
 void ZipLine::stop()
 {
-	set_frameset(ADDR_Frameset_691db);
+	set_frameset(frames::STOP);
 	set_update(STOPPED);
 }
 
@@ -78,18 +73,18 @@ void ZipLine::idle()
 	}
 	if (!state()) {
 		// the asm adds c to both, which cancels out
-		uint8_t below = static_cast<uint8_t>(mem_.wario_screen_y_pos() - screen_y());
+		uint8_t below = static_cast<uint8_t>(wario_.screen_y_pos() - screen_y());
 		if (below >= 0x10 && below < 0x18)
-			mem_.cur_obj_action() = 0;
+			object_.action() = 0;
 		return;
 	}
 	set_update(RIDING);
 	var1() = CARRYING;
 	uint16_t wario_y = static_cast<uint16_t>(y() + 0x1b);
 	uint16_t wario_x = static_cast<uint16_t>(x() + 0x04);
-	mem_.wario_y() = wario_y;
-	mem_.wario_x() = wario_x;
-	set_frameset(facing_right() ? ADDR_Frameset_691d2 : ADDR_Frameset_691c9);
+	wario_.y() = wario_y;
+	wario_.x() = wario_x;
+	set_frameset(facing_right() ? frames::IDLE_RIGHT : frames::IDLE_LEFT);
 }
 
 // until Wario lets go
@@ -101,7 +96,7 @@ void ZipLine::riding()
 		stop();
 		return;
 	}
-	if (mem_.transformation() == TRANSFORMATION_RAIL)
+	if (wario_.transformation() == TRANSFORMATION_RAIL)
 		return;
 	set_update(LET_GO);
 	state_duration() = 10;
@@ -127,7 +122,7 @@ void ZipLine::move()
 		return;
 	}
 	along(right);
-	uint8_t id = mem_.cur_obj_id();
+	uint8_t id = object_.id();
 	if (id == ZIP_LINE1)
 		return;
 	bool even = !(id & 1);
@@ -136,18 +131,18 @@ void ZipLine::move()
 
 void ZipLine::at_wall()
 {
-	if (mem_.cur_obj_id() < ZIP_LINE4) { // turns back
+	if (object_.id() < ZIP_LINE4) { // turns back
 		if (facing_right()) {
 			face(LEFT);
-			set_frameset(ADDR_Frameset_691c9);
+			set_frameset(frames::IDLE_LEFT);
 		} else {
 			face(RIGHT);
-			set_frameset(ADDR_Frameset_691d2);
+			set_frameset(frames::IDLE_RIGHT);
 		}
 		return;
 	}
 	if (carrying()) {
-		mem_.auto_move_state() = 0;
+		wario_.auto_move_state() = 0;
 		play_sfx(SFX_129);
 	}
 	var1() = AT_END;
@@ -162,9 +157,9 @@ void ZipLine::along(bool right)
 		return;
 	move_wario(right ? RIGHT : LEFT, var2());
 	wario_bottom_collision(right);
-	if (mem_.cur_obj_id() >= ZIP_LINE4)
+	if (object_.id() >= ZIP_LINE4)
 		return;
-	if (!(mem_.global_counter() & 0x1f))
+	if (!(game_.global_counter() & 0x1f))
 		play_sfx(SFX_08C);
 }
 
@@ -180,9 +175,9 @@ void ZipLine::slope(bool up)
 	}
 	move_wario_down(var2());
 	home::handle_downwards_floor_transition(gb_);
-	if (mem_.cur_obj_id() < ZIP_LINE4)
+	if (object_.id() < ZIP_LINE4)
 		return;
-	if (!(mem_.global_counter() & 0b111))
+	if (!(game_.global_counter() & 0b111))
 		play_sfx(SFX_ZIP_LINE_SLIDE);
 }
 
@@ -191,7 +186,7 @@ static const ObjectUpdates UPDATES{
 	{OBJECT_UPDATE(ZipLineFunc__Func_49369), [](GB *gb) { ZipLine(gb).idle(); }},
 	{OBJECT_UPDATE(ZipLineFunc__Func_493dc), [](GB *gb) { ZipLine(gb).riding(); }},
 	{OBJECT_UPDATE(ZipLineFunc__Func_49405), [](GB *gb) { ZipLine(gb).let_go(); }},
-	{OBJECT_UPDATE(ZipLineFunc__Func_49412), [](GB *gb) { Memory mem(gb); mem.cur_obj_action() = (1 << NO_ACTIONS_F) | 1; }},
+	{OBJECT_UPDATE(ZipLineFunc__Func_49412), [](GB *gb) { Memory mem(gb); state::Object(gb).action() = (1 << NO_ACTIONS_F) | 1; }},
 };
 
 } // namespace wl3::level

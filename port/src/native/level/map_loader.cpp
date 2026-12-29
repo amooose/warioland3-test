@@ -2,6 +2,7 @@
 // home/decompress_level_data.asm). See map_loader.hpp.
 #include "map_loader.hpp"
 #include "assets/store.hpp"
+#include "../data/named.hpp"
 
 namespace wl3::level {
 
@@ -9,7 +10,7 @@ namespace wl3::level {
 template <class F>
 void MapLoader::decompress(uint8_t mask, uint8_t first_column, uint8_t columns, F put)
 {
-	RomPtr src = RomPtr(gb_, mem_.temp_bank(), mem_.compressed_level_block_map_ptr());
+	RomPtr src = RomPtr(gb_, game_.temp_bank(), room_.compressed_level_block_map_ptr());
 	uint16_t row = MAP_TOP << 8;
 	int column = 0;
 	auto next = [&] {
@@ -25,7 +26,7 @@ void MapLoader::decompress(uint8_t mask, uint8_t first_column, uint8_t columns, 
 		row = static_cast<uint16_t>(row + 0x100);
 		if (row >> 8 == MAP_END) {
 			row = MAP_TOP << 8;
-			map_sram(static_cast<uint8_t>(mem_.sram_bank() + 1));
+			map_sram(static_cast<uint8_t>(game_.sram_bank() + 1));
 		}
 	};
 	in_sram(BANK_sLevelBlockObjectMap, [&] {
@@ -39,9 +40,9 @@ void MapLoader::decompress(uint8_t mask, uint8_t first_column, uint8_t columns, 
 				for (int n = count & 0x7f ? count & 0x7f : 256; n; n--)
 					put_next(next() & mask);
 			} else {
-				mem_.repeat_byte() = next() & mask;
+				room_.repeat_byte() = next() & mask;
 				while (count--)
-					put_next(mem_.repeat_byte());
+					put_next(room_.repeat_byte());
 			}
 		}
 	});
@@ -60,8 +61,8 @@ void MapLoader::load_object_map()
 
 RomPtr MapLoader::find_maps()
 {
-	const RomPtr levels = RomPtr(gb_, BANK_LevelBlockAndObjectMaps, ADDR_LevelBlockAndObjectMaps);
-	const RomPtr maps = levels.with_addr(levels.word(mem_.level() * 2));
+	const RomPtr levels = RomPtr(gb_, rom::LEVEL_BLOCK_AND_OBJECT_MAPS.bank, rom::LEVEL_BLOCK_AND_OBJECT_MAPS.addr);
+	const RomPtr maps = levels.with_addr(levels.word(progress_.level() * 2));
 	if (maps.addr() >> 8 != 0xff)
 		return maps;
 	home::reset(gb_);

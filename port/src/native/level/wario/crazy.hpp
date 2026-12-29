@@ -2,12 +2,13 @@
 #pragma once
 
 #include "transformed.hpp"
+#include "../../data/named.hpp"
 
 namespace wl3::level::wario {
 
 class Crazy : Transformed {
 public:
-	explicit Crazy(GB *gb) : Transformed(gb, BANK_UpdateWarioStates_Group3) {}
+	explicit Crazy(GB *gb) : Transformed(gb, rom::UPDATE_WARIO_STATES_GROUP3_BANK) {}
 
 	void enter_spinning();
 

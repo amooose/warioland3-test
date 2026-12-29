@@ -8,12 +8,13 @@
 #pragma once
 
 #include "level_part.hpp"
+#include "../data/level/tile_queue.hpp"
 
 namespace wl3::level {
 
 class TileQueue : public LevelPart {
 public:
-	explicit TileQueue(GB *gb) : LevelPart(gb, BANK_Func_8ed9) {}
+	explicit TileQueue(GB *gb) : LevelPart(gb, code::TILE_QUEUE) {}
 
 	void queue_scrolled_edges(); // and spawns the objects there
 	// The next block that changed; false while a DMA is pending
@@ -50,7 +51,7 @@ private:
 	template <class F>
 	void queue_addresses(uint16_t bg, int count, F next);
 	void queue_row();
-	void add_tiles(int count) { mem_.bg_map_tile_queue_size() += count; }
+	void add_tiles(int count) { vblank_.bg_map_tile_queue_size() += count; }
 	void copy_queued_column(const uint8_t *queue);
 	void copy_whole_block(Layer layer, uint8_t block);
 	uint8_t *write_copies(uint8_t *at, uint8_t count);

@@ -2,6 +2,7 @@
 // share; see demo.hpp.
 #include "demo.hpp"
 #include "pals.hpp"
+#include "../data/action_help/swimming_flippers.hpp"
 
 namespace wl3::action_help {
 
@@ -13,16 +14,16 @@ void SwimmingFlippersDemo::run()
 
 void WaterDemo::draw()
 {
-	if (mem_.action_help_blacked_out())
+	if (action_help_.blacked_out())
 		return;
-	if (!mem_.action_help_frozen())
+	if (!action_help_.frozen())
 		animate_wario(0x05);
 	load_wario_sprite();
 }
 
 void SwimmingFlippersDemo::run_state()
 {
-	switch (mem_.action_help_state()) {
+	switch (action_help_.state()) {
 	case 0: init_demo(); break;
 	case 1:
 		if (timer_done())
@@ -59,14 +60,14 @@ void SwimmingFlippersDemo::run_state()
 // Wario stands by the water, in the water palettes, the water animating.
 void WaterDemo::start()
 {
-	queue_wario_gfx(BANK_WarioIdleGfx, ADDR_WarioIdleGfx);
+	queue_wario_gfx(rom::WARIO_IDLE_GFX.bank, rom::WARIO_IDLE_GFX.addr);
 	MenuObject w = wario();
-	w.init(0x40, 0x18, ADDR_Frameset_1425f);
+	w.init(0x40, 0x18, frames::START);
 	w.var() = 0;
-	mem_.action_help_wario_oam_ptr() = ADDR_OAM_14000;
-	mem_.animated_tiles_frame_duration() = 6;
-	mem_.animated_tiles_gfx() = ANIMATED_TILES_GFX_02;
-	mem_.room_animated_tiles_enabled() = TRUE;
+	action_help_.wario_oam_ptr() = sprites::START;
+	animation_.tiles_frame_duration() = 6;
+	animation_.tiles_gfx() = ANIMATED_TILES_GFX_02;
+	animation_.animated_tiles_enabled() = TRUE;
 	timer() = 0x30;
 	load_pals_with_water(gb_);
 	next_state();
@@ -106,7 +107,7 @@ void WaterDemo::jump_in()
 void WaterDemo::dive()
 {
 	swim();
-	if (mem_.action_help_counter() & 0x03)
+	if (action_help_.counter() & 0x03)
 		return;
 	if (++wario().y() < 0x58)
 		return;
@@ -168,7 +169,7 @@ void SwimmingFlippersDemo::swim_up()
 void SwimmingFlippersDemo::thrust()
 {
 	swim_fast();
-	if (wario().x() >= 0x58 && (mem_.action_help_counter() & 0x01))
+	if (wario().x() >= 0x58 && (action_help_.counter() & 0x01))
 		return;
 	if (++wario().x() < 0x6c)
 		return;

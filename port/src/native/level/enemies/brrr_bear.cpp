@@ -13,7 +13,7 @@ public:
 	{
 		Enemy::init(UPDATE);
 		set_sides(-9, 8);
-		mem_.cur_obj_coll_box_bottom() = static_cast<uint8_t>(-7);
+		object_.coll_box_bottom() = static_cast<uint8_t>(-7);
 		reset();
 	}
 

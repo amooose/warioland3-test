@@ -6,7 +6,7 @@ void Thrower::reset()
 {
 	Enemy::reset();
 	set_sides(static_cast<int8_t>(-throwing_.half_width - 1), static_cast<int8_t>(throwing_.half_width));
-	mem_.cur_obj_coll_box_bottom() = static_cast<uint8_t>(-1);
+	object_.coll_box_bottom() = static_cast<uint8_t>(-1);
 }
 
 void Thrower::walk()

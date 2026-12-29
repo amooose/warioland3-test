@@ -4,6 +4,7 @@
 // flame (the sun) or a star (the moon). The two are the same code over
 // different framesets. See object.hpp.
 #include "../object.hpp"
+#include "../../data/level/objects/sun_moon.hpp"
 
 namespace wl3::level {
 
@@ -63,7 +64,7 @@ public:
 	void shot_gone(); // .Update
 
 private:
-	uint16_t wario_x() const { return mem_.wario_x(); }
+	uint16_t wario_x() const { return wario_.x(); }
 	void hpos(int dy, int dx);
 	void set_following(uint16_t frameset);
 	void following();
@@ -137,7 +138,7 @@ void SunMoon::set_following(uint16_t frameset)
 void SunMoon::following()
 {
 	follow();
-	if (mem_.joypad_pressed() & (0xff ^ (PAD_SELECT | PAD_START)))
+	if (input_.pressed() & (0xff ^ (PAD_SELECT | PAD_START)))
 		state_duration() = 50;
 	if (state_duration()) {
 		--state_duration();
@@ -148,7 +149,7 @@ void SunMoon::following()
 	uint8_t dx = dx_from_wario();
 	if (dx >= 64 && dx < static_cast<uint8_t>(-64))
 		return;
-	uint8_t below = static_cast<uint8_t>(static_cast<uint8_t>(mem_.wario_screen_y_pos() + 0x2a) - static_cast<uint8_t>(screen_y() + 0x2a));
+	uint8_t below = static_cast<uint8_t>(static_cast<uint8_t>(wario_.screen_y_pos() + 0x2a) - static_cast<uint8_t>(screen_y() + 0x2a));
 	if (below >= 43)
 		return;
 	state_duration() = 82;
@@ -178,9 +179,9 @@ void SunMoon::shooting()
 {
 	follow_x();
 	hpos(0, 0);
-	mem_.touched_floor() = 0;
-	if (!landing_floor() || mem_.touched_floor()) {
-		apply_y_movement(ADDR_Data_60690);
+	wario_.touched_floor() = 0;
+	if (!landing_floor() || wario_.touched_floor()) {
+		apply_y_movement(moves::SHOOTING);
 	}
 	if (count_down()) {
 		set_following(facing_right() ? k_.right : k_.left);
@@ -219,7 +220,7 @@ void SunMoon::follow()
 		}
 	}
 	uint16_t level = static_cast<uint16_t>(y() + 0x2a);
-	uint16_t wario_y = mem_.wario_y();
+	uint16_t wario_y = wario_.y();
 	if (wario_y < level)
 		move_up_();
 	else if (wario_y > level)
@@ -245,7 +246,7 @@ void SunMoon::move_x(bool right)
 	if (solid())
 		return;
 	uint16_t y_pos = static_cast<uint16_t>(y() - 20);
-	mem_.pos_y() = y_pos;
+	blocks_state_.pos_y() = y_pos;
 	if (solid())
 		return;
 	right ? move_right_by_var2() : move_left_by_var2();
@@ -254,8 +255,8 @@ void SunMoon::move_x(bool right)
 void SunMoon::move_down_()
 {
 	hpos(0, 0);
-	mem_.touched_floor() = 0;
-	if (landing_floor() && !mem_.touched_floor())
+	wario_.touched_floor() = 0;
+	if (landing_floor() && !wario_.touched_floor())
 		return;
 	move_down_by_var2();
 }

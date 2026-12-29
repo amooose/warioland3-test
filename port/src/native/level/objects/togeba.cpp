@@ -3,17 +3,11 @@
 // Wario down if he stands on it) and rights itself on reaching a wall.
 // See object.hpp.
 #include "../object.hpp"
+#include "../../data/level/objects/togeba.hpp"
 
 namespace wl3::level {
 
 namespace {
-
-constexpr uint16_t RESET = ADDR_TogebaFunc__Func_48d9b;
-constexpr uint16_t IDLE = ADDR_TogebaFunc__Func_48db7;
-constexpr uint16_t FLIPPED = ADDR_TogebaFunc__Func_48e02;
-constexpr uint16_t RIGHTING = ADDR_TogebaFunc__Func_48e3e;
-constexpr uint16_t SINKING = ADDR_TogebaFunc__Func_48e46;
-constexpr uint16_t RISING = ADDR_TogebaFunc__Func_48ecc;
 
 class Togeba : public Object {
 public:
@@ -45,7 +39,7 @@ void Togeba::init()
 
 void Togeba::reset()
 {
-	set_frameset(ADDR_Frameset_69230);
+	set_frameset(frames::RESET);
 	state_duration() = 0;
 	state() = 0;
 	set_update(IDLE);
@@ -55,9 +49,9 @@ void Togeba::reset()
 // spikes out for a while when hit; flipped by a strong ground shake
 void Togeba::idle()
 {
-	if (mem_.ground_shake_counter() >= 0x10) {
+	if (camera_.ground_shake_counter() >= 0x10) {
 		set_update(FLIPPED);
-		set_frameset(ADDR_Frameset_69256);
+		set_frameset(frames::IDLE);
 		state_duration() = 48;
 		set_interaction(OBJ_INTERACTION_0B);
 		var3() = 0;
@@ -65,13 +59,13 @@ void Togeba::idle()
 	}
 	if (state_duration()) {
 		if (count_down())
-			set_frameset(ADDR_Frameset_69230);
+			set_frameset(frames::RESET);
 		return;
 	}
 	if (!state())
 		return;
 	state() = 0;
-	set_frameset(ADDR_Frameset_6924b);
+	set_frameset(frames::IDLE_2);
 	state_duration() = 22;
 	flags() &= ~OBJFLAG_NO_COLLISION;
 }
@@ -79,11 +73,11 @@ void Togeba::idle()
 // bounced up and down, then walkable
 void Togeba::flipped()
 {
-	apply_y_movement(ADDR_Data_60760);
+	apply_y_movement(moves::FLIPPED);
 	if (!count_down())
 		return;
 	set_update(SINKING);
-	set_frameset(ADDR_Frameset_69263);
+	set_frameset(frames::FLIPPED);
 	var3() = 0;
 	state() = 0;
 	set_interaction(OBJ_INTERACTION_WALKABLE);
@@ -92,7 +86,7 @@ void Togeba::flipped()
 void Togeba::right_itself()
 {
 	set_update(RIGHTING);
-	set_frameset(ADDR_Frameset_69275);
+	set_frameset(frames::RIGHT_ITSELF);
 	state_duration() = 16;
 }
 
@@ -104,30 +98,30 @@ void Togeba::righting()
 
 bool Togeba::wall(uint16_t x_pos)
 {
-	mem_.pos_x() = x_pos;
+	blocks_state_.pos_x() = x_pos;
 	return landing_floor();
 }
 
 // a pixel down every other frame, with Wario on it
 void Togeba::sinking()
 {
-	mem_.pos_y() = y();
+	blocks_state_.pos_y() = y();
 	if (wall(static_cast<uint16_t>(x() - 0x0c)) || wall(static_cast<uint16_t>(x() + 0x0b))) {
 		right_itself();
 		return;
 	}
 	if (state_duration() && !--state_duration())
-		set_frameset(ADDR_Frameset_69263);
+		set_frameset(frames::FLIPPED);
 	uint8_t s = state();
 	if (s == OBJSTATE_VANISH_TOUCH) { // pounded
 		state() = 0;
-		set_frameset(ADDR_Frameset_6926c);
+		set_frameset(frames::SINKING);
 		state_duration() = 27;
 	} else if (s) { // hit from below: up a bit
 		state() = 0;
-		set_frameset(ADDR_Frameset_6927c);
+		set_frameset(frames::SINKING_2);
 		state_duration() = 10;
-		if (mem_.cur_obj_touched_side() & 0x80) {
+		if (object_.touched_side() & 0x80) {
 			set_update(RISING);
 			return;
 		}
@@ -137,7 +131,7 @@ void Togeba::sinking()
 
 void Togeba::sink()
 {
-	if (!(mem_.global_counter() & 1))
+	if (!(game_.global_counter() & 1))
 		return;
 	if (flags() & OBJFLAG_STEPPED) {
 		flags() &= ~OBJFLAG_STEPPED;
@@ -153,7 +147,7 @@ void Togeba::rising()
 	if (!count_down())
 		return;
 	set_update(SINKING);
-	set_frameset(ADDR_Frameset_69263);
+	set_frameset(frames::FLIPPED);
 }
 
 static const ObjectUpdates UPDATES{

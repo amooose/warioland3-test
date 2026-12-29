@@ -18,13 +18,13 @@ public:
 	// address in wBGMapTileVRAM0Queue): tile $02, palette 5
 	void save_screen()
 	{
-		if (mem_.clear_tiles_queued() & 0x80) {
-			uint16_t at = mem_.queued_tile(0).at;
+		if (game_.clear_tiles_queued() & 0x80) {
+			uint16_t at = vblank_.queued_tile(0).at;
 			display_.use_vram(1); // BANK("VRAM1")
 			mem_[at] = 0x05; // pal
 			display_.use_vram(0);
 			mem_[at] = 0x02;
-			mem_.clear_tiles_queued() &= 0x7f;
+			game_.clear_tiles_queued() &= 0x7f;
 		}
 		transfer_sprites();
 	}

@@ -20,10 +20,10 @@ void SwitchBlocks::turn(uint8_t bank, uint8_t end_page, bool on)
 
 void SwitchBlocks::update()
 {
-	if (!mem_.switch_state_updated())
+	if (!bosses_.switch_state_updated())
 		return;
-	mem_.switch_state_updated() = FALSE;
-	const bool on = mem_.switch_state() == BLOCKS_ON;
+	bosses_.switch_state_updated() = FALSE;
+	const bool on = bosses_.switch_state() == BLOCKS_ON;
 	turn(BANK_sLevelBlockObjectMap, MAP_END, on);
 	turn(BANK_s2a000, MAP_END - 0x10, on); // the level's lower third
 }

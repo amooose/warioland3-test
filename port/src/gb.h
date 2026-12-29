@@ -247,6 +247,11 @@ typedef struct GB {
 		bool fuzzed;
 		uint8_t op;
 		uint16_t stack_lo, stack_hi;
+		// The switchable WRAM banks used (a bit each), and the first
+		uint8_t wram_used, wram_first;
+		// native code reached the WRAM bank mapped by address (a garbage
+		// pointer): which one is isn't kept
+		bool mapped_wram;
 	} test;
 } GB;
 
@@ -293,9 +298,16 @@ uint16_t gb_pop16(GB *gb);
 // and finds its routines by bank. They're kept under test, where the hooks
 // are compared against the asm, and where code runs from the bank mapped
 // (the asm by address, a DMA's source).
-// Whether native code switches WRAM banks: under test, where the asm may be
-// run with any mapped. In play the state's things are reached in their own.
-static inline bool gb_switches_wram(const GB *gb) { return gb->test.active; }
+// Native code reaches the state's things in their own WRAM banks and maps
+// none. Under test the banks it used say which the asm should have mapped.
+static inline void gb_used_wram(GB *gb, int bank)
+{
+	if (bank && gb->test.active) {
+		if (!gb->test.wram_used)
+			gb->test.wram_first = (uint8_t)bank;
+		gb->test.wram_used |= (uint8_t)(1 << bank);
+	}
+}
 // Native code in play read ROM through the bank mapped, which isn't kept:
 // reports it on stderr (the first few times). It should name the bank
 void gb_mapped_read_in_play(const GB *gb, uint16_t addr);

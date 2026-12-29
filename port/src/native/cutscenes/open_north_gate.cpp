@@ -1,11 +1,10 @@
 #include "cutscene.hpp"
 #include "loaders.hpp"
+#include "../data/cutscenes/open_north_gate.hpp"
 
 namespace wl3::cutscenes {
 
 namespace {
-
-constexpr uint16_t FUNC_9F0E0_FRAMESETS = ADDR_Func_9f0e0__framesets;
 
 // Cutscene03Func: the north gate opens
 class OpenNorthGate final : public Cutscene {
@@ -21,15 +20,15 @@ private:
 
 void OpenNorthGate::load()
 {
-	load_pals1(BANK_Pals_b8240, ADDR_Pals_b8240);
-	load_pals2(BANK_Pals_b88c0, ADDR_Pals_b88c0);
+	load_pals1(pals::LOAD.bank, pals::LOAD.addr);
+	load_pals2(pals::LOAD_2.bank, pals::LOAD_2.addr);
 	load_cutscenes3_gfx(gb_);
 	load_cutscene_bg_maps(gb_, 7);
 }
 
 void OpenNorthGate::play()
 {
-	switch (mem_.scene_step()) {
+	switch (map_.scene_step()) {
 	case 0:
 		wait(30);
 		break;
@@ -56,12 +55,12 @@ void OpenNorthGate::play()
 		set_state(object(2), 0x03);
 		object(2).x() = 80;
 		object(3).state() = 0;
-		play_sfx(mem_, SFX_CLICK);
+		play_sfx(gb_, SFX_CLICK);
 		advance();
 		break;
 	case 6: // .Func_9cf92
 		place(object(3), 59, 80, 0x05);
-		play_sfx(mem_, SFX_106);
+		play_sfx(gb_, SFX_106);
 		advance();
 		break;
 	case 7: // .Func_9cfad
@@ -82,7 +81,7 @@ void OpenNorthGate::play()
 	case 11: // .Func_9cfce
 		set_state(object(2), 0x04);
 		++object(2).x();
-		play_sfx(mem_, SFX_CLICK);
+		play_sfx(gb_, SFX_CLICK);
 		advance();
 		break;
 	case 13: // .Func_9cfea
@@ -96,7 +95,7 @@ void OpenNorthGate::play()
 			advance();
 		break;
 	case 15: // .Func_9d00a
-		play_sfx(mem_, SFX_10C);
+		play_sfx(gb_, SFX_10C);
 		advance();
 		break;
 	case 17:
@@ -123,11 +122,11 @@ void OpenNorthGate::draw_scene()
 			animate(obj, frameset(FUNC_9F0E0_FRAMESETS, s));
 			uint8_t now = obj.state();
 			if (now != 5 && now != 6) {
-				draw(obj, ADDR_OAM_bd1fd);
+				draw(obj, sprites::DRAW_SCENE);
 				break;
 			}
 			if (!next_state_when_done(obj, now == 5 ? 0x00 : 0x07)) {
-				draw(obj, ADDR_OAM_bd1fd);
+				draw(obj, sprites::DRAW_SCENE);
 				break;
 			}
 		}

@@ -8,12 +8,13 @@
 
 #include "level_part.hpp"
 #include "object.hpp"
+#include "../data/named.hpp"
 
 namespace wl3::level {
 
 class ObjectLoader : public LevelPart {
 public:
-	explicit ObjectLoader(GB *gb) : LevelPart(gb, BANK_SpawnObject) {}
+	explicit ObjectLoader(GB *gb) : LevelPart(gb, rom::SPAWN_OBJECT_BANK) {}
 
 	// wObjDataPointers, the graphics and the palettes for wObjectGroup
 	void load_group();

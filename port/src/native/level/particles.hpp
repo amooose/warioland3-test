@@ -4,6 +4,7 @@
 #pragma once
 
 #include "level_part.hpp"
+#include "../data/named.hpp"
 
 namespace wl3::level {
 
@@ -26,7 +27,7 @@ public:
 	};
 	static const Kind *kind(uint8_t id); // null for PARTICLE_NONE
 
-	explicit Particles(GB *gb) : LevelPart(gb, BANK_CreateParticle) {}
+	explicit Particles(GB *gb) : LevelPart(gb, rom::CREATE_PARTICLE_BANK) {}
 
 	void create(uint8_t id); // at hPos
 	void create_in_block(uint8_t id, uint16_t block);
@@ -43,6 +44,8 @@ private:
 	void move(const Kind &kind, Particle particle);
 	bool finished(const Kind &kind) const;
 	void remove(Particle particle);
+	state::Particles particles_{gb_};
+	state::Sprites sprites_state_{gb_};
 };
 
 } // namespace wl3::level

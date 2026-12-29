@@ -29,13 +29,13 @@ constexpr Slide SLIDE_WITH_GARLIC{0x1e, 0x36, 0x3c};
 
 void Crouching::enter()
 {
-	if (mem_.wario_slope_interaction()) {
+	if (wario_.slope_interaction()) {
 		Rolling(gb_).enter_sliding();
 		return;
 	}
-	mem_.wario_state() = WST_CROUCHING;
-	mem_.is_crouching() = TRUE;
-	zero(mem_.grab_state(), mem_.attack_counter(), mem_.walk_vel_index());
+	wario_.state() = WST_CROUCHING;
+	wario_.is_crouching() = TRUE;
+	zero(wario_.grab_state(), wario_.attack_counter(), wario_.walk_vel_index());
 	reset_state_counters();
 	reset_jump();
 	crouch_collision_box();
@@ -48,7 +48,7 @@ void Crouching::enter()
 // (facing right is exactly DIRECTION_RIGHT here, elsewhere anything but left)
 void Crouching::animate_crouched(Animation animation)
 {
-	animate(WALKING_LOOK, Animation{mem_.direction() == DIRECTION_RIGHT ? animation.right : animation.left});
+	animate(WALKING_LOOK, Animation{wario_.direction() == DIRECTION_RIGHT ? animation.right : animation.left});
 }
 
 void Crouching::update()
@@ -56,7 +56,7 @@ void Crouching::update()
 	look_at_ankles();
 	if (!still_in(WST_CROUCHING))
 		return;
-	if (mem_.water_interaction()) {
+	if (blocks_state_.water_interaction()) {
 		Swimming(gb_).fall_in();
 		return;
 	}
@@ -80,9 +80,9 @@ void Crouching::handle_input()
 
 void Crouching::enter_walking()
 {
-	mem_.wario_state() = WST_CROUCH_WALKING;
-	mem_.is_crouching() = TRUE;
-	zero(mem_.sfx_loop_counter(), mem_.attack_counter(), mem_.grab_state());
+	wario_.state() = WST_CROUCH_WALKING;
+	wario_.is_crouching() = TRUE;
+	zero(sound_.sfx_loop_counter(), wario_.attack_counter(), wario_.grab_state());
 	reset_state_counters();
 	crouch_collision_box();
 	animate_crouched(WALKING);
@@ -94,7 +94,7 @@ void Crouching::update_walking()
 	anim(OAM1);
 	if (room_transition_check() || !still_in(WST_CROUCH_WALKING))
 		return;
-	if (mem_.water_interaction()) {
+	if (blocks_state_.water_interaction()) {
 		Swimming(gb_).fall_in();
 		return;
 	}
@@ -106,7 +106,7 @@ void Crouching::update_walking()
 		return;
 	}
 	update_pos_y();
-	if (mem_.wario_slope_interaction())
+	if (wario_.slope_interaction())
 		Rolling(gb_).enter_sliding();
 }
 
@@ -146,7 +146,7 @@ bool Crouching::leaves_crouch()
 
 void Crouching::jump_if_room()
 {
-	mem_.jump_vel_table() = JUMP_VEL_KNOCK_BACK;
+	wario_.jump_vel_table() = JUMP_VEL_KNOCK_BACK;
 	const bool low = low_ceiling();
 	if (!still_in(WST_CROUCHING) && !still_in(WST_CROUCH_WALKING))
 		return;
@@ -154,7 +154,7 @@ void Crouching::jump_if_room()
 		jump();
 		return;
 	}
-	mem_.jump_vel_table() = 0;
+	wario_.jump_vel_table() = 0;
 	set_collision_top(CROUCHING_TOP);
 }
 
@@ -185,23 +185,23 @@ bool Crouching::stands_up(uint8_t state)
 void Crouching::jump()
 {
 	play_sfx(SFX_JUMP);
-	mem_.jump_vel_index() = 0;
+	wario_.jump_vel_index() = 0;
 	enter_airborne();
 }
 
 void Crouching::fall()
 {
-	mem_.walk_vel_index() = 0;
-	mem_.jump_vel_index() = FALLING_JUMP_VEL_INDEX;
+	wario_.walk_vel_index() = 0;
+	wario_.jump_vel_index() = FALLING_JUMP_VEL_INDEX;
 	enter_airborne();
 }
 
 void Crouching::enter_airborne()
 {
-	mem_.wario_state() = WST_CROUCH_AIRBORNE;
-	zero(mem_.grab_state(), mem_.attack_counter());
+	wario_.state() = WST_CROUCH_AIRBORNE;
+	zero(wario_.grab_state(), wario_.attack_counter());
 	reset_state_counters();
-	mem_.jump_vel_table() = JUMP_VEL_NORMAL;
+	wario_.jump_vel_table() = JUMP_VEL_NORMAL;
 	crouch_collision_box();
 	animate(WALKING_LOOK, CROUCHED);
 	rise_off_object();
@@ -224,11 +224,11 @@ void Crouching::update_airborne()
 	steer_jump();
 	if (!still_in(WST_CROUCH_AIRBORNE))
 		return;
-	if (mem_.is_turning())
+	if (wario_.is_turning())
 		animate(CROUCHED);
 	if (rising()) {
 		if (hit_ceiling(WST_CROUCH_AIRBORNE))
-			mem_.jump_vel_index() = FALLING_JUMP_VEL_INDEX;
+			wario_.jump_vel_index() = FALLING_JUMP_VEL_INDEX;
 		return;
 	}
 	if (!airborne_collision()) {
@@ -249,9 +249,9 @@ void Crouching::update_airborne()
 void Crouching::enter_sliding()
 {
 	play_sfx(SFX_SLIDE);
-	mem_.wario_state() = WST_CROUCH_SLIDING;
-	mem_.is_crouching() = TRUE;
-	zero(mem_.sfx_loop_counter(), mem_.attack_counter());
+	wario_.state() = WST_CROUCH_SLIDING;
+	wario_.is_crouching() = TRUE;
+	zero(sound_.sfx_loop_counter(), wario_.attack_counter());
 	reset_state_counters();
 	crouch_collision_box();
 	animate_crouched(CROUCHED);
@@ -277,7 +277,7 @@ void Crouching::update_sliding()
 		fall();
 		return;
 	}
-	if (mem_.wario_slope_interaction()) {
+	if (wario_.slope_interaction()) {
 		update_pos_y();
 		Rolling(gb_).enter_sliding();
 		return;
@@ -297,7 +297,7 @@ void Crouching::update_sliding()
 	else if (frame < slide.slow)
 		move_by_dir(1);
 	else if (frame < slide.crawling) {
-		if (mem_.global_counter() & 1)
+		if (game_.global_counter() & 1)
 			move_by_dir(1);
 	} else if (frame == slide.crawling)
 		end_slide();

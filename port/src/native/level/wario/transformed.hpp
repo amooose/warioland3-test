@@ -13,8 +13,8 @@ protected:
 	// Whatever he was doing before
 	void stop_everything()
 	{
-		zero(mem_.wario_state_counter(), mem_.wario_state_cycles(), mem_.grab_state(), mem_.attack_counter(),
-			mem_.is_crouching(), mem_.is_rolling(), mem_.is_smash_attacking());
+		zero(wario_.state_counter(), wario_.state_cycles(), wario_.grab_state(), wario_.attack_counter(),
+			wario_.is_crouching(), wario_.is_rolling(), wario_.is_smash_attacking());
 	}
 
 	// -- Its end ------------------------------------------------------------
@@ -32,8 +32,8 @@ protected:
 	// A frame less of it: the frames left
 	uint16_t tick_duration()
 	{
-		const uint16_t left = static_cast<uint16_t>(mem_.transformation_duration() - 1);
-		mem_.transformation_duration() = left;
+		const uint16_t left = static_cast<uint16_t>(wario_.transformation_duration() - 1);
+		wario_.transformation_duration() = left;
 		return left;
 	}
 
@@ -42,7 +42,7 @@ protected:
 	// Transformed in the air: false until he has fallen to the ground
 	bool on_ground()
 	{
-		if (!mem_.jump_vel_table())
+		if (!wario_.jump_vel_table())
 			return true;
 		home::apply_jump_velocity(gb_);
 		if (!landed())
@@ -57,8 +57,8 @@ protected:
 		home::apply_jump_velocity(gb_);
 		steer();
 		cap_walk(0x08, 0x04);
-		if (mem_.jump_vel_index() == FALLING_JUMP_VEL_INDEX)
-			mem_.is_smash_attacking() = TRUE;
+		if (wario_.jump_vel_index() == FALLING_JUMP_VEL_INDEX)
+			wario_.is_smash_attacking() = TRUE;
 	}
 
 	// -- Sideways -----------------------------------------------------------

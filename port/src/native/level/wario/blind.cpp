@@ -1,4 +1,5 @@
 #include "blind.hpp"
+#include "../../data/named.hpp"
 
 namespace wl3::level::wario {
 
@@ -13,13 +14,13 @@ constexpr Animation AIRBORNE{ADDR_Frameset_15f94, ADDR_Frameset_15f97};
 
 void Blind::enter_standing()
 {
-	mem_.wario_state() = WST_BLIND_IDLING;
+	wario_.state() = WST_BLIND_IDLING;
 	stop_everything();
-	zero(mem_.sfx_loop_counter(), mem_.walk_vel_index(), mem_.jump_vel_table(), mem_.jump_vel_index(),
-		mem_.invisible_frame());
+	zero(sound_.sfx_loop_counter(), wario_.walk_vel_index(), wario_.jump_vel_table(), wario_.jump_vel_index(),
+		wario_.invisible_frame());
 	stand_collision_box();
 	home::update_level_music(gb_);
-	set_pal(ADDR_WarioDefaultPal);
+	set_pal(rom::WARIO_DEFAULT_PAL.addr);
 	animate(IDLE_LOOK, STAND_STILL);
 }
 
@@ -36,10 +37,10 @@ void Blind::update_standing()
 
 void Blind::enter_walking()
 {
-	mem_.walk_vel_index() = 0;
-	mem_.wario_state() = WST_BLIND_WALKING;
-	mem_.sfx_loop_counter() = 0;
-	mem_.jump_vel_index() = 0;
+	wario_.walk_vel_index() = 0;
+	wario_.state() = WST_BLIND_WALKING;
+	sound_.sfx_loop_counter() = 0;
+	wario_.jump_vel_index() = 0;
 	animate(WALKING_LOOK, Animation(sets_off_right() ? WALK.right : WALK.left));
 }
 
@@ -86,7 +87,7 @@ void Blind::walk_by_input()
 
 void Blind::enter_turning()
 {
-	mem_.wario_state() = WST_BLIND_TURNING;
+	wario_.state() = WST_BLIND_TURNING;
 	animate(TURNING_LOOK, TURN);
 }
 
@@ -102,27 +103,27 @@ void Blind::update_turning()
 void Blind::jump()
 {
 	play_sfx(SFX_JUMP);
-	mem_.jump_vel_index() = 0;
-	mem_.is_smash_attacking() = FALSE;
-	mem_.jumping_upwards() = TRUE;
-	mem_.jump_vel_table() = JUMP_VEL_NORMAL;
+	wario_.jump_vel_index() = 0;
+	wario_.is_smash_attacking() = FALSE;
+	wario_.jumping_upwards() = TRUE;
+	wario_.jump_vel_table() = JUMP_VEL_NORMAL;
 	enter_airborne();
 }
 
 void Blind::fall()
 {
-	mem_.jumping_upwards() = FALSE;
+	wario_.jumping_upwards() = FALSE;
 	start_falling(JUMP_VEL_HIGH_JUMP);
 	enter_airborne();
 }
 
 void Blind::enter_airborne()
 {
-	mem_.wario_slope_interaction() = 0;
-	mem_.wario_state() = WST_BLIND_AIRBORNE;
-	zero(mem_.wario_state_counter(), mem_.wario_state_cycles(), mem_.is_crouching(), mem_.attack_counter());
+	wario_.slope_interaction() = 0;
+	wario_.state() = WST_BLIND_AIRBORNE;
+	zero(wario_.state_counter(), wario_.state_cycles(), wario_.is_crouching(), wario_.attack_counter());
 	animate(AIRBORNE_LOOK, AIRBORNE);
-	if (mem_.is_on_steppable_object())
+	if (wario_.is_on_steppable_object())
 		update_airborne();
 }
 

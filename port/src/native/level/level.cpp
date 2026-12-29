@@ -9,6 +9,7 @@
 #include "../overworld/level_treasures.hpp"
 #include "../title/title.hpp"
 #include "../engine/states.hpp"
+#include "../data/named.hpp"
 
 namespace wl3::level {
 
@@ -33,7 +34,7 @@ private:
 
 void LevelState::run()
 {
-	const uint8_t state = mem_.sub_state();
+	const uint8_t state = game_.sub_state();
 	switch (state) {
 	case FADE_OUT:
 	case FADE_OUT_ROOM:
@@ -72,13 +73,13 @@ void LevelState::start()
 	home::fill_bg_map0(gb_, 0x7f);
 	routines_.clear_virtual_oam();
 	home::clear_particles(gb_);
-	zero(mem_.scy(), mem_.scx());
+	zero(screen_.scy(), screen_.scx());
 	display_.set_scroll(0, 0);
 	load_graphics();
 	RoomStart(gb_).from_level_start();
 	home::update_level_music(gb_);
-	mem_.room_animated_tiles_enabled() = TRUE;
-	mem_.restored_save_copies() = 0;
+	animation_.animated_tiles_enabled() = TRUE;
+	save_.restored_save_copies() = 0;
 
 	// The level isn't saved part way any more
 	in_sram(BANK_s0a000, [&] {
@@ -88,8 +89,8 @@ void LevelState::start()
 		}
 	});
 
-	++mem_.sub_state();
-	if (mem_.level() == THE_TEMPLE)
+	++game_.sub_state();
+	if (progress_.level() == THE_TEMPLE)
 		start_hidden_figure_window();
 	else
 		display_.show(LCDC_DEFAULT);
@@ -97,25 +98,25 @@ void LevelState::start()
 
 void LevelState::load_graphics()
 {
-	home::copy(gb_, ROM(gb_, LevelsCommonGfx), v0Tiles1, ADDR_LevelsCommonGfxEnd - ADDR_LevelsCommonGfx);
+	home::copy(gb_, rom::LEVELS_COMMON_GFX.at(gb_), v0Tiles1, rom::LEVELS_COMMON_GFX_END - rom::LEVELS_COMMON_GFX.addr);
 	overworld::LevelTreasures(gb_).load_for_level();
 }
 
 void LevelState::start_hidden_figure_window()
 {
 	title::GameOver(gb_).load_hidden_figure_gfx();
-	mem_.hidden_figure_wy() = 0x88;
+	battle_.wy() = 0x88;
 	display_.place_window(WX_OFS, 0x88);
 	display_.show(LCDC_ON | LCDC_WIN_9C00 | LCDC_WIN_ON | LCDC_OBJ_16 | LCDC_OBJ_ON | LCDC_BG_ON);
 }
 
 void LevelState::wait_with_key()
 {
-	++mem_.timer();
-	if (mem_.timer() < KEY_FRAMES)
+	++game_.timer();
+	if (game_.timer() < KEY_FRAMES)
 		return;
-	mem_.timer() = 0;
-	mem_.state() = ST_LEVEL;
+	game_.timer() = 0;
+	game_.state() = ST_LEVEL;
 }
 
 } // namespace

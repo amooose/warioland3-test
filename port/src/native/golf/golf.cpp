@@ -3,6 +3,7 @@
 #include "../home/return_level.hpp"
 #include "golf.hpp"
 #include "../engine/states.hpp"
+#include "../data/golf/golf.hpp"
 
 #include <initializer_list>
 
@@ -28,7 +29,7 @@ constexpr uint8_t VRAM1 = BANK_v1Tiles0;
 
 void Golf::run_golf_state()
 {
-	switch (mem_.sub_state()) {
+	switch (game_.sub_state()) {
 	case 0: home::fade_bg_to_white(gb_, FADE_SPEED_SLOW); break;
 	case 1: init_lobby(); break;
 	case 2: home::darken_bg_to_pal(gb_, FADE_SPEED_SLOW); break;
@@ -49,7 +50,7 @@ void Golf::run_golf_state()
 
 void Golf::run_building_state()
 {
-	switch (mem_.sub_state()) {
+	switch (game_.sub_state()) {
 	case 0: home::fade_bg_to_white(gb_, FADE_SPEED_SLOW); break;
 	case 1: init_building(); break;
 	case 2: home::darken_bg_to_pal(gb_, FADE_SPEED_SLOW); break;
@@ -70,7 +71,7 @@ void Golf::run_building_state()
 // wGolfOAMPtr is stored high byte first
 void GolfScreen::set_oam_pointer(uint16_t oam)
 {
-	mem_.golf_oam_ptr() = oam;
+	golf_.oam_ptr() = oam;
 }
 
 void GolfScreen::update_object(GolfObject obj, uint8_t y, uint8_t x, uint16_t frameset)
@@ -89,7 +90,7 @@ void GolfScreen::load_object_sprite(GolfObject obj)
 
 void GolfScreen::clear_golf_ram_from(uint8_t *start)
 {
-	home::fill(gb_, start, 0, static_cast<uint32_t>(&mem_.golf_ram_end() - start));
+	home::fill(gb_, start, 0, static_cast<uint32_t>(&golf_.ram_end() - start));
 }
 
 void GolfScreen::reset_scroll()
@@ -104,39 +105,39 @@ void Golf::init_lobby()
 {
 	routines_.disable_lcd();
 	routines_.clear_virtual_oam();
-	if (!mem_.golf_area())
+	if (!golf_.area())
 		routines_.save_backup_vram();
-	mem_.golf_area() = 0x02;
-	mem_.room_animated_tiles_enabled() = 0;
-	clear_golf_ram_from(&mem_.predetermined_golf_hole());
-	routines_.load_bg_pals(ROM(gb_, Pals_1ca1cf));
-	routines_.load_ob_pals(ROM(gb_, Pals_1ca20f));
+	golf_.area() = 0x02;
+	animation_.animated_tiles_enabled() = 0;
+	clear_golf_ram_from(&golf_.predetermined_hole());
+	routines_.load_bg_pals(pals::LOBBY.at(gb_));
+	routines_.load_ob_pals(pals::LOBBY_2.at(gb_));
 	load_lobby_gfx();
 
-	if (!mem_.golf_menu_option()) {
-		mem_.golf_wario_state() = GOLF_WARIO_WAITING;
-		mem_.golf_wario_y_pos() = SCREEN_HEIGHT_PX;
-		mem_.golf_wario_x_pos().lo() = 0x38;
+	if (!golf_.menu_option()) {
+		golf_.wario_state() = GOLF_WARIO_WAITING;
+		golf_.wario_y_pos() = SCREEN_HEIGHT_PX;
+		golf_.wario_x_pos().lo() = 0x38;
 	} else {
 		// back from a hole: coming out of the pipe
-		mem_.golf_wario_state() = GOLF_WARIO_GOING_IN_PIPE;
-		mem_.golf_wario_y_pos() = 0xa0;
-		mem_.golf_wario_x_pos().lo() = 0x80;
-		mem_.golf_lobby_state() = GOLFLOBBYSTATE_EXIT_PIPE;
+		golf_.wario_state() = GOLF_WARIO_GOING_IN_PIPE;
+		golf_.wario_y_pos() = 0xa0;
+		golf_.wario_x_pos().lo() = 0x80;
+		golf_.lobby_state() = GOLFLOBBYSTATE_EXIT_PIPE;
 	}
 	handle_lobby_wario_sprite();
 
-	mem_.golf_menu_option() = 0;
-	mem_.golf_num_coins() = mem_.num_coins();
-	if (!mem_.num_coins().hi() && mem_.num_coins().lo() < mem_.golf_price())
+	golf_.menu_option() = 0;
+	golf_.num_coins() = progress_.num_coins();
+	if (!progress_.num_coins().hi() && progress_.num_coins().lo() < golf_.price())
 		object(4).state() = COININFO_NOT_ENOUGH_COINS;
 
-	mem_.golf_vblank_mode() = 0x01;
+	golf_.vblank_mode() = 0x01;
 	GolfHole(gb_).set_lobby_vblank();
-	play_music2(mem_, MUSIC_GOLF_LOBBY);
+	play_music2(gb_, MUSIC_GOLF_LOBBY);
 	reset_scroll();
 	display_.show(LCDC_DEFAULT);
-	++mem_.sub_state();
+	++game_.sub_state();
 }
 
 // Loads the lobby's gfx, and sets the price of a round from the number of
@@ -144,22 +145,22 @@ void Golf::init_lobby()
 void Golf::load_lobby_gfx()
 {
 	display_.use_vram(0);
-	routines_.far_decompress(BANK_GolfLobbyGfx, ADDR_GolfLobbyGfx, v0Tiles1);
+	routines_.far_decompress(rom::GOLF_LOBBY_GFX.bank, rom::GOLF_LOBBY_GFX.addr, v0Tiles1);
 	display_.use_vram(VRAM1);
-	routines_.far_decompress(BANK_GolfLobbyGfx, ADDR_GolfLobbyAttrmap, v1BGMap0);
+	routines_.far_decompress(rom::GOLF_LOBBY_GFX.bank, rom::GOLF_LOBBY_ATTRMAP, v1BGMap0);
 	display_.use_vram(0);
-	routines_.far_decompress(BANK_GolfLobbyGfx, ADDR_GolfLobbyTilemap, v0BGMap0);
+	routines_.far_decompress(rom::GOLF_LOBBY_GFX.bank, rom::GOLF_LOBBY_TILEMAP, v0BGMap0);
 
-	uint8_t treasures = mem_.num_collected_treasures().lo(); // BCD
+	uint8_t treasures = progress_.num_collected_treasures().lo(); // BCD
 	uint8_t price_tiles; // the first of the price's 4 tiles
-	if (mem_.num_collected_treasures().hi() || treasures >= GOLF_TREASURES_TIER_3) {
-		mem_.golf_price() = GOLF_PRICE_TIER_3;
+	if (progress_.num_collected_treasures().hi() || treasures >= GOLF_TREASURES_TIER_3) {
+		golf_.price() = GOLF_PRICE_TIER_3;
 		price_tiles = 0xfc;
 	} else if (treasures >= GOLF_TREASURES_TIER_2) {
-		mem_.golf_price() = GOLF_PRICE_TIER_2;
+		golf_.price() = GOLF_PRICE_TIER_2;
 		price_tiles = 0xf8;
 	} else {
-		mem_.golf_price() = GOLF_PRICE_TIER_1; // already on the sign
+		golf_.price() = GOLF_PRICE_TIER_1; // already on the sign
 		return;
 	}
 	mem_[v0BGMap0 + 8 * TILEMAP_WIDTH + 11] = price_tiles;
@@ -179,7 +180,7 @@ void Golf::handle_lobby()
 
 void Golf::handle_lobby_states()
 {
-	switch (mem_.golf_lobby_state()) {
+	switch (golf_.lobby_state()) {
 	case GOLFLOBBYSTATE_WAIT_INPUT: lobby_waiting_input(); break;
 	case GOLFLOBBYSTATE_WALK_RIGHT: lobby_walking_right(); break;
 	case GOLFLOBBYSTATE_WALK_LEFT: lobby_walking_left(); break;
@@ -192,90 +193,90 @@ void Golf::handle_lobby_states()
 
 void Golf::set_wario_state(uint8_t state)
 {
-	mem_.golf_wario_state() = state;
-	mem_.golf_vblank_mode() = 0x01;
+	golf_.wario_state() = state;
+	golf_.vblank_mode() = 0x01;
 }
 
 void Golf::lobby_wait_input()
 {
-	mem_.golf_counter() = 0;
-	mem_.golf_wario_duration() = 0;
-	mem_.golf_wario_frameset_offset() = 0;
-	mem_.golf_lobby_state() = GOLFLOBBYSTATE_WAIT_INPUT;
+	golf_.counter() = 0;
+	golf_.wario_duration() = 0;
+	golf_.wario_frameset_offset() = 0;
+	golf_.lobby_state() = GOLFLOBBYSTATE_WAIT_INPUT;
 }
 
 // Down at the pipe pays for a round, up at the door leaves, left and right
 // walk between them.
 void Golf::lobby_waiting_input()
 {
-	uint8_t pressed = mem_.joypad_pressed();
-	uint8_t x = mem_.golf_wario_x_coord();
+	uint8_t pressed = input_.pressed();
+	uint8_t x = golf_.wario_x_coord();
 	if (pressed & PAD_DOWN) {
 		if (x != 0x78)
 			return;
 		GolfObject coin_info = object(4);
 		if (coin_info.state()) {
 			// not enough coins
-			play_sfx(mem_, SFX_0E5);
+			play_sfx(gb_, SFX_0E5);
 			coin_info.state() = COININFO_SHOW_MESSAGE;
 			coin_info.duration() = 0;
 			coin_info.frameset_offset() = 0;
 			return;
 		}
-		play_sfx(mem_, SFX_PIPE_ENTER);
+		play_sfx(gb_, SFX_PIPE_ENTER);
 		bool borrow;
-		mem_.num_coins().lo() = bcd_sub(mem_.num_coins().lo(), mem_.golf_price(), borrow);
-		mem_.num_coins().hi() = static_cast<uint8_t>(mem_.num_coins().hi() - borrow);
+		progress_.num_coins().lo() = bcd_sub(progress_.num_coins().lo(), golf_.price(), borrow);
+		progress_.num_coins().hi() = static_cast<uint8_t>(progress_.num_coins().hi() - borrow);
 		set_wario_state(GOLF_WARIO_GOING_IN_PIPE);
-		mem_.golf_wario_x_pos().lo() = 0x80;
-		mem_.golf_counter() = 0;
-		mem_.golf_wario_duration() = 0;
-		mem_.golf_wario_frameset_offset() = 0;
-		mem_.golf_lobby_state() = GOLFLOBBYSTATE_ENTER_PIPE;
+		golf_.wario_x_pos().lo() = 0x80;
+		golf_.counter() = 0;
+		golf_.wario_duration() = 0;
+		golf_.wario_frameset_offset() = 0;
+		golf_.lobby_state() = GOLFLOBBYSTATE_ENTER_PIPE;
 	} else if (pressed & PAD_UP) {
 		if (x != 0x38)
 			return;
-		play_sfx(mem_, SFX_0E6);
-		mem_.golf_wario_dir() = 0;
-		mem_.golf_wario_duration() = 0;
-		mem_.golf_wario_frameset_offset() = 0;
+		play_sfx(gb_, SFX_0E6);
+		golf_.wario_dir() = 0;
+		golf_.wario_duration() = 0;
+		golf_.wario_frameset_offset() = 0;
 		set_wario_state(GOLF_WARIO_TURNING);
-		mem_.golf_lobby_state() = GOLFLOBBYSTATE_ENTER_DOOR;
+		golf_.lobby_state() = GOLFLOBBYSTATE_ENTER_DOOR;
 	} else if (pressed & PAD_RIGHT) {
 		if (x >= 0x78)
 			return;
-		mem_.golf_wario_dir() = 0;
-		mem_.golf_wario_duration() = 0;
-		mem_.golf_wario_frameset_offset() = 0;
-		mem_.golf_wario_state() = GOLF_WARIO_TURNING;
-		mem_.golf_wario_y_vel() = 4;
-		mem_.golf_vblank_mode() = 0x01;
-		mem_.golf_lobby_state() = GOLFLOBBYSTATE_WALK_RIGHT;
+		golf_.wario_dir() = 0;
+		golf_.wario_duration() = 0;
+		golf_.wario_frameset_offset() = 0;
+		golf_.wario_state() = GOLF_WARIO_TURNING;
+		golf_.wario_y_vel() = 4;
+		golf_.vblank_mode() = 0x01;
+		golf_.lobby_state() = GOLFLOBBYSTATE_WALK_RIGHT;
 	} else if (pressed & PAD_LEFT) {
 		if (x < 0x78)
 			return;
-		mem_.golf_wario_duration() = 0;
-		mem_.golf_wario_frameset_offset() = 0;
+		golf_.wario_duration() = 0;
+		golf_.wario_frameset_offset() = 0;
 		set_wario_state(GOLF_WARIO_TURNING);
-		mem_.golf_wario_dir() = 0x01;
-		mem_.golf_lobby_state() = GOLFLOBBYSTATE_WALK_LEFT;
+		golf_.wario_dir() = 0x01;
+		golf_.lobby_state() = GOLFLOBBYSTATE_WALK_LEFT;
 	}
 }
 
 // Wario turns around before walking (wGolfCounter counts the turn).
 bool Golf::lobby_turning(bool clear_dir)
 {
-	uint8_t counter = mem_.golf_counter();
+	uint8_t counter = golf_.counter();
 	if (!counter)
 		return false;
 	if (counter >= 2)
 		return true;
 	// done turning, start walking
-	mem_.golf_counter() = static_cast<uint8_t>(counter + 1);
+	golf_.counter() = static_cast<uint8_t>(counter + 1);
 	if (clear_dir)
-		mem_.golf_wario_dir() = 0;
-	mem_.golf_wario_duration() = 0;
-	mem_.golf_wario_frameset_offset() = 0;
+		golf_.wario_dir() = 0;
+	golf_.wario_duration() = 0;
+	golf_.wario_frameset_offset() = 0;
 	set_wario_state(GOLF_WARIO_WALKING);
 	return false;
 }
@@ -285,23 +286,23 @@ void Golf::lobby_walking_right()
 {
 	if (!lobby_turning(true))
 		return;
-	if (mem_.golf_wario_x_pos().lo() >= 0x58) {
-		uint8_t y_vel = mem_.golf_wario_y_vel();
-		uint8_t counter = static_cast<uint8_t>(mem_.golf_counter() + 1);
-		mem_.golf_counter() = counter;
+	if (golf_.wario_x_pos().lo() >= 0x58) {
+		uint8_t y_vel = golf_.wario_y_vel();
+		uint8_t counter = static_cast<uint8_t>(golf_.counter() + 1);
+		golf_.counter() = counter;
 		if (!(counter & 1))
-			--mem_.golf_wario_y_vel();
-		mem_.golf_wario_y_pos() = static_cast<uint8_t>(mem_.golf_wario_y_pos() - y_vel);
-		if (y_vel >= static_cast<uint8_t>(-16) && mem_.golf_wario_y_pos() >= 0x80)
-			mem_.golf_wario_y_pos() = 0x80; // landed
+			--golf_.wario_y_vel();
+		golf_.wario_y_pos() = static_cast<uint8_t>(golf_.wario_y_pos() - y_vel);
+		if (y_vel >= static_cast<uint8_t>(-16) && golf_.wario_y_pos() >= 0x80)
+			golf_.wario_y_pos() = 0x80; // landed
 	}
-	if (mem_.golf_wario_x_pos().lo() < 0x78) {
-		++mem_.golf_wario_x_pos().lo();
+	if (golf_.wario_x_pos().lo() < 0x78) {
+		++golf_.wario_x_pos().lo();
 		return;
 	}
 	// reached the pipe
-	mem_.golf_wario_y_pos() = 0x80;
-	mem_.golf_wario_x_pos().lo() = 0x78;
+	golf_.wario_y_pos() = 0x80;
+	golf_.wario_x_pos().lo() = 0x78;
 	set_wario_state(GOLF_WARIO_WAITING);
 	lobby_wait_input();
 }
@@ -311,75 +312,75 @@ void Golf::lobby_walking_left()
 {
 	if (!lobby_turning(false))
 		return;
-	if (mem_.golf_wario_y_pos() < SCREEN_HEIGHT_PX && mem_.golf_wario_x_pos().lo() < 0x64)
-		mem_.golf_wario_y_pos() = static_cast<uint8_t>(mem_.golf_wario_y_pos() + 2);
-	if (mem_.golf_wario_x_pos().lo() != 0x38) {
-		--mem_.golf_wario_x_pos().lo();
+	if (golf_.wario_y_pos() < SCREEN_HEIGHT_PX && golf_.wario_x_pos().lo() < 0x64)
+		golf_.wario_y_pos() = static_cast<uint8_t>(golf_.wario_y_pos() + 2);
+	if (golf_.wario_x_pos().lo() != 0x38) {
+		--golf_.wario_x_pos().lo();
 		return;
 	}
 	// reached the door
-	mem_.golf_wario_y_pos() = SCREEN_HEIGHT_PX;
-	mem_.golf_wario_x_pos().lo() = 0x38;
+	golf_.wario_y_pos() = SCREEN_HEIGHT_PX;
+	golf_.wario_x_pos().lo() = 0x38;
 	set_wario_state(GOLF_WARIO_WAITING);
 	lobby_wait_input();
 }
 
 void Golf::lobby_entering_pipe()
 {
-	if (!mem_.golf_counter()) {
-		++mem_.golf_counter();
-		mem_.golf_num_coins() = mem_.num_coins();
+	if (!golf_.counter()) {
+		++golf_.counter();
+		golf_.num_coins() = progress_.num_coins();
 	}
-	if (mem_.golf_wario_y_pos() < 0xb0) {
-		++mem_.golf_wario_y_pos();
+	if (golf_.wario_y_pos() < 0xb0) {
+		++golf_.wario_y_pos();
 		return;
 	}
-	mem_.sub_state() = SST_GOLF_HOLE;
+	game_.sub_state() = SST_GOLF_HOLE;
 }
 
 void Golf::lobby_entering_door()
 {
-	uint8_t counter = mem_.golf_counter();
+	uint8_t counter = golf_.counter();
 	if (!counter)
 		return;
 	if (counter == 1) {
-		mem_.golf_counter() = 2;
-		mem_.golf_wario_duration() = 0;
-		mem_.golf_wario_frameset_offset() = 0;
+		golf_.counter() = 2;
+		golf_.wario_duration() = 0;
+		golf_.wario_frameset_offset() = 0;
 		set_wario_state(GOLF_WARIO_ENTERING_DOOR);
 		return;
 	}
 	if (counter < 28) {
-		mem_.golf_counter() = static_cast<uint8_t>(counter + 1);
+		golf_.counter() = static_cast<uint8_t>(counter + 1);
 		return;
 	}
-	mem_.golf_area() = 0;
-	mem_.golf_menu_option() = 0;
-	stop_music2(mem_);
-	mem_.sub_state() = SST_GOLF_EXIT;
+	golf_.area() = 0;
+	golf_.menu_option() = 0;
+	stop_music2(gb_);
+	game_.sub_state() = SST_GOLF_EXIT;
 }
 
 void Golf::lobby_exiting_pipe()
 {
-	uint8_t y = mem_.golf_wario_y_pos();
+	uint8_t y = golf_.wario_y_pos();
 	if (y != 0x80) {
 		if (y == 0xa0)
-			play_sfx(mem_, SFX_PIPE_ENTER);
-		mem_.golf_wario_y_pos() = static_cast<uint8_t>(y - 1);
+			play_sfx(gb_, SFX_PIPE_ENTER);
+		golf_.wario_y_pos() = static_cast<uint8_t>(y - 1);
 		return;
 	}
-	mem_.golf_wario_state() = GOLF_WARIO_WAITING;
-	mem_.golf_wario_x_pos().lo() = 0x78;
-	mem_.golf_vblank_mode() = 0x01;
+	golf_.wario_state() = GOLF_WARIO_WAITING;
+	golf_.wario_x_pos().lo() = 0x78;
+	golf_.vblank_mode() = 0x01;
 	lobby_wait_input();
 }
 
 void Golf::update_lobby_animations()
 {
-	set_oam_pointer(ADDR_OAM_1cb2d3);
-	update_object(object(1), 0x28, 0x24, ADDR_Frameset_1cb3b3);
-	update_object(object(3), 0x2d, 0x8c, ADDR_Frameset_1cb3c4);
-	update_object(object(5), 0x60, 0x28, ADDR_Frameset_1cb3d7);
+	set_oam_pointer(sprites::LOBBY_ANIMATIONS);
+	update_object(object(1), 0x28, 0x24, frames::LOBBY_ANIMATIONS);
+	update_object(object(3), 0x2d, 0x8c, frames::LOBBY_ANIMATIONS_2);
+	update_object(object(5), 0x60, 0x28, frames::LOBBY_ANIMATIONS_3);
 
 	// the "not enough coins" message
 	GolfObject coin_info = object(4);
@@ -387,7 +388,7 @@ void Golf::update_lobby_animations()
 		return;
 	coin_info.y() = 0x50;
 	coin_info.x() = 0x38;
-	uint16_t frameset = mem_.language() ? ADDR_Frameset_1cb3d1 : ADDR_Frameset_1cb3d4;
+	uint16_t frameset = progress_.language() ? frames::LOBBY_ANIMATIONS_LANGUAGE : frames::LOBBY_ANIMATIONS_NOT_LANGUAGE;
 	if (routines_.update_golf_object_animation(frameset, coin_info.animation())) {
 		coin_info.state() = COININFO_NOT_ENOUGH_COINS;
 		return;
@@ -398,14 +399,14 @@ void Golf::update_lobby_animations()
 
 void Golf::handle_lobby_wario_sprite()
 {
-	mem_.golf_wario_y_coord() = mem_.golf_wario_y_pos();
-	mem_.golf_wario_x_coord() = mem_.golf_wario_x_pos().lo();
+	golf_.wario_y_coord() = golf_.wario_y_pos();
+	golf_.wario_x_coord() = golf_.wario_x_pos().lo();
 	routines_.update_golf_wario_animation();
 	GolfHole(gb_).load_wario_state_gfx();
 	// a step sound at the start of each walk cycle
-	if (mem_.golf_wario_state() == GOLF_WARIO_WALKING && mem_.golf_wario_frameset_offset() == 0x2 &&
-		!mem_.golf_wario_duration())
-		play_sfx(mem_, SFX_WALK);
+	if (golf_.wario_state() == GOLF_WARIO_WALKING && golf_.wario_frameset_offset() == 0x2 &&
+		!golf_.wario_duration())
+		play_sfx(gb_, SFX_WALK);
 }
 
 // ---------------------------------------------------------------------------
@@ -415,23 +416,23 @@ void Golf::init_clear_cutscene()
 {
 	routines_.disable_lcd();
 	routines_.clear_virtual_oam();
-	clear_golf_ram_from(&mem_.golf_ram_start());
-	routines_.load_bg_pals(ROM(gb_, Pals_1ca24f));
-	routines_.load_ob_pals(ROM(gb_, Pals_1ca34f));
+	clear_golf_ram_from(&golf_.ram_start());
+	routines_.load_bg_pals(pals::CLEAR_CUTSCENE.at(gb_));
+	routines_.load_ob_pals(pals::CLEAR_CUTSCENE_2.at(gb_));
 
 	display_.use_vram(0);
-	routines_.far_decompress(BANK_GolfMenuGfx, ADDR_GolfMenuGfx, v0Tiles0);
+	routines_.far_decompress(rom::GOLF_MENU_GFX.bank, rom::GOLF_MENU_GFX.addr, v0Tiles0);
 	display_.use_vram(VRAM1);
-	routines_.far_decompress(BANK_GolfClearTilemap, ADDR_GolfClearAttrmap, v0BGMap0);
+	routines_.far_decompress(rom::GOLF_CLEAR_TILEMAP.bank, rom::GOLF_CLEAR_ATTRMAP, v0BGMap0);
 	display_.use_vram(0);
-	routines_.far_decompress(BANK_GolfClearTilemap, ADDR_GolfClearTilemap, v0BGMap0);
+	routines_.far_decompress(rom::GOLF_CLEAR_TILEMAP.bank, rom::GOLF_CLEAR_TILEMAP.addr, v0BGMap0);
 
 	object(1).y() = 0x70;
 	update_clear_cutscene_animation();
 	VBLANK_GOLF_CLEAR.install(gb_);
 	reset_scroll();
 	display_.show(LCDC_DEFAULT);
-	++mem_.sub_state();
+	++game_.sub_state();
 }
 
 // The trophy rises, then holds.
@@ -439,20 +440,20 @@ void Golf::update_clear_cutscene()
 {
 	GolfObject trophy = object(1);
 	if (trophy.state()) {
-		if (mem_.golf_counter() >= 0x40) {
-			mem_.sub_state() = SST_GOLF_EXIT;
+		if (golf_.counter() >= 0x40) {
+			game_.sub_state() = SST_GOLF_EXIT;
 			return;
 		}
-		++mem_.golf_counter();
+		++golf_.counter();
 	} else if (trophy.y() == 0x50) {
-		mem_.golf_counter() = 0;
+		golf_.counter() = 0;
 		trophy.frameset_offset() = 0;
 		trophy.state() = 1;
 	} else {
-		if (!(mem_.golf_counter() & 0x0f))
-			play_sfx(mem_, SFX_01F);
-		++mem_.golf_counter();
-		if (!(mem_.golf_counter() & 0x03))
+		if (!(golf_.counter() & 0x0f))
+			play_sfx(gb_, SFX_01F);
+		++golf_.counter();
+		if (!(golf_.counter() & 0x03))
 			--trophy.y();
 	}
 	update_clear_cutscene_animation();
@@ -460,9 +461,9 @@ void Golf::update_clear_cutscene()
 
 void Golf::update_clear_cutscene_animation()
 {
-	set_oam_pointer(ADDR_OAM_1cb3e0);
+	set_oam_pointer(sprites::CLEAR_CUTSCENE_ANIMATION);
 	GolfObject trophy = object(1);
-	uint16_t frameset = trophy.state() ? ADDR_Frameset_1cb5cc : ADDR_Frameset_1cb5cf;
+	uint16_t frameset = trophy.state() ? frames::CLEAR_CUTSCENE_ANIMATION_TROPHY : frames::CLEAR_CUTSCENE_ANIMATION_NOT_TROPHY;
 	routines_.update_golf_object_animation(frameset, trophy.animation());
 	trophy.frame() = trophy.current_frame();
 	trophy.x() = 0x58;
@@ -477,50 +478,50 @@ void Golf::init_building()
 {
 	routines_.disable_lcd();
 	routines_.clear_virtual_oam();
-	mem_.animated_tiles_frame_duration() = 0x08;
-	mem_.animated_tiles_gfx() = 0x0f;
-	mem_.animated_tiles_frame_count() = 0;
-	mem_.animated_tiles_frame() = 0;
-	mem_.room_animated_tiles_enabled() = 1;
-	if (!mem_.golf_area())
+	animation_.tiles_frame_duration() = 0x08;
+	animation_.tiles_gfx() = 0x0f;
+	animation_.tiles_frame_count() = 0;
+	animation_.tiles_frame() = 0;
+	animation_.animated_tiles_enabled() = 1;
+	if (!golf_.area())
 		routines_.save_backup_vram();
-	if (!mem_.golf_menu_option())
-		mem_.golf_area() = 0x01;
-	clear_golf_ram_from(&mem_.predetermined_golf_hole());
-	mem_.has_all_musical_coin_flags() = routines_.check_has_all_musical_coin_flags();
+	if (!golf_.menu_option())
+		golf_.area() = 0x01;
+	clear_golf_ram_from(&golf_.predetermined_hole());
+	golf_.has_all_musical_coin_flags() = routines_.check_has_all_musical_coin_flags();
 
 	draw_course_menu();
-	routines_.load_bg_pals(&mem_.golf_bg_pals());
-	routines_.load_ob_pals(ROM(gb_, Pals_1ca34f));
-	mem_.golf_num_coins() = mem_.num_coins();
+	routines_.load_bg_pals(&golf_.bg_pals());
+	routines_.load_ob_pals(pals::CLEAR_CUTSCENE_2.at(gb_));
+	golf_.num_coins() = progress_.num_coins();
 	update_building_animations();
 	GolfHole(gb_).set_building_vblank();
 	routines_.play_new_music(MUSIC_GOLF_LOBBY);
 
 	display_.set_scroll_y(0);
-	mem_.scy() = 0;
-	uint8_t scx = mem_.golf_menu_target_scx();
+	screen_.scy() = 0;
+	uint8_t scx = golf_.menu_target_scx();
 	display_.set_scroll_x(scx);
-	mem_.scx() = scx;
+	screen_.scx() = scx;
 	display_.show(LCDC_DEFAULT);
-	++mem_.sub_state();
+	++game_.sub_state();
 }
 
 // The course menu, with the best score of each course.
 void Golf::draw_course_menu()
 {
 	display_.use_vram(0);
-	routines_.far_decompress(BANK_GolfMenuGfx, ADDR_GolfMenuGfx, v0Tiles0);
+	routines_.far_decompress(rom::GOLF_MENU_GFX.bank, rom::GOLF_MENU_GFX.addr, v0Tiles0);
 	display_.use_vram(VRAM1);
-	routines_.far_decompress(BANK_GolfBuildingCoursesAttrmap, ADDR_GolfBuildingCoursesAttrmap, v1BGMap0);
-	mem_.golf_course() = mem_.golf_menu_option();
+	routines_.far_decompress(rom::GOLF_BUILDING_COURSES_ATTRMAP.bank, rom::GOLF_BUILDING_COURSES_ATTRMAP.addr, v1BGMap0);
+	golf_.course() = golf_.menu_option();
 	load_course();
 	set_course_target_scx();
-	routines_.copy(&mem_.golf_course_tile_map(), v0BGMap0 + 6 * TILEMAP_WIDTH, 7 * TILEMAP_WIDTH);
+	routines_.copy(&golf_.course_tile_map(), v0BGMap0 + 6 * TILEMAP_WIDTH, 7 * TILEMAP_WIDTH);
 	display_.use_vram(0);
 	// (in the ROM bank load_course left in wTempBank)
-	uint16_t tilemap = mem_.has_all_musical_coin_flags() ? ADDR_GolfBuildingCoursesUnlockedTilemap :
-		ADDR_GolfBuildingCoursesLockedTilemap;
+	uint16_t tilemap = golf_.has_all_musical_coin_flags() ? rom::GOLF_BUILDING_COURSES_UNLOCKED_TILEMAP :
+		rom::GOLF_BUILDING_COURSES_LOCKED_TILEMAP;
 	home::far_decompress(gb_, tilemap, v0BGMap0);
 
 	// Each score is a sign (none for 0) and two big digits, 2 tiles high,
@@ -530,7 +531,7 @@ void Golf::draw_course_menu()
 	uint8_t pos = static_cast<uint8_t>(start);
 	auto put = [&](uint8_t tile) { mem_[static_cast<uint16_t>((start & 0xff00) | pos)] = tile; };
 	for (int course = 0; course < NUM_GOLF_COURSES; course++) {
-		uint8_t score = mem_.golf_best_scores(course);
+		uint8_t score = golf_.best_scores(course);
 		uint8_t tens, ones;
 		if (score >= GOLF_BASE_SCORE + 100) { // no score yet
 			tens = ones = 10;
@@ -570,20 +571,20 @@ void Golf::draw_course_menu()
 // The course's tilemap (to wGolfCourseTileMap) and palettes (to golf_bg_pals)
 void Golf::load_course()
 {
-	mem_.temp_bank() = BANK_GolfBuildingCourse1Tilemap; // BANK("Golf Gfx 2")
-	uint16_t entry = static_cast<uint16_t>(COURSE_DATA + static_cast<uint8_t>(mem_.golf_course() * 4));
-	routines_.far_copy(GOLF(entry).word(), &mem_.golf_course_tile_map(), 7 * TILEMAP_WIDTH);
-	routines_.copy(GOLF(GOLF(static_cast<uint16_t>(entry + 2)).word()), &mem_.golf_bg_pals(), 8 * 8);
+	game_.temp_bank() = rom::GOLF_BUILDING_COURSE1_TILEMAP_BANK; // BANK("Golf Gfx 2")
+	uint16_t entry = static_cast<uint16_t>(COURSE_DATA + static_cast<uint8_t>(golf_.course() * 4));
+	routines_.far_copy(GOLF(entry).word(), &golf_.course_tile_map(), 7 * TILEMAP_WIDTH);
+	routines_.copy(GOLF(GOLF(static_cast<uint16_t>(entry + 2)).word()), &golf_.bg_pals(), 8 * 8);
 }
 
 void Golf::set_course_target_scx()
 {
-	mem_.golf_menu_target_scx() = GOLF(COURSE_SCROLL_X + mem_.golf_course())[0];
+	golf_.menu_target_scx() = GOLF(COURSE_SCROLL_X + golf_.course())[0];
 }
 
 void Golf::handle_building()
 {
-	switch (mem_.golf_building_state()) {
+	switch (golf_.building_state()) {
 	case 0: handle_course_menu(); break;
 	case 1: scroll_to_course(); break;
 	case 2: stop_scrolling(); break;
@@ -592,10 +593,10 @@ void Golf::handle_building()
 	}
 	update_building_animations();
 	routines_.clear_unused_virtual_oam();
-	if (mem_.sub_state() == 0x08) {
+	if (game_.sub_state() == 0x08) {
 		// leaving
-		mem_.golf_area() = 0;
-		mem_.golf_menu_option() = 0;
+		golf_.area() = 0;
+		golf_.menu_option() = 0;
 	}
 	GolfHole(gb_).set_building_vblank();
 }
@@ -604,33 +605,33 @@ void Golf::handle_building()
 // through the courses (the fourth only with all Musical Coins).
 void Golf::handle_course_menu()
 {
-	uint8_t pressed = mem_.joypad_pressed();
+	uint8_t pressed = input_.pressed();
 	if (pressed & PAD_A) {
-		if (!mem_.num_coins().hi() && mem_.num_coins().lo() < GOLF_BUILDING_PRICE) {
-			play_sfx(mem_, SFX_0E5);
+		if (!progress_.num_coins().hi() && progress_.num_coins().lo() < GOLF_BUILDING_PRICE) {
+			play_sfx(gb_, SFX_0E5);
 			return;
 		}
 		bool borrow;
-		mem_.num_coins().lo() = bcd_sub(mem_.num_coins().lo(), GOLF_BUILDING_PRICE, borrow);
-		mem_.num_coins().hi() = static_cast<uint8_t>(mem_.num_coins().hi() - borrow);
-		mem_.golf_building_state() = 0x03;
+		progress_.num_coins().lo() = bcd_sub(progress_.num_coins().lo(), GOLF_BUILDING_PRICE, borrow);
+		progress_.num_coins().hi() = static_cast<uint8_t>(progress_.num_coins().hi() - borrow);
+		golf_.building_state() = 0x03;
 		return;
 	}
 	if (pressed & PAD_B) {
-		mem_.sub_state() = 0x08;
+		game_.sub_state() = 0x08;
 		return;
 	}
-	uint8_t &option = mem_.golf_menu_option();
-	bool all_courses = mem_.has_all_musical_coin_flags();
+	uint8_t &option = golf_.menu_option();
+	bool all_courses = golf_.has_all_musical_coin_flags();
 	if (pressed & PAD_RIGHT) {
-		mem_.golf_menu_scrolling_dir() = 0;
+		golf_.menu_scrolling_dir() = 0;
 		uint8_t course = option;
 		if (course == GOLF_COURSE_4 || (course == GOLF_COURSE_3 && !all_courses))
 			option = GOLF_COURSE_1;
 		else
 			option = static_cast<uint8_t>(course + 1);
 	} else if (pressed & PAD_LEFT) {
-		mem_.golf_menu_scrolling_dir() = 0x1;
+		golf_.menu_scrolling_dir() = 0x1;
 		uint8_t course = option;
 		if (course)
 			option = static_cast<uint8_t>(course - 1);
@@ -640,61 +641,61 @@ void Golf::handle_course_menu()
 		return;
 	}
 
-	play_sfx(mem_, SFX_0E2);
-	mem_.golf_building_state() = 0x01;
-	mem_.golf_vblank_mode() = 0x01;
-	mem_.golf_course() = option;
+	play_sfx(gb_, SFX_0E2);
+	golf_.building_state() = 0x01;
+	golf_.vblank_mode() = 0x01;
+	golf_.course() = option;
 	load_course();
-	routines_.far_copy(ADDR_GolfBuildingCourseScrollingAttrmap, &mem_.gold_building_course_attr_map(), 7 * TILEMAP_WIDTH);
+	routines_.far_copy(rom::GOLF_BUILDING_COURSE_SCROLLING_ATTRMAP, &golf_.building_course_attr_map(), 7 * TILEMAP_WIDTH);
 	set_course_target_scx();
 }
 
 void Golf::scroll_to_course()
 {
-	uint8_t target = mem_.golf_menu_target_scx();
-	bool left = mem_.golf_menu_scrolling_dir();
-	uint8_t scx = mem_.scx();
+	uint8_t target = golf_.menu_target_scx();
+	bool left = golf_.menu_scrolling_dir();
+	uint8_t scx = screen_.scx();
 	if (scx == target) {
-		mem_.golf_building_state() = 0x02;
-		mem_.golf_vblank_mode() = 0x02;
+		golf_.building_state() = 0x02;
+		golf_.vblank_mode() = 0x02;
 		return;
 	}
-	mem_.scx() = static_cast<uint8_t>(left ? scx - 4 : scx + 4);
+	screen_.scx() = static_cast<uint8_t>(left ? scx - 4 : scx + 4);
 }
 
 void Golf::stop_scrolling()
 {
-	mem_.golf_building_state() = 0;
-	mem_.golf_vblank_mode() = 0x03;
+	golf_.building_state() = 0;
+	golf_.vblank_mode() = 0x03;
 }
 
 // Counts the price off the coins, then starts the course's first hole.
 void Golf::pay_for_course()
 {
-	uint8_t counter = mem_.golf_counter();
+	uint8_t counter = golf_.counter();
 	if (counter < 0x32) { // GOLF_BUILDING_PRICE, in decimal
-		mem_.golf_counter() = static_cast<uint8_t>(counter + 1);
+		golf_.counter() = static_cast<uint8_t>(counter + 1);
 		if (!(counter & 0x03))
-			play_sfx(mem_, SFX_12B);
+			play_sfx(gb_, SFX_12B);
 		bool borrow;
-		mem_.golf_num_coins().lo() = bcd_sub(mem_.golf_num_coins().lo(), 1, borrow);
-		mem_.golf_num_coins().hi() = static_cast<uint8_t>(mem_.golf_num_coins().hi() - borrow);
+		golf_.num_coins().lo() = bcd_sub(golf_.num_coins().lo(), 1, borrow);
+		golf_.num_coins().hi() = static_cast<uint8_t>(golf_.num_coins().hi() - borrow);
 		return;
 	}
-	play_sfx(mem_, SFX_SELECTION);
-	mem_.predetermined_golf_hole() = GOLF(FIRST_GOLF_HOLES + mem_.golf_menu_option())[0];
-	mem_.sub_state() = 0x04;
+	play_sfx(gb_, SFX_SELECTION);
+	golf_.predetermined_hole() = GOLF(FIRST_GOLF_HOLES + golf_.menu_option())[0];
+	game_.sub_state() = 0x04;
 }
 
 void Golf::update_building_animations()
 {
-	set_oam_pointer(ADDR_OAM_1cb3e0);
-	update_object(object(1), 0x42, 0x58, ADDR_Frameset_1cb59b);
-	update_object(object(3), 0x2a, 0x58, ADDR_Frameset_1cb598);
-	update_object(object(4), SCREEN_WIDTH_PX, 0x58, ADDR_Frameset_1cb59e);
-	if (mem_.golf_building_state())
+	set_oam_pointer(sprites::CLEAR_CUTSCENE_ANIMATION);
+	update_object(object(1), 0x42, 0x58, frames::BUILDING_ANIMATIONS);
+	update_object(object(3), 0x2a, 0x58, frames::BUILDING_ANIMATIONS_2);
+	update_object(object(4), SCREEN_WIDTH_PX, 0x58, frames::BUILDING_ANIMATIONS_3);
+	if (golf_.building_state())
 		return;
-	update_object(object(5), 0x76, 0x6c, ADDR_Frameset_1cb5a1);
+	update_object(object(5), 0x76, 0x6c, frames::BUILDING_ANIMATIONS_4);
 
 	// Wario, posing for the course in the menu
 	GolfObject golfer = wario();
@@ -703,22 +704,22 @@ void Golf::update_building_animations()
 	golfer.y() = 0x76;
 	golfer.x() = 0x6c;
 	uint16_t frameset =
-		GOLF(static_cast<uint16_t>(COURSE_WARIO_FRAMESETS + static_cast<uint8_t>(mem_.golf_menu_option() * 2))).word();
+		GOLF(static_cast<uint16_t>(COURSE_WARIO_FRAMESETS + static_cast<uint8_t>(golf_.menu_option() * 2))).word();
 	routines_.update_golf_object_animation(frameset, golfer.animation());
 	golfer.frame() = golfer.current_frame();
 	routines_.load_golf_sprite(golfer.sprite());
 
-	update_object(paragoom_sprite(), 0x50, 0x55, ADDR_Frameset_1cb5c3);
+	update_object(paragoom_sprite(), 0x50, 0x55, frames::BUILDING_ANIMATIONS_5);
 }
 
 void run_golf(GB *gb)
 {
-	run_state(gb, 0x01, [&] { Golf(gb).run_golf_state(); });
+	Golf(gb).run_golf_state();
 }
 
 void run_golf_building(GB *gb)
 {
-	run_state(gb, 0x01, [&] { Golf(gb).run_building_state(); });
+	Golf(gb).run_building_state();
 }
 
 } // namespace wl3::golf

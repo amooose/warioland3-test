@@ -3,6 +3,7 @@
 // overworld.hpp.
 #include "scene_sprites.hpp"
 #include "overworld.hpp"
+#include "../data/overworld/scene_sprites.hpp"
 
 namespace wl3::overworld {
 
@@ -42,7 +43,7 @@ constexpr ObjAnim FUNC_AC056 = {ADDR_Frameset_76ca, TITLE_GFX, ADDR_OAM_75c3, BA
 
 constexpr ObjAnim credits(uint16_t frameset, uint8_t next = STAY, Special special = Special::PLAIN)
 {
-	return {frameset, CREDITS_OAM, ADDR_OAM_15e97d, CREDITS_OAM, true, next, special};
+	return {frameset, CREDITS_OAM, sprites::CREDITS, CREDITS_OAM, true, next, special};
 }
 
 // Func_ac0b6: the epilogue's objects (and the prologue's text arrow)
@@ -66,11 +67,11 @@ constexpr ObjAnim EPILOGUE_ANIMS[] = {
 
 constexpr ObjAnim temple(uint16_t frameset, bool scroll = true)
 {
-	return {frameset, CREDITS_OAM, ADDR_OAM_15e813, CREDITS_OAM, scroll, STAY, Special::PLAIN};
+	return {frameset, CREDITS_OAM, sprites::TEMPLE, CREDITS_OAM, scroll, STAY, Special::PLAIN};
 }
 constexpr ObjAnim temple_big(uint16_t frameset, uint8_t next = STAY)
 {
-	return {frameset, CREDITS_OAM, ADDR_OAM_18c88a, BANK_OAM_18c88a, true, next, Special::PLAIN};
+	return {frameset, CREDITS_OAM, sprites::TEMPLE_BIG.addr, sprites::TEMPLE_BIG.bank, true, next, Special::PLAIN};
 }
 
 // UpdateTempleSceneObjAnimation: the temple's objects
@@ -88,7 +89,7 @@ constexpr ObjAnim TEMPLE_ANIMS[] = {
 
 constexpr ObjAnim prologue(uint16_t frameset, uint8_t next = STAY, Special special = Special::PLAIN)
 {
-	return {frameset, CREDITS_OAM, ADDR_OAM_15e44a, CREDITS_OAM, true, next, special};
+	return {frameset, CREDITS_OAM, sprites::PROLOGUE, CREDITS_OAM, true, next, special};
 }
 
 // Func_ac409: the prologue's objects
@@ -135,20 +136,20 @@ void SceneSprites::run(const void *machine_ptr, SceneObject obj)
 		++script_var;
 		if (script_var >= 30) {
 			script_var = 0;
-			play_sfx(mem_, SFX_138);
+			play_sfx(gb_, SFX_138);
 		}
 		break;
 	case Special::SFX_08E_EVERY_48:
 		++script_var;
 		if (script_var >= 0x30) {
 			script_var = 0;
-			play_sfx(mem_, SFX_08E);
+			play_sfx(gb_, SFX_08E);
 		}
 		break;
 	case Special::SFX_11A_EVERY_40:
 		++script_var;
 		if (script_var == 0x01)
-			play_sfx(mem_, SFX_11A);
+			play_sfx(gb_, SFX_11A);
 		else if (script_var >= 0x28)
 			script_var = 0;
 		break;
@@ -159,7 +160,7 @@ void SceneSprites::run(const void *machine_ptr, SceneObject obj)
 		break;
 	}
 
-	if (anim.next != STAY && mem_.ow_animation_finished() == 0xff) { // SetObjStateIfAnimationIsFinished
+	if (anim.next != STAY && map_.animation_finished() == 0xff) { // SetObjStateIfAnimationIsFinished
 		obj.start(anim.next);
 		run(machine_ptr, obj);
 		return;
@@ -168,11 +169,11 @@ void SceneSprites::run(const void *machine_ptr, SceneObject obj)
 		home::load_ow_sprite_with_scroll(gb_, anim.oam_bank, anim.oam, obj.oam());
 	else
 		home::load_ow_sprite(gb_, anim.oam_bank, anim.oam, obj.oam());
-	if (mem_.ow_animation_finished() == 0xff) {
+	if (map_.animation_finished() == 0xff) {
 		if (anim.special == Special::SFX_0F3_AT_END)
-			play_sfx(mem_, SFX_0F3);
+			play_sfx(gb_, SFX_0F3);
 		else if (anim.special == Special::SFX_0F4_AT_END)
-			play_sfx(mem_, SFX_0F4);
+			play_sfx(gb_, SFX_0F4);
 	}
 }
 
@@ -181,8 +182,8 @@ void SceneSprites::run(const void *machine_ptr, SceneObject obj)
 void SceneSprites::carry(SceneObject obj)
 {
 	uint8_t &phase = obj.script_var();
-	uint8_t frame = mem_.scene_wario_frame();
-	switch (mem_.scene_wario_state()) {
+	uint8_t frame = scene_wario_.frame();
+	switch (scene_wario_.state()) {
 	case SCENEWARIO_CARRY_WALK: { // .asm_ac254
 		if (phase > 1)
 			return;
@@ -205,8 +206,8 @@ void SceneSprites::carry(SceneObject obj)
 		if (frame != HANDS[i].frame)
 			return;
 		phase = i == 2 ? 0x80 : static_cast<uint8_t>(p + 1);
-		obj.y() = static_cast<uint8_t>(mem_.scene_wario_y_coord() + HANDS[i].dy);
-		obj.x() = static_cast<uint8_t>(mem_.scene_wario_x_coord() + HANDS[i].dx);
+		obj.y() = static_cast<uint8_t>(scene_wario_.y_coord() + HANDS[i].dy);
+		obj.x() = static_cast<uint8_t>(scene_wario_.x_coord() + HANDS[i].dx);
 		return;
 	}
 	default:

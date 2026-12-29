@@ -3,12 +3,13 @@
 #pragma once
 
 #include "map_part.hpp"
+#include "../data/overworld/temple_notes.hpp"
 
 namespace wl3::overworld {
 
 class TempleNotes : public MapPart {
 public:
-	explicit TempleNotes(GB *gb) : MapPart(gb, BANK_Func_15868e) {}
+	explicit TempleNotes(GB *gb) : MapPart(gb, code::TEMPLE_NOTES) {}
 
 	void update_notes(); // Func_15848a
 	void update_prologue_objects(); // Func_15868e

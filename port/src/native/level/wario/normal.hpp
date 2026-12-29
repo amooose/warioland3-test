@@ -3,6 +3,7 @@
 #pragma once
 
 #include "state.hpp"
+#include "../../data/named.hpp"
 
 namespace wl3::level::wario {
 
@@ -13,10 +14,10 @@ inline constexpr Look SWIMMING_LOOK = WARIO_LOOK(WarioSwimGfx, OAM_15254, OAM1);
 
 class Normal : protected WarioState {
 protected:
-	explicit Normal(GB *gb) : WarioState(gb, BANK_UpdateWarioStates_Group1) {}
+	explicit Normal(GB *gb) : WarioState(gb, rom::UPDATE_WARIO_STATES_GROUP1_BANK) {}
 
-	bool has(uint8_t power_up) const { return mem_.power_up_level() >= power_up; }
-	void face(bool right) { mem_.direction() = right ? DIRECTION_RIGHT : DIRECTION_LEFT; }
+	bool has(uint8_t power_up) const { return progress_.power_up_level() >= power_up; }
+	void face(bool right) { wario_.direction() = right ? DIRECTION_RIGHT : DIRECTION_LEFT; }
 
 	// -- On the ground ------------------------------------------------------
 
@@ -41,7 +42,7 @@ protected:
 	bool jumps_higher() const { return has(HIGH_JUMP_BOOTS) && held(PAD_UP); }
 	void rise_off_object()
 	{
-		if (mem_.is_on_steppable_object())
+		if (wario_.is_on_steppable_object())
 			move_y(-2);
 	}
 	// A jump or a fall by the d-pad, cut short once A is let go

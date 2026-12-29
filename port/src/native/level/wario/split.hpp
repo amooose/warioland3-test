@@ -3,12 +3,13 @@
 #pragma once
 
 #include "transformed.hpp"
+#include "../../data/named.hpp"
 
 namespace wl3::level::wario {
 
 class Split : Transformed {
 public:
-	explicit Split(GB *gb) : Transformed(gb, BANK_UpdateWarioStates_Group4) {}
+	explicit Split(GB *gb) : Transformed(gb, rom::UPDATE_WARIO_STATES_GROUP4_BANK) {}
 
 	void enter_hit();
 

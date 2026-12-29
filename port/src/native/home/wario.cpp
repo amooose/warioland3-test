@@ -19,68 +19,72 @@ void move_pos(Big16 &pos, int delta)
 
 void move_wario_x(GB *gb, int delta)
 {
-	Memory mem(gb);
-	mem.camera_x_delta() = static_cast<uint8_t>(mem.camera_x_delta() + delta);
-	move_pos(mem.wario_x(), delta);
+	const state::Camera camera(gb);
+	const state::Wario wario(gb);
+	camera.x_delta() = static_cast<uint8_t>(camera.x_delta() + delta);
+	move_pos(wario.x(), delta);
 }
 
 void move_wario_y(GB *gb, int delta, bool with_camera)
 {
-	Memory mem(gb);
+	const state::Camera camera(gb);
+	const state::Wario wario(gb);
 	if (with_camera)
-		mem.camera_y_delta() = static_cast<uint8_t>(mem.camera_y_delta() + delta);
-	move_pos(mem.wario_y(), delta);
+		camera.y_delta() = static_cast<uint8_t>(camera.y_delta() + delta);
+	move_pos(wario.y(), delta);
 }
 
 void clear_particles(GB *gb)
 {
-	fill(gb, &GameState(gb).particles(), 0, PARTICLE_STRUCT_LENGTH * MAX_NUM_PARTICLES + 2);
+	fill(gb, &state::Particles(gb).particles(), 0, PARTICLE_STRUCT_LENGTH * MAX_NUM_PARTICLES + 2);
 }
 
 void do_ground_shake(GB *gb, uint8_t frames)
 {
-	Memory mem(gb);
-	if (mem.ground_shake_counter())
+	const state::Camera camera(gb);
+	const state::Wario wario(gb);
+	if (camera.ground_shake_counter())
 		return;
-	mem.ground_shake_counter() = frames;
-	mem.is_wario_ground_shaking() = 0;
+	camera.ground_shake_counter() = frames;
+	wario.is_wario_ground_shaking() = 0;
 }
 
 void open_action_help(GB *gb)
 {
-	Memory mem(gb);
-	mem.state() = ST_ACTION_HELP;
-	mem.sub_state() = 0;
+	const state::Game game(gb);
+	game.state() = ST_ACTION_HELP;
+	game.sub_state() = 0;
 }
 
 namespace {
 
-bool falling(Memory mem)
+bool falling(GB *gb)
 {
-	return mem.jump_vel_index() >= FALLING_JUMP_VEL_INDEX;
+	return state::Wario(gb).jump_vel_index() >= FALLING_JUMP_VEL_INDEX;
 }
 
 } // namespace
 
 void cap_walk_vel(GB *gb)
 {
-	Memory mem(gb);
-	bool fall = falling(mem);
-	if (mem.walk_vel_index() >= (fall ? 0x08 : 0x10))
-		mem.walk_vel_index() = fall ? 0x04 : 0x0c;
+	const state::Wario wario(gb);
+	bool fall = falling(gb);
+	if (wario.walk_vel_index() >= (fall ? 0x08 : 0x10))
+		wario.walk_vel_index() = fall ? 0x04 : 0x0c;
 }
 
 void clear_transformation_values(GB *gb)
 {
-	Memory mem(gb);
-	if (mem.transformation() == TRANSFORMATION_BLIND) { // .RestoreBlindPalettes
-		apply_pals(gb, mem.bg_pals(), Palettes::BACKGROUND, 0, 8);
-		apply_pals(gb, mem.ob_pals(3), Palettes::SPRITES, 3, 4);
+	const state::Wario wario(gb);
+	const state::Screen screen(gb);
+	if (wario.transformation() == TRANSFORMATION_BLIND) { // .RestoreBlindPalettes
+		apply_pals(gb, screen.bg_pals(), Palettes::BACKGROUND, 0, 8);
+		apply_pals(gb, screen.ob_pals(3), Palettes::SPRITES, 3, 4);
 	}
-	zero(mem.invincible_counter(), mem.transformation(), mem.transformation_progress(), mem.sting_touch_state(),
-		mem.touch_state(), mem.spike_reaction(), mem.is_intangible(), mem.auto_move_state(), mem.invisible_frame(),
-		mem.swimming_direction_input());
-	mem.transformation_duration() = 0;
+	zero(wario.invincible_counter(), wario.transformation(), wario.transformation_progress(), wario.sting_touch_state(),
+		wario.touch_state(), wario.spike_reaction(), wario.is_intangible(), wario.auto_move_state(), wario.invisible_frame(),
+		wario.swimming_direction_input());
+	wario.transformation_duration() = 0;
 }
 
 } // namespace wl3::home

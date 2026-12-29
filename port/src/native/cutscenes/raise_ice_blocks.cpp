@@ -2,6 +2,7 @@
 
 #include "../home/ow.hpp"
 #include "loaders.hpp"
+#include "../data/cutscenes/raise_ice_blocks.hpp"
 
 namespace wl3::cutscenes {
 
@@ -23,7 +24,7 @@ private:
 // InitCutscene30, Func_9ded4
 void RaiseIceBlocks::load()
 {
-	home::load_far_tiles(gb_, BANK_LevelMainTiles7, ADDR_LevelMainTiles7);
+	home::load_far_tiles(gb_, rom::LEVEL_MAIN_TILES7.bank, rom::LEVEL_MAIN_TILES7.addr);
 	load_cutscenes8_5_gfx_vram1(gb_);
 	load_cutscene_bg_maps(gb_, 26);
 	clear_temp_pals(gb_);
@@ -43,19 +44,19 @@ void RaiseIceBlocks::play()
 	// .Func_9dfb6, .Func_9dfa6, .Func_9dfae: the bubbles up on even frames,
 	// gone at y $20
 	for (const SceneObject obj : {object(4), object(5), object(6)}) {
-		if (!obj.state() || (mem_.scene_frames() & 1))
+		if (!obj.state() || (map_.scene_frames() & 1))
 			continue;
 		if (--obj.y() == 0x20)
 			obj.state() = 0;
 	}
-	switch (mem_.scene_step()) {
+	switch (map_.scene_step()) {
 	case 0:
 		wait(30);
 		break;
 	case 1: // .Func_9df3c
 		clear_temp_bg_ob_pals(gb_);
-		load_pals1(BANK_Pals_b8500, ADDR_Pals_b8500);
-		load_pals2(BANK_Pals_b8500, ADDR_Pals_b8500);
+		load_pals1(pals::PLAY.bank, pals::PLAY.addr);
+		load_pals2(pals::PLAY.bank, pals::PLAY.addr);
 		advance();
 		break;
 	case 2: // Func_9cdbd
@@ -80,13 +81,13 @@ void RaiseIceBlocks::play()
 		wait(30);
 		break;
 	case 11: { // .Func_9df70: up a pixel every 8 frames, letting the bubbles go
-		if (mem_.scene_frames() & 0x07)
+		if (map_.scene_frames() & 0x07)
 			break;
 		uint8_t y = --object(3).y();
 		const int bubble = y == 0x48 ? 4 : y == 0x44 ? 5 : y == 0x3c ? 6 : 0;
 		if (bubble) {
 			object(bubble).y() = 0x04;
-			play_sfx(mem_, SFX_00F);
+			play_sfx(gb_, SFX_00F);
 			break;
 		}
 		if (y == 0x20)
@@ -112,14 +113,14 @@ void RaiseIceBlocks::draw_scene()
 			uint8_t s = obj.state();
 			if (!s)
 				break;
-			animate(obj, frameset(ADDR_Func_9f5a0__framesets, s));
+			animate(obj, frameset(frames::DRAW_SCENE, s));
 			if (obj.state() == 0x02) {
 				// .Func_9f5e5
 				uint8_t frame = object(2).frame();
 				uint8_t &hit = object(2).script_var();
 				if (!hit) {
 					if (frame == 0x03) {
-						play_sfx(mem_, SFX_0BA);
+						play_sfx(gb_, SFX_0BA);
 						hit = 1;
 					}
 				} else if (frame != 0x03) {
@@ -128,7 +129,7 @@ void RaiseIceBlocks::draw_scene()
 				if (next_state_when_done(obj, 0x03))
 					continue;
 			}
-			draw(obj, ADDR_OAM_be807);
+			draw(obj, sprites::DRAW_SCENE);
 			break;
 		}
 	}

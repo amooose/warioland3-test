@@ -1,5 +1,6 @@
 #include "cutscene.hpp"
 #include "loaders.hpp"
+#include "../data/cutscenes/sky_door.hpp"
 
 namespace wl3::cutscenes {
 
@@ -17,13 +18,13 @@ public:
 // InitCutscene4a, Func_9e438
 void SkyDoor::load()
 {
-	load_pals1(BANK_Pals_b83c0, ADDR_Pals_b83c0);
-	load_pals2(BANK_Pals_b9040, ADDR_Pals_b9040);
+	load_pals1(pals::LOAD.bank, pals::LOAD.addr);
+	load_pals2(pals::LOAD_2.bank, pals::LOAD_2.addr);
 	load_cutscenes7_10_gfx(gb_);
 	load_cutscene_bg_maps(gb_, 17);
 	place(object(2), 0x40, 0xb0, 0x02);
 	place(object(3), 0x44, 0x50, 0x01);
-	animate_all({object(2), object(3)}, ADDR_Func_9f7bb__framesets, ADDR_OAM_bee6e);
+	animate_all({object(2), object(3)}, frames::LOAD, sprites::LOAD);
 }
 
 void SkyDoor::play()
@@ -32,10 +33,10 @@ void SkyDoor::play()
 		if (object(2).frame() != f)
 			return;
 		if (sfx)
-			play_sfx(mem_, sfx);
+			play_sfx(gb_, sfx);
 		advance();
 	};
-	switch (mem_.scene_step()) {
+	switch (map_.scene_step()) {
 	case 0:
 		wait(30);
 		break;
@@ -66,7 +67,7 @@ void SkyDoor::play()
 		return;
 	}
 	// Func_9f7bb
-	animate_all({object(2), object(3)}, ADDR_Func_9f7bb__framesets, ADDR_OAM_bee6e);
+	animate_all({object(2), object(3)}, frames::LOAD, sprites::LOAD);
 }
 
 } // namespace

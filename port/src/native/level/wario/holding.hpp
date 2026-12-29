@@ -41,8 +41,8 @@ private:
 	void handle_standing_input();
 	void handle_walking_input();
 
-	bool is_heavy() const { return mem_.grab_state() & (1 << GRAB_HEAVY_F); }
-	void set_grab(uint8_t state) { mem_.grab_state() = static_cast<uint8_t>((mem_.grab_state() & GRAB_FLAGS_MASK) + state); }
+	bool is_heavy() const { return wario_.grab_state() & (1 << GRAB_HEAVY_F); }
+	void set_grab(uint8_t state) { wario_.grab_state() = static_cast<uint8_t>((wario_.grab_state() & GRAB_FLAGS_MASK) + state); }
 	// Without the object any more, he just stands there
 	bool lost_it();
 };

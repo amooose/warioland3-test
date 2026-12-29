@@ -89,7 +89,7 @@ PORT_EX(CopyHLToDE, 0, 0)
 // before switching back.
 static void far_copy_regs(GB *gb)
 {
-	uint8_t bank = wl3::Memory(gb).rom_bank();
+	uint8_t bank = wl3::state::Game(gb).rom_bank();
 	uint16_t hl = REG_HL(gb), de = REG_DE(gb);
 	uint32_t n = bc_count(gb);
 	far_copy(gb, hl, de, n);
@@ -117,7 +117,7 @@ PORT_EX(Decompress, 0, 0)
 
 PORT_EX(FarDecompress, 0, 0)
 {
-	uint8_t bank = wl3::Memory(gb).rom_bank();
+	uint8_t bank = wl3::state::Game(gb).rom_bank();
 	decompressed(gb, far_decompress(gb, REG_HL(gb), REG_BC(gb)));
 	gb->cpu.a = bank; // pop af: the entry's flags too
 }
@@ -133,7 +133,7 @@ PORT_EX(ClearVirtualOAM, 0, 0)
 
 PORT_EX(ClearUnusedVirtualOAM, 0, 0)
 {
-	uint8_t used = wl3::Memory(gb).virtual_oam_byte_size();
+	uint8_t used = wl3::state::Sprites(gb).virtual_oam_byte_size();
 	int sprites = clear_unused_virtual_oam(gb);
 	SET_HL(gb, static_cast<uint16_t>(((wVirtualOAM & 0xff00) | used) + sprites * 4));
 	if (sprites)
@@ -184,7 +184,7 @@ PORT_EX(ClearVRAM, 0, 0)
 {
 	clear_vram(gb);
 	gb->cpu.a = 0;
-	if (!wl3::Memory(gb).cgb()) {
+	if (!wl3::state::Game(gb).cgb()) {
 		gb->cpu.f = FLAG_Z | FLAG_H; // and a
 		return;
 	}
@@ -211,6 +211,6 @@ PORT_EX(DisableLCD, 0, 0)
 		gb->cpu.f = static_cast<uint8_t>((gb->cpu.f & FLAG_C) | FLAG_Z | FLAG_H); // bit
 		return;
 	}
-	gb->cpu.a = wl3::Memory(gb).temp_ie();
+	gb->cpu.a = wl3::state::Game(gb).temp_ie();
 	gb->cpu.f = FLAG_Z; // xor a
 }

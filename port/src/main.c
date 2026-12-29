@@ -422,6 +422,7 @@ static void usage(const char *argv0)
 		"  --fuzz-variants N     variations per seed (default 200)\n"
 		"  --fuzz-routine LABELS fuzz only these routines (comma-separated)\n"
 		"  --fuzz-shard I/N      fuzz only every Nth ported routine, from the Ith\n"
+		"  --fuzz-aim            aim at what the fuzzing hasn't reached (for long runs)\n"
 		"  --fuzz-verbose        list the asm instructions the fuzzing never executed\n"
 		"  --trace-write PATH    replay --input in the asm and write its per-frame trace\n"
 		"  --trace-check PATH    replay --input with the ported routines and compare\n"
@@ -626,6 +627,7 @@ int main(int argc, char **argv)
 				return 1;
 			}
 		}
+		else if (!strcmp(a, "--fuzz-aim")) fuzz_set_aim();
 		else if (!strcmp(a, "--fuzz-verbose")) fuzz_verbose = true;
 		else if (!strcmp(a, "--trace")) fe.trace = true;
 		else if (!strcmp(a, "--hook-report") && next) hook_report_path = argv[++i];

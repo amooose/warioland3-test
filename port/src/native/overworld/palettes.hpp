@@ -4,6 +4,7 @@
 #pragma once
 
 #include "map_part.hpp"
+#include "../data/named.hpp"
 
 namespace wl3::overworld {
 
@@ -37,7 +38,7 @@ public:
 
 class Palettes : public MapPart {
 public:
-	explicit Palettes(GB *gb) : MapPart(gb, BANK_DayNightTransition) {}
+	explicit Palettes(GB *gb) : MapPart(gb, rom::DAY_NIGHT_TRANSITION_BANK) {}
 
 	void day_night(); // DayNightTransition
 	void to_daytime(); // Func_84b97

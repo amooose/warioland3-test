@@ -19,7 +19,7 @@ protected:
 	static void set_state(SceneObject obj, uint8_t state) { obj.start(state); }
 	// The scene objects, 1 to 15; 0 is the "current" one's place, used as
 	// one more
-	SceneObject object(int n) const { return mem_.scene_object(n); }
+	SceneObject object(int n) const { return scene_objects_.object(n); }
 	SceneObject cur_object() const { return object(0); }
 	// ApplyOWMovement(_Mirrored): obj's next step along the ROM's movement
 	// data; whether still moving
@@ -41,7 +41,7 @@ protected:
 	{
 		if (vram1)
 			set_vram1(true);
-		mem_.temp_bank() = bank;
+		game_.temp_bank() = bank;
 		home::decompress(gb_, RomPtr(gb_, bank, src), dest);
 		if (vram1)
 			set_vram1(false);
@@ -49,6 +49,24 @@ protected:
 
 	GB *gb_;
 	Memory mem_;
+	state::Animation animation_{gb_};
+	state::Collection collection_{gb_};
+	state::Game game_{gb_};
+	state::Input input_{gb_};
+	state::Map map_{gb_};
+	state::MapBars map_bars_{gb_};
+	state::MapPals map_pals_{gb_};
+	state::MapPath map_path_{gb_};
+	state::MapWario map_wario_{gb_};
+	state::Progress progress_{gb_};
+	state::SceneObjects scene_objects_{gb_};
+	state::SceneWario scene_wario_{gb_};
+	state::Screen screen_{gb_};
+	state::Sound sound_{gb_};
+	state::Sprites sprites_state_{gb_};
+	state::Temple temple_{gb_};
+	state::Text text_{gb_};
+	state::VBlank vblank_{gb_};
 	Display display_{gb_};
 	Routines routines_;
 };

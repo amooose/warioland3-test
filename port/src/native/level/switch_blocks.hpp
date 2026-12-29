@@ -3,12 +3,13 @@
 #pragma once
 
 #include "level_part.hpp"
+#include "../data/named.hpp"
 
 namespace wl3::level {
 
 class SwitchBlocks : public LevelPart {
 public:
-	explicit SwitchBlocks(GB *gb) : LevelPart(gb, BANK_UpdateSwitchableBlocks) {}
+	explicit SwitchBlocks(GB *gb) : LevelPart(gb, rom::UPDATE_SWITCHABLE_BLOCKS_BANK) {}
 
 	void update(); // turns them all over in the map, if the switch was
 

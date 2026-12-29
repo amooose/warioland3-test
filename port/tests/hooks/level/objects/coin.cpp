@@ -31,4 +31,4 @@ PORT_LOCAL_EX(CoinFunc, State14, 0, ALL_REGISTERS) { Coin(gb).bounce(true); }
 PORT_LOCAL_EX(CoinFunc, State15, 0, ALL_REGISTERS) { Coin(gb).bounce(false); }
 PORT_LOCAL_EX(CoinFunc, State16, 0, ALL_REGISTERS) { Coin(gb).rest(0x17); }
 PORT_LOCAL_EX(CoinFunc, State17, 0, ALL_REGISTERS) { Coin(gb).flicker(); }
-PORT_LOCAL_EX(CoinFunc, State18, 0, ALL_REGISTERS) { wl3::Memory mem(gb); mem.cur_obj_flags() = 0; }
+PORT_LOCAL_EX(CoinFunc, State18, 0, ALL_REGISTERS) { wl3::Memory mem(gb); wl3::state::Object(gb).flags() = 0; }

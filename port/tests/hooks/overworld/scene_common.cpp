@@ -12,8 +12,8 @@ PORT_EX(ApplySceneWarioMovementLeft, 0, ALL_REGISTERS) { SceneCommon(gb).walk(fa
 PORT_EX(ClearGeneralSceneRAM, 0, ALL_REGISTERS) { SceneCommon(gb).clear_scene_ram(); }
 PORT_EX(ClearSceneObjsRAM, 0, ALL_REGISTERS) { SceneCommon(gb).clear_scene_objs(); }
 PORT_EX(VBlank_PrologueEpilogue, 0, ALL_REGISTERS) { SceneCommon(gb).set_vblank(); }
-PORT_EX(Func_ac9e4, 0, ALL_REGISTERS) { SceneCommon(gb).set_pal_config(wl3::Memory(gb).ob_pal_config(), REG_DE(gb)); }
-PORT_EX(Func_ac9e9, 0, ALL_REGISTERS) { SceneCommon(gb).set_pal_config(wl3::Memory(gb).bg_pal_config(), REG_DE(gb)); }
+PORT_EX(Func_ac9e4, 0, ALL_REGISTERS) { SceneCommon(gb).set_pal_config(wl3::state::MapPals(gb).objects(), REG_DE(gb)); }
+PORT_EX(Func_ac9e9, 0, ALL_REGISTERS) { SceneCommon(gb).set_pal_config(wl3::state::MapPals(gb).bg(), REG_DE(gb)); }
 PORT_EX(Func_aca09, 0, ALL_REGISTERS) { SceneCommon(gb).copy_temp_pals(); }
 PORT_EX(Func_aca20, 0, ALL_REGISTERS) { SceneCommon(gb).white_pals(wTempPals1); } // unreferenced
 PORT_EX(Func_aca25, 0, ALL_REGISTERS) { SceneCommon(gb).white_pals(wTempPals2); }

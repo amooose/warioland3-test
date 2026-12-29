@@ -33,7 +33,7 @@ constexpr uint8_t SMASH_FRAMES = 0x1b;
 
 bool Holding::lost_it()
 {
-	if (mem_.grab_state())
+	if (wario_.grab_state())
 		return false;
 	OnFoot(gb_).enter_standing();
 	return true;
@@ -41,20 +41,20 @@ bool Holding::lost_it()
 
 void Holding::let_go_and_jump()
 {
-	mem_.grab_state() = 0;
+	wario_.grab_state() = 0;
 	InAir(gb_).jump();
 }
 
 void Holding::enter_picking_up()
 {
 	play_sfx(SFX_GRAB);
-	mem_.wario_state() = WST_PICKING_UP;
+	wario_.state() = WST_PICKING_UP;
 	reset_state_counters();
 	reset_anim();
 	stand_collision_box();
 	load_gfx(THROWING_LOOK.gfx_bank, THROWING_LOOK.gfx);
 	set_oam(THROWING_LOOK.oam_bank, THROWING_LOOK.oam);
-	if (mem_.wario_slope_interaction() & (facing_right() ? RIGHT_SLOPE : LEFT_SLOPE)) { // uphill
+	if (wario_.slope_interaction() & (facing_right() ? RIGHT_SLOPE : LEFT_SLOPE)) { // uphill
 		enter_standing();
 		return;
 	}
@@ -70,7 +70,7 @@ void Holding::update_picking_up()
 	}
 	if (lost_it())
 		return;
-	if ((mem_.grab_state() & GRAB_STATE_MASK) == GRAB_UNK_02 || anim_and_ended(OAM1))
+	if ((wario_.grab_state() & GRAB_STATE_MASK) == GRAB_UNK_02 || anim_and_ended(OAM1))
 		enter_standing();
 }
 
@@ -80,8 +80,8 @@ void Holding::enter_standing()
 {
 	if (lost_it())
 		return;
-	mem_.wario_state() = WST_GRAB_IDLING;
-	zero(mem_.is_smash_attacking(), mem_.is_crouching());
+	wario_.state() = WST_GRAB_IDLING;
+	zero(wario_.is_smash_attacking(), wario_.is_crouching());
 	reset_jump();
 	reset_state_counters();
 	set_grab(GRAB_IDLE);
@@ -121,8 +121,8 @@ void Holding::handle_standing_input()
 
 void Holding::enter_walking()
 {
-	mem_.wario_state() = WST_GRAB_WALKING;
-	mem_.sfx_loop_counter() = 0;
+	wario_.state() = WST_GRAB_WALKING;
+	sound_.sfx_loop_counter() = 0;
 	stand_collision_box();
 	face(held(PAD_RIGHT));
 	animate(WALKING);
@@ -132,7 +132,7 @@ void Holding::update_walking()
 {
 	if (room_transition_check() || !still_in(WST_GRAB_WALKING))
 		return;
-	if (!mem_.grab_state()) {
+	if (!wario_.grab_state()) {
 		OnFoot(gb_).start_walking();
 		return;
 	}
@@ -180,7 +180,7 @@ void Holding::handle_walking_input()
 		return;
 	walk_with_velocity(right);
 
-	const uint8_t slope = mem_.wario_slope_interaction();
+	const uint8_t slope = wario_.slope_interaction();
 	const bool uphill = slope && (slope & RIGHT_SLOPE ? right : !right);
 	if (uphill && is_heavy())
 		cap_walk(0x04, 0x00);
@@ -195,9 +195,9 @@ void Holding::handle_walking_input()
 void Holding::jump()
 {
 	play_sfx(SFX_JUMP);
-	mem_.jump_vel_index() = 0;
-	mem_.is_smash_attacking() = FALSE;
-	mem_.jump_vel_table() = jumps_higher() ? JUMP_VEL_HIGH_JUMP : JUMP_VEL_NORMAL;
+	wario_.jump_vel_index() = 0;
+	wario_.is_smash_attacking() = FALSE;
+	wario_.jump_vel_table() = jumps_higher() ? JUMP_VEL_HIGH_JUMP : JUMP_VEL_NORMAL;
 	enter_airborne();
 }
 
@@ -210,11 +210,11 @@ void Holding::fall()
 
 void Holding::enter_airborne()
 {
-	mem_.wario_state() = WST_GRAB_AIRBORNE;
+	wario_.state() = WST_GRAB_AIRBORNE;
 	reset_state_counters();
 	stand_collision_box();
 	animate(AIRBORNE_LOOK, JUMPING);
-	if (mem_.is_on_steppable_object())
+	if (wario_.is_on_steppable_object())
 		update_airborne();
 }
 
@@ -222,15 +222,15 @@ void Holding::update_airborne()
 {
 	if (room_transition_check() || !still_in(WST_GRAB_AIRBORNE))
 		return;
-	if (mem_.water_interaction()) {
+	if (blocks_state_.water_interaction()) {
 		Swimming(gb_).fall_in();
 		return;
 	}
-	if (!mem_.grab_state()) {
+	if (!wario_.grab_state()) {
 		InAir(gb_).fall();
 		return;
 	}
-	if (mem_.is_in_sand()) {
+	if (wario_.is_in_sand()) {
 		go(SINK_IN_SAND);
 		return;
 	}
@@ -246,7 +246,7 @@ void Holding::update_airborne()
 		cap_walk(0x08, 0x04);
 	if (rising()) {
 		if (up_collision())
-			mem_.jump_vel_index() = FALLING_JUMP_VEL_INDEX;
+			wario_.jump_vel_index() = FALLING_JUMP_VEL_INDEX;
 		return;
 	}
 	const bool on_ground = airborne_collision();
@@ -261,11 +261,11 @@ void Holding::update_airborne()
 void Holding::land()
 {
 	home::trigger_floor_transition(gb_);
-	if (!mem_.floor_transition_dir())
+	if (!room_.floor_transition_dir())
 		play_sfx(SFX_LAND);
 	reset_jump();
-	mem_.walk_vel_index() = 0;
-	if (mem_.is_smash_attacking())
+	wario_.walk_vel_index() = 0;
+	if (wario_.is_smash_attacking())
 		smash_ground();
 	else
 		enter_standing();
@@ -280,8 +280,8 @@ void Holding::smash_ground()
 		play_sfx(SFX_GROUND_POUND);
 		animate(POUNDING);
 	}
-	mem_.is_smash_attacking() = 0x81;
-	mem_.wario_state() = WST_GRAB_SMASH_ATTACKING;
+	wario_.is_smash_attacking() = 0x81;
+	wario_.state() = WST_GRAB_SMASH_ATTACKING;
 	reset_state_counters();
 	stand_collision_box();
 }
@@ -293,7 +293,7 @@ void Holding::update_smashing()
 	anim(OAM1);
 	if (inc_counter() < SMASH_FRAMES)
 		return;
-	mem_.is_smash_attacking() = FALSE;
+	wario_.is_smash_attacking() = FALSE;
 	enter_standing();
 }
 
@@ -302,7 +302,7 @@ void Holding::update_smashing()
 void Holding::enter_charging()
 {
 	play_sfx(SFX_02C);
-	mem_.wario_state() = WST_THROW_CHARGING;
+	wario_.state() = WST_THROW_CHARGING;
 	reset_state_counters();
 	set_grab(GRAB_CHARGE_THROW);
 	animate(THROWING_LOOK, CHARGING);
@@ -324,8 +324,8 @@ void Holding::update_charging()
 
 void Holding::enter_charged()
 {
-	mem_.wario_state() = WST_THROW_FULLY_CHARGED;
-	mem_.sfx_loop_counter() = 0;
+	wario_.state() = WST_THROW_FULLY_CHARGED;
+	sound_.sfx_loop_counter() = 0;
 	reset_state_counters();
 	set_grab(GRAB_THROW_FULLY_CHARGED);
 	animate(CHARGED);
@@ -336,8 +336,8 @@ void Holding::update_charged()
 	sfx_loop(30, SFX_FULLY_CHARGED_THROW);
 	if (lost_it())
 		return;
-	if ((mem_.grab_state() & GRAB_STATE_MASK) != GRAB_HOLD_FULL_CHARGE && first_animation_ended()) {
-		mem_.wario_state_counter() = 1;
+	if ((wario_.grab_state() & GRAB_STATE_MASK) != GRAB_HOLD_FULL_CHARGE && first_animation_ended()) {
+		wario_.state_counter() = 1;
 		set_grab(GRAB_HOLD_FULL_CHARGE);
 		reset_anim();
 		change_animation(HOLDING_CHARGE);
@@ -355,13 +355,13 @@ void Holding::throw_it(Animation animation, uint8_t strength)
 {
 	animate(animation);
 	set_grab(strength);
-	mem_.wario_state() = WST_THROWING;
+	wario_.state() = WST_THROWING;
 	reset_state_counters();
 }
 
 void Holding::throw_in_air()
 {
-	mem_.wario_state() = WST_THROWING_AIRBORNE;
+	wario_.state() = WST_THROWING_AIRBORNE;
 	set_grab(GRAB_THROW);
 	reset_state_counters();
 	animate(THROWING_IN_AIR);
@@ -369,10 +369,10 @@ void Holding::throw_in_air()
 
 bool Holding::throw_finished()
 {
-	if (mem_.grab_state()) {
+	if (wario_.grab_state()) {
 		if (!anim_and_ended(OAM1))
 			return false;
-		mem_.grab_state() = 0;
+		wario_.grab_state() = 0;
 	}
 	return true;
 }

@@ -2,6 +2,7 @@
 // can break. It walks after him, up steps and walls, and is stunned for a
 // moment where it lands.
 #include "../object_engine/shared_states.hpp"
+#include "../../data/level/enemies/robo_mouse.hpp"
 
 namespace wl3::level {
 
@@ -39,7 +40,7 @@ private:
 	Side facing() const { return facing_right() ? RIGHT : LEFT; }
 	bool wario_to_right() const
 	{
-		return static_cast<uint8_t>(screen_x() + 42) < static_cast<uint8_t>(mem_.wario_screen_x_pos() + 42);
+		return static_cast<uint8_t>(screen_x() + 42) < static_cast<uint8_t>(wario_.screen_x_pos() + 42);
 	}
 	void face(Side side)
 	{
@@ -64,9 +65,9 @@ void RoboMouse::init()
 	set_update(APPEAR);
 	// (the original means to set the flag of that name in the flags)
 	substate() = (substate() & ~OBJSUBFLAG_UNINITIALISED) | OBJFLAG_INVISIBLE;
-	mem_.cur_obj_coll_box_right() = 11;
-	mem_.cur_obj_coll_box_left() = static_cast<uint8_t>(-12);
-	mem_.cur_obj_coll_box_bottom() = static_cast<uint8_t>(-4);
+	object_.coll_box_right() = 11;
+	object_.coll_box_left() = static_cast<uint8_t>(-12);
+	object_.coll_box_bottom() = static_cast<uint8_t>(-4);
 }
 
 void RoboMouse::appear()
@@ -111,12 +112,12 @@ void RoboMouse::run(uint8_t which)
 	case TURNING_LEFT:
 		if (!count_down())
 			return;
-		set_frameset(which == TURNING_RIGHT ? ADDR_Frameset_691de : ADDR_Frameset_69220);
+		set_frameset(which == TURNING_RIGHT ? frames::RUN_TURNING_RIGHT : frames::RUN_NOT_TURNING_RIGHT);
 		state() = OBJSTATE_WALK;
 		return;
 	case LOOK_ROUND:
 		state() = LOOKING_ROUND;
-		set_frameset(facing_right() ? ADDR_Frameset_691fb : ADDR_Frameset_69200);
+		set_frameset(facing_right() ? frames::RUN_RIGHT : frames::RUN_LEFT);
 		return;
 	case LOOKING_ROUND: return;
 
@@ -156,8 +157,8 @@ void RoboMouse::walk()
 	if (!walk_on_floor())
 		return;
 	var2() = 2;
-	const uint16_t climbing = facing_right() ? ADDR_Frameset_691e5 : ADDR_Frameset_69213;
-	if (mem_.cur_obj_frameset_ptr() != (climbing & 0xff))
+	const uint16_t climbing = facing_right() ? frames::WALK_RIGHT : frames::WALK_LEFT;
+	if (object_.frameset_ptr() != (climbing & 0xff))
 		set_frameset(climbing);
 }
 
@@ -176,17 +177,17 @@ bool RoboMouse::walk_on_floor()
 		stand();
 		return false;
 	}
-	y() = mem_.pos_y();
+	y() = blocks_state_.pos_y();
 	if (under == 0x10)
 		return false;
-	mem_.pos_x() = static_cast<uint16_t>(side == RIGHT ? x() + 7 : x() - 8);
+	blocks_state_.pos_x() = static_cast<uint16_t>(side == RIGHT ? x() + 7 : x() - 8);
 	if (!floor()) {
 		state() = by_side(side, OBJSTATE_22, OBJSTATE_23);
 		return true;
 	}
 	break_blocks(side, side == RIGHT ? 11 : 12);
 	look_at(y() - 4, side == RIGHT ? x() + 19 : x() - 20);
-	mem_.block_func_special_collision() = COLLISION_ROBO_MOUSE_FREE;
+	blocks_state_.block_func_special_collision() = COLLISION_ROBO_MOUSE_FREE;
 	if (!wall())
 		return false;
 	y() = static_cast<uint16_t>(y() - 6);
@@ -197,10 +198,10 @@ bool RoboMouse::walk_on_floor()
 // At its feet, its middle and its head
 void RoboMouse::break_blocks(Side side, uint8_t distance)
 {
-	mem_.pos_x() = static_cast<uint16_t>(side == RIGHT ? x() + distance : x() - distance);
+	blocks_state_.pos_x() = static_cast<uint16_t>(side == RIGHT ? x() + distance : x() - distance);
 	for (uint8_t height : {4, 20, 36}) {
-		mem_.pos_y() = static_cast<uint16_t>(y() - height);
-		mem_.block_func_special_collision() = COLLISION_ROBO_MOUSE_BREAK;
+		blocks_state_.pos_y() = static_cast<uint16_t>(y() - height);
+		blocks_state_.block_func_special_collision() = COLLISION_ROBO_MOUSE_BREAK;
 		hpos_block_unk4();
 	}
 }
@@ -220,14 +221,14 @@ void RoboMouse::recover()
 		fall_if_no_floor(OBJSTATE_STANDING_FALL_START);
 		return;
 	}
-	const Side wario = mem_.wario_x() < x() ? LEFT : RIGHT;
+	const Side wario = wario_.x() < x() ? LEFT : RIGHT;
 	if (wario == facing()) {
 		walk_again();
 		return;
 	}
 	state() = wario == LEFT ? TURNING_LEFT : TURNING_RIGHT;
 	face(wario);
-	set_frameset(wario == LEFT ? ADDR_Frameset_691f2 : ADDR_Frameset_69227);
+	set_frameset(wario == LEFT ? frames::RECOVER_LEFT : frames::RECOVER_NOT_LEFT);
 	state_duration() = 49;
 	set_interaction(OBJ_INTERACTION_ROBO_MOUSE);
 }
@@ -248,11 +249,11 @@ void RoboMouse::pounded()
 {
 	if (flags() & OBJFLAG_NO_COLLISION) { // he smashed the ground: it flips over
 		flags() &= ~(OBJFLAG_NO_COLLISION | OBJFLAG_PRIORITY);
-		set_frameset(facing_right() ? ADDR_Frameset_69205 : ADDR_Frameset_6920c);
+		set_frameset(facing_right() ? frames::POUNDED_RIGHT : frames::POUNDED_LEFT);
 		state_duration() = 60;
 		set_interaction(ON_ITS_BACK);
 		play_sfx(SFX_VANISH);
-		create_object_here(ADDR_ObjParams_StarsAbove);
+		create_object_here(rom::OBJ_PARAMS_STARS_ABOVE);
 		run(wario_to_right() ? OBJSTATE_24 : OBJSTATE_25);
 		return;
 	}
@@ -268,7 +269,7 @@ void RoboMouse::pounded()
 
 void RoboMouse::sink()
 {
-	if (!(mem_.global_counter() & 1))
+	if (!(game_.global_counter() & 1))
 		move_down();
 	look_at(y(), x());
 	if (landing_floor())

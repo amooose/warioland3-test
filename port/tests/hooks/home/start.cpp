@@ -34,7 +34,7 @@ PORT_LOCAL_EX(InitWithoutDemoPowerUpReset, GameLoop, HOOK_MANUAL_RET, ALL_REGIST
 PORT_LOCAL_EX(InitWithoutDemoPowerUpReset, after_halt, HOOK_MANUAL_RET, ALL_REGISTERS) { JUMP_TO(WAIT_VBLANK_EXEC); }
 PORT_LOCAL_EX(InitWithoutDemoPowerUpReset, wait_vblank_exec, HOOK_MANUAL_RET, ALL_REGISTERS)
 {
-	if (!wl3::Memory(gb).vblank_func_executed()) {
+	if (!wl3::state::VBlank(gb).vblank_func_executed()) {
 		// not yet: back here, with interrupts serviced in between
 		JUMP_TO(WAIT_VBLANK_EXEC);
 		return;
@@ -51,7 +51,7 @@ PORT_EX(Start, HOOK_MANUAL_RET, ALL_REGISTERS)
 }
 PORT_EX(Init, HOOK_MANUAL_RET, ALL_REGISTERS)
 {
-	wl3::Memory(gb).demo_power_up() = 0; // the first demo again
+	wl3::state::ActionHelp(gb).demo_power_up() = 0; // the first demo again
 	JUMP_TO(ADDR_InitWithoutDemoPowerUpReset);
 }
 PORT_EX(InitWithoutDemoPowerUpReset, HOOK_MANUAL_RET, ALL_REGISTERS)
@@ -65,23 +65,25 @@ PORT_EX(HandleSound, 0, ALL_REGISTERS) { Game(gb).play_requested_sounds(); }
 // unreferenced
 PORT_EX(UnreferencedMuteSound, 0, ALL_REGISTERS)
 {
+	const wl3::state::Sound sound(gb);
 	wl3::Memory mem(gb);
-	if (mem.sound_muted())
+	if (sound.sound_muted())
 		return;
-	mem.sfx() = 0;
+	sound.sfx() = 0;
 	wl3::audio::turn_music_off(gb);
 	wl3::audio::turn_off_sfx(gb, SOUND_OFF);
 	wl3::audio::update(gb);
-	mem.sound_muted() = TRUE;
+	sound.sound_muted() = TRUE;
 }
 
 // unreferenced
 PORT_EX(UnreferencedUnmuteSound, 0, ALL_REGISTERS)
 {
+	const wl3::state::Sound sound(gb);
 	wl3::Memory mem(gb);
-	if (!mem.sound_muted())
+	if (!sound.sound_muted())
 		return;
-	mem.sound_muted() = 0;
-	mem.sfx() = 0;
-	wl3::audio::play_new_music_set_noise(gb, mem.music_id_backup());
+	sound.sound_muted() = 0;
+	sound.sfx() = 0;
+	wl3::audio::play_new_music_set_noise(gb, sound.music_id_backup());
 }

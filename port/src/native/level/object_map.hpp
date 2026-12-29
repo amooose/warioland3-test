@@ -12,12 +12,13 @@
 
 #include "level_part.hpp"
 #include "../home/object_pos.hpp"
+#include "../data/named.hpp"
 
 namespace wl3::level {
 
 class ObjectMap : public LevelPart {
 public:
-	explicit ObjectMap(GB *gb) : LevelPart(gb, BANK_SpawnRowEdgeObjects) {}
+	explicit ObjectMap(GB *gb) : LevelPart(gb, rom::SPAWN_ROW_EDGE_OBJECTS_BANK) {}
 
 	// -- Spawning --
 	void spawn_in_view(); // all round the screen, as a room starts

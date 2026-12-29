@@ -24,8 +24,8 @@ PORT_EX(Func_85145, 0, ALL_REGISTERS) { Palettes(gb).fade_to_next_map_step(); }
 PORT_EX(Func_8518c, 0, ALL_REGISTERS) { Palettes(gb).fade_bg_to_next_map_step(); }
 PORT_EX(_PrologueFade, 0, ALL_REGISTERS) { Palettes(gb).prologue_fade(); }
 PORT_EX(ApplyPalConfig_Bank21, 0, ALL_REGISTERS) { wl3::home::apply_pal_config(gb, wl3::PalConfig(gb, REG_HL(gb))); }
-PORT_EX(ApplyPalConfig1, 0, ALL_REGISTERS) { wl3::home::apply_pal_config(gb, wl3::Memory(gb).bg_pal_config()); }
-PORT_EX(ApplyPalConfig2, 0, ALL_REGISTERS) { wl3::home::apply_pal_config(gb, wl3::Memory(gb).ob_pal_config()); }
+PORT_EX(ApplyPalConfig1, 0, ALL_REGISTERS) { wl3::home::apply_pal_config(gb, wl3::state::MapPals(gb).bg()); }
+PORT_EX(ApplyPalConfig2, 0, ALL_REGISTERS) { wl3::home::apply_pal_config(gb, wl3::state::MapPals(gb).objects()); }
 PORT_EX(LoadOWStarIndicatorPals, 0, ALL_REGISTERS) { Palettes(gb).star_indicator_pals(); }
 PORT_EX(Func_854ee, 0, ALL_REGISTERS) { Palettes(gb).update_tiles(REG_HL(gb)); }
 PORT_EX(Func_85a68, 0, ALL_REGISTERS) { Palettes(gb).freeze_column(wl3::overworld::ice_stream(gb, 0)); }

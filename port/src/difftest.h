@@ -15,6 +15,13 @@ bool difftest_run(GB *gb, const InputScript *input, int end_frame);
 // times each global ROM label was entered, one "<name> <count>" per line.
 bool coverage_run(GB *gb, const InputScript *input, int end_frame, const char *out_path);
 
+// --fuzz-aim (see difftest.c), and what the asm between aim_lo and aim_hi
+// read, as in GB.test.read_log, and compared
+void fuzz_set_aim(void);
+extern uint16_t aim_lo, aim_hi;
+extern uint32_t aim_reads[256];
+extern int aim_nreads, aim_nvalues;
+extern uint8_t aim_values[256];
 void fuzz_configure(int variants, const char *only, int shard_i, int shard_n, bool verbose);
 bool fuzz_run(GB *gb, const InputScript *input, int end_frame);
 

@@ -5,6 +5,7 @@
 
 #include "../menu_object.hpp"
 #include "../routines.hpp"
+#include "../data/named.hpp"
 
 namespace wl3::title {
 
@@ -25,6 +26,12 @@ protected:
 
 	GB *gb_;
 	Memory mem_;
+	state::ActionHelp action_help_{gb_};
+	state::Game game_{gb_};
+	state::Input input_{gb_};
+	state::Progress progress_{gb_};
+	state::Screen screen_{gb_};
+	state::Sound sound_{gb_};
 	Display display_{gb_};
 	Routines routines_;
 };
@@ -92,11 +99,14 @@ private:
 	// time_attack_description.asm
 	void init_time_attack_description(); // InitTimeAttackDescription
 	void time_attack_description(); // TimeAttackDescription
+	state::Animation animation_{gb_};
+	state::Intro intro_{gb_};
+	state::Save save_{gb_};
 };
 
 class GameOver : public Screen {
 public:
-	explicit GameOver(GB *gb) : Screen(gb, BANK__GameOverStateTable) {}
+	explicit GameOver(GB *gb) : Screen(gb, rom::GAME_OVER_STATE_TABLE_BANK) {}
 
 	void run_state(); // _GameOverStateTable
 	void load_hidden_figure_gfx(); // LoadHiddenFigureGfx (for the final battle)

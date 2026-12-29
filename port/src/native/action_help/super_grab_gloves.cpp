@@ -7,12 +7,12 @@ namespace wl3::action_help {
 void SuperGrabGlovesDemo::run()
 {
 	run_state();
-	if (mem_.action_help_blacked_out())
+	if (action_help_.blacked_out())
 		return;
-	if (!mem_.action_help_frozen()) {
+	if (!action_help_.frozen()) {
 		animate_object(enemy());
 		animate_wario(0x05);
-		wario().animation_ended() = mem_.obj_anim_was_reset();
+		wario().animation_ended() = action_help_.obj_anim_was_reset();
 	}
 	load_object_sprite(enemy());
 	load_wario_sprite();
@@ -23,7 +23,7 @@ void SuperGrabGlovesDemo::run()
 
 void SuperGrabGlovesDemo::run_state()
 {
-	switch (mem_.action_help_state()) {
+	switch (action_help_.state()) {
 	case 0: init_demo(); break;
 	case 1:
 		if (timer_done())

@@ -2,13 +2,11 @@
 // a wall (vertical) or a ceiling (horizontal), its spikes out to the side
 // it's turning towards. See object.hpp.
 #include "../object_engine/shared_states.hpp"
+#include "../../data/level/objects/kushimushi.hpp"
 
 namespace wl3::level {
 
 namespace {
-
-constexpr uint16_t VERTICAL = ADDR_KushimushiVerticalFunc__Update;
-constexpr uint16_t HORIZONTAL = ADDR_KushimushiVerticalFunc__Func_42acf;
 
 // a leg of the patrol, by var1: crawling (the state duration, a pixel
 // every other frame) or turning around, then the next
@@ -52,7 +50,7 @@ void Kushimushi::init_vertical()
 {
 	flags() &= ~OBJFLAG_INVISIBLE;
 	set_update(VERTICAL);
-	set_frameset(ADDR_Frameset_6861b);
+	set_frameset(frames::VERTICAL);
 	state_duration() = 96;
 	var1() = 0;
 	var2() = 0;
@@ -65,7 +63,7 @@ void Kushimushi::init_horizontal()
 {
 	flags() &= ~OBJFLAG_INVISIBLE;
 	set_update(HORIZONTAL);
-	set_frameset(ADDR_Frameset_68611);
+	set_frameset(frames::HORIZONTAL);
 	state_duration() = 96;
 	var1() = 0;
 	var2() = 0;
@@ -83,7 +81,7 @@ void Kushimushi::knocked(uint16_t routine)
 	var3() = 0;
 	var2() = 2;
 	no_actions();
-	set_frameset(ADDR_Frameset_68698);
+	set_frameset(frames::KNOCKED);
 }
 
 void Kushimushi::update(bool horizontal)
@@ -98,9 +96,9 @@ void Kushimushi::update(bool horizontal)
 		state() = 0;
 		var2() = 60;
 		if (horizontal)
-			set_frameset(var1() ? ADDR_Frameset_68620 : ADDR_Frameset_68625);
+			set_frameset(var1() ? frames::UPDATE_VAR1 : frames::UPDATE_NOT_VAR1);
 		else
-			set_frameset(var1() ? ADDR_Frameset_6862a : ADDR_Frameset_6862f);
+			set_frameset(var1() ? frames::UPDATE_VAR1_2 : frames::UPDATE_NOT_VAR1_2);
 		return;
 	}
 	switch (s) {
@@ -121,7 +119,7 @@ void Kushimushi::patrol(bool horizontal)
 			frame_duration() = 2;
 		return;
 	}
-	if (mem_.global_counter() & 1)
+	if (game_.global_counter() & 1)
 		return;
 	uint8_t leg = var1();
 	if (leg > 3)

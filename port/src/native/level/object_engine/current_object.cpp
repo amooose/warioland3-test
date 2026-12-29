@@ -25,18 +25,18 @@ void CurrentObject::update(ObjectSlot slot, Mode mode)
 	}
 	unload_off_screen();
 
-	screen_y() = static_cast<uint8_t>(y() + OAM_Y_OFS - mem_.scy());
-	screen_x() = static_cast<uint8_t>(x() + OAM_X_OFS - mem_.scx());
+	screen_y() = static_cast<uint8_t>(y() + OAM_Y_OFS - screen_.scy());
+	screen_x() = static_cast<uint8_t>(x() + OAM_X_OFS - screen_.scx());
 	if (mode == IN_TEMPLE) {
-		mem_.scy() = static_cast<uint8_t>(mem_.hidden_figure_scy_shake() + mem_.scy_shake());
-		mem_.scx() = mem_.hidden_figure_shown_scx();
+		screen_.scy() = static_cast<uint8_t>(battle_.scy_shake() + camera_.scy_shake());
+		screen_.scx() = battle_.shown_scx();
 	}
 	store(slot);
 }
 
 void CurrentObject::load(ObjectSlot slot)
 {
-	mem_.current_object().copy_from(slot, 0, OBJ_STRUCT_LENGTH - 1);
+	object_.current().copy_from(slot, 0, OBJ_STRUCT_LENGTH - 1);
 	SET_HL(gb_, slot.addr() + OBJ_STRUCT_LENGTH - 1);
 }
 
@@ -44,20 +44,20 @@ void CurrentObject::load(ObjectSlot slot)
 void CurrentObject::store(ObjectSlot slot)
 {
 	slot.flags() = flags() & ~OBJFLAG_STEPPED;
-	slot.copy_from(mem_.current_object(), OBJ_Y_POS, OBJ_ACTION);
-	slot.update_function() = mem_.current_object().update_function();
+	slot.copy_from(object_.current(), OBJ_Y_POS, OBJ_ACTION);
+	slot.update_function() = object_.current().update_function();
 }
 
 // -- Its update function ----------------------------------------------------
 
 uint8_t CurrentObject::code_bank() const
 {
-	return OBJECT_FUNCTIONS_1_BANK | mem_.cur_obj_id() >> 4;
+	return OBJECT_FUNCTIONS_1_BANK | object_.id() >> 4;
 }
 
 void CurrentObject::run_update_function(uint8_t bank)
 {
-	const uint16_t function = mem_.current_object().update_function();
+	const uint16_t function = object_.current().update_function();
 	// (home's code is there whatever the bank)
 	if (const ObjectUpdate *update = ObjectUpdates::find(function < 0x4000 ? 0 : bank, function))
 		update->run(gb_);
@@ -76,12 +76,12 @@ void CurrentObject::set_state(uint8_t new_state, uint8_t no_action_frames)
 // By the side of it he touched
 void CurrentObject::set_state_by_side(uint8_t from_right, uint8_t from_left)
 {
-	set_state(mem_.cur_obj_touched_side() & INTERACTION_RIGHT ? from_right : from_left, 15);
+	set_state(object_.touched_side() & INTERACTION_RIGHT ? from_right : from_left, 15);
 }
 
 void CurrentObject::set_state_by_direction(uint8_t no_action_frames)
 {
-	const uint8_t side = mem_.cur_obj_touched_side();
+	const uint8_t side = object_.touched_side();
 	set_state(side & INTERACTION_DOWN ? OBJSTATE_0E : side & INTERACTION_UP ? OBJSTATE_0D
 		: side & INTERACTION_RIGHT ? OBJSTATE_0B : OBJSTATE_0C, no_action_frames);
 }
@@ -96,7 +96,7 @@ void CurrentObject::start_wobble()
 // it takes none for
 void CurrentObject::react()
 {
-	uint8_t &action = mem_.cur_obj_action();
+	uint8_t &action = object_.action();
 	if (action & 1 << NO_ACTIONS_F) {
 		action = action - 1;
 		if (action == 1 << NO_ACTIONS_F)
@@ -118,7 +118,7 @@ void CurrentObject::react()
 		return;
 	case OBJACTION_PICK_UP:
 		let_go();
-		set_state(mem_.direction() ? OBJSTATE_PICKED_UP_LEFT_START : OBJSTATE_PICKED_UP_RIGHT_START, 15);
+		set_state(wario_.direction() ? OBJSTATE_PICKED_UP_LEFT_START : OBJSTATE_PICKED_UP_RIGHT_START, 15);
 		return;
 	case OBJACTION_WOBBLE: start_wobble(); return;
 	case OBJACTION_VANISH_TOUCH:
@@ -175,7 +175,7 @@ bool in_view(uint16_t pos, uint16_t camera, uint8_t span, uint8_t before, uint8_
 void CurrentObject::unload_off_screen()
 {
 	const uint16_t at_y = y(), at_x = x();
-	const uint16_t camera_y = mem_.camera_scy(), camera_x = mem_.camera_scx();
+	const uint16_t camera_y = camera_.scy(), camera_x = camera_.scx();
 	const bool in_rows = in_view(at_y, camera_y, SCREEN_HEIGHT_PX, 24, 32, false);
 	const bool held_up = (state() & ~1) == OBJSTATE_48; // above the screen he still has it
 	if (in_rows && in_view(at_x, camera_x, SCREEN_WIDTH_PX, 24, 24, true))

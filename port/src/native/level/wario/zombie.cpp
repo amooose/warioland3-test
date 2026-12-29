@@ -1,4 +1,5 @@
 #include "zombie.hpp"
+#include "../../data/named.hpp"
 
 namespace wl3::level::wario {
 
@@ -23,14 +24,14 @@ constexpr uint8_t PAL_BYTES = 16; // a step of the palettes he recovers by
 
 void Zombie::enter_standing()
 {
-	mem_.wario_state() = WST_ZOMBIE_IDLING;
+	wario_.state() = WST_ZOMBIE_IDLING;
 	stand_collision_box();
 	touch_states(TOUCH_VANISH, 0x02);
 	stop_everything();
 	reset_jump();
-	mem_.invisible_frame() = 0;
+	wario_.invisible_frame() = 0;
 	home::update_level_music(gb_);
-	set_pal(ADDR_WarioZombiePal);
+	set_pal(rom::WARIO_ZOMBIE_PAL);
 	animate(LOOK, STAND_STILL);
 }
 
@@ -71,23 +72,23 @@ void Zombie::stand_by_input()
 
 void Zombie::enter_writhing()
 {
-	mem_.wario_state() = WST_ZOMBIE_WRITHING;
+	wario_.state() = WST_ZOMBIE_WRITHING;
 	animate(WRITHE, OAM2);
 }
 
 void Zombie::update_writhing()
 {
 	anim(OAM2);
-	if (mem_.joypad_down())
+	if (input_.down())
 		enter_standing();
 }
 
 void Zombie::enter_walking()
 {
-	mem_.sfx_loop_counter() = 0;
-	mem_.walk_vel_index() = 0;
+	sound_.sfx_loop_counter() = 0;
+	wario_.walk_vel_index() = 0;
 	reset_state_counters();
-	mem_.wario_state() = WST_ZOMBIE_WALKING;
+	wario_.state() = WST_ZOMBIE_WALKING;
 	animate(WALK, OAM2);
 }
 
@@ -123,7 +124,7 @@ void Zombie::walk_by_input()
 
 void Zombie::enter_turning()
 {
-	mem_.wario_state() = WST_ZOMBIE_TURNING;
+	wario_.state() = WST_ZOMBIE_TURNING;
 	animate(TURN, OAM2);
 }
 
@@ -138,23 +139,23 @@ void Zombie::update_turning()
 
 void Zombie::jump()
 {
-	mem_.wario_state_counter() = 0;
-	mem_.jump_vel_index() = 0;
+	wario_.state_counter() = 0;
+	wario_.jump_vel_index() = 0;
 	enter_airborne(RISE);
 }
 
 void Zombie::fall()
 {
-	mem_.wario_state_counter() = 1;
-	mem_.jump_vel_index() = FALLING_JUMP_VEL_INDEX;
+	wario_.state_counter() = 1;
+	wario_.jump_vel_index() = FALLING_JUMP_VEL_INDEX;
 	enter_airborne(DROP);
 }
 
 void Zombie::enter_airborne(Animation animation)
 {
-	mem_.jump_vel_table() = JUMP_VEL_KNOCK_BACK;
-	mem_.wario_state_cycles() = 0;
-	mem_.wario_state() = WST_ZOMBIE_AIRBORNE;
+	wario_.jump_vel_table() = JUMP_VEL_KNOCK_BACK;
+	wario_.state_cycles() = 0;
+	wario_.state() = WST_ZOMBIE_AIRBORNE;
 	animate(animation, OAM2);
 }
 
@@ -167,7 +168,7 @@ void Zombie::update_airborne()
 		return;
 	if (first_animation_ended()) {
 		reset_anim();
-		mem_.wario_state_counter() = 1;
+		wario_.state_counter() = 1;
 		change_animation(DROP);
 	}
 	anim(OAM2);
@@ -185,8 +186,8 @@ void Zombie::update_airborne()
 void Zombie::drop()
 {
 	home::apply_jump_velocity(gb_);
-	if (const uint8_t wait = mem_.wario_state_cycles()) {
-		mem_.wario_state_cycles() = wait - 1;
+	if (const uint8_t wait = wario_.state_cycles()) {
+		wario_.state_cycles() = wait - 1;
 		return;
 	}
 	steer();
@@ -198,11 +199,11 @@ void Zombie::enter_landing()
 	play_sfx(SFX_02A);
 	touch_states(TOUCH_BUMP, 0x02);
 	reset_jump();
-	mem_.wario_state() = WST_ZOMBIE_LANDING;
-	mem_.wario_state_counter() = GET_UP;
+	wario_.state() = WST_ZOMBIE_LANDING;
+	wario_.state_counter() = GET_UP;
 	reset_anim();
 	if (on_thin_floor()) {
-		mem_.wario_state_counter() = SLIP_THROUGH;
+		wario_.state_counter() = SLIP_THROUGH;
 		animate(MELT, OAM2);
 	} else {
 		animate(COLLAPSE, OAM2);
@@ -212,14 +213,14 @@ void Zombie::enter_landing()
 bool Zombie::on_thin_floor()
 {
 	check_sides(gb_);
-	return mem_.touched_floor();
+	return wario_.touched_floor();
 }
 
 void Zombie::update_landing()
 {
 	if (!anim_and_ended(OAM2))
 		return;
-	if (mem_.wario_state_counter() == SLIP_THROUGH)
+	if (wario_.state_counter() == SLIP_THROUGH)
 		enter_slipping_through_floor();
 	else
 		enter_standing();
@@ -228,8 +229,8 @@ void Zombie::update_landing()
 void Zombie::enter_slipping_through_floor()
 {
 	start_falling(JUMP_VEL_NORMAL);
-	mem_.wario_state_cycles() = 6;
-	mem_.wario_state() = WST_ZOMBIE_SLIPPING_THROUGH_FLOOR;
+	wario_.state_cycles() = 6;
+	wario_.state() = WST_ZOMBIE_SLIPPING_THROUGH_FLOOR;
 	animate(SLIP, OAM2);
 }
 
@@ -242,8 +243,8 @@ void Zombie::update_slipping_through_floor()
 	if (!still_in(WST_ZOMBIE_SLIPPING_THROUGH_FLOOR) || !landed(WST_ZOMBIE_SLIPPING_THROUGH_FLOOR))
 		return;
 	enter_landing();
-	mem_.wario_animation_ended() = FALSE;
-	mem_.wario_state_counter() = SLIPPED_THROUGH;
+	wario_.animation_ended() = FALSE;
+	wario_.state_counter() = SLIPPED_THROUGH;
 	animate(REFORM, OAM2);
 }
 
@@ -254,7 +255,7 @@ void Zombie::enter_knocked_back()
 	if (still_in(WST_ZOMBIE_KNOCK_BACK) || still_in(WST_ZOMBIE_SLIPPING_THROUGH_FLOOR) || still_in(WST_ZOMBIE_LANDING))
 		return;
 	reset_jump();
-	mem_.wario_state() = WST_ZOMBIE_KNOCK_BACK;
+	wario_.state() = WST_ZOMBIE_KNOCK_BACK;
 	animate(KNOCKED_BACK, OAM2);
 }
 
@@ -266,23 +267,23 @@ void Zombie::update_knocked_back()
 
 void Zombie::enter_recovering()
 {
-	mem_.wario_state() = WST_ZOMBIE_RECOVERING;
+	wario_.state() = WST_ZOMBIE_RECOVERING;
 	reset_state_counters();
 }
 
 // Every 4 frames, 7 palettes to white and 3 back
 void Zombie::update_recovering()
 {
-	if (mem_.global_counter() % 4)
+	if (game_.global_counter() % 4)
 		return;
 	const uint8_t step = inc_counter();
 	if (step == 11) {
 		recover();
 		return;
 	}
-	const uint8_t pal = step < 8 ? step : mem_.wario_state_cycles() - 1;
-	mem_.wario_state_cycles() = pal;
-	set_pal(static_cast<uint16_t>(ADDR_WarioZombiePal + static_cast<uint8_t>(pal * PAL_BYTES)));
+	const uint8_t pal = step < 8 ? step : wario_.state_cycles() - 1;
+	wario_.state_cycles() = pal;
+	set_pal(static_cast<uint16_t>(rom::WARIO_ZOMBIE_PAL + static_cast<uint8_t>(pal * PAL_BYTES)));
 }
 
 } // namespace wl3::level::wario

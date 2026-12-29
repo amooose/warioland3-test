@@ -27,11 +27,11 @@ private:
 	// Its box's top, which also tells whether something sharp is over it
 	static constexpr uint8_t TOP = static_cast<uint8_t>(-12), SHARP_TOP = static_cast<uint8_t>(-17);
 
-	bool sharp_top() const { return mem_.cur_obj_coll_box_top() == SHARP_TOP; }
+	bool sharp_top() const { return object_.coll_box_top() == SHARP_TOP; }
 	void set_top(uint8_t interaction, uint8_t top)
 	{
 		set_interaction(interaction);
-		mem_.cur_obj_coll_box_top() = top;
+		object_.coll_box_top() = top;
 	}
 	void sting_above() { set_top(OBJ_INTERACTION_TOP_STING, SHARP_TOP); }
 	void become_harmless() override { set_top(OBJ_INTERACTION_00, TOP); }
@@ -107,7 +107,7 @@ private:
 	}
 	void walk_ahead()
 	{
-		const uint8_t reach = facing_right() ? mem_.cur_obj_coll_box_right() : -mem_.cur_obj_coll_box_left();
+		const uint8_t reach = facing_right() ? object_.coll_box_right() : -object_.coll_box_left();
 		if (at_edge_by(reach) || at_wall_by(reach))
 			state() = OBJSTATE_TURN_AROUND_START;
 		else
@@ -175,14 +175,14 @@ private:
 	}
 	void float_down()
 	{
-		if (!(mem_.global_counter() & 1))
+		if (!(game_.global_counter() & 1))
 			move_down();
 		look_at(y(), x());
-		mem_.obj_slope_interaction() = 0;
+		object_.slope_interaction() = 0;
 		if (landing_floor()) {
-			y() = mem_.pos_y();
+			y() = blocks_state_.pos_y();
 			enter(LANDED, ADDR_Frameset_6855f, 10);
-		} else if (mem_.is_in_water_or_sand()) {
+		} else if (wario_.is_in_water_or_sand()) {
 			state() = OBJSTATE_VANISH_TOUCH;
 		}
 	}

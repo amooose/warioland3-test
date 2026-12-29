@@ -28,7 +28,7 @@ VBlankRoutine::VBlankRoutine(const char *label, uint8_t bank, uint16_t address, 
 
 void VBlankRoutine::install(GB *gb) const
 {
-	copy(gb, RomPtr(gb, bank_, address_), &GameState(gb).vblank_func(), size_);
+	copy(gb, RomPtr(gb, bank_, address_), &state::VBlank(gb).vblank_func(), size_);
 }
 
 bool VBlankRoutine::is_at(const uint8_t *code, GB *gb) const
@@ -42,7 +42,7 @@ bool VBlankRoutine::is_at(const uint8_t *code, GB *gb) const
 
 const VBlankRoutine *VBlankRoutine::installed(GB *gb)
 {
-	const uint8_t *code = &GameState(gb).vblank_func();
+	const uint8_t *code = &state::VBlank(gb).vblank_func();
 	for (const VBlankRoutine *routine : routines())
 		if (routine->is_at(code, gb))
 			return routine;
@@ -58,7 +58,7 @@ void VBlankRoutine::for_each(void (*visit)(const VBlankRoutine &routine))
 void put_aside_vblank(GB *gb, const VBlankRoutine &stand_in)
 {
 	const WithoutInterrupts critical(gb);
-	GameState state(gb);
+	const state::VBlank state(gb);
 	copy(gb, &state.vblank_func(), &state.backup_vblank_func(), JUMP_SIZE);
 	stand_in.install(gb);
 }
@@ -66,7 +66,7 @@ void put_aside_vblank(GB *gb, const VBlankRoutine &stand_in)
 void put_back_vblank(GB *gb)
 {
 	const WithoutInterrupts critical(gb);
-	GameState state(gb);
+	const state::VBlank state(gb);
 	copy(gb, &state.backup_vblank_func(), &state.vblank_func(), JUMP_SIZE);
 }
 
@@ -86,19 +86,19 @@ void run_vblank_function(GB *gb)
 	idle(gb, 4); // (time moves on: an H-Blank DMA it started copies its next chunk)
 }
 
-// The function may switch the RAM banks
+// The function may leave other banks in use
 void vblank_interrupt(GB *gb)
 {
-	Memory mem(gb);
-	if (!mem.enable_vblank_func())
+	const state::VBlank vblank(gb);
+	const state::Game game(gb);
+	if (!vblank.enable_vblank_func())
 		return;
-	const uint8_t sram_bank = mem.sram_bank();
-	const uint8_t wram_bank = mapped_wram(gb), vram_bank = Display(gb).vram_in_use();
+	const uint8_t sram_bank = game.sram_bank();
+	const uint8_t vram_bank = Display(gb).vram_in_use();
 	run_vblank_function(gb);
 	Display(gb).use_vram(vram_bank);
-	map_wram(gb, wram_bank);
 	use_sram(gb, sram_bank);
-	mem.vblank_func_executed() = TRUE;
+	vblank.vblank_func_executed() = TRUE;
 }
 
 const VBlankRoutine VBLANK_NOTHING{VBLANK_ROUTINE(VBlank_Ret__Func, VBlank_Ret__end), [](GB *) {}};

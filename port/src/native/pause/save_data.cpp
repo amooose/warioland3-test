@@ -31,7 +31,7 @@ constexpr uint16_t BACKUP_SRAM2_SUMS[3] = {s0a79f, s0a7ef, s0afaf};
 uint16_t SaveData::sum(uint16_t sum, Source &from, uint16_t count)
 {
 	for (int i = 0; i < count; i++)
-		sum = static_cast<uint16_t>(sum + from.read(mem_.gb(), static_cast<uint32_t>(i)));
+		sum = static_cast<uint16_t>(sum + from.read(gb_, static_cast<uint32_t>(i)));
 	from += count;
 	return sum;
 }
@@ -52,7 +52,7 @@ uint16_t SaveData::sum_long(uint16_t total, Source &from, uint16_t count)
 void SaveData::increment_save_counter()
 {
 	for (int i = 3; i >= 0; i--)
-		if (++(&mem_.save_counter())[i])
+		if (++(&save_.counter())[i])
 			break;
 }
 
@@ -60,26 +60,18 @@ void SaveData::increment_save_counter()
 uint16_t SaveData::level_data_checksum(Source from)
 {
 	uint16_t total = sum(0, from, PROGRESS_AND_LEVEL_WRAM_SIZE);
-	{
-		WramBank mapped(mem_.gb(), 0x02);
-		total = sum(total, from, 0x11);
-	}
-	WramBank mapped(mem_.gb(), BANK_wObjects);
+	total = sum(total, from, 0x11);
 	total = sum_long(total, from, LEVEL_OBJECTS_WRAM_SIZE);
 	return total;
 }
 
 uint16_t SaveData::wram_data_checksum()
 {
-	Source from = &mem_.save_counter();
+	Source from = &save_.counter();
 	uint16_t total = sum(0, from, PROGRESS_AND_LEVEL_WRAM_SIZE);
-	{
-		WramBank mapped(mem_.gb(), BANK_wTreasuresCollected);
-		from = &mem_.treasures_collected();
-		total = sum(total, from, TREASURES_SIZE);
-	}
-	WramBank mapped(mem_.gb(), BANK_wObjects);
-	from = &mem_.objects();
+	from = &progress_.treasures_collected();
+	total = sum(total, from, TREASURES_SIZE);
+	from = &object_.objects();
 	total = sum_long(total, from, LEVEL_OBJECTS_WRAM_SIZE);
 	return total;
 }
@@ -87,7 +79,7 @@ uint16_t SaveData::wram_data_checksum()
 // the whole of an SRAM bank, then half of SRAM bank 2
 uint16_t SaveData::backup_sram_checksum(uint8_t bank, Source start, Source sram2)
 {
-	uint8_t sram_bank = mem_.sram_bank();
+	uint8_t sram_bank = game_.sram_bank();
 	switch_sram(bank);
 	uint16_t total = sum(0, start, SRAM_SIZE);
 	switch_sram(sram_bank);
@@ -119,10 +111,9 @@ bool SaveData::check_vals(uint16_t addr, const uint8_t (&vals)[4]) const
 
 uint16_t SaveData::game_data_checksum()
 {
-	Source from = &mem_.save_counter();
+	Source from = &save_.counter();
 	uint16_t total = sum(0, from, PROGRESS_WRAM_SIZE);
-	WramBank mapped(mem_.gb(), BANK_wTreasuresCollected);
-	from = &mem_.treasures_collected();
+	from = &progress_.treasures_collected();
 	total = sum(total, from, TREASURES_SIZE);
 	return total;
 }
@@ -131,7 +122,6 @@ uint16_t SaveData::game_data_checksum()
 uint16_t SaveData::game_data_checksum_at(Source from)
 {
 	uint16_t total = sum(0, from, PROGRESS_WRAM_SIZE);
-	WramBank mapped(mem_.gb(), 0x02);
 	total = sum(total, from, 0x11);
 	return total;
 }
@@ -180,24 +170,24 @@ void SaveData::match_checksums(uint16_t sum, uint16_t echo1, uint16_t echo2)
 		best = next = last = sum;
 		break;
 	}
-	mem_.checksum_mismatches() = mismatches;
-	mem_.checksum() = best;
-	mem_.second_checksum() = next;
-	mem_.third_checksum() = last;
+	save_.checksum_mismatches() = mismatches;
+	save_.checksum() = best;
+	save_.second_checksum() = next;
+	save_.third_checksum() = last;
 }
 
 // Whether a calculated checksum matches wChecksum, or (with a mismatch)
 // wcee9, or (with all three mismatched) wceeb.
 bool SaveData::checksum_ok(uint16_t sum) const
 {
-	if (mem_.checksum() == sum)
+	if (save_.checksum() == sum)
 		return true;
-	uint8_t mismatches = mem_.checksum_mismatches();
+	uint8_t mismatches = save_.checksum_mismatches();
 	if (!mismatches)
 		return false;
-	if (mem_.second_checksum() == sum)
+	if (save_.second_checksum() == sum)
 		return true;
-	return mismatches == (MISMATCH_ORIG | MISMATCH_ECHO1 | MISMATCH_ECHO2) && mem_.third_checksum() == sum;
+	return mismatches == (MISMATCH_ORIG | MISMATCH_ECHO1 | MISMATCH_ECHO2) && save_.third_checksum() == sum;
 }
 
 // Func_1f0d60: checks the game data, the level saves and the backup SRAM
@@ -205,7 +195,7 @@ bool SaveData::checksum_ok(uint16_t sum) const
 // values of the bad ones are cleared.
 void SaveData::check()
 {
-	uint8_t &good = mem_.good_save_copies();
+	uint8_t &good = save_.good_save_copies();
 	good = 0;
 
 	// game data
@@ -300,10 +290,10 @@ void SaveData::check()
 // counter is highest), or with none, resets the best scores.
 void SaveData::restore()
 {
-	mem_.restored_save_copies() = 0;
-	uint8_t good = mem_.good_save_copies() & 0x3f;
+	save_.restored_save_copies() = 0;
+	uint8_t good = save_.good_save_copies() & 0x3f;
 	if (good) {
-		mem_.restored_save_copies() = good;
+		save_.restored_save_copies() = good;
 		if (std::popcount(good) != 1) {
 			// each one's save counter, compared a bit at a time from the
 			// top: the counters with a 1 where another has a 0 stay
@@ -314,7 +304,7 @@ void SaveData::restore()
 			for (int bit = 0; bit < 32; bit++) {
 				mem_[s0aff8] = 0;
 				for (int k = 0; k < 6; k++) {
-					if (!(mem_.restored_save_copies() & 1 << k))
+					if (!(save_.restored_save_copies() & 1 << k))
 						continue;
 					uint16_t counter = static_cast<uint16_t>(s0afe0 + 4 * k);
 					bool carry = false;
@@ -329,12 +319,12 @@ void SaveData::restore()
 				uint8_t ones = mem_[s0aff8];
 				if (!ones)
 					continue;
-				mem_.restored_save_copies() = ones;
+				save_.restored_save_copies() = ones;
 				if (std::popcount(static_cast<uint8_t>(ones & 0x3f)) == 1)
 					break;
 			}
 		}
-		uint8_t newest = mem_.restored_save_copies();
+		uint8_t newest = save_.restored_save_copies();
 		int k = 0;
 		while (k < 6 && !(newest & 1 << k))
 			k++;
@@ -362,29 +352,24 @@ void SaveData::restore()
 		}
 	}
 	for (int i = 0; i < 2 * NUM_LEVELS; i++)
-		(&mem_.level_time_attack_scores())[i] = (10 << 4) | 10;
+		(&save_.level_time_attack_scores())[i] = (10 << 4) | 10;
 	for (int i = 0; i < 4; i++)
-		mem_.golf_best_scores(i) = (10 << 4) | 10;
+		golf_.best_scores(i) = (10 << 4) | 10;
 }
 
 void SaveData::restore_game_data(Source src)
 {
-	copy(src, &mem_.save_counter(), PROGRESS_WRAM_SIZE);
-	WramBank mapped(mem_.gb(), 0x02);
-	copy(src + PROGRESS_WRAM_SIZE, &mem_.treasures_collected(), 0x11);
+	copy(src, &save_.counter(), PROGRESS_WRAM_SIZE);
+	copy(src + PROGRESS_WRAM_SIZE, &progress_.treasures_collected(), 0x11);
 }
 
 void SaveData::restore_wram(Source src)
 {
-	copy(src, &mem_.save_counter(), PROGRESS_AND_LEVEL_WRAM_SIZE);
+	copy(src, &save_.counter(), PROGRESS_AND_LEVEL_WRAM_SIZE);
 	src += PROGRESS_AND_LEVEL_WRAM_SIZE;
-	{
-		WramBank mapped(mem_.gb(), 0x02);
-		copy(src, &mem_.treasures_collected(), 0x11);
-	}
+	copy(src, &progress_.treasures_collected(), 0x11);
 	src += 0x11;
-	WramBank mapped(mem_.gb(), LEVEL_OBJECTS_WRAM_BANK);
-	copy(src, &mem_.objects(), LEVEL_OBJECTS_WRAM_SIZE);
+	copy(src, &object_.objects(), LEVEL_OBJECTS_WRAM_SIZE);
 }
 
 // Func_1f14c6: SRAM 2's first half to its second, and SRAM 1 to SRAM 3,
@@ -392,7 +377,7 @@ void SaveData::restore_wram(Source src)
 void SaveData::back_up_sram()
 {
 	mark(0x70);
-	uint8_t sram_bank = mem_.sram_bank();
+	uint8_t sram_bank = game_.sram_bank();
 	switch_sram(0x02);
 	copy(s2a000, s2b000, SRAM_SIZE / 2);
 	switch_sram(sram_bank);
@@ -405,7 +390,7 @@ void SaveData::back_up_sram()
 void SaveData::restore_backup_sram()
 {
 	mark(0x40);
-	uint8_t sram_bank = mem_.sram_bank();
+	uint8_t sram_bank = game_.sram_bank();
 	switch_sram(0x02);
 	copy(s2b000, s2a000, SRAM_SIZE / 2);
 	switch_sram(sram_bank);
@@ -417,7 +402,7 @@ void SaveData::restore_backup_sram()
 // a byte at a time, switching banks for each
 void SaveData::copy_sram(uint8_t from, uint8_t to)
 {
-	uint8_t sram_bank = mem_.sram_bank();
+	uint8_t sram_bank = game_.sram_bank();
 	for (uint16_t addr = s0a000; addr < s0a000 + SRAM_SIZE; addr++) {
 		switch_sram(from);
 		uint8_t v = mem_[addr];
@@ -429,12 +414,12 @@ void SaveData::copy_sram(uint8_t from, uint8_t to)
 
 void SaveData::copy(Source src, Place dest, uint16_t count)
 {
-	home::copy(mem_.gb(), src, dest, count);
+	home::copy(gb_, src, dest, count);
 }
 
 void SaveData::validate()
 {
-	uint8_t sram_bank = mem_.sram_bank();
+	uint8_t sram_bank = game_.sram_bank();
 	switch_sram(0x00); // BANK("SRAM0")
 
 	// the save's step markers (left by a save cut short), if two agree
@@ -449,7 +434,7 @@ void SaveData::validate()
 		else if (m1 == m2)
 			step = m1;
 	}
-	mem_.save_check_step() = step;
+	save_.check_step() = step;
 
 	check();
 	restore();

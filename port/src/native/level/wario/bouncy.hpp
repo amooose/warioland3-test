@@ -3,12 +3,13 @@
 #pragma once
 
 #include "transformed.hpp"
+#include "../../data/named.hpp"
 
 namespace wl3::level::wario {
 
 class Bouncy : Transformed {
 public:
-	explicit Bouncy(GB *gb) : Transformed(gb, BANK_UpdateWarioStates_Group3) {}
+	explicit Bouncy(GB *gb) : Transformed(gb, rom::UPDATE_WARIO_STATES_GROUP3_BANK) {}
 
 	void enter_start();
 	void bounce(); // high with A held

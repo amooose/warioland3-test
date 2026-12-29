@@ -5,23 +5,11 @@
 // (flame_block.asm), Muddee's stingers (muddee_stinger.asm) and the dummy
 // (dummy.asm). See object.hpp.
 #include "../object.hpp"
+#include "../../data/level/objects/small.hpp"
 
 namespace wl3::level {
 
 namespace {
-
-constexpr uint16_t FIRE_UPDATE = ADDR_FireFunc__Update;
-constexpr uint16_t KEY_UPDATE = ADDR_KeyFunc__Update;
-constexpr uint16_t KOBATTO_UPDATE = ADDR_KobattoFunc__Update;
-constexpr uint16_t WALL_CRACK_UPDATE = ADDR_WallCrackFunc__Update;
-constexpr uint16_t MUSICAL_COIN_UPDATE = ADDR_MusicalCoinFunc__Update;
-constexpr uint16_t CLEAR_GATE_UPDATE = ADDR_ClearGateFunc__Update;
-constexpr uint16_t WATER_SPARK_IDLE = ADDR_WaterSparkFunc__Func_4a482;
-constexpr uint16_t WATER_SPARK_SPARK = ADDR_WaterSparkFunc__Func_4a49d;
-constexpr uint16_t SPARK_UPDATE = ADDR_SparkFunc__Update;
-constexpr uint16_t FLAME_BLOCK_UPDATE = ADDR_FlameBlockFunc__Update;
-constexpr uint16_t FLAME_BLOCK_DESTROY = ADDR_FlameBlockFunc__Detroy;
-constexpr uint16_t STINGER_UPDATE = ADDR_MuddeeStingerFunc__Func_4ca2a;
 
 class Small : public Object {
 public:
@@ -56,14 +44,14 @@ public:
 
 void Small::fire()
 {
-	start(FIRE_UPDATE, ADDR_Frameset_69c0a);
+	start(FIRE_UPDATE, frames::FIRE_2);
 	set_sides(-8, 7);
 	set_bottom(0);
 }
 
 void Small::key()
 {
-	start(KEY_UPDATE, ADDR_Frameset_6804f);
+	start(KEY_UPDATE, frames::KEY);
 	set_sides(-5, 4);
 	set_bottom(-4);
 }
@@ -81,17 +69,17 @@ void Small::key_update()
 // a bat flying along Data_60ec9's path
 void Small::kobatto()
 {
-	start(KOBATTO_UPDATE, ADDR_Frameset_69041);
+	start(KOBATTO_UPDATE, frames::KOBATTO_2);
 	set_sides(-7, 6);
 	set_bottom(-4);
 	var1() = 1;
-	var2() = ADDR_Data_60ec9 & 0xff;
-	var3() = ADDR_Data_60ec9 >> 8;
+	var2() = tables::KOBATTO_2 & 0xff;
+	var3() = tables::KOBATTO_2 >> 8;
 }
 
 void Small::kobatto_update()
 {
-	apply_set_movement(ADDR_Data_60ec9);
+	apply_set_movement(tables::KOBATTO_2);
 }
 
 void Small::wall_crack(uint16_t frameset)
@@ -107,7 +95,7 @@ void Small::wall_crack_update()
 
 void Small::musical_coin()
 {
-	start(MUSICAL_COIN_UPDATE, ADDR_Frameset_68036);
+	start(MUSICAL_COIN_UPDATE, frames::MUSICAL_COIN_2);
 	set_sides(-17, 1);
 	set_bottom(-7);
 }
@@ -118,7 +106,7 @@ void Small::clear_gate(uint16_t frameset)
 	start(CLEAR_GATE_UPDATE, frameset);
 	set_sides(-22, 5);
 	set_bottom(-2);
-	if (!mem_.is_minigame_cleared())
+	if (!progress_.is_minigame_cleared())
 		return;
 	var2() = 32;
 	move_up_by_var2();
@@ -126,7 +114,7 @@ void Small::clear_gate(uint16_t frameset)
 
 void Small::water_spark()
 {
-	start(WATER_SPARK_IDLE, ADDR_Frameset_69b1e);
+	start(WATER_SPARK_IDLE, frames::WATER_SPARK_2);
 	set_sides(-7, 6);
 	set_bottom(-3);
 }
@@ -138,7 +126,7 @@ void Small::water_spark_idle()
 		return;
 	state() = 0;
 	set_update(WATER_SPARK_SPARK);
-	set_frameset(ADDR_Frameset_69b12);
+	set_frameset(frames::WATER_SPARK_IDLE);
 	state_duration() = 100;
 }
 
@@ -148,12 +136,12 @@ void Small::water_spark_spark()
 	if (!count_down())
 		return;
 	set_update(WATER_SPARK_IDLE);
-	set_frameset(ADDR_Frameset_69b1e);
+	set_frameset(frames::WATER_SPARK_2);
 }
 
 void Small::spark()
 {
-	start(SPARK_UPDATE, ADDR_Frameset_69bd9);
+	start(SPARK_UPDATE, frames::SPARK);
 	state_duration() = 40;
 	var1() = 1;
 	set_sides(-4, 2);
@@ -163,7 +151,7 @@ void Small::spark()
 // back and forth (or up and down), $50 steps each way, every other frame
 void Small::spark_update()
 {
-	if (mem_.global_counter() & 1)
+	if (game_.global_counter() & 1)
 		return;
 	bool forward = var1();
 	if (count_down()) {
@@ -171,7 +159,7 @@ void Small::spark_update()
 		var1() = forward ? 0 : 1;
 		return;
 	}
-	bool horizontal = mem_.cur_obj_id() == SPARK_HORIZONTAL;
+	bool horizontal = object_.id() == SPARK_HORIZONTAL;
 	if (forward)
 		horizontal ? move_right() : move_up();
 	else
@@ -181,15 +169,15 @@ void Small::spark_update()
 // StarsFunc_WithYOffset: at Wario, 4 pixels lower
 void Small::stars_at_wario()
 {
-	uint16_t wario_y = mem_.wario_y();
+	uint16_t wario_y = wario_.y();
 	y() = static_cast<uint16_t>(wario_y + 4);
-	x() = mem_.wario_x();
+	x() = wario_.x();
 	stars_start();
 }
 
 void Small::stars_start()
 {
-	set_update(ADDR_StarsFunc);
+	set_update(rom::STARS_FUNC.addr);
 	flags() = (flags() & ~OBJFLAG_GRABBED) | OBJFLAG_NO_COLLISION;
 	stars();
 }
@@ -213,22 +201,22 @@ void Small::vanishing()
 // gone for good once its torches are lit
 void Small::flame_block()
 {
-	if (mem_.flame_block_cleared()) {
+	if (bosses_.flame_block_cleared()) {
 		flags() = 0;
 		return;
 	}
-	start(FLAME_BLOCK_UPDATE, ADDR_Frameset_695de);
+	start(FLAME_BLOCK_UPDATE, frames::FLAME_BLOCK_2);
 	set_sides(-14, 13);
 	set_bottom(-1);
 }
 
 void Small::flame_block_update()
 {
-	uint8_t lit = mem_.num_lit_torches();
+	uint8_t lit = bosses_.num_lit_torches();
 	if (lit != NUM_FLAME_BLOCK_TORCHES)
 		return;
-	mem_.flame_block_cleared() = lit;
-	set_frameset(ADDR_Frameset_695e7);
+	bosses_.flame_block_cleared() = lit;
+	set_frameset(frames::FLAME_BLOCK_UPDATE);
 	state_duration() = 159;
 	set_update(FLAME_BLOCK_DESTROY);
 }
@@ -256,12 +244,12 @@ void Small::muddee_stinger_update()
 {
 	frame_duration() = 2;
 	if (state() == OBJSTATE_VANISH_TOUCH)
-		mem_.yellow_belly_hit() = 0x01;
-	if (mem_.yellow_belly_hit()) {
+		bosses_.yellow_belly_hit() = 0x01;
+	if (bosses_.yellow_belly_hit()) {
 		flags() = 0;
 		return;
 	}
-	ObjectSlot muddee = mem_.active_object(MUDDEE);
+	ObjectSlot muddee = object_.active(MUDDEE);
 	if (!muddee)
 		return;
 	uint8_t frame = muddee.frame();
@@ -273,7 +261,7 @@ void Small::muddee_stinger_update()
 		no_actions();
 		return;
 	}
-	RomPtr offset = (mem_.cur_obj_id() == MUDDEE_STINGER2 ? ROM(gb_, Data_4cb0d) : ROM(gb_, Data_4caed)) + frame * 2;
+	RomPtr offset = (object_.id() == MUDDEE_STINGER2 ? tables::MUDDEE_STINGER_UPDATE_MUDDEE_STINGER2.at(gb_) : tables::MUDDEE_STINGER_UPDATE_NOT_MUDDEE_STINGER2.at(gb_)) + frame * 2;
 	y() = static_cast<uint16_t>(muddee_y + static_cast<int8_t>(offset[0]));
 	x() = static_cast<uint16_t>(muddee_x + static_cast<int8_t>(offset[1]));
 }
@@ -303,7 +291,7 @@ static const ObjectUpdates UPDATES{
 	{OBJECT_UPDATE(StarsFunc_SetFlags), [](GB *gb) { Small(gb).stars_start(); }},
 	{OBJECT_UPDATE(StarsFunc), [](GB *gb) { Small(gb).stars(); }},
 	{OBJECT_UPDATE(Func_4c860), [](GB *gb) { Small(gb).vanishing(); }},
-	{OBJECT_UPDATE(DummyObjectFunc), [](GB *gb) { Memory mem(gb); mem.cur_obj_flags() = 0; }},
+	{OBJECT_UPDATE(DummyObjectFunc), [](GB *gb) { Memory mem(gb); state::Object(gb).flags() = 0; }},
 	{OBJECT_UPDATE(FlameBlockFunc), [](GB *gb) { Small(gb).flame_block(); }},
 	{OBJECT_UPDATE(FlameBlockFunc__Update), [](GB *gb) { Small(gb).flame_block_update(); }},
 	{OBJECT_UPDATE(FlameBlockFunc__Detroy), [](GB *gb) { Small(gb).flame_block_destroy(); }},

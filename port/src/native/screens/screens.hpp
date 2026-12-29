@@ -6,6 +6,7 @@
 
 #include "../menu_object.hpp"
 #include "../routines.hpp"
+#include "../data/named.hpp"
 
 namespace wl3::screens {
 
@@ -20,13 +21,19 @@ protected:
 
 	GB *gb_;
 	Memory mem_;
+	state::ActionHelp action_help_{gb_};
+	state::Game game_{gb_};
+	state::Input input_{gb_};
+	state::Progress progress_{gb_};
+	state::Screen screen_{gb_};
+	state::Sound sound_{gb_};
 	Display display_{gb_};
 	Routines routines_;
 };
 
 class GBIncompatible : public Screen {
 public:
-	explicit GBIncompatible(GB *gb) : Screen(gb, BANK_LanguageSelectionStateTable) {}
+	explicit GBIncompatible(GB *gb) : Screen(gb, rom::LANGUAGE_SELECTION_STATE_TABLE_BANK) {}
 
 	void run_state(); // GBIncompatibleStateTable
 
@@ -36,7 +43,7 @@ private:
 
 class LanguageSelection : public Screen {
 public:
-	explicit LanguageSelection(GB *gb) : Screen(gb, BANK_LanguageSelectionStateTable) {}
+	explicit LanguageSelection(GB *gb) : Screen(gb, rom::LANGUAGE_SELECTION_STATE_TABLE_BANK) {}
 
 	void run_state(); // LanguageSelectionStateTable.jump
 
@@ -49,7 +56,7 @@ private:
 
 class Perfect : public Screen {
 public:
-	explicit Perfect(GB *gb) : Screen(gb, BANK__PerfectStateTable) {}
+	explicit Perfect(GB *gb) : Screen(gb, rom::PERFECT_STATE_TABLE_BANK) {}
 
 	void run_state(); // _PerfectStateTable
 
@@ -63,7 +70,7 @@ private:
 
 class Credits : public Screen {
 public:
-	explicit Credits(GB *gb) : Screen(gb, BANK__CreditsStateTable) {}
+	explicit Credits(GB *gb) : Screen(gb, rom::CREDITS_STATE_TABLE_BANK) {}
 
 	void run_state(); // _CreditsStateTable
 
@@ -83,6 +90,7 @@ private:
 	void music_box_stops(); // Func_1602ee
 	void wind_key(bool slowly); // Func_160318 (slowly), Func_160365
 	void last_state(); // Func_160365
+	state::Credits credits_{gb_};
 };
 
 } // namespace wl3::screens

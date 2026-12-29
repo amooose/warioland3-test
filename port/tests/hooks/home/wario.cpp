@@ -59,7 +59,7 @@ PORT_EX(ClearParticles, 0, 0)
 // b = the frames
 PORT_EX(DoGroundShake, 0, 0)
 {
-	uint8_t counter = wl3::Memory(gb).ground_shake_counter();
+	uint8_t counter = wl3::state::Camera(gb).ground_shake_counter();
 	do_ground_shake(gb, gb->cpu.b);
 	gb->cpu.a = counter;
 	gb->cpu.f = flags::and_(counter);
@@ -79,18 +79,19 @@ PORT_EX(OpenActionHelp, 0, 0)
 // a and f from the cap's cp (then the cap, if it applied)
 PORT_EX(Func_1762, 0, 0)
 {
+	const wl3::state::Wario wario(gb);
 	wl3::Memory mem(gb);
-	uint8_t walk = mem.walk_vel_index();
-	bool fall = mem.jump_vel_index() >= FALLING_JUMP_VEL_INDEX;
+	uint8_t walk = wario.walk_vel_index();
+	bool fall = wario.jump_vel_index() >= FALLING_JUMP_VEL_INDEX;
 	cap_walk_vel(gb);
 	gb->cpu.f = flags::cp(walk, fall ? 0x08 : 0x10);
-	gb->cpu.a = mem.walk_vel_index();
+	gb->cpu.a = wario.walk_vel_index();
 }
 
 // after Blind, the palette copies' hl, b and c
 PORT_EX(ClearTransformationValues, 0, 0)
 {
-	bool blind = wl3::Memory(gb).transformation() == TRANSFORMATION_BLIND;
+	bool blind = wl3::state::Wario(gb).transformation() == TRANSFORMATION_BLIND;
 	clear_transformation_values(gb);
 	if (blind) {
 		SET_HL(gb, wTempPals2 + 3 * PAL_SIZE + 4 * PAL_SIZE);

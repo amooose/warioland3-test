@@ -1,5 +1,6 @@
 #include "cutscene.hpp"
 #include "loaders.hpp"
+#include "../data/cutscenes/torch_forest.hpp"
 
 namespace wl3::cutscenes {
 
@@ -17,15 +18,15 @@ public:
 // InitCutscene37
 void TorchForest::load()
 {
-	load_pals1(BANK_Pals_b8240, ADDR_Pals_b8240);
-	load_pals2(BANK_Pals_b8f40, ADDR_Pals_b8f40);
+	load_pals1(pals::LOAD.bank, pals::LOAD.addr);
+	load_pals2(pals::LOAD_2.bank, pals::LOAD_2.addr);
 	load_cutscenes4_gfx(gb_);
 	load_cutscene_bg_maps(gb_, 12);
 }
 
 void TorchForest::play()
 {
-	switch (mem_.scene_step()) {
+	switch (map_.scene_step()) {
 	case 0:
 		wait(30);
 		break;
@@ -52,10 +53,10 @@ void TorchForest::play()
 	uint8_t state = object(2).state();
 	if (!state)
 		return;
-	const SceneObject obj = animate(object(2), frameset(ADDR_Func_9f508__framesets, state));
+	const SceneObject obj = animate(object(2), frameset(frames::PLAY, state));
 	if (object(2).state() == 0x01)
 		loop_sound(object(2).script_var(), 0x0e, SFX_01E); // .Func_9f52e
-	draw(obj, ADDR_OAM_be2d9);
+	draw(obj, sprites::PLAY);
 }
 
 } // namespace

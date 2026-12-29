@@ -4,16 +4,11 @@
 // And the strong water current, the dragonfly and fly spawners, the
 // dragonflies, the fly and its cheese. See object.hpp.
 #include "../object.hpp"
+#include "../../data/level/bosses/pesce.hpp"
 
 namespace wl3::level {
 
 namespace {
-
-
-constexpr uint16_t CURRENT_UPDATE = ADDR_StrongWaterCurrentFunc__Func_51d2d;
-constexpr uint16_t PESCE_UPDATE = ADDR_PesceFunc__Func_51e28;
-constexpr uint16_t PESCE_BEATEN = ADDR_PesceFunc__Func_521d0;
-constexpr uint16_t FLY_UPDATE = ADDR_FlyFunc__Func_52533;
 
 class Pesce : public Object {
 public:
@@ -79,18 +74,18 @@ void Pesce::start()
 	substate() = (substate() & ~OBJSUBFLAG_UNINITIALISED) | OBJSUBFLAG_UNK_4;
 	set_sides(-16, 15);
 	set_bottom(-2);
-	set_frameset(ADDR_Frameset_6990a);
-	mem_.pesce_knocks() = 0;
-	mem_.doll_boy_hammer_range() = 0;
+	set_frameset(frames::START);
+	bosses_.pesce_knocks() = 0;
+	bosses_.doll_boy_hammer_range() = 0;
 	state_duration() = 0;
 	var1() = 0;
 	var2() = 10;
 	var3() = 0;
 	move_down_by_var2();
 	var2() = 60;
-	mem_.boss_state() = BOSS_REGULAR;
+	bosses_.boss_state() = BOSS_REGULAR;
 	home::update_level_music(gb_);
-	mem_.is_boss_battle() = TRUE;
+	room_.is_boss_battle() = TRUE;
 }
 
 // the phase (var1), after a knock (states 8 and 9) or Wario caught ($2a)
@@ -126,7 +121,7 @@ void Pesce::knocked()
 	state() = 0;
 	state_duration() = 0;
 	play_sfx(SFX_0BB);
-	uint8_t knocks = ++mem_.pesce_knocks();
+	uint8_t knocks = ++bosses_.pesce_knocks();
 	uint8_t top;
 	if (knocks == 0x01) {
 		top = 0xef;
@@ -136,15 +131,15 @@ void Pesce::knocked()
 		set_top(-26);
 		set_update(PESCE_BEATEN);
 		set_interaction(OBJ_INTERACTION_51);
-		stop_music2(mem_);
+		stop_music2(gb_);
 		var1() = 0;
 		swim_frameset();
 		return;
 	} else {
-		mem_.pesce_knocks() = 0;
+		bosses_.pesce_knocks() = 0;
 		top = 0xf2;
 	}
-	mem_.cur_obj_coll_box_top() = top;
+	object_.coll_box_top() = top;
 	var1() = 0;
 	swim_frameset();
 }
@@ -152,24 +147,24 @@ void Pesce::knocked()
 // Wario in his mouth: carried to the left of him
 void Pesce::swallow()
 {
-	stop_music2(mem_);
+	stop_music2(gb_);
 	play_sfx(SFX_FAT_WALK);
 	state() = 0;
 	uint16_t y_pos = y();
 	y_pos = static_cast<uint16_t>(y_pos + 0x04);
-	mem_.wario_y() = y_pos;
+	wario_.y() = y_pos;
 	uint16_t x_pos = x();
 	if (facing_right()) {
-		mem_.wario_x() = x_pos;
-		set_frameset(ADDR_Frameset_69a15);
+		wario_.x() = x_pos;
+		set_frameset(frames::SWALLOW);
 		state_duration() = 13;
 		var1() = 2;
-		mem_.is_turning() = TRUE;
+		wario_.is_turning() = TRUE;
 		return;
 	}
 	x_pos = static_cast<uint16_t>(x_pos - 0x14);
-	mem_.wario_x() = x_pos;
-	set_frameset(ADDR_Frameset_6992d);
+	wario_.x() = x_pos;
+	set_frameset(frames::SWALLOW_2);
 	state_duration() = 60;
 	var1() = 3;
 }
@@ -192,8 +187,8 @@ void Pesce::spit()
 		return;
 	uint16_t x_pos = x();
 	x_pos = static_cast<uint16_t>(x_pos - 0x14);
-	mem_.wario_x() = x_pos;
-	set_frameset(ADDR_Frameset_6992d);
+	wario_.x() = x_pos;
+	set_frameset(frames::SWALLOW_2);
 	state_duration() = 60;
 	var1() = 3;
 	face(LEFT);
@@ -202,7 +197,7 @@ void Pesce::spit()
 // down to the floor with Wario, then lets him go
 void Pesce::sink_wario()
 {
-	if (!(mem_.global_counter() & 0x5f))
+	if (!(game_.global_counter() & 0x5f))
 		play_sfx(SFX_WATER_SURFACE);
 	if (state_duration()) {
 		--state_duration();
@@ -210,18 +205,18 @@ void Pesce::sink_wario()
 	}
 	hpos(0x06, 0);
 	if (!landing_floor()) {
-		if (mem_.global_counter() & 0x03)
+		if (game_.global_counter() & 0x03)
 			return;
 		move_wario_down(0x01);
 		move_down();
 		return;
 	}
-	mem_.auto_move_state() = 0;
+	wario_.auto_move_state() = 0;
 	play_sfx(SFX_0B9);
 	var1() = 4;
 	var2() = 4;
 	move_up_by_var2();
-	set_frameset(facing_right() ? ADDR_Frameset_69942 : ADDR_Frameset_6990a);
+	set_frameset(facing_right() ? frames::SINK_WARIO_RIGHT : frames::START);
 }
 
 void Pesce::hpos(int dy, int dx)
@@ -232,11 +227,11 @@ void Pesce::hpos(int dy, int dx)
 // up towards Wario's height
 void Pesce::rising()
 {
-	if (mem_.cur_obj_frameset_offset() == 0x02 && frame_duration() == 1)
+	if (object_.frameset_offset() == 0x02 && frame_duration() == 1)
 		play_sfx(SFX_0AE);
 	hpos(-0x18, 0);
 	ceiling();
-	if (mem_.is_in_water_or_sand() && screen_y() >= mem_.wario_screen_y_pos() && !(mem_.global_counter() & 0x03)) {
+	if (wario_.is_in_water_or_sand() && screen_y() >= wario_.screen_y_pos() && !(game_.global_counter() & 0x03)) {
 		++var3();
 		move_up();
 	}
@@ -270,21 +265,21 @@ void Pesce::chase()
 	}
 	bool right;
 	if (var3()) {
-		if (!(mem_.global_counter() & 1)) {
+		if (!(game_.global_counter() & 1)) {
 			--var3();
 			move_down();
 		}
 		right = facing_right();
 	} else {
-		uint8_t wario = static_cast<uint8_t>(mem_.wario_screen_x_pos() + 0x2a);
+		uint8_t wario = static_cast<uint8_t>(wario_.screen_x_pos() + 0x2a);
 		uint8_t own = static_cast<uint8_t>(screen_x() + 0x2a);
 		right = facing_right();
-		if (mem_.water_interaction() && (right ? own < wario : own >= wario)) {
+		if (blocks_state_.water_interaction() && (right ? own < wario : own >= wario)) {
 			lunge();
 			return;
 		}
 	}
-	ObjectSlot cheese = mem_.find_object([](ObjectSlot o) { return o.id() >= CHEESE && o.active(); });
+	ObjectSlot cheese = object_.find([](ObjectSlot o) { return o.id() >= CHEESE && o.active(); });
 	if (cheese) {
 		uint8_t c_y = static_cast<uint8_t>(cheese.screen_y() + 0x2a);
 		uint8_t c_x = static_cast<uint8_t>(cheese.screen_x() + 0x2a);
@@ -313,10 +308,10 @@ void Pesce::chase()
 // direction
 uint16_t Pesce::pick(int n, const uint16_t (*framesets)[2], bool right)
 {
-	uint8_t knocks = mem_.pesce_knocks();
+	uint8_t knocks = bosses_.pesce_knocks();
 	int level = knocks >= 1 && knocks < n ? knocks : 0;
 	if (!level)
-		mem_.pesce_knocks() = 0;
+		bosses_.pesce_knocks() = 0;
 	return framesets[level][right];
 }
 
@@ -330,7 +325,7 @@ void Pesce::turn()
 	};
 	static const uint8_t DURATIONS[4] = {0x17, 0x1b, 0x1f, 0x25};
 	turn_round();
-	uint8_t knocks = mem_.pesce_knocks();
+	uint8_t knocks = bosses_.pesce_knocks();
 	uint8_t duration = DURATIONS[knocks >= 1 && knocks <= 3 ? knocks : 0];
 	set_frameset(pick(4, FRAMESETS, facing_right()));
 	state_duration() = duration;
@@ -385,7 +380,7 @@ void Pesce::beaten()
 			var1() = 2;
 			return;
 		}
-		set_frameset(ADDR_Frameset_699a4);
+		set_frameset(frames::BEATEN);
 		state_duration() = 37;
 		var1() = 1;
 		return;
@@ -393,7 +388,7 @@ void Pesce::beaten()
 		if (!count_down())
 			return;
 		var1() = 2;
-		set_frameset(ADDR_Frameset_6995e);
+		set_frameset(frames::BEATEN_2);
 		return;
 	case 2:
 		hpos(-0x30, 0);
@@ -404,7 +399,7 @@ void Pesce::beaten()
 		set_interaction(OBJ_INTERACTION_51);
 		var1() = 3;
 		set_block_object(0x07);
-		mem_.doll_boy_hammer_range() = 0x01;
+		bosses_.doll_boy_hammer_range() = 0x01;
 		return;
 	case 3:
 		flags() = 0;
@@ -421,7 +416,7 @@ void PesceHelper::current()
 	substate() = (substate() & ~OBJSUBFLAG_UNINITIALISED) | OBJSUBFLAG_UNK_4;
 	set_sides(-16, 15);
 	set_bottom(-2);
-	set_frameset(ADDR_Frameset_69965);
+	set_frameset(frames::CURRENT);
 	var2() = 42;
 	move_down_by_var2();
 	var2() = 105;
@@ -442,7 +437,7 @@ void PesceHelper::spawner_done(uint8_t e)
 
 void PesceHelper::dragonfly_spawner()
 {
-	set_update(ADDR_DragonflySpawnerFunc__Func_52282);
+	set_update(code::DRAGONFLY_SPAWNER_2);
 	flags() |= OBJFLAG_NO_COLLISION;
 	substate() &= ~OBJSUBFLAG_UNINITIALISED;
 	state_duration() = 60;
@@ -453,35 +448,35 @@ void PesceHelper::dragonfly_wait()
 	spawner_frame();
 	if (!count_down())
 		return;
-	set_update(ADDR_DragonflySpawnerFunc__Func_5229a);
+	set_update(code::DRAGONFLY_WAIT);
 }
 
 // a dragonfly whenever there's none, until Pesce's beaten
 void PesceHelper::dragonfly_spawning()
 {
 	spawner_frame();
-	if (mem_.pesce_knocks() == 0x03) {
-		set_update(ADDR_DragonflySpawnerFunc__Func_522d9);
+	if (bosses_.pesce_knocks() == 0x03) {
+		set_update(code::DRAGONFLY_SPAWNING);
 		return;
 	}
-	if (mem_.active_object(DRAGONFLY1))
+	if (object_.active(DRAGONFLY1))
 		return;
-	create_object_at_offset(ADDR_ObjParams_Dragonfly1);
+	create_object_at_offset(rom::OBJ_PARAMS_DRAGONFLY1);
 }
 
 // once Pesce's swum off: the boss is beaten
 void PesceHelper::dragonfly_done()
 {
 	spawner_frame();
-	if (!mem_.doll_boy_hammer_range())
+	if (!bosses_.doll_boy_hammer_range())
 		return;
 	flags() = 0;
 	spawner_done(0x08);
-	mem_.boss_state() = BOSS_DEFEATED;
+	bosses_.boss_state() = BOSS_DEFEATED;
 	home::update_level_music(gb_);
-	mem_.is_boss_battle() = 0;
-	mem_.switch_state_updated() = 0x01;
-	mem_.switch_state() = 0x60;
+	room_.is_boss_battle() = 0;
+	bosses_.switch_state_updated() = 0x01;
+	bosses_.switch_state() = 0x60;
 }
 
 void PesceHelper::dragonfly1_down()
@@ -493,7 +488,7 @@ void PesceHelper::dragonfly1_down()
 	}
 	state_duration() = 112;
 	var1() = 0;
-	set_update(ADDR_Dragonfly1Func__Func_5233b);
+	set_update(code::DRAGONFLY1_DOWN);
 }
 
 // back and forth over the pool, carrying Wario
@@ -503,11 +498,11 @@ void PesceHelper::dragonfly1_flying()
 	if (var1()) {
 		if (--var1())
 			return;
-		set_frameset(facing_right() ? ADDR_Frameset_699d5 : ADDR_Frameset_699d0);
+		set_frameset(facing_right() ? frames::DRAGONFLY1_FLYING_RIGHT : frames::DRAGONFLY1_FLYING_LEFT);
 		return;
 	}
-	if (mem_.pesce_knocks() == 0x03) {
-		set_update(ADDR_Dragonfly1Func__Func_523b1);
+	if (bosses_.pesce_knocks() == 0x03) {
+		set_update(code::DRAGONFLY1_FLYING);
 		no_actions();
 		return;
 	}
@@ -515,7 +510,7 @@ void PesceHelper::dragonfly1_flying()
 		state_duration() = 112;
 		var1() = 17;
 		turn_round();
-		set_frameset(facing_right() ? ADDR_Frameset_699da : ADDR_Frameset_699df);
+		set_frameset(facing_right() ? frames::DRAGONFLY1_FLYING_RIGHT_2 : frames::DRAGONFLY1_FLYING_LEFT_2);
 		return;
 	}
 	bool right = facing_right();
@@ -534,9 +529,9 @@ void PesceHelper::dragonfly1_off()
 
 void PesceHelper::dragonfly2()
 {
-	set_frameset(ADDR_Frameset_699d0);
+	set_frameset(frames::DRAGONFLY1_FLYING_LEFT);
 	state_duration() = 40;
-	set_update(ADDR_Dragonfly2Func__Func_523f2);
+	set_update(code::DRAGONFLY2_2);
 	substate() = (substate() & ~OBJSUBFLAG_UNINITIALISED) | OBJSUBFLAG_UNK_4;
 	set_sides(-7, 6);
 	set_bottom(-7);
@@ -553,7 +548,7 @@ void PesceHelper::dragonfly2_wait()
 		return;
 	state_duration() = 80;
 	var1() = 0;
-	set_update(ADDR_Dragonfly2Func__Func_5240f);
+	set_update(code::DRAGONFLY2_WAIT);
 	flags() &= ~OBJFLAG_INVISIBLE;
 }
 
@@ -569,7 +564,7 @@ void PesceHelper::carry_wario(bool up)
 void PesceHelper::dragonfly2_flying()
 {
 	one_way_platform();
-	if (!(mem_.global_counter() & 1))
+	if (!(game_.global_counter() & 1))
 		return;
 	uint8_t dir = var1();
 	if (dir > 1)
@@ -586,7 +581,7 @@ void PesceHelper::dragonfly2_flying()
 
 void PesceHelper::fly_spawner()
 {
-	set_update(ADDR_FlySpawnerFunc__Func_52475);
+	set_update(code::FLY_SPAWNER_2);
 	flags() |= OBJFLAG_NO_COLLISION;
 	substate() &= ~OBJSUBFLAG_UNINITIALISED;
 	state_duration() = 200;
@@ -599,33 +594,33 @@ void PesceHelper::fly_wait()
 		return;
 	if (!count_down())
 		return;
-	set_update(ADDR_FlySpawnerFunc__Func_52497);
-	mem_.doll_boy_active_barrels() = 0;
+	set_update(code::FLY_WAIT);
+	bosses_.doll_boy_active_barrels() = 0;
 }
 
 // a fly whenever the last's gone, until Pesce's beaten
 void PesceHelper::fly_spawning()
 {
 	spawner_frame();
-	if (mem_.pesce_knocks() == 0x03) {
-		set_update(ADDR_FlySpawnerFunc__Func_524eb);
+	if (bosses_.pesce_knocks() == 0x03) {
+		set_update(code::FLY_SPAWNING);
 		return;
 	}
-	if (mem_.doll_boy_active_barrels() || mem_.transformation())
+	if (bosses_.doll_boy_active_barrels() || wario_.transformation())
 		return;
-	if (mem_.auto_move_state()) {
+	if (wario_.auto_move_state()) {
 		flags() = 0;
 		return;
 	}
-	if (mem_.active_object(FLY))
+	if (object_.active(FLY))
 		return;
-	create_object_at_offset(ADDR_ObjParams_Fly);
+	create_object_at_offset(rom::OBJ_PARAMS_FLY);
 }
 
 void PesceHelper::fly_done()
 {
 	spawner_frame();
-	if (!mem_.doll_boy_hammer_range())
+	if (!bosses_.doll_boy_hammer_range())
 		return;
 	spawner_done(0x09);
 	flags() = 0;
@@ -636,9 +631,9 @@ void PesceHelper::fly()
 {
 	set_update(FLY_UPDATE);
 	flags() |= OBJFLAG_NO_COLLISION;
-	mem_.doll_boy_active_barrels() = 0x03;
+	bosses_.doll_boy_active_barrels() = 0x03;
 	play_sfx(SFX_0BE);
-	create_object_here(ADDR_ObjParams_Cheese);
+	create_object_here(rom::OBJ_PARAMS_CHEESE);
 }
 
 void PesceHelper::fly_update()
@@ -652,11 +647,11 @@ void PesceHelper::fly_update()
 		}
 		state_duration() = 112;
 		state() = OBJSTATE_5B;
-		mem_.doll_boy_active_barrels() = 0x01;
+		bosses_.doll_boy_active_barrels() = 0x01;
 		return;
 	case 0x5b: // left, bobbing
-		apply_y_movement_loop(ADDR_Data_604c0);
-		if (mem_.doll_boy_active_barrels() && !(mem_.global_counter() & 1))
+		apply_y_movement_loop(moves::FLY_UPDATE);
+		if (bosses_.doll_boy_active_barrels() && !(game_.global_counter() & 1))
 			return;
 		move_left();
 		if (!count_down())
@@ -670,15 +665,15 @@ void PesceHelper::fly_update()
 			return;
 		}
 		flags() = 0;
-		mem_.doll_boy_active_barrels() = 0;
+		bosses_.doll_boy_active_barrels() = 0;
 		return;
 	default: { // hit: drops the cheese
 		bool left = left_of_wario();
 		set_update(left ? KNOCKED_LEFT : KNOCKED_RIGHT);
 		var3() = 0;
 		var2() = 1;
-		if (mem_.doll_boy_active_barrels())
-			mem_.doll_boy_active_barrels() = 0x02;
+		if (bosses_.doll_boy_active_barrels())
+			bosses_.doll_boy_active_barrels() = 0x02;
 		return;
 	}
 	}
@@ -688,20 +683,20 @@ void PesceHelper::fly_update()
 void PesceHelper::cheese()
 {
 	no_actions();
-	uint8_t barrels = mem_.doll_boy_active_barrels();
+	uint8_t barrels = bosses_.doll_boy_active_barrels();
 	if (state() || !barrels) {
 		if (state())
-			mem_.doll_boy_active_barrels() = 0;
+			bosses_.doll_boy_active_barrels() = 0;
 		flags() = 0;
 		return;
 	}
 	if (barrels == 0x02) {
 		look_at(y(), x());
 		landing_floor();
-		if (mem_.is_in_water_or_sand()) {
+		if (wario_.is_in_water_or_sand()) {
 			no_actions();
 			if (!(flags() & OBJFLAG_ON_SCREEN)) {
-				mem_.doll_boy_active_barrels() = 0;
+				bosses_.doll_boy_active_barrels() = 0;
 				flags() = 0;
 				return;
 			}
@@ -716,18 +711,18 @@ void PesceHelper::cheese()
 			move_down_fast();
 			return;
 		}
-		mem_.doll_boy_active_barrels() = 0;
+		bosses_.doll_boy_active_barrels() = 0;
 		flags() = 0;
 		return;
 	}
 	if (barrels == 0x03)
 		no_actions();
-	ObjectSlot fly_obj = mem_.active_object(FLY);
+	ObjectSlot fly_obj = object_.active(FLY);
 	if (!fly_obj)
 		return;
 	uint16_t y_pos = static_cast<uint16_t>(fly_obj.y() + 0x0b);
-	mem_.cur_obj_y() = y_pos;
-	mem_.cur_obj_x() = fly_obj.x();
+	object_.y() = y_pos;
+	object_.x() = fly_obj.x();
 }
 
 static const ObjectUpdates UPDATES{

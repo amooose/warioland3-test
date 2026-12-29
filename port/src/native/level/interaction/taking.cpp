@@ -22,10 +22,10 @@ uint8_t add_bcd(uint8_t a, uint8_t b, bool &carry)
 void Interactions::add_coins(uint8_t coins)
 {
 	bool carry = false;
-	mem_.num_coins().lo() = add_bcd(mem_.num_coins().lo(), coins, carry);
-	mem_.num_coins().hi() = add_bcd(mem_.num_coins().hi(), 0, carry);
-	if (mem_.num_coins().hi() & 0xf0)
-		mem_.num_coins() = MAX_NUM_COINS;
+	progress_.num_coins().lo() = add_bcd(progress_.num_coins().lo(), coins, carry);
+	progress_.num_coins().hi() = add_bcd(progress_.num_coins().hi(), 0, carry);
+	if (progress_.num_coins().hi() & 0xf0)
+		progress_.num_coins() = MAX_NUM_COINS;
 }
 
 void Interactions::take_coin()
@@ -50,11 +50,11 @@ void Interactions::take_colour_coin()
 
 void Interactions::take_musical_coin()
 {
-	if (mem_.num_musical_coins() >= NUM_LEVEL_MUSICAL_COINS) {
+	if (progress_.num_musical_coins() >= NUM_LEVEL_MUSICAL_COINS) {
 		keep_looking();
 		return;
 	}
-	mem_.num_musical_coins() = mem_.num_musical_coins() + 1;
+	progress_.num_musical_coins() = progress_.num_musical_coins() + 1;
 	play_sfx(SFX_MUSICAL_COIN);
 	take_big_coin();
 }
@@ -63,11 +63,11 @@ void Interactions::take_musical_coin()
 
 void Interactions::take_key(uint8_t key)
 {
-	mem_.key_and_treasure_flags() = mem_.key_and_treasure_flags() | (1 << key);
+	progress_.key_and_treasure_flags() = progress_.key_and_treasure_flags() | (1 << key);
 	play_sfx(SFX_KEY);
 	set_action(OBJACTION_07);
-	mem_.state() = ST_COLLECT_KEY;
-	mem_.timer() = 0;
+	game_.state() = ST_COLLECT_KEY;
+	game_.timer() = 0;
 }
 
 // With its key, he opens it; he can stand on it
@@ -77,26 +77,26 @@ void Interactions::touch_chest(uint8_t key, uint8_t treasure, uint8_t screen)
 		stand_on();
 		return;
 	}
-	const uint8_t flags = mem_.key_and_treasure_flags();
-	if (mem_.transformation() || !(flags & (1 << key))) {
+	const uint8_t flags = progress_.key_and_treasure_flags();
+	if (wario_.transformation() || !(flags & (1 << key))) {
 		push_out();
 		return;
 	}
-	mem_.key_and_treasure_flags() = flags | (1 << treasure);
-	mem_.level_end_screen() = screen;
+	progress_.key_and_treasure_flags() = flags | (1 << treasure);
+	progress_.level_end_screen() = screen;
 	open_chest();
 }
 
 void Interactions::open_chest()
 {
-	mem_.music().hi() = 0xff; // none
-	mem_.music().lo() = 0;
+	sound_.music().hi() = 0xff; // none
+	sound_.music().lo() = 0;
 	set_action(OBJACTION_07);
 	vanish_other_objects();
-	if (mem_.level_end_screen() == LVLEND_NO_TREASURE)
+	if (progress_.level_end_screen() == LVLEND_NO_TREASURE)
 		return;
-	mem_.level_end_screen() = mem_.level_end_screen() | 0x80;
-	mem_.reset_disabled() = TRUE;
+	progress_.level_end_screen() = progress_.level_end_screen() | 0x80;
+	game_.reset_disabled() = TRUE;
 	// in front of it, facing it
 	if (from(INTERACTION_LEFT))
 		wario::TakingTreasure(gb_).enter_start(false, depth_on_left());
@@ -107,8 +107,8 @@ void Interactions::open_chest()
 void Interactions::vanish_other_objects()
 {
 	for (int n = 0; n < NUM_OBJECTS; n++) {
-		const ObjectSlot other = mem_.object_slot(n);
-		if (other.active() && static_cast<uint8_t>(other.addr()) != mem_.obj_ptr().lo())
+		const ObjectSlot other = object_.slot(n);
+		if (other.active() && static_cast<uint8_t>(other.addr()) != object_.ptr().lo())
 			other.action() = OBJACTION_VANISH_TREASURE;
 	}
 }

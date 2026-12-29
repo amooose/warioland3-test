@@ -1,5 +1,6 @@
 #include "cutscene.hpp"
 #include "loaders.hpp"
+#include "../data/cutscenes/summon_moon.hpp"
 
 namespace wl3::cutscenes {
 
@@ -24,7 +25,7 @@ void SummonMoon::load()
 	set_bg_priority_on_top_rows_vram0(gb_);
 	place(object(3), 0x4e, 0x54, 0x01);
 	place(object(2), 0x10, 0x48, 0x03);
-	animate_all({object(2), object(3)}, ADDR_Func_9f991__framesets, ADDR_OAM_bf611, {{0x04, 0x03}});
+	animate_all({object(2), object(3)}, frames::LOAD, sprites::LOAD, {{0x04, 0x03}});
 }
 
 void SummonMoon::play()
@@ -33,14 +34,14 @@ void SummonMoon::play()
 		if (!(frame() & 1))
 			fade();
 	};
-	switch (mem_.scene_step()) {
+	switch (map_.scene_step()) {
 	case 0:
 		wait(30);
 		break;
 	case 1: // .Func_9e7d9
 		clear_temp_bg_ob_pals(gb_);
-		load_pals1(BANK_Pals_b8540, ADDR_Pals_b8540);
-		load_pals2(BANK_Pals_b8540, ADDR_Pals_b8540);
+		load_pals1(pals::PLAY.bank, pals::PLAY.addr);
+		load_pals2(pals::PLAY.bank, pals::PLAY.addr);
 		advance();
 		break;
 	case 2: // Func_9cdbd
@@ -49,7 +50,7 @@ void SummonMoon::play()
 	case 3: { // .Func_9e7ef: down
 		uint8_t y = ++object(2).y();
 		if (y == 0x2c) {
-			play_sfx(mem_, SFX_112); // Func_9ce1f
+			play_sfx(gb_, SFX_112); // Func_9ce1f
 			break;
 		}
 		if (y == 0x52)
@@ -66,7 +67,7 @@ void SummonMoon::play()
 		if (object(2).state() != 0x03)
 			break;
 		set_state(object(3), 0x02);
-		play_sfx(mem_, SFX_105);
+		play_sfx(gb_, SFX_105);
 		advance();
 		break;
 	case 6: // .Func_9e827
@@ -76,7 +77,7 @@ void SummonMoon::play()
 		advance();
 		break;
 	case 7: // .Func_9e836
-		next_fade(BANK_Pals_b8580, ADDR_Pals_b8580);
+		next_fade(pals::PLAY_2.bank, pals::PLAY_2.addr);
 		break;
 	case 8: // .Func_9e844
 	case 10:
@@ -84,10 +85,10 @@ void SummonMoon::play()
 		fade_on_even_frames();
 		break;
 	case 9: // .Func_9e84b
-		next_fade(BANK_Pals_b8580, ADDR_Pals_b85c0);
+		next_fade(pals::PLAY_2.bank, pals::PLAY_3);
 		break;
 	case 11: // .Func_9e850
-		next_fade(BANK_Pals_b8580, ADDR_Pals_b8600);
+		next_fade(pals::PLAY_2.bank, pals::PLAY_4);
 		break;
 	case 13:
 		finish();
@@ -97,7 +98,7 @@ void SummonMoon::play()
 		return;
 	}
 	// Func_9f991: state 4 ends in 3
-	animate_all({object(2), object(3)}, ADDR_Func_9f991__framesets, ADDR_OAM_bf611, {{0x04, 0x03}});
+	animate_all({object(2), object(3)}, frames::LOAD, sprites::LOAD, {{0x04, 0x03}});
 }
 
 } // namespace

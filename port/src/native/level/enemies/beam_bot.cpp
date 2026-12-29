@@ -54,13 +54,13 @@ private:
 	{
 		if (shaken())
 			return;
-		if (mem_.transformation() != TRANSFORMATION_SPLIT && (flags() & OBJFLAG_ON_SCREEN)
+		if (wario_.transformation() != TRANSFORMATION_SPLIT && (flags() & OBJFLAG_ON_SCREEN)
 			&& notices_wario(28, 72, FIRING, FIRING_LOOK, 41))
 			return;
 		if (!on_floor())
 			return;
 		if (at_edge(HALF_WIDTH)) {
-			if (!(mem_.global_counter() & 1)) // its legs go half as fast
+			if (!(game_.global_counter() & 1)) // its legs go half as fast
 				frame_duration() = frame_duration() + 1;
 			if (count_down())
 				state() = OBJSTATE_TURN_AROUND_START;

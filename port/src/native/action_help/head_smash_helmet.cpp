@@ -1,17 +1,18 @@
 // The Head Smash Helmet demonstration; see demo.hpp.
 #include "demo.hpp"
+#include "../data/action_help/head_smash_helmet.hpp"
 
 namespace wl3::action_help {
 
 void HeadSmashHelmetDemo::run()
 {
 	run_state();
-	if (mem_.action_help_blacked_out())
+	if (action_help_.blacked_out())
 		return;
 	MenuObject debris = object(5);
 	animate_object(debris);
 	load_object_sprite(debris);
-	if (!mem_.action_help_frozen()) {
+	if (!action_help_.frozen()) {
 		animate_object(enemy());
 		animate_wario(0x05);
 	}
@@ -21,7 +22,7 @@ void HeadSmashHelmetDemo::run()
 
 void HeadSmashHelmetDemo::run_state()
 {
-	switch (mem_.action_help_state()) {
+	switch (action_help_.state()) {
 	case 0: init_demo(); break;
 	case 1:
 		if (timer_done())
@@ -35,7 +36,7 @@ void HeadSmashHelmetDemo::run_state()
 		next_state();
 		break;
 	case 4: flash_a(); break;
-	case 5: head_smash(ADDR_Frameset_1e6b67); break;
+	case 5: head_smash(frames::STATE); break;
 	case 6: land(); break;
 	case 7:
 		hide_debris_when_done();
@@ -49,7 +50,7 @@ void HeadSmashHelmetDemo::run_state()
 		show_a();
 		next_state();
 		break;
-	case 10: head_smash(ADDR_Frameset_1e6b6a); break;
+	case 10: head_smash(frames::STATE_2); break;
 	case 11: land(); break;
 	case 12:
 		hide_debris_when_done();
@@ -65,7 +66,7 @@ void HeadSmashHelmetDemo::start()
 {
 	show_initial_wario_walk();
 	show_dright();
-	init_object(enemy(), 0x20, 0xe8, ADDR_Frameset_1e6b64, ADDR_OAM_1e697c, BANK_OAM_1e697c);
+	init_object(enemy(), 0x20, 0xe8, frames::START, sprites::START.addr, sprites::START.bank);
 	hide_obj5_debris();
 	load_pals_without_water();
 	next_state();
@@ -90,7 +91,7 @@ void HeadSmashHelmetDemo::head_smash(uint16_t next_block)
 		return;
 	wario_var() = 0x18;
 	show_block_debris_with_y_offset(0x00);
-	init_object(enemy(), 0x20, 0xe8, next_block, ADDR_OAM_1e697c, BANK_OAM_1e697c);
+	init_object(enemy(), 0x20, 0xe8, next_block, sprites::START.addr, sprites::START.bank);
 	next_state();
 }
 

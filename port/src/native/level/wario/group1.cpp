@@ -82,13 +82,14 @@ void update_wario_states_group1(GB *gb, uint8_t state)
 
 void update_wario_states(GB *gb)
 {
-	Memory mem(gb);
-	if (mem.coin_cooldown())
-		mem.coin_cooldown() = static_cast<uint8_t>(mem.coin_cooldown() - 1);
+	const state::Room room(gb);
+	const state::Wario wario(gb);
+	if (room.coin_cooldown())
+		room.coin_cooldown() = static_cast<uint8_t>(room.coin_cooldown() - 1);
 	Hurt(gb).update_ground_shake();
 	Hurt(gb).update_invincibility();
 
-	const uint8_t state = mem.wario_state();
+	const uint8_t state = wario.state();
 	Routines routines(gb);
 	if (state < WARIO_STATES_GROUP_1)
 		update_wario_states_group1(gb, state);

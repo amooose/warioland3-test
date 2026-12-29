@@ -15,12 +15,12 @@ constexpr Animation RECOVER{ADDR_Frameset_1dc384, ADDR_Frameset_1dc3c8};
 
 void OnFan::enter_start()
 {
-	mem_.wario_state() = WST_FAN_START;
+	wario_.state() = WST_FAN_START;
 	stand_collision_box();
 	stop_moves();
-	mem_.sfx_loop_counter() = 0;
-	mem_.jump_vel_index() = 0;
-	mem_.jump_vel_table() = JUMP_VEL_KNOCK_BACK;
+	sound_.sfx_loop_counter() = 0;
+	wario_.jump_vel_index() = 0;
+	wario_.jump_vel_table() = JUMP_VEL_KNOCK_BACK;
 	home::update_level_music(gb_);
 	animate(FAN_LOOK, START);
 }
@@ -35,16 +35,16 @@ void OnFan::update_start()
 
 void OnFan::enter_lifting()
 {
-	mem_.walk_vel_index() = 0;
-	mem_.wario_state() = WST_FAN_LIFTING;
-	mem_.sfx_loop_counter() = 0;
+	wario_.walk_vel_index() = 0;
+	wario_.state() = WST_FAN_LIFTING;
+	sound_.sfx_loop_counter() = 0;
 	animate(LIFT, OAM3);
 }
 
 void OnFan::update_lifting()
 {
 	look_at_ankles();
-	if (!mem_.is_in_air_current()) {
+	if (!wario_.is_in_air_current()) {
 		enter_recovering();
 		return;
 	}
@@ -58,7 +58,7 @@ void OnFan::update_lifting()
 void OnFan::rise()
 {
 	look_at_middle();
-	if (mem_.is_in_air_current())
+	if (wario_.is_in_air_current())
 		move_y(-1);
 	else
 		enter_spinning(); // at the top of the current
@@ -67,7 +67,7 @@ void OnFan::rise()
 void OnFan::enter_turning()
 {
 	flip_dir();
-	mem_.wario_state() = WST_FAN_TURNING;
+	wario_.state() = WST_FAN_TURNING;
 	animate(TURN, OAM3);
 }
 
@@ -83,14 +83,14 @@ void OnFan::update_turning()
 
 void OnFan::enter_spinning()
 {
-	mem_.wario_state() = WST_FAN_SPINNING;
+	wario_.state() = WST_FAN_SPINNING;
 	animate(SPIN, OAM3);
 }
 
 void OnFan::update_spinning()
 {
 	look_at_ankles();
-	if (!mem_.is_in_air_current()) {
+	if (!wario_.is_in_air_current()) {
 		enter_recovering();
 		return;
 	}
@@ -102,7 +102,7 @@ void OnFan::update_spinning()
 
 void OnFan::enter_recovering()
 {
-	mem_.wario_state() = WST_FAN_RECOVERING;
+	wario_.state() = WST_FAN_RECOVERING;
 	animate(RECOVER, OAM3);
 }
 

@@ -2,6 +2,7 @@
 #pragma once
 
 #include "state.hpp"
+#include "../../data/named.hpp"
 
 namespace wl3::level::wario {
 
@@ -11,7 +12,7 @@ public:
 	void update_sliding();
 
 protected:
-	explicit Climbing(GB *gb) : WarioState(gb, BANK_UpdateWarioStates_Group2) {}
+	explicit Climbing(GB *gb) : WarioState(gb, rom::UPDATE_WARIO_STATES_GROUP2_BANK) {}
 	~Climbing() = default;
 
 	virtual bool within_reach() const = 0; // still something to hold on to
@@ -37,7 +38,7 @@ public:
 	void update_scratching(); // bored
 
 private:
-	bool within_reach() const override { return mem_.ladder_interaction(); }
+	bool within_reach() const override { return wario_.ladder_interaction(); }
 
 	void enter_holding();
 	void enter_getting_off();
@@ -62,7 +63,7 @@ public:
 	void update_shaken_off();
 
 private:
-	bool within_reach() const override { return mem_.is_near_fence(); }
+	bool within_reach() const override { return wario_.is_near_fence(); }
 
 	void enter_holding();
 	void enter_crossing();

@@ -2,18 +2,13 @@
 // calls into the engine around them (src/home/audio_functions.asm).
 #include "audio.hpp"
 #include "engine.hpp"
+#include "../data/audio/audio.hpp"
 
 namespace wl3::audio {
 
 namespace {
 
-constexpr uint8_t AUDIO_RAM_BANK = BANK_wAudioEngineFlags;  // BANK("Audio RAM")
-constexpr uint8_t AUDIO_ENGINE_BANK = BANK__InitAudio;      // BANK("Audio Engine")
-// What says a deferred update is waiting: the address the original resumes
-// it from
-constexpr uint16_t UPDATE_AUDIO_CALLBACK = ADDR_AudioFunc_UpdateAudio + 3;
-
-// One call into the engine, with its RAM and its code mapped.
+// One call into the engine, once it's free.
 //
 // A call made while the engine is running (from an interrupt, in the
 // original) does nothing, except update, which is deferred until the running
@@ -21,12 +16,12 @@ constexpr uint16_t UPDATE_AUDIO_CALLBACK = ADDR_AudioFunc_UpdateAudio + 3;
 // the fuzzer can start with the engine's flags saying it's busy.
 class AudioCall {
 public:
-	explicit AudioCall(GB *gb) : gb_(gb), mem_(gb), mapped_(gb, AUDIO_RAM_BANK) {}
+	explicit AudioCall(GB *gb) : gb_(gb), mem_(gb) {}
 
 	// Whether the engine is free to run
 	bool begin()
 	{
-		uint8_t &flags = mem_.audio_engine_flags();
+		uint8_t &flags = audio_.engine_flags();
 		if (has_bit(flags, AUDIOENG_HAS_BACKUP_BANK_F))
 			return false;
 		set_bit(flags, AUDIOENG_HAS_BACKUP_BANK_F);
@@ -38,10 +33,10 @@ public:
 	{
 		if (begin())
 			return true;
-		uint8_t &flags = mem_.audio_engine_flags();
+		uint8_t &flags = audio_.engine_flags();
 		if (!has_bit(flags, AUDIOENG_HAS_CALLBACK_F)) {
 			set_bit(flags, AUDIOENG_HAS_CALLBACK_F);
-			mem_.audio_bank_callback() = UPDATE_AUDIO_CALLBACK;
+			audio_.bank_callback() = UPDATE_AUDIO_CALLBACK;
 		}
 		return false;
 	}
@@ -49,9 +44,9 @@ public:
 	// Runs a deferred update (fade_param: see update), then lets the engine go
 	void finish(Engine &engine, uint8_t fade_param)
 	{
-		uint8_t &flags = mem_.audio_engine_flags();
+		uint8_t &flags = audio_.engine_flags();
 		while (has_bit(flags, AUDIOENG_HAS_CALLBACK_F)) {
-			uint16_t callback = mem_.audio_bank_callback();
+			uint16_t callback = audio_.bank_callback();
 			clear_bit(flags, AUDIOENG_HAS_CALLBACK_F);
 			if (callback != UPDATE_AUDIO_CALLBACK) {
 				// the original returns to whatever the garbage address holds
@@ -66,7 +61,7 @@ public:
 private:
 	GB *gb_;
 	Memory mem_;
-	WramBank mapped_;
+	state::Audio audio_{gb_};
 };
 
 // Runs body on the engine; returns whether it was free
@@ -129,7 +124,7 @@ void turn_music_off(GB *gb)
 
 void execute_audio_mod(GB *gb, uint8_t mod, uint8_t value, uint8_t sfx_channels, uint8_t music_channels)
 {
-	Memory(gb).audio_mod() = mod;
+	state::Audio(gb).mod() = mod;
 	engine_call(gb, [&](Engine &e) { e.execute_audio_mod(mod, value, 0, sfx_channels, music_channels); });
 }
 

@@ -1,4 +1,5 @@
 #include "enemy.hpp"
+#include "../../data/level/enemies/enemy.hpp"
 
 namespace wl3::level {
 
@@ -135,7 +136,7 @@ void Enemy::knock(uint8_t new_state, Look look, uint8_t speed)
 
 bool Enemy::shrugs_off(uint8_t power) const
 {
-	return kind_.tough && !mem_.transformation() && mem_.effective_power_up() < power && (interaction() & INTERACTION_MASK);
+	return kind_.tough && !wario_.transformation() && bosses_.effective_power_up() < power && (interaction() & INTERACTION_MASK);
 }
 
 void Enemy::attacked(Side from)
@@ -150,7 +151,7 @@ void Enemy::flung(Side to) { knock(by_side(to, OBJSTATE_58, OBJSTATE_59), kind_.
 
 void Enemy::pounded()
 {
-	if (!mem_.cur_obj_action() || !shrugs_off(SUPER_JUMP_SLAM_OVERALLS)) {
+	if (!object_.action() || !shrugs_off(SUPER_JUMP_SLAM_OVERALLS)) {
 		vanish(true);
 		return;
 	}
@@ -162,8 +163,8 @@ void Enemy::touched(uint8_t) { reset(); }
 
 void Enemy::start_picked_up(Side side)
 {
-	const uint16_t steps = kind_.heavy ? (side == LEFT ? ADDR_Data_601d0 : ADDR_Data_601f0)
-		: (side == LEFT ? ADDR_Data_601c0 : ADDR_Data_601e0);
+	const uint16_t steps = kind_.heavy ? (side == LEFT ? tables::START_PICKED_UP_LEFT : tables::START_PICKED_UP_NOT_LEFT)
+		: (side == LEFT ? tables::START_PICKED_UP_LEFT_2 : tables::START_PICKED_UP_NOT_LEFT_2);
 	state() = by_side(side, OBJSTATE_PICKED_UP_LEFT, OBJSTATE_PICKED_UP_RIGHT);
 	var3() = steps >> 8;
 	var2() = steps & 0xff;
@@ -183,7 +184,7 @@ void Enemy::start_carried(Side side)
 // It faces the way Wario does
 void Enemy::carried(Side side)
 {
-	if ((mem_.direction() ? RIGHT : LEFT) == side) {
+	if ((wario_.direction() ? RIGHT : LEFT) == side) {
 		held(side);
 		return;
 	}
@@ -310,7 +311,7 @@ bool Enemy::shaken() { return shaken(OBJSTATE_WOBBLE_LEFT_START | (random_byte(g
 
 bool Enemy::shaken(uint8_t new_state)
 {
-	if (mem_.ground_shake_counter() < STRONG_SHAKE)
+	if (camera_.ground_shake_counter() < STRONG_SHAKE)
 		return false;
 	state() = new_state;
 	return true;
@@ -323,7 +324,7 @@ bool Enemy::on_floor()
 		state() = OBJSTATE_STANDING_FALL_START;
 		return false;
 	}
-	y() = mem_.pos_y();
+	y() = blocks_state_.pos_y();
 	return true;
 }
 
@@ -383,7 +384,7 @@ bool Enemy::rolled(Side side)
 void Enemy::restart_animation()
 {
 	frame_duration() = 0;
-	mem_.cur_obj_frameset_offset() = 0;
+	object_.frameset_offset() = 0;
 }
 
 } // namespace wl3::level

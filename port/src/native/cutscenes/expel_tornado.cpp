@@ -1,5 +1,6 @@
 #include "cutscene.hpp"
 #include "loaders.hpp"
+#include "../data/cutscenes/expel_tornado.hpp"
 
 namespace wl3::cutscenes {
 
@@ -16,12 +17,12 @@ public:
 
 void ExpelTornado::load()
 {
-	load_north(ADDR_Pals_b8ec0, BANK_Pals_b8ec0, load_cutscenes8_gfx_vram0);
+	load_north(pals::LOAD.addr, pals::LOAD.bank, load_cutscenes8_gfx_vram0);
 }
 
 void ExpelTornado::play()
 {
-	switch (mem_.scene_step()) {
+	switch (map_.scene_step()) {
 	case 0:
 		wait(30);
 		break;
@@ -45,14 +46,14 @@ void ExpelTornado::play()
 		--y;
 		if (y != 0x4a)
 			break;
-		play_sfx(mem_, SFX_113);
+		play_sfx(gb_, SFX_113);
 		advance();
 		break;
 	}
 	case 5: // .Func_9db71
 		set_state(object(2), 0x01);
 		object(3).state() = 0;
-		mem_.collection_row() = 0x08;
+		collection_.row() = 0x08;
 		advance();
 		break;
 	case 6:
@@ -62,7 +63,7 @@ void ExpelTornado::play()
 		impossible(gb_);
 		return;
 	}
-	animate_all({object(3), object(2)}, ADDR_Func_9f3cd__framesets, ADDR_OAM_bddcf); // Func_9f3cd
+	animate_all({object(3), object(2)}, frames::PLAY, sprites::PLAY); // Func_9f3cd
 }
 
 } // namespace

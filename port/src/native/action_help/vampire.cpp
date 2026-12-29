@@ -1,24 +1,25 @@
 // The Vampire demonstration; see demo.hpp.
 #include "demo.hpp"
 #include "pals.hpp"
+#include "../data/action_help/vampire.hpp"
 
 namespace wl3::action_help {
 
 void VampireDemo::run()
 {
 	run_state();
-	if (mem_.action_help_blacked_out())
+	if (action_help_.blacked_out())
 		return;
-	if (!mem_.action_help_frozen()) {
+	if (!action_help_.frozen()) {
 		animate_wario(0x7f);
-		wario().animation_ended() = mem_.obj_anim_was_reset();
+		wario().animation_ended() = action_help_.obj_anim_was_reset();
 	}
 	load_wario_sprite_from_bank();
 }
 
 void VampireDemo::run_state()
 {
-	switch (mem_.action_help_state()) {
+	switch (action_help_.state()) {
 	case 0: init_demo(); break;
 	case 1:
 		if (timer_done())
@@ -34,13 +35,13 @@ void VampireDemo::run_state()
 	case 3: flash_b(); break;
 	case 4:
 		if (!timer()) {
-			play_sfx(mem_, SFX_046);
+			play_sfx(gb_, SFX_046);
 			timer() = 0x01;
 			break;
 		}
 		if (!wario().animation_ended())
 			break;
-		show_wario_bat(ADDR_Frameset_1fd46c);
+		show_wario_bat(frames::STATE);
 		timer() = 0x30;
 		next_state();
 		break;
@@ -49,7 +50,7 @@ void VampireDemo::run_state()
 		if (!timer_done())
 			break;
 		show_dleft();
-		show_wario_bat(ADDR_Frameset_1fd42c);
+		show_wario_bat(frames::STATE_2);
 		next_state();
 		break;
 	case 6: flash_a(); break;
@@ -81,19 +82,19 @@ void VampireDemo::run_state()
 void VampireDemo::start()
 {
 	show_dright();
-	queue_wario_gfx(BANK_WarioVampireGfx, ADDR_WarioVampireGfx);
+	queue_wario_gfx(rom::WARIO_VAMPIRE_GFX.bank, rom::WARIO_VAMPIRE_GFX.addr);
 	MenuObject w = wario();
-	w.init(0x40, 0x30, ADDR_Frameset_1fd82e);
+	w.init(0x40, 0x30, frames::START);
 	w.var() = 0;
-	mem_.action_help_wario_oam_ptr() = ADDR_OAM_1fd498;
-	mem_.action_help_wario_oam_bank() = BANK_OAM_1fd498;
+	action_help_.wario_oam_ptr() = sprites::START.addr;
+	action_help_.wario_oam_bank() = sprites::START.bank;
 	action_help::load_pals_without_water(gb_);
 	next_state();
 }
 
 void VampireDemo::drift_left()
 {
-	if (mem_.action_help_counter() & 0x01)
+	if (action_help_.counter() & 0x01)
 		--wario().x();
 }
 
@@ -122,11 +123,11 @@ void VampireDemo::flap_up(uint8_t fast_from, uint8_t to)
 void VampireDemo::glide()
 {
 	drift_left();
-	wario().y() += ROM(gb_, JumpVelTable_Normal)[wario_var()];
+	wario().y() += rom::JUMP_VEL_TABLE_NORMAL.at(gb_)[wario_var()];
 	if (++wario_var() < 0x27)
 		return;
 	wario_var() = 0;
-	mem_.sfx_timer() = 0;
+	sound_.sfx_timer() = 0;
 	show_a();
 	next_state();
 }
@@ -135,7 +136,7 @@ void VampireDemo::fly_home()
 {
 	play_sfx_rept(16, SFX_FLAP);
 	rise(0x20);
-	if (!(mem_.action_help_counter() & 0x01))
+	if (!(action_help_.counter() & 0x01))
 		return;
 	if (--wario().x() != 0x30)
 		return;
@@ -150,11 +151,11 @@ void VampireDemo::land()
 	uint8_t &step = wario_var();
 	if (step != 0x27)
 		++step;
-	if ((wario().y() += ROM(gb_, JumpVelTable_Normal)[step]) < 0x40)
+	if ((wario().y() += rom::JUMP_VEL_TABLE_NORMAL.at(gb_)[step]) < 0x40)
 		return;
 	wario().y() = 0x40;
 	wario_var() = 0;
-	show_wario_bat(ADDR_Frameset_1fd46c);
+	show_wario_bat(frames::STATE);
 	timer() = 0x30;
 	next_state();
 }

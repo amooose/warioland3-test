@@ -16,12 +16,12 @@ constexpr Animation RELEASE{ADDR_Frameset_1fedfe};
 
 void WithOwl::enter_grabbing()
 {
-	mem_.wario_state() = WST_GRABBING_OWL;
+	wario_.state() = WST_GRABBING_OWL;
 	stop_moves();
 	reset_jump();
 	stand_collision_box();
 	home::update_level_music(gb_);
-	mem_.direction() = mem_.obj_direction();
+	wario_.direction() = interaction_.direction();
 	animate(LOOK, GRAB);
 }
 
@@ -37,30 +37,30 @@ void WithOwl::update_grabbing()
 
 void WithOwl::fly_ahead()
 {
-	mem_.swimming_direction_input() = facing_right() ? PAD_RIGHT : PAD_LEFT;
+	wario_.swimming_direction_input() = facing_right() ? PAD_RIGHT : PAD_LEFT;
 	enter_slow();
 }
 
 void WithOwl::enter_slow()
 {
-	mem_.wario_state() = WST_OWL_SLOW;
-	mem_.sfx_loop_counter() = 0;
+	wario_.state() = WST_OWL_SLOW;
+	sound_.sfx_loop_counter() = 0;
 	reset_state_counters();
 	animate(flying_vertically() ? SLOW_VERTICAL : SLOW, OAM2);
 }
 
 void WithOwl::enter_fast()
 {
-	mem_.wario_state() = WST_OWL_FAST;
-	mem_.sfx_loop_counter() = 0;
+	wario_.state() = WST_OWL_FAST;
+	sound_.sfx_loop_counter() = 0;
 	if (held(PAD_UP)) {
-		mem_.swimming_direction_input() = PAD_UP;
+		wario_.swimming_direction_input() = PAD_UP;
 	} else if (held(PAD_DOWN)) {
-		mem_.swimming_direction_input() = PAD_DOWN;
+		wario_.swimming_direction_input() = PAD_DOWN;
 	} else {
 		const bool right = held(PAD_RIGHT);
-		mem_.direction() = right ? DIRECTION_RIGHT : DIRECTION_LEFT;
-		mem_.swimming_direction_input() = right ? PAD_RIGHT : PAD_LEFT;
+		wario_.direction() = right ? DIRECTION_RIGHT : DIRECTION_LEFT;
+		wario_.swimming_direction_input() = right ? PAD_RIGHT : PAD_LEFT;
 	}
 	reset_state_counters();
 	animate(flying_vertically() ? FAST_VERTICAL : FAST, OAM2);
@@ -74,7 +74,7 @@ bool WithOwl::taken_from_flight(uint8_t state)
 	}
 	if (room_transition_check())
 		return true;
-	if (mem_.water_interaction()) {
+	if (blocks_state_.water_interaction()) {
 		release();
 		return true;
 	}
@@ -127,7 +127,7 @@ void WithOwl::update_fast()
 
 uint8_t WithOwl::heading() const
 {
-	const uint8_t input = mem_.swimming_direction_input();
+	const uint8_t input = wario_.swimming_direction_input();
 	for (uint8_t way : {PAD_RIGHT, PAD_UP, PAD_DOWN}) {
 		if (input & way)
 			return way;
@@ -138,17 +138,17 @@ uint8_t WithOwl::heading() const
 void WithOwl::turn_back(uint8_t heading)
 {
 	if (heading == PAD_UP || heading == PAD_DOWN) {
-		mem_.swimming_direction_input() = heading == PAD_UP ? PAD_DOWN : PAD_UP;
+		wario_.swimming_direction_input() = heading == PAD_UP ? PAD_DOWN : PAD_UP;
 		enter_slow();
 	} else {
-		mem_.direction() = heading == PAD_RIGHT ? DIRECTION_LEFT : DIRECTION_RIGHT;
+		wario_.direction() = heading == PAD_RIGHT ? DIRECTION_LEFT : DIRECTION_RIGHT;
 		fly_ahead();
 	}
 }
 
 void WithOwl::release()
 {
-	mem_.wario_state() = WST_RELEASING_OWL;
+	wario_.state() = WST_RELEASING_OWL;
 	home::release_owl(gb_);
 	reset_state_counters();
 	animate(RELEASE, OAM2);
@@ -158,7 +158,7 @@ void WithOwl::update_releasing()
 {
 	if (!anim_and_ended(OAM2))
 		return;
-	mem_.wario_state() = WST_FALLING_FROM_OWL;
+	wario_.state() = WST_FALLING_FROM_OWL;
 	reset_state_counters();
 	start_falling(JUMP_VEL_NORMAL);
 }

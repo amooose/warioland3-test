@@ -9,26 +9,27 @@ namespace {
 
 void init_objects(GB *gb, bool level_start)
 {
-	Memory mem(gb);
+	const state::Object object(gb);
+	const state::Bosses bosses(gb);
 	for (int n = 0; n < NUM_OBJECTS; n++)
-		mem.object_slot(n).clear();
+		object.slot(n).clear();
 	for (int n = 0; n < (wObjDataPointersEnd - wObjDataPointers) / 2; n++)
-		mem.object_data(n) = 0;
+		object.data(n) = 0;
 	if (level_start)
-		mem.flame_block_cleared() = 0;
-	mem.doll_boy_no_flashing_barrel() = 0;
-	mem.doll_boy_remaining_parts() = 0;
-	mem.num_lit_torches() = 0;
-	mem.shoot_goals() = 0;
-	mem.wario_goals() = 0;
+		bosses.flame_block_cleared() = 0;
+	bosses.doll_boy_no_flashing_barrel() = 0;
+	bosses.doll_boy_remaining_parts() = 0;
+	bosses.num_lit_torches() = 0;
+	bosses.shoot_goals() = 0;
+	bosses.wario_goals() = 0;
 }
 
 void draw_objects(GB *gb, bool behind)
 {
-	Memory mem(gb);
+	const state::Object object_state(gb);
 	const uint8_t shown = OBJFLAG_ACTIVE | OBJFLAG_ON_SCREEN | (behind ? OBJFLAG_PRIORITY : 0);
 	for (int n = 0; n < NUM_OBJECTS; n++) {
-		const ObjectSlot object = mem.object_slot(n);
+		const ObjectSlot object = object_state.slot(n);
 		if ((object.flags() & (OBJFLAG_ACTIVE | OBJFLAG_ON_SCREEN | OBJFLAG_INVISIBLE | OBJFLAG_PRIORITY)) == shown)
 			home::update_obj_sprite(gb, object.id(), &object.screen_y());
 	}
@@ -79,8 +80,9 @@ constexpr Hit HITS[2][2] = {
 
 void hit_with_thrown_object(GB *gb)
 {
-	Memory mem(gb);
-	const ObjectSlot thrown = mem.find_object([](ObjectSlot object) {
+	const state::Object object_state(gb);
+	const state::Wario wario(gb);
+	const ObjectSlot thrown = object_state.find([](ObjectSlot object) {
 		return (object.flags() & (OBJFLAG_ACTIVE | OBJFLAG_GRABBED)) == (OBJFLAG_ACTIVE | OBJFLAG_GRABBED);
 	});
 	if (!thrown)
@@ -89,20 +91,20 @@ void hit_with_thrown_object(GB *gb)
 	const bool to_right = thrown.state() & 1;
 	const bool heavy = thrown.interaction_type() & HEAVY_OBJ;
 	const bool held = is_either(thrown.state(), OBJSTATE_48) || is_either(thrown.state(), OBJSTATE_4A); // still, over Wario's head
-	mem.thrown_obj_interaction_type() = thrown.interaction_type();
+	object_state.thrown_obj_interaction_type() = thrown.interaction_type();
 	if (held) {
-		mem.collided_obj_state_light() = to_right ? OBJSTATE_WOBBLE_LEFT_START : OBJSTATE_WOBBLE_RIGHT_START;
-		mem.thrown_obj_state_light() = to_right ? OBJSTATE_WOBBLE_RIGHT_START : OBJSTATE_WOBBLE_LEFT_START;
+		object_state.collided_obj_state_light() = to_right ? OBJSTATE_WOBBLE_LEFT_START : OBJSTATE_WOBBLE_RIGHT_START;
+		object_state.thrown_obj_state_light() = to_right ? OBJSTATE_WOBBLE_RIGHT_START : OBJSTATE_WOBBLE_LEFT_START;
 	} else {
 		const Hit &hit = HITS[to_right][heavy];
-		mem.collided_obj_state_light() = hit.other;
-		mem.thrown_obj_state_light() = hit.itself;
-		mem.collided_obj_state_heavy() = hit.heavy_other;
-		mem.thrown_obj_state_heavy() = hit.itself_off_heavy;
+		object_state.collided_obj_state_light() = hit.other;
+		object_state.thrown_obj_state_light() = hit.itself;
+		object_state.collided_obj_state_heavy() = hit.heavy_other;
+		object_state.thrown_obj_state_heavy() = hit.itself_off_heavy;
 	}
 
 	const Box box(thrown);
-	const ObjectSlot other = mem.find_object([&box](ObjectSlot object) {
+	const ObjectSlot other = object_state.find([&box](ObjectSlot object) {
 		const uint8_t flags = object.flags() & (OBJFLAG_ACTIVE | OBJFLAG_ON_SCREEN | OBJFLAG_GRABBED
 			| OBJFLAG_NO_COLLISION | OBJFLAG_INVISIBLE);
 		return flags == (OBJFLAG_ACTIVE | OBJFLAG_ON_SCREEN) && box.overlaps(Box(object));
@@ -113,31 +115,35 @@ void hit_with_thrown_object(GB *gb)
 	thrown.flags() &= ~OBJFLAG_GRABBED;
 	const uint8_t other_state = other.state();
 	if (held || is_either(other_state, OBJSTATE_48) || is_either(other_state, OBJSTATE_PICKED_UP_LEFT))
-		mem.grab_state() = GRAB_NONE;
+		wario.grab_state() = GRAB_NONE;
 	const bool off_heavy = !held && other.interaction_type() & HEAVY_OBJ;
-	thrown.state() = off_heavy ? mem.thrown_obj_state_heavy() : mem.thrown_obj_state_light();
-	other.state() = off_heavy ? mem.collided_obj_state_heavy() : mem.collided_obj_state_light();
+	thrown.state() = off_heavy ? object_state.thrown_obj_state_heavy() : object_state.thrown_obj_state_light();
+	other.state() = off_heavy ? object_state.collided_obj_state_heavy() : object_state.collided_obj_state_light();
 	other.flags() |= OBJFLAG_NO_COLLISION;
-	play_sfx(mem, SFX_016);
+	play_sfx(gb, SFX_016);
 }
 
 // -- All of them ------------------------------------------------------------
 
 void update_objects(GB *gb)
 {
-	Memory mem(gb);
+	const state::Object object(gb);
+	const state::Bosses bosses(gb);
+	const state::Wario wario(gb);
+	const state::Progress progress(gb);
+	const state::Room room(gb);
 	// (transformed, he throws and attacks at his strongest)
-	mem.effective_power_up() = mem.transformation() & TRANSFORMATIONF_SUPER_SMASH ? SUPER_JUMP_SLAM_OVERALLS : mem.power_up_level();
+	bosses.effective_power_up() = wario.transformation() & TRANSFORMATIONF_SUPER_SMASH ? SUPER_JUMP_SLAM_OVERALLS : progress.power_up_level();
 	CurrentObject::Mode mode = CurrentObject::NORMAL;
-	if (mem.level() == THE_TEMPLE)
+	if (progress.level() == THE_TEMPLE)
 		mode = CurrentObject::IN_TEMPLE;
-	else if (mem.is_floor_transition())
+	else if (room.is_floor_transition())
 		mode = CurrentObject::FLOOR_TRANSITION;
 	if (mode != CurrentObject::FLOOR_TRANSITION)
 		hit_with_thrown_object(gb);
 	for (int n = 0; n < NUM_OBJECTS; n++)
-		if (mem.object_slot(n).active())
-			CurrentObject(gb).update(mem.object_slot(n), mode);
+		if (object.slot(n).active())
+			CurrentObject(gb).update(object.slot(n), mode);
 }
 
 void draw_objects_no_priority(GB *gb) { draw_objects(gb, true); }
@@ -155,7 +161,7 @@ uint8_t count_transient(GB *gb, F wanted)
 {
 	uint8_t count = 0;
 	for (int n = 0; n < NUM_OBJECTS; n++) {
-		const ObjectSlot object = Memory(gb).object_slot(n);
+		const ObjectSlot object = state::Object(gb).slot(n);
 		const uint8_t both = OBJFLAG_ACTIVE | OBJFLAG_TRANSIENT;
 		if ((object.flags() & both) == both && wanted(object))
 			count++;
@@ -173,7 +179,7 @@ uint8_t count_active_transient_objects(GB *gb)
 // Those the current object made
 uint8_t count_same_transient_objects(GB *gb)
 {
-	const ObjectSlot current = Memory(gb).current_object();
+	const ObjectSlot current = state::Object(gb).current();
 	return count_transient(gb, [current](ObjectSlot object) {
 		return object.map_spot_lo() == current.map_spot_lo() && object.map_spot_hi() == current.map_spot_hi();
 	});

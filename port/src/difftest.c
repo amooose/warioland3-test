@@ -64,7 +64,8 @@ static bool fuzzed;
 // The native code doesn't switch ROM banks: it names the bank of what it
 // reads. To show that it does, it runs with a bank mapped that isn't the
 // routine's, and the bank bookkeeping (the bank mapped, wROMBank, hCallFunc's
-// bank and pointer, wAudioBankBackup) isn't compared.
+// bank and pointer, wAudioBankBackup) isn't compared. Nor is the WRAM bank
+// mapped, which it doesn't switch either: the state's things have theirs.
 #define WRONG_BANK_STEP 0x25
 static uint16_t call_func_bank, call_func_pointer, audio_backup;
 static int audio_backup_bank = -1;
@@ -93,6 +94,7 @@ static void cmp_mem(Report *r, const char *region, const uint8_t *asm_, const ui
 			continue;
 		if ((base == 0xc000 && base + i == wrom_bank) || (base == 0xff80 && (base + i == call_func_bank ||
 			base + i == call_func_pointer || base + i == call_func_pointer + 1u)) ||
+			(base == 0xff00 && i == 0x70) ||
 			(base == 0xd000 && bank == audio_backup_bank && base + i == audio_backup))
 			continue;
 		if (r->diffs++ < MAX_REPORTED_DIFFS) {
@@ -193,6 +195,17 @@ static long asm_step_limit = MAX_STEPS, asm_steps_taken;
 // reached the normal way (a farcall that switched the bank in ROM0 and
 // called it), is fine.
 static int body_bank;
+// --fuzz-aim: long runs for what the ordinary ones don't reach. Changes mostly
+// the bytes the routine itself reads (not what it calls), to values it was
+// seen to compare with, and starts from all the variants that got further.
+static bool fuzz_aim;
+void fuzz_set_aim(void) { fuzz_aim = true; }
+uint16_t aim_lo, aim_hi;
+uint32_t aim_reads[256];
+int aim_nreads;
+uint8_t aim_values[256];
+int aim_nvalues;
+
 static uint16_t body_start, body_end;
 
 // The ROM bank mapped when each return address on the WRAM stack was pushed
@@ -321,6 +334,8 @@ static CheckResult check_once(const GB *base, Hook *h, Report *r, const char **w
 	body_bank = h->bank;
 	body_start = h->addr;
 	body_end = routine_ends[h - hook_get(0)];
+	aim_lo = body_start;
+	aim_hi = fuzz_aim ? body_end : 0;
 
 	// Native run.
 	prepare(nat, base);
@@ -418,7 +433,7 @@ static CheckResult check_once(const GB *base, Hook *h, Report *r, const char **w
 		*why = "the native code exits somewhere other than the asm";
 		return CHECK_FAIL;
 	}
-	return compare(ref, nat, clobbers, r) ? CHECK_FAIL : CHECK_PASS;
+	return !compare(ref, nat, clobbers, r) ? CHECK_PASS : CHECK_FAIL;
 }
 
 static bool *needs_time; // per hook: known to wait on the hardware
@@ -454,6 +469,10 @@ static CheckResult check_timed(const GB *base, Hook *h, Report *r, const char **
 	return res;
 }
 
+// The state checked from is one a recording had as it called the routine:
+// not another's, nor fuzzed
+static bool recorded;
+
 // check_timed, from an input the native code can be given
 static CheckResult check(const GB *base, Hook *h, Report *r, const char **why,
 	uint32_t *read_log, int read_log_cap, int *read_log_len, uint8_t *exec_map, bool real)
@@ -474,7 +493,52 @@ static CheckResult check(const GB *base, Hook *h, Report *r, const char **why,
 	for (int i = 0; i < 3; i++)
 		if (*hi[i] >= 0x40 && *hi[i] < 0x80)
 			*hi[i] = (uint8_t)((*hi[i] & 0x1f) == 0x0f ? 0xd7 : 0xc0 | (*hi[i] & 0x1f)); // (not the stack's page)
-	return check_timed(moved, h, r, why, read_log, read_log_cap, read_log_len, exec_map, real);
+	CheckResult result = check_timed(moved, h, r, why, read_log, read_log_cap, read_log_len, exec_map, real);
+	// A state that isn't the routine's own (another's, or fuzzed) can have a
+	// WRAM bank mapped that its callers never leave. The game's things are in
+	// theirs whatever is mapped, so the asm has to match with one of those
+	// mapped: a mistake in the game differs with each.
+	const uint8_t banks = nat->test.wram_used;
+	const int mapped = base->io[0x70] & 7 ? base->io[0x70] & 7 : 1;
+	bool by_address = (banks >> mapped & 1) && nat->test.mapped_wram;
+	if (recorded || result == CHECK_PASS || !ref->test.wram_used)
+		return result;
+	static Report other;
+	const char *other_why;
+	bool all_differ = !(banks >> mapped & 1) || result == CHECK_FAIL;
+	for (int b = 1; b < 8 && banks; b++) {
+		if (!(banks >> b & 1) || b == mapped)
+			continue;
+		// As it is, and then, if there's only garbage in that bank, with what
+		// the bank mapped has. (false: a run that isn't the routine's doesn't
+		// show what it waits for.)
+		CheckResult with_b = CHECK_INCONCLUSIVE;
+		for (int copied = 0; copied < 2 && with_b == CHECK_INCONCLUSIVE; copied++) {
+			uint8_t kept[0x1000];
+			memcpy(kept, moved->wram[b], sizeof(kept));
+			if (copied)
+				memcpy(moved->wram[b], moved->wram[mapped], sizeof(kept));
+			moved->io[0x70] = (uint8_t)b;
+			memset(&other, 0, sizeof(other));
+			with_b = check_timed(moved, h, &other, &other_why, read_log, read_log_cap, read_log_len, exec_map, false);
+			memcpy(moved->wram[b], kept, sizeof(kept));
+		}
+		if (with_b == CHECK_PASS) {
+			*r = other;
+			*why = NULL;
+			return CHECK_PASS;
+		}
+		by_address |= nat->test.mapped_wram;
+		if (with_b == CHECK_INCONCLUSIVE)
+			all_differ = false;
+		else if (result != CHECK_FAIL) {
+			*r = other;
+			*why = other_why;
+		}
+	}
+	// A garbage pointer into the bank mapped reads whichever that is, which
+	// the game doesn't keep
+	return all_differ && banks && !by_address ? CHECK_FAIL : !banks ? result : CHECK_INCONCLUSIVE;
 }
 
 static void print_failure(const GB *base, Hook *h, const char *context, Report *r, const char *why)
@@ -559,6 +623,7 @@ bool difftest_run(GB *gb, const InputScript *input, int end_frame)
 				st->tested++;
 				Report r = {0};
 				const char *why;
+				recorded = true;
 				switch (check(gb, h, &r, &why, NULL, 0, NULL, NULL, true)) {
 				case CHECK_PASS:
 					st->passed++;
@@ -806,7 +871,7 @@ static ReadSet readset;
 static uint32_t read_log[1 << 16];
 static uint8_t *exec_map;
 
-#define MAX_CORPUS 16
+#define MAX_CORPUS 256
 static GB *corpus[MAX_CORPUS];
 
 static int routine_coverage(const FuzzStats *st)
@@ -837,6 +902,8 @@ static void fuzz_seed(const GB *base, Hook *h, int index, const char *seed_name)
 	native_budget = NATIVE_BUDGET;
 	cur_stats = st;
 	int ncorpus = 0;
+	const int max_corpus = fuzz_aim ? MAX_CORPUS : 16;
+	aim_nreads = aim_nvalues = 0;
 	int seed_reads = 0; // the bytes the real call read come first in readset
 	for (int v = 0; v <= fuzz_variants; v++) {
 		if (v == 1) {
@@ -849,6 +916,20 @@ static void fuzz_seed(const GB *base, Hook *h, int index, const char *seed_name)
 		char context[96];
 		if (v == 0) {
 			snprintf(context, sizeof(context), "%s", seed_name);
+		} else if (fuzz_aim && aim_nreads) {
+			snprintf(context, sizeof(context), "%s, variant %d", seed_name, v);
+			for (int m = 1 + (int)(rng() % 4); m > 0; m--) {
+				uint32_t off = rng() % 5 ? aim_reads[rng() % (uint64_t)aim_nreads] : readset.offsets[rng() % (uint64_t)readset.n];
+				if (protected_offset(off, variant->cpu.sp))
+					continue;
+				uint8_t *p = (uint8_t *)variant + off;
+				switch (rng() % 5) {
+				case 0: *p = (uint8_t)(rng() % 8); break;
+				case 1: *p ^= (uint8_t)(1 << rng() % 8); break;
+				case 2: *p = interesting_byte(*p); break;
+				default: *p = aim_nvalues ? aim_values[rng() % (uint64_t)aim_nvalues] : (uint8_t)rng(); break;
+				}
+			}
 		} else {
 			snprintf(context, sizeof(context), "%s, variant %d", seed_name, v);
 			// random registers (keeping sp and pc)
@@ -878,6 +959,7 @@ static void fuzz_seed(const GB *base, Hook *h, int index, const char *seed_name)
 		const char *why;
 		int nreads = 0;
 		int covered_before = routine_coverage(st);
+		recorded = v == 0 && strcmp(seed_name, "synthetic seed");
 		CheckResult res = check(variant, h, &r, &why, read_log, (int)(sizeof(read_log) / sizeof(*read_log)),
 			&nreads, exec_map, v == 0);
 		readset_add(&readset, read_log, nreads);
@@ -894,7 +976,7 @@ static void fuzz_seed(const GB *base, Hook *h, int index, const char *seed_name)
 				break;
 			}
 		}
-		if (v > 0 && routine_coverage(st) > covered_before && ncorpus < MAX_CORPUS) {
+		if (v > 0 && routine_coverage(st) > covered_before && ncorpus < max_corpus) {
 			if (!corpus[ncorpus])
 				corpus[ncorpus] = malloc(sizeof(GB));
 			*corpus[ncorpus++] = *variant;
@@ -1014,6 +1096,8 @@ bool fuzz_run(GB *gb, const InputScript *input, int end_frame)
 		gb_push16(base, 0xfea0); // returns to the gb_call sentinel area
 		base->cpu.pc = h->addr;
 		base->cpu.halted = false;
+		if (fuzz_aim) // as the object loop leaves it, which its update functions rely on
+			base->cpu.h = 0xd1; // HIGH(wCurObj)
 		for (int s = 0; s < 3; s++)
 			fuzz_seed(base, h, i, "synthetic seed");
 		fuzz_seed_done();

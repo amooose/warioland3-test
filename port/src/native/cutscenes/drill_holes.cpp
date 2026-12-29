@@ -1,5 +1,6 @@
 #include "cutscene.hpp"
 #include "loaders.hpp"
+#include "../data/cutscenes/drill_holes.hpp"
 
 namespace wl3::cutscenes {
 
@@ -56,14 +57,14 @@ void DrillHoles::play()
 		coord += d;
 		return coord == to;
 	};
-	switch (mem_.scene_step()) {
+	switch (map_.scene_step()) {
 	case 0:
 		wait(30);
 		break;
 	case 1: // .Func_9e9a3
 		clear_temp_bg_ob_pals(gb_);
-		load_pals1(BANK_Pals_b8680, ADDR_Pals_b8680);
-		load_pals2(BANK_Pals_b8680, ADDR_Pals_b8680);
+		load_pals1(pals::PLAY.bank, pals::PLAY.addr);
+		load_pals2(pals::PLAY.bank, pals::PLAY.addr);
 		advance();
 		break;
 	case 2: // Func_9cdbd
@@ -91,7 +92,7 @@ void DrillHoles::play()
 	case 18:
 		if (!every_4(object(2).y(), 0x01, 0x4e))
 			break;
-		play_sfx(mem_, SFX_SWITCH);
+		play_sfx(gb_, SFX_SWITCH);
 		advance();
 		break;
 	case 7: // .Func_9e9f6
@@ -164,10 +165,10 @@ void DrillHoles::draw_scene()
 		uint8_t s = obj.state();
 		if (!s)
 			continue;
-		animate(obj, frameset(ADDR_Func_9fa48__framesets, s));
+		animate(obj, frameset(frames::DRAW_SCENE, s));
 		if (obj.state() == 0x02)
 			periodic_sound(object(2).script_var(), 0x0c, SFX_PLANE1); // .Func_9faa0
-		draw(obj, ADDR_OAM_bf6f0);
+		draw(obj, sprites::DRAW_SCENE);
 	}
 }
 

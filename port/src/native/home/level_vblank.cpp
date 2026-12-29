@@ -17,9 +17,9 @@ public:
 
 	void run()
 	{
-		if (mem_.is_dma_transfer_pending()) {
+		if (vblank_.is_dma_transfer_pending()) {
 			pending_vram_dma(gb_);
-			mem_.is_dma_transfer_pending() = 0;
+			vblank_.is_dma_transfer_pending() = 0;
 			shake_and_scroll();
 			transfer_sprites();
 			clear_queue();
@@ -35,7 +35,7 @@ public:
 	// each tile (TileQueue::build_vblank_code): it says how many to draw.
 	void draw_queued_tiles()
 	{
-		if (draw(&mem_.vblank_func() + 0x10, &mem_.bg_map_tile_vram0_queue(), ADDR_ProcessLevelTileQueue_VRAM1))
+		if (draw(&vblank_.vblank_func() + 0x10, &vblank_.bg_map_tile_vram0_queue(), ADDR_ProcessLevelTileQueue_VRAM1))
 			draw_queued_attributes();
 		else
 			clear_queue();
@@ -43,19 +43,19 @@ public:
 	void draw_queued_attributes()
 	{
 		display_.use_vram(1);
-		draw(&mem_.vblank_func_extended(), &mem_.bg_map_tile_vram1_queue(), ADDR_ClearLevelTileQueue);
+		draw(&vblank_.vblank_func_extended(), &vblank_.bg_map_tile_vram1_queue(), ADDR_ClearLevelTileQueue);
 		clear_queue();
 	}
 	void clear_queue()
 	{
-		mem_.bg_map_tile_queue_size() = 0;
-		mem_.bg_map_address_queue_size() = 0;
+		vblank_.bg_map_tile_queue_size() = 0;
+		vblank_.bg_map_address_queue_size() = 0;
 	}
 
 private:
 	void shake_and_scroll()
 	{
-		display_.set_scroll(mem_.scx(), static_cast<uint8_t>(mem_.scy() + mem_.scy_shake()));
+		display_.set_scroll(screen_.scx(), static_cast<uint8_t>(screen_.scy() + camera_.scy_shake()));
 	}
 
 	static bool is_copy(const uint8_t *code)
@@ -84,13 +84,14 @@ private:
 	{
 		const int count = count_copies(code);
 		check_jump(code + count * COPY_SIZE, count ? next : ADDR_ClearLevelTileQueue);
-		const uint8_t *at = &mem_.bg_map_address_queue();
+		const uint8_t *at = &vblank_.bg_map_address_queue();
 		for (int i = 0; i < count; i++, at += 2)
 			mem_[static_cast<uint16_t>(at[0] << 8 | at[1])] = mem_.in_page(tiles, i);
 		return count;
 	}
 
 	static constexpr int COPY_SIZE = 7;
+	state::Camera camera_{gb_};
 };
 
 } // namespace

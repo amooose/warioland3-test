@@ -1,11 +1,10 @@
 #include "cutscene.hpp"
 #include "loaders.hpp"
+#include "../data/cutscenes/cut_tree.hpp"
 
 namespace wl3::cutscenes {
 
 namespace {
-
-constexpr uint8_t OAM2_BANK = BANK_Frameset_bc1f3; // "Overworld OAM 2"
 
 // Cutscene02Func: an axe swings in, speed lines, and the tree is cut
 class CutTree final : public Cutscene {
@@ -21,12 +20,12 @@ private:
 
 void CutTree::load()
 {
-	load_north(ADDR_Pals_b8c00, BANK_Pals_b8c00, load_cutscenes1_gfx_vram0);
+	load_north(pals::LOAD.addr, pals::LOAD.bank, load_cutscenes1_gfx_vram0);
 }
 
 void CutTree::play()
 {
-	switch (mem_.scene_step()) {
+	switch (map_.scene_step()) {
 	case 0: // StartCutsceneDelay
 		wait(30);
 		break;
@@ -42,14 +41,14 @@ void CutTree::play()
 		wait(30);
 		break;
 	case 4: // .ShowSpeedLines
-		mem_.lcdc_flags_to_flip() = LCDC_BG_MAP;
+		vblank_.lcdc_flags_to_flip() = LCDC_BG_MAP;
 		advance();
 		break;
 	case 5: // .Wait60
 		wait(60);
 		break;
 	case 6: // .HideAxe
-		mem_.lcdc_flags_to_flip() = LCDC_BG_MAP;
+		vblank_.lcdc_flags_to_flip() = LCDC_BG_MAP;
 		set_state(object(2), 0);
 		object(1).y() = 0;
 		advance();
@@ -59,7 +58,7 @@ void CutTree::play()
 		break;
 	case 8: // .ShowCut
 		place(object(2), 96, 66, 0x02);
-		play_sfx(mem_, SFX_101);
+		play_sfx(gb_, SFX_101);
 		advance();
 		break;
 	case 9: // .WaitCutAnimation
@@ -87,18 +86,18 @@ void CutTree::draw_scene()
 		if (!state)
 			return;
 		if (state == 1) {
-			animate(obj, ADDR_Frameset_bc1f3, OAM2_BANK);
+			animate(obj, frames::DRAW_SCENE, OAM2_BANK);
 			break;
 		}
 		if (state != 2) { // debug_nop
 			impossible(gb_);
 			return;
 		}
-		animate(obj, ADDR_Frameset_bc1e8, OAM2_BANK);
+		animate(obj, frames::DRAW_SCENE_2, OAM2_BANK);
 		if (!next_state_when_done(obj, 0))
 			break;
 	}
-	draw(obj, ADDR_OAM_bc122);
+	draw(obj, sprites::DRAW_SCENE);
 }
 
 } // namespace

@@ -1,14 +1,15 @@
 // The demonstration without a power-up; see demo.hpp.
 #include "demo.hpp"
+#include "../data/action_help/none.hpp"
 
 namespace wl3::action_help {
 
 void NoPowerUpDemo::run()
 {
 	run_state();
-	if (mem_.action_help_blacked_out())
+	if (action_help_.blacked_out())
 		return;
-	if (!mem_.action_help_frozen()) {
+	if (!action_help_.frozen()) {
 		MenuObject debris = object(5);
 		animate_object(debris);
 		load_object_sprite(debris);
@@ -21,7 +22,7 @@ void NoPowerUpDemo::run()
 
 void NoPowerUpDemo::run_state()
 {
-	switch (mem_.action_help_state()) {
+	switch (action_help_.state()) {
 	case 0: init_demo(); break;
 	case 1:
 		if (!--timer())
@@ -88,7 +89,7 @@ void NoPowerUpDemo::stomp()
 {
 	jump_wario();
 	if (wario_var() >= 0x18 && wario().y() >= 0x34) {
-		play_sfx(mem_, SFX_014);
+		play_sfx(gb_, SFX_014);
 		wario_var() = 0x0a;
 		show_paragoom_stun();
 		next_state();
@@ -113,7 +114,7 @@ void NoPowerUpDemo::land_on_paragoom()
 	paragoom.y() += jump_wario();
 	if (paragoom.y() < 0x40) {
 		++paragoom.x();
-		if (mem_.action_help_counter() & 0x01)
+		if (action_help_.counter() & 0x01)
 			++paragoom.x();
 		return;
 	}
@@ -151,7 +152,7 @@ void NoPowerUpDemo::attack_until_gone()
 {
 	if (!attack_paragoom(0x4c))
 		return;
-	play_sfx(mem_, SFX_017);
+	play_sfx(gb_, SFX_017);
 	clear_buttons();
 	wario_var() = 0;
 	show_wario_idle();
@@ -168,12 +169,12 @@ void NoPowerUpDemo::paragoom_falls()
 	++step;
 	if (step >= 0x28)
 		step = 0x27;
-	obj.y() += ROM(gb_, JumpVelTable_Normal)[step];
+	obj.y() += rom::JUMP_VEL_TABLE_NORMAL.at(gb_)[step];
 	if (obj.y() < 0x80)
 		return;
 
-	obj.init(0x40, 0xe8, ADDR_Frameset_1e6ba5);
-	obj.oam_data() = ADDR_OAM_1e697c;
+	obj.init(0x40, 0xe8, frames::PARAGOOM_FALLS);
+	obj.oam_data() = sprites::PARAGOOM_FALLS;
 	wario_var() = 0;
 	show_wario_walk();
 	show_dright();
@@ -235,7 +236,7 @@ void NoPowerUpDemo::bump_solid_block()
 	clear_dpad();
 	clear_buttons();
 	show_wario_attack();
-	play_sfx(mem_, SFX_BUMP);
+	play_sfx(gb_, SFX_BUMP);
 	wario_var() = 0x0e;
 	next_state();
 }
@@ -316,7 +317,7 @@ void NoPowerUpDemo::bump_while_rolling()
 	if (x >= 0x50)
 		return;
 	show_wario_bump();
-	play_sfx(mem_, SFX_BUMP);
+	play_sfx(gb_, SFX_BUMP);
 	wario_var() = 0x0e;
 	next_state();
 }

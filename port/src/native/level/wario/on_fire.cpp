@@ -1,4 +1,5 @@
 #include "on_fire.hpp"
+#include "../../data/named.hpp"
 
 namespace wl3::level::wario {
 
@@ -19,21 +20,21 @@ constexpr Animation BURNT{ADDR_Frameset_16e47, ADDR_Frameset_16e72};
 
 void OnFire::catch_fire()
 {
-	mem_.wario_state_counter() = 0;
+	wario_.state_counter() = 0;
 	enter_running();
 }
 
 // (landing from a jump, he's in the running animation already)
 void OnFire::enter_running()
 {
-	mem_.wario_state() = WST_ON_FIRE;
-	zero(mem_.invisible_frame(), mem_.sfx_loop_counter(), mem_.wario_state_cycles(), mem_.grab_state(),
-		mem_.attack_counter(), mem_.is_crouching(), mem_.is_rolling(), mem_.is_smash_attacking());
+	wario_.state() = WST_ON_FIRE;
+	zero(wario_.invisible_frame(), sound_.sfx_loop_counter(), wario_.state_cycles(), wario_.grab_state(),
+		wario_.attack_counter(), wario_.is_crouching(), wario_.is_rolling(), wario_.is_smash_attacking());
 	reset_jump();
 	stand_collision_box();
-	if (mem_.wario_state_counter())
+	if (wario_.state_counter())
 		return;
-	set_pal(ADDR_WarioOnFirePal);
+	set_pal(rom::WARIO_ON_FIRE_PAL);
 	animate(LOOK, CATCH);
 }
 
@@ -61,7 +62,7 @@ void OnFire::keep_running_animation()
 {
 	if (!first_animation_ended())
 		return;
-	mem_.wario_state_counter() = 1;
+	wario_.state_counter() = 1;
 	change_animation(RUN);
 }
 
@@ -76,10 +77,10 @@ void OnFire::run()
 		cap_walk(0x14, 0x10);
 		return;
 	}
-	mem_.direction() = facing_right() ? DIRECTION_LEFT : DIRECTION_RIGHT;
+	wario_.direction() = facing_right() ? DIRECTION_LEFT : DIRECTION_RIGHT;
 	back_away(2);
 	if (centre_collision() && front_collision()) { // stuck between two walls
-		mem_.transformation_duration() = HOT_WARIO_TRANSITION_DURATION;
+		wario_.transformation_duration() = HOT_WARIO_TRANSITION_DURATION;
 		enter_hot();
 	}
 }
@@ -94,15 +95,15 @@ void OnFire::bounce_off()
 void OnFire::back_away(int distance)
 {
 	move_by_dir(distance);
-	change_animation(mem_.wario_state_counter() ? RUN : CATCH);
+	change_animation(wario_.state_counter() ? RUN : CATCH);
 	anim(OAM1);
 }
 
 void OnFire::jump()
 {
 	play_sfx(SFX_JUMP);
-	mem_.jump_vel_index() = 0;
-	mem_.jump_vel_table() = JUMP_VEL_NORMAL;
+	wario_.jump_vel_index() = 0;
+	wario_.jump_vel_table() = JUMP_VEL_NORMAL;
 	enter_running_airborne();
 }
 
@@ -114,15 +115,15 @@ void OnFire::fall()
 
 void OnFire::enter_running_airborne()
 {
-	mem_.wario_state_cycles() = 0;
-	mem_.wario_state() = WST_ON_FIRE_AIRBORNE;
+	wario_.state_cycles() = 0;
+	wario_.state() = WST_ON_FIRE_AIRBORNE;
 }
 
 void OnFire::update_running_airborne()
 {
 	if (room_transition_check())
 		return;
-	if (mem_.water_interaction()) {
+	if (blocks_state_.water_interaction()) {
 		put_out();
 		return;
 	}
@@ -132,7 +133,7 @@ void OnFire::update_running_airborne()
 	coast();
 	cap_walk(0x14, 0x10);
 	if (front_collision()) {
-		mem_.jump_vel_index() = FALLING_JUMP_VEL_INDEX;
+		wario_.jump_vel_index() = FALLING_JUMP_VEL_INDEX;
 		bounce_off();
 	}
 	if (!still_in(WST_ON_FIRE_AIRBORNE))
@@ -150,13 +151,13 @@ void OnFire::update_running_airborne()
 
 void OnFire::enter_hot()
 {
-	mem_.transformation_progress() = 2;
-	mem_.wario_state() = WST_HOT;
-	mem_.sfx_loop_counter() = 0;
+	wario_.transformation_progress() = 2;
+	wario_.state() = WST_HOT;
+	sound_.sfx_loop_counter() = 0;
 	reset_state_counters();
 	touch_states(TOUCH_VANISH, 0x02);
 	if (held(PAD_RIGHT | PAD_LEFT))
-		mem_.direction() = held(PAD_RIGHT) ? DIRECTION_RIGHT : DIRECTION_LEFT;
+		wario_.direction() = held(PAD_RIGHT) ? DIRECTION_RIGHT : DIRECTION_LEFT;
 	animate(HOT);
 }
 
@@ -187,9 +188,9 @@ void OnFire::update_hot()
 void OnFire::heat_up(uint16_t frames_left)
 {
 	switch (frames_left) {
-	case 224: set_pal(ADDR_WarioHot1Pal); break;
-	case 164: set_pal(ADDR_WarioHot2Pal); break;
-	case 60: set_pal(ADDR_WarioHot3Pal); break;
+	case 224: set_pal(rom::WARIO_HOT1_PAL); break;
+	case 164: set_pal(rom::WARIO_HOT2_PAL); break;
+	case 60: set_pal(rom::WARIO_HOT3_PAL); break;
 	}
 }
 
@@ -199,7 +200,7 @@ void OnFire::steer_hot()
 		return;
 	const bool right = held(PAD_RIGHT);
 	if (facing_right() != right) {
-		mem_.direction() = right ? DIRECTION_RIGHT : DIRECTION_LEFT;
+		wario_.direction() = right ? DIRECTION_RIGHT : DIRECTION_LEFT;
 		animate(HOT);
 	}
 	if (!front_collision())
@@ -209,26 +210,26 @@ void OnFire::steer_hot()
 void OnFire::fall_hot()
 {
 	start_falling(JUMP_VEL_NORMAL);
-	mem_.wario_state() = WST_HOT_AIRBORNE;
-	mem_.wario_state_counter() = 8; // frames straight down
+	wario_.state() = WST_HOT_AIRBORNE;
+	wario_.state_counter() = 8; // frames straight down
 }
 
 void OnFire::update_hot_airborne()
 {
 	if (room_transition_check())
 		return;
-	if (mem_.water_interaction()) {
+	if (blocks_state_.water_interaction()) {
 		put_out();
 		return;
 	}
 	anim(OAM1);
 	home::apply_jump_velocity(gb_);
-	if (const uint8_t wait = mem_.wario_state_counter()) {
-		mem_.wario_state_counter() = wait - 1;
+	if (const uint8_t wait = wario_.state_counter()) {
+		wario_.state_counter() = wait - 1;
 	} else {
 		steer();
 		cap_walk(0x08, 0x04);
-		if (mem_.is_turning())
+		if (wario_.is_turning())
 			animate(HOT);
 	}
 	if (!still_in(WST_HOT_AIRBORNE))
@@ -244,16 +245,16 @@ void OnFire::update_hot_airborne()
 void OnFire::enter_burnt()
 {
 	play_sfx(SFX_022);
-	mem_.wario_state() = WST_BURNT;
+	wario_.state() = WST_BURNT;
 	reset_state_counters();
-	set_pal(ADDR_WarioOnFirePal);
+	set_pal(rom::WARIO_ON_FIRE_PAL);
 	animate(BURNT_LOOK, BURNT);
 }
 
 void OnFire::put_out()
 {
 	home::clear_transformation_values(gb_);
-	mem_.invincible_counter() = 16;
+	wario_.invincible_counter() = 16;
 	home::update_level_music(gb_);
 	particle_on_surface(PARTICLE_SMOKE_LARGE);
 	play_sfx(SFX_SPLASH);

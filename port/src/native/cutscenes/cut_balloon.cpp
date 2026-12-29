@@ -2,6 +2,7 @@
 
 #include "../home/ow.hpp"
 #include "loaders.hpp"
+#include "../data/cutscenes/cut_balloon.hpp"
 
 namespace wl3::cutscenes {
 
@@ -20,24 +21,24 @@ public:
 void CutBalloon::load()
 {
 	load_cutscenes9_gfx_vram1(gb_);
-	home::load_far_tiles(gb_, BANK_LevelMainTiles24, ADDR_LevelMainTiles24);
+	home::load_far_tiles(gb_, rom::LEVEL_MAIN_TILES24.bank, rom::LEVEL_MAIN_TILES24.addr);
 	load_cutscene_bg_maps(gb_, 36);
 	clear_temp_pals(gb_);
 	place(object(2), 0x58, 0x50, 0x01);
 	place(object(3), 0x70, 0x50, 0x02);
-	animate_all({object(2), object(3)}, ADDR_Func_9f73b__framesets, ADDR_OAM_becdc);
+	animate_all({object(2), object(3)}, frames::LOAD, sprites::LOAD);
 }
 
 void CutBalloon::play()
 {
-	switch (mem_.scene_step()) {
+	switch (map_.scene_step()) {
 	case 0:
 		wait(30);
 		break;
 	case 1: // .Func_9e2ed
 		clear_temp_bg_ob_pals(gb_);
-		load_pals1(BANK_Pals_b8740, ADDR_Pals_b8740);
-		load_pals2(BANK_Pals_b8740, ADDR_Pals_b8740);
+		load_pals1(pals::PLAY.bank, pals::PLAY.addr);
+		load_pals2(pals::PLAY.bank, pals::PLAY.addr);
 		advance();
 		break;
 	case 2: // Func_9cdbd
@@ -51,7 +52,7 @@ void CutBalloon::play()
 			break;
 		uint8_t y = --object(3).y();
 		if (y == 0x6b) {
-			play_sfx(mem_, SFX_112); // Func_9ce1f
+			play_sfx(gb_, SFX_112); // Func_9ce1f
 			break;
 		}
 		if (y == 0x58)
@@ -62,7 +63,7 @@ void CutBalloon::play()
 		if (frame() < 0x3c)
 			break;
 		set_state(object(3), 0x03);
-		play_sfx(mem_, SFX_CLICK);
+		play_sfx(gb_, SFX_CLICK);
 		advance();
 		break;
 	case 6: // .Func_9e333
@@ -82,7 +83,7 @@ void CutBalloon::play()
 		return;
 	}
 	// Func_9f73b
-	animate_all({object(2), object(3)}, ADDR_Func_9f73b__framesets, ADDR_OAM_becdc);
+	animate_all({object(2), object(3)}, frames::LOAD, sprites::LOAD);
 }
 
 } // namespace

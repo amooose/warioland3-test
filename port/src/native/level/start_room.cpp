@@ -11,6 +11,7 @@
 #include "wario/transitions.hpp"
 #include "../home/floor_transition.hpp"
 #include "../home/wario.hpp"
+#include "../data/level/start_room.hpp"
 
 namespace wl3::level {
 
@@ -18,15 +19,15 @@ namespace wl3::level {
 
 void RoomStart::load_room()
 {
-	in_wram(BANK_wRoomBlockAttributes, [&] { RoomLoader(gb_).load(); });
+	RoomLoader(gb_).load();
 }
 
 void RoomStart::place_wario()
 {
 	ObjectMap(gb_).find_wario_spawn();
-	mem_.wario_y() = mem_.pos_y();
-	mem_.wario_x() = mem_.pos_x();
-	if ((mem_.camera_config_flags() & CAM_SCROLLING_MASK) >= CAM_TRANSITIONS && !resuming())
+	wario_.y() = blocks_state_.pos_y();
+	wario_.x() = blocks_state_.pos_x();
+	if ((camera_.config_flags() & CAM_SCROLLING_MASK) >= CAM_TRANSITIONS && !resuming())
 		home::update_floor(gb_);
 }
 
@@ -51,13 +52,11 @@ void RoomStart::spawn_objects()
 
 void RoomStart::start_golf()
 {
-	in_wram(BANK_wTempAnimatedTilesFrameDuration, [&] {
-		mem_.temp_animated_tiles_frame_duration() = mem_.animated_tiles_frame_duration();
-		mem_.temp_animated_tiles_group() = mem_.animated_tiles_gfx();
-	});
-	mem_.pending_sub_state() = mem_.sub_state();
-	mem_.state() = ST_GOLF;
-	mem_.sub_state() = 0;
+	animation_.temp_animated_tiles_frame_duration() = animation_.tiles_frame_duration();
+	animation_.temp_animated_tiles_group() = animation_.tiles_gfx();
+	game_.pending_sub_state() = game_.sub_state();
+	game_.state() = ST_GOLF;
+	game_.sub_state() = 0;
 }
 
 void RoomStart::from_transition()
@@ -69,24 +68,22 @@ void RoomStart::from_transition()
 
 	routines_.disable_lcd();
 	despawn_all_objects(gb_);
-	in_objects_wram([&] {
-		init_objects_for_room(gb_);
-	});
+	init_objects_for_room(gb_);
 
 	// The room his feet are in, wherever he went in
 	map_sram(0);
 	if (way_in() == ROOMTRANSITION_TELEPORT) {
-		mem_.wario_y().hi() = 1;
-		mem_.wario_x().hi() = 0;
+		wario_.y().hi() = 1;
+		wario_.x().hi() = 0;
 	}
-	mem_.wario_y() = static_cast<uint16_t>(mem_.wario_y() - 0x10);
-	const uint8_t y_screen = mem_.wario_y().hi(), x_screen = mem_.wario_x().hi();
-	mem_.unused_ca6c() = static_cast<uint8_t>(x_screen | y_screen << 4 | y_screen >> 4);
+	wario_.y() = static_cast<uint16_t>(wario_.y() - 0x10);
+	const uint8_t y_screen = wario_.y().hi(), x_screen = wario_.x().hi();
+	room_.unused_ca6c() = static_cast<uint8_t>(x_screen | y_screen << 4 | y_screen >> 4);
 	set_room_id(y_screen, x_screen);
 
-	zero(mem_.floor_transition_dir(), mem_.floor_transition_timer(), mem_.camera_y_delta(), mem_.camera_x_delta(),
-		mem_.scroll_up_edge(), mem_.scroll_down_edge(), mem_.ground_shake_counter(), mem_.scy_shake());
-	mem_.temp_level_room_id() = mem_.level_room_id();
+	zero(room_.floor_transition_dir(), room_.floor_transition_timer(), camera_.y_delta(), camera_.x_delta(),
+		camera_.scroll_up_edge(), camera_.scroll_down_edge(), camera_.ground_shake_counter(), camera_.scy_shake());
+	room_.temp_level_room_id() = room_.level_room_id();
 
 	load_room();
 	home::fill_bg_map0(gb_, 0x7f);
@@ -94,31 +91,29 @@ void RoomStart::from_transition()
 	home::clear_particles(gb_);
 	place_wario();
 	place_camera();
-	if (mem_.room_transition_param() & ROOMTRANSITIONF_RELOAD_OBJECTS)
+	if (room_.transition_param() & ROOMTRANSITIONF_RELOAD_OBJECTS)
 		MapLoader(gb_).restore_objects();
-	mem_.room_transition_param() = ROOMTRANSITION_NONE;
+	room_.transition_param() = ROOMTRANSITION_NONE;
 	SwitchBlocks(gb_).update();
 	draw_room();
 	spawn_objects();
 	set_wario_screen_pos(gb_);
 
-	if (mem_.wario_state() == WST_ENTERING_DOOR) { // he comes out of it
-		mem_.frame_duration() = 0;
-		mem_.animation_frame() = 0;
-		mem_.wario_frameset_ptr() = ADDR_Frameset_14d18;
-		home::update_wario_animation(gb_, BANK_Frameset_14d18);
+	if (wario_.state() == WST_ENTERING_DOOR) { // he comes out of it
+		wario_.frame_duration() = 0;
+		wario_.animation_frame() = 0;
+		wario_.frameset_ptr() = frames::FROM_TRANSITION.addr;
+		home::update_wario_animation(gb_, frames::FROM_TRANSITION.bank);
 	}
 
 	home::update_level_music(gb_);
-	mem_.block_func_wario_flag() = FALSE;
-	mem_.is_floor_transition() = FALSE;
-	in_objects_wram([&] {
-		run_objects();
-		run_objects();
-	});
+	blocks_state_.block_func_wario_flag() = FALSE;
+	room_.is_floor_transition() = FALSE;
+	update_objects(gb_);
+	update_objects(gb_);
 	draw_sprites();
-	mem_.is_intangible() = FALSE;
-	mem_.sub_state() = 2;
+	wario_.is_intangible() = FALSE;
+	game_.sub_state() = 2;
 	display_.show(LCDC_DEFAULT);
 }
 
@@ -126,48 +121,46 @@ void RoomStart::from_transition()
 
 void RoomStart::reset_level()
 {
-	zero(mem_.level_room_id(), mem_.unused_ca6c(), mem_.temp_level_room_id(), mem_.level_end_screen(),
-		mem_.num_musical_coins(), mem_.floor_transition_dir(), mem_.floor_transition_timer(), mem_.camera_y_delta(),
-		mem_.camera_x_delta(), mem_.scroll_up_edge(), mem_.scroll_down_edge(), mem_.is_intangible(),
-		mem_.invincible_counter(), mem_.is_minigame_cleared(), mem_.is_rolling(), mem_.is_getting_off_ladder(),
-		mem_.wario_attributes(), mem_.switch_state_updated(), mem_.level_time(0), mem_.level_time(1),
-		mem_.level_time(2), mem_.boss_state(), mem_.swim_vel_index(), mem_.water_surface_floating_counter());
+	zero(room_.level_room_id(), room_.unused_ca6c(), room_.temp_level_room_id(), progress_.level_end_screen(),
+		progress_.num_musical_coins(), room_.floor_transition_dir(), room_.floor_transition_timer(), camera_.y_delta(),
+		camera_.x_delta(), camera_.scroll_up_edge(), camera_.scroll_down_edge(), wario_.is_intangible(),
+		wario_.invincible_counter(), progress_.is_minigame_cleared(), wario_.is_rolling(), wario_.is_getting_off_ladder(),
+		wario_.attributes(), bosses_.switch_state_updated(), progress_.level_time(0), progress_.level_time(1),
+		progress_.level_time(2), bosses_.boss_state(), wario_.swim_vel_index(), wario_.water_surface_floating_counter());
 	home::clear_transformation_values(gb_);
-	zero(mem_.invisible_frame(), mem_.camera_room_y_scroll_limit(), mem_.is_on_steppable_object(),
-		mem_.ground_shake_counter(), mem_.scy_shake(), mem_.swimming_direction_input(),
-		mem_.animated_tiles_frame_duration(), mem_.room_pal_cycle_duration(), mem_.room_animated_tiles_enabled(),
-		mem_.room_animated_pals_enabled(), mem_.water_current(), mem_.last_water_current(), mem_.cur_water_current());
-	in_objects_wram([&] {
-		init_objects_for_level(gb_);
-	});
+	zero(wario_.invisible_frame(), camera_.room_y_scroll_limit(), wario_.is_on_steppable_object(),
+		camera_.ground_shake_counter(), camera_.scy_shake(), wario_.swimming_direction_input(),
+		animation_.tiles_frame_duration(), animation_.pal_cycle_duration(), animation_.animated_tiles_enabled(),
+		animation_.animated_pals_enabled(), blocks_state_.water_current(), blocks_state_.last_water_current(), blocks_state_.cur_water_current());
+	init_objects_for_level(gb_);
 }
 
 // Wario's, and the ones the common objects use. The rest are the room's,
 // or were saved with the level.
 void RoomStart::load_palettes()
 {
-	routines_.copy_short(RomPtr(gb_, BANK_WarioDefaultPal, mem_.wario_pals_ptr()), mem_.ob_pals(), 2 * PAL_SIZE, BANK_WarioDefaultPal);
+	routines_.copy_short(RomPtr(gb_, rom::WARIO_DEFAULT_PAL.bank, wario_.pals_ptr()), screen_.ob_pals(), 2 * PAL_SIZE, rom::WARIO_DEFAULT_PAL.bank);
 	if (resuming())
-		home::copy(gb_, &mem_.level_ob_pals(), mem_.ob_pals(4), 4 * PAL_SIZE);
-	routines_.copy_short(ROM(gb_, Pals_d1fe), mem_.ob_pals(2), 1 * PAL_SIZE, BANK_Pals_d1fe);
+		home::copy(gb_, &room_.level_ob_pals(), screen_.ob_pals(4), 4 * PAL_SIZE);
+	routines_.copy_short(pals::LOAD_PALETTES.at(gb_), screen_.ob_pals(2), 1 * PAL_SIZE, pals::LOAD_PALETTES.bank);
 }
 
 // In the temple the window's the Hidden Figure, and the level scrolls by
 // itself
 void RoomStart::start_hidden_figure_screen()
 {
-	const uint8_t scy = mem_.camera_scy().lo(), scx = mem_.camera_scx().lo();
-	mem_.hidden_figure_scy() = mem_.hidden_figure_scy_shake() = mem_.scy() = scy;
+	const uint8_t scy = camera_.scy().lo(), scx = camera_.scx().lo();
+	battle_.scy() = battle_.scy_shake() = screen_.scy() = scy;
 	display_.set_scroll_y(scy);
-	mem_.hidden_figure_scx() = mem_.hidden_figure_shown_scx() = mem_.scx() = scx;
+	battle_.scx() = battle_.shown_scx() = screen_.scx() = scx;
 	display_.set_scroll_x(scx);
 }
 
 void RoomStart::from_level_start()
 {
-	mem_.is_boss_battle() = FALSE;
+	room_.is_boss_battle() = FALSE;
 	if (resuming()) {
-		mem_.level_room_id() = mem_.temp_level_room_id();
+		room_.level_room_id() = room_.temp_level_room_id();
 		home::load_wario_gfx(gb_);
 	} else {
 		reset_level();
@@ -177,9 +170,9 @@ void RoomStart::from_level_start()
 	load_room();
 	if (!resuming()) {
 		place_wario();
-		mem_.direction() = DIRECTION_RIGHT;
+		wario_.direction() = DIRECTION_RIGHT;
 		wario::go(gb_, wario::STAND);
-		mem_.wario_pals_ptr() = ADDR_WarioDefaultPal;
+		wario_.pals_ptr() = rom::WARIO_DEFAULT_PAL.addr;
 	}
 	load_palettes();
 	place_camera();
@@ -188,19 +181,17 @@ void RoomStart::from_level_start()
 	draw_room();
 	if (!resuming())
 		spawn_objects();
-	if (mem_.level() == THE_TEMPLE)
+	if (progress_.level() == THE_TEMPLE)
 		start_hidden_figure_screen();
 	set_wario_screen_pos(gb_);
 
 	// (once more, as they were, for a level saved part way)
-	mem_.block_func_wario_flag() = FALSE;
-	mem_.is_floor_transition() = resuming() ? TRUE : FALSE;
-	in_objects_wram([&] {
-		run_objects();
-		if (!resuming())
-			run_objects();
-	});
-	mem_.is_floor_transition() = FALSE;
+	blocks_state_.block_func_wario_flag() = FALSE;
+	room_.is_floor_transition() = resuming() ? TRUE : FALSE;
+	update_objects(gb_);
+	if (!resuming())
+		update_objects(gb_);
+	room_.is_floor_transition() = FALSE;
 	draw_sprites();
 }
 

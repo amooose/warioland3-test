@@ -24,35 +24,36 @@ void unpack(const uint8_t *colour, uint8_t *rgb)
 
 // wCurRGB back into the colour. Components aren't masked, so one that
 // wrapped below 0 spills into the others, as in the asm.
-void pack(Memory mem, uint8_t *colour, FadeFrame &f)
+void pack(GB *gb, uint8_t *colour, FadeFrame &f)
 {
-	uint8_t r = mem.cur_red(), g = mem.cur_green(), b = mem.cur_blue();
+	const state::Screen screen(gb);
+	uint8_t r = screen.cur_red(), g = screen.cur_green(), b = screen.cur_blue();
 	colour[0] = static_cast<uint8_t>(r | (g & 0x07) << 5);
 	f.c = static_cast<uint8_t>((g & 0x18) >> 3);
 	f.a = static_cast<uint8_t>((b << 2 | b >> 6) | f.c); // rlca / rlca / or c
 	colour[1] = f.a;
 }
 
-int speed_steps(Memory mem)
+int speed_steps(GB *gb)
 {
-	uint8_t speed = mem.fade_speed();
+	uint8_t speed = state::Screen(gb).fade_speed();
 	return speed == FADE_SPEED_SLOW ? 1 : speed == FADE_SPEED_NORMAL ? 2 : 4;
 }
 
 // to white: each component up by the speed's step, up to $1f
 void lighten(GB *gb, FadeFrame &f)
 {
-	Memory mem(gb);
-	int step = speed_steps(mem);
-	uint8_t *rgb = &mem.cur_rgb();
+	const state::Screen screen(gb);
+	int step = speed_steps(gb);
+	uint8_t *rgb = &screen.cur_rgb();
 	for (int i = 0; i < COLOURS; i++) {
-		uint8_t *colour = mem.shown_bg_pals() + 2 * i;
+		uint8_t *colour = screen.shown_bg_pals() + 2 * i;
 		unpack(colour, rgb);
 		for (int c = 2; c >= 0; c--) {
 			uint8_t v = static_cast<uint8_t>(rgb[c] + step);
 			rgb[c] = v >= 0x1f ? 0x1f : v;
 		}
-		uint8_t r = mem.cur_red(), g = mem.cur_green(), b = mem.cur_blue();
+		uint8_t r = screen.cur_red(), g = screen.cur_green(), b = screen.cur_blue();
 		colour[0] = static_cast<uint8_t>(r | (g & 0x07) << 5);
 		f.c = static_cast<uint8_t>((g & 0x18) >> 3);
 		f.a = static_cast<uint8_t>(b << 2 | f.c);
@@ -66,24 +67,24 @@ void lighten(GB *gb, FadeFrame &f)
 template <class Towards>
 void towards_pals1(GB *gb, FadeFrame &f, Towards towards)
 {
-	Memory mem(gb);
-	uint8_t *rgb = &mem.cur_rgb(), *target = &mem.target_rgb();
+	const state::Screen screen(gb);
+	uint8_t *rgb = &screen.cur_rgb(), *target = &screen.target_rgb();
 	for (int i = 0; i < COLOURS; i++) {
-		uint8_t *colour = mem.shown_bg_pals() + 2 * i;
-		unpack(mem.bg_pals() + 2 * i, target);
+		uint8_t *colour = screen.shown_bg_pals() + 2 * i;
+		unpack(screen.bg_pals() + 2 * i, target);
 		unpack(colour, rgb);
 		for (int c = 2; c >= 0; c--)
 			rgb[c] = towards(rgb[c], target[c]);
-		pack(mem, colour, f);
+		pack(gb, colour, f);
 	}
 	f.e = PALS_END;
 }
 
 // Down by the speed's step, stopping at 0, then up to the target if below
 // it. A component at 0 wraps to $ff and down, and stays (it's not below).
-uint8_t darken(Memory mem, uint8_t v, uint8_t target)
+uint8_t darken(GB *gb, uint8_t v, uint8_t target)
 {
-	int steps = speed_steps(mem);
+	int steps = speed_steps(gb);
 	for (int i = 0; i < steps; i++)
 		if (!--v)
 			break;
@@ -94,14 +95,15 @@ uint8_t darken(Memory mem, uint8_t v, uint8_t target)
 template <class Step>
 FadeFrame frame(GB *gb, uint8_t limit, bool unreferenced, Step step)
 {
-	Memory mem(gb);
+	const state::Screen screen(gb);
+	const state::Game game(gb);
 	FadeFrame f{};
-	f.counter = mem.pal_fade_counter();
+	f.counter = screen.pal_fade_counter();
 	if (f.counter < 2) {
 		if (f.counter == 0) {
-			mem.unused_c186() = 1;
+			game.unused_c186() = 1;
 			put_aside_vblank(gb, VBLANK_STORE_PALS);
-			++mem.pal_fade_counter();
+			++screen.pal_fade_counter();
 			return f;
 		}
 		const WithoutInterrupts critical(gb);
@@ -110,30 +112,30 @@ FadeFrame frame(GB *gb, uint8_t limit, bool unreferenced, Step step)
 	f.stepped = true;
 	step(f);
 	f.limit = limit;
-	if (++mem.pal_fade_counter() < limit)
+	if (++screen.pal_fade_counter() < limit)
 		return f;
 	put_back_vblank(gb);
 	if (!unreferenced)
-		mem.fade_speed() = 0;
-	mem.pal_fade_counter() = 0;
-	mem.unused_c186() = 0;
-	f.sub_state = mem.sub_state();
-	++mem.sub_state();
+		screen.fade_speed() = 0;
+	screen.pal_fade_counter() = 0;
+	game.unused_c186() = 0;
+	f.sub_state = game.sub_state();
+	++game.sub_state();
 	f.done = true;
 	return f;
 }
 
 // 33 frames, or 18 / 10 at the faster speeds
-uint8_t frames_by_speed(Memory mem)
+uint8_t frames_by_speed(GB *gb)
 {
-	uint8_t speed = mem.fade_speed();
+	uint8_t speed = state::Screen(gb).fade_speed();
 	return speed == FADE_SPEED_SLOW ? 33 : speed == FADE_SPEED_NORMAL ? 18 : 10;
 }
 
 void set_speed(GB *gb, uint8_t speed)
 {
 	if (speed != 0xff)
-		Memory(gb).fade_speed() = speed;
+		state::Screen(gb).fade_speed() = speed;
 }
 
 } // namespace
@@ -149,16 +151,16 @@ public:
 	void store()
 	{
 		scroll();
-		store_bg_pals(gb_, mem_.shown_bg_pals());
-		store_ob_pals(gb_, mem_.shown_ob_pals());
+		store_bg_pals(gb_, screen_.shown_bg_pals());
+		store_ob_pals(gb_, screen_.shown_ob_pals());
 		transfer_sprites();
 	}
 	// shows the ones the fade works out
 	void apply()
 	{
 		scroll();
-		apply_bg_pals(gb_, mem_.shown_bg_pals());
-		apply_ob_pals(gb_, mem_.shown_ob_pals());
+		apply_bg_pals(gb_, screen_.shown_bg_pals());
+		apply_ob_pals(gb_, screen_.shown_ob_pals());
 		transfer_sprites();
 	}
 };
@@ -171,15 +173,14 @@ const VBlankRoutine VBLANK_APPLY_PALS{VBLANK_ROUTINE(VBlank_8bf__Func, VBlank_8b
 FadeFrame fade_bg_to_white(GB *gb, uint8_t speed)
 {
 	set_speed(gb, speed);
-	return frame(gb, frames_by_speed(Memory(gb)), false, [&](FadeFrame &f) { lighten(gb, f); });
+	return frame(gb, frames_by_speed(gb), false, [&](FadeFrame &f) { lighten(gb, f); });
 }
 
 FadeFrame darken_bg_to_pal(GB *gb, uint8_t speed)
 {
 	set_speed(gb, speed);
-	Memory mem(gb);
-	return frame(gb, frames_by_speed(mem), false, [&](FadeFrame &f) {
-		towards_pals1(gb, f, [&](uint8_t v, uint8_t t) { return darken(mem, v, t); });
+	return frame(gb, frames_by_speed(gb), false, [&](FadeFrame &f) {
+		towards_pals1(gb, f, [&](uint8_t v, uint8_t t) { return darken(gb, v, t); });
 	});
 }
 
@@ -198,16 +199,17 @@ namespace {
 // and frame, down to 0, in 33 frames
 FadeFrame func_54e(GB *gb)
 {
+	const state::Screen screen(gb);
 	return frame(gb, 0x21, true, [&](FadeFrame &f) {
 		Memory mem(gb);
-		uint8_t *rgb = &mem.cur_rgb();
+		uint8_t *rgb = &screen.cur_rgb();
 		for (int i = 0; i < COLOURS; i++) {
-			uint8_t *colour = mem.shown_bg_pals() + 2 * i;
+			uint8_t *colour = screen.shown_bg_pals() + 2 * i;
 			unpack(colour, rgb);
 			for (int c = 2; c >= 0; c--)
 				if (rgb[c])
 					rgb[c]--;
-			pack(mem, colour, f);
+			pack(gb, colour, f);
 		}
 		f.e = PALS_END;
 	});

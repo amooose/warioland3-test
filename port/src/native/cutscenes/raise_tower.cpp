@@ -1,5 +1,6 @@
 #include "cutscene.hpp"
 #include "loaders.hpp"
+#include "../data/cutscenes/raise_tower.hpp"
 
 namespace wl3::cutscenes {
 
@@ -21,8 +22,8 @@ private:
 // InitCutscene0a, Func_9d0e6
 void RaiseTower::load()
 {
-	load_pals1(BANK_Pals_b8040, ADDR_Pals_b8040);
-	load_pals2(BANK_Pals_b8a00, ADDR_Pals_b8a00);
+	load_pals1(pals::LOAD.bank, pals::LOAD.addr);
+	load_pals2(pals::LOAD_2.bank, pals::LOAD_2.addr);
 	load_cutscenes1_gfx_vram0(gb_);
 	load_cutscene_bg_maps(gb_, 3);
 	object(1).y() = 3; // the shadows (draw_shadow)
@@ -33,7 +34,7 @@ void RaiseTower::load()
 
 void RaiseTower::play()
 {
-	switch (mem_.scene_step()) {
+	switch (map_.scene_step()) {
 	case 0:
 		wait(30);
 		break;
@@ -48,7 +49,7 @@ void RaiseTower::play()
 		break;
 	case 3: // .Func_9d145
 		raise_tower_step();
-		play_sfx(mem_, SFX_106);
+		play_sfx(gb_, SFX_106);
 		advance();
 		break;
 	case 4: // .Func_9d153
@@ -81,7 +82,7 @@ uint8_t RaiseTower::raise_tower_step()
 // Func_9f146: object 2 and 3, and their shadows
 void RaiseTower::draw_scene()
 {
-	animate_all({object(2), object(3)}, ADDR_Func_9f146__framesets, ADDR_OAM_bd453);
+	animate_all({object(2), object(3)}, frames::DRAW_SCENE, sprites::DRAW_SCENE);
 	draw_shadow(object(2), SHADOW_1, 0x03, 0x05); // Func_9fb97
 	draw_shadow(object(3), SHADOW_2, 0x03, 0x06); // Func_9fba0
 }

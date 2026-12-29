@@ -43,7 +43,7 @@ public:
 
 	void write_queued(int n)
 	{
-		const QueuedTile &queued = mem_.queued_tile(n);
+		const QueuedTile &queued = vblank_.queued_tile(n);
 		mem_[queued.at] = queued.tile;
 	}
 
@@ -52,7 +52,7 @@ public:
 	void musical_coins()
 	{
 		scroll();
-		uint8_t queued = mem_.clear_tiles_queued();
+		uint8_t queued = game_.clear_tiles_queued();
 		if (queued & 0x80) {
 			if (queued & 0x7f) { // .asm_d47d9
 				display_.use_vram(1); // BANK("VRAM1")
@@ -61,7 +61,7 @@ public:
 				write_queued(0);
 				write_queued(1);
 			}
-			mem_.clear_tiles_queued() &= 0x7f;
+			game_.clear_tiles_queued() &= 0x7f;
 		}
 		transfer_sprites();
 	}

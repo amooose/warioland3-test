@@ -2,6 +2,7 @@
 #include "palettes.hpp"
 #include "overworld.hpp"
 #include "../home/vblank_routines.hpp"
+#include "../data/overworld/palettes.hpp"
 
 namespace wl3::overworld {
 
@@ -30,11 +31,11 @@ ColourFade colour_fade(GB *gb, int n) { return {gb, static_cast<uint16_t>(wFadeP
 // carry).
 bool Palettes::fade_pal_config(uint8_t &steps)
 {
-	uint8_t &total = mem_.cur_pal_total_steps();
+	uint8_t &total = map_pals_.cur_pal_total_steps();
 	total = steps;
-	uint8_t *shown = mem_.shown_bg_pals(); // the objects' right after them
-	const uint8_t *wanted = mem_.bg_pals();
-	uint8_t *target = &mem_.target_rgb(), *current = &mem_.cur_rgb();
+	uint8_t *shown = screen_.shown_bg_pals(); // the objects' right after them
+	const uint8_t *wanted = screen_.bg_pals();
+	uint8_t *target = &screen_.target_rgb(), *current = &screen_.cur_rgb();
 	auto unpack = [](const uint8_t *pals, uint8_t i, uint8_t *rgb) {
 		const uint8_t &lo = pals[i], &hi = pals[static_cast<uint8_t>(i + 1)];
 		rgb[0] = lo & 0x1f; // red
@@ -43,7 +44,7 @@ bool Palettes::fade_pal_config(uint8_t &steps)
 		rgb[2] = (hi & 0x7c) >> 2; // blue
 	};
 	do {
-		PalConfig config = mem_.pal_config_to_fade() ? mem_.ob_pal_config() : mem_.bg_pal_config();
+		PalConfig config = map_pals_.config_to_fade() ? map_pals_.objects() : map_pals_.bg();
 		if (config.source().hi() != mem_.address(shown) >> 8)
 			impossible(gb_);
 		uint8_t colours = rotate_left(config.number(), 2); // palettes * 4
@@ -63,7 +64,7 @@ bool Palettes::fade_pal_config(uint8_t &steps)
 			i = static_cast<uint8_t>(i + 2);
 		} while (--colours);
 		++total;
-	} while (--mem_.pal_fade_repeat());
+	} while (--map_pals_.fade_repeat());
 	steps = total;
 	return total < 0x20;
 }
@@ -71,28 +72,28 @@ bool Palettes::fade_pal_config(uint8_t &steps)
 // FadeBGPalConfig: wPalConfig1, fast (4 steps a frame) outside events
 bool Palettes::fade_bg()
 {
-	mem_.pal_config1_register() = PalConfig::BACKGROUND;
-	mem_.pal_config_to_fade() = 0;
-	mem_.pal_fade_repeat() = mem_.cur_event() ? 1 : 4;
-	return fade_pal_config(mem_.pal_config1_total_steps());
+	map_pals_.config1_register() = PalConfig::BACKGROUND;
+	map_pals_.config_to_fade() = 0;
+	map_pals_.fade_repeat() = progress_.cur_event() ? 1 : 4;
+	return fade_pal_config(map_pals_.config1_total_steps());
 }
 
 // Func_851bc: wPalConfig1, slowly
 bool Palettes::fade_bg_slow()
 {
-	mem_.pal_config1_register() = PalConfig::BACKGROUND;
-	mem_.pal_config_to_fade() = 0;
-	mem_.pal_fade_repeat() = 1;
-	return fade_pal_config(mem_.pal_config1_total_steps());
+	map_pals_.config1_register() = PalConfig::BACKGROUND;
+	map_pals_.config_to_fade() = 0;
+	map_pals_.fade_repeat() = 1;
+	return fade_pal_config(map_pals_.config1_total_steps());
 }
 
 // Func_851d1: wPalConfig2, slowly
 bool Palettes::fade_ob_slow()
 {
-	mem_.pal_config2_register() = PalConfig::SPRITES;
-	mem_.pal_config_to_fade() = 1;
-	mem_.pal_fade_repeat() = 1;
-	return fade_pal_config(mem_.pal_config2_total_steps());
+	map_pals_.config2_register() = PalConfig::SPRITES;
+	map_pals_.config_to_fade() = 1;
+	map_pals_.fade_repeat() = 1;
+	return fade_pal_config(map_pals_.config2_total_steps());
 }
 
 // FadeInLevelName: the level name's palette (7) fading in, blue for
@@ -101,19 +102,19 @@ bool Palettes::fade_ob_slow()
 bool Palettes::fade_in_level_name()
 {
 	bool going = true;
-	if (!mem_.pal_config1_total_steps()) { // start it
-		mem_.level_name_state() = 0x02;
-		routines_.copy(mem_.bg_pals(7), mem_.shown_bg_pals(7), PAL_SIZE);
-		if (mem_.temple_visit_step())
-			routines_.copy(ROM(gb_, Pals_852dd) + COLOR_SIZE, mem_.bg_pals(7) + COLOR_SIZE, 6);
+	if (!map_pals_.config1_total_steps()) { // start it
+		map_bars_.level_name_state() = 0x02;
+		routines_.copy(screen_.bg_pals(7), screen_.shown_bg_pals(7), PAL_SIZE);
+		if (temple_.visit_step())
+			routines_.copy(pals::FADE_IN_LEVEL_NAME.at(gb_) + COLOR_SIZE, screen_.bg_pals(7) + COLOR_SIZE, 6);
 		else
-			routines_.copy(OW_ROM((mem_.is_night() ? ADDR_Pals_840c0 : ADDR_Pals_84000) + 7 * PAL_SIZE),
-				mem_.bg_pals(7), PAL_SIZE);
-		mem_.bg_pal_config().set(OBPI_AUTOINC | (7 * PAL_SIZE), 1, mem_.shown_bg_pals(7));
-		++mem_.pal_config1_total_steps();
+			routines_.copy(OW_ROM((progress_.is_night() ? pals::FADE_IN_LEVEL_NAME_IS_NIGHT : pals::FADE_IN_LEVEL_NAME_NOT_IS_NIGHT) + 7 * PAL_SIZE),
+				screen_.bg_pals(7), PAL_SIZE);
+		map_pals_.bg().set(OBPI_AUTOINC | (7 * PAL_SIZE), 1, screen_.shown_bg_pals(7));
+		++map_pals_.config1_total_steps();
 	} else if (!fade_bg()) { // done
-		mem_.pal_config1_total_steps() = 0;
-		mem_.level_name_state() = 0x01;
+		map_pals_.config1_total_steps() = 0;
+		map_bars_.level_name_state() = 0x01;
 		going = false;
 	}
 	return going;
@@ -123,20 +124,20 @@ bool Palettes::fade_in_level_name()
 // bar's busy
 void Palettes::fade_out_level_name()
 {
-	if (mem_.level_name_state() != 0x03 || mem_.bottom_bar_action())
+	if (map_bars_.level_name_state() != 0x03 || map_bars_.bottom_bar_action())
 		return;
-	if (!mem_.pal_config1_total_steps()) {
-		routines_.copy(mem_.bg_pals(7) + COLOR_SIZE, mem_.shown_bg_pals(7) + COLOR_SIZE, 6);
+	if (!map_pals_.config1_total_steps()) {
+		routines_.copy(screen_.bg_pals(7) + COLOR_SIZE, screen_.shown_bg_pals(7) + COLOR_SIZE, 6);
 		for (int i = 0; i < 6; i++)
-			mem_.bg_pals(7)[COLOR_SIZE + i] = 0;
-		++mem_.pal_config1_total_steps();
-		mem_.bg_pal_config().set(OBPI_AUTOINC | (7 * PAL_SIZE), 1, mem_.shown_bg_pals(7));
+			screen_.bg_pals(7)[COLOR_SIZE + i] = 0;
+		++map_pals_.config1_total_steps();
+		map_pals_.bg().set(OBPI_AUTOINC | (7 * PAL_SIZE), 1, screen_.shown_bg_pals(7));
 		return;
 	}
 	if (fade_bg())
 		return;
-	mem_.pal_config1_total_steps() = 0;
-	mem_.level_name_state() = 0;
+	map_pals_.config1_total_steps() = 0;
+	map_bars_.level_name_state() = 0;
 }
 
 // The fades of all the palettes (Func_84e43, Func_84fff, Func_85145,
@@ -144,11 +145,11 @@ void Palettes::fade_out_level_name()
 // Whether they're done.
 bool Palettes::fade_all(bool ob)
 {
-	if (!mem_.pal_config1_total_steps()) {
-		++mem_.pal_config1_total_steps();
-		mem_.bg_pal_config().set(BGPI_AUTOINC | 0, 8, mem_.shown_bg_pals());
+	if (!map_pals_.config1_total_steps()) {
+		++map_pals_.config1_total_steps();
+		map_pals_.bg().set(BGPI_AUTOINC | 0, 8, screen_.shown_bg_pals());
 		if (ob)
-			mem_.ob_pal_config().set(OBPI_AUTOINC | 0, 8, mem_.shown_ob_pals());
+			map_pals_.objects().set(OBPI_AUTOINC | 0, 8, screen_.shown_ob_pals());
 		return false;
 	}
 	if (ob)
@@ -160,8 +161,8 @@ bool Palettes::fade_all(bool ob)
 void Palettes::fade()
 {
 	if (fade_all(true)) {
-		mem_.pal_config1_total_steps() = 0;
-		mem_.pal_config2_total_steps() = 0;
+		map_pals_.config1_total_steps() = 0;
+		map_pals_.config2_total_steps() = 0;
 	}
 }
 
@@ -169,9 +170,9 @@ void Palettes::fade()
 // steps
 void Palettes::next_step()
 {
-	mem_.pal_config1_total_steps() = 0;
-	mem_.scene_frames() = 0;
-	++mem_.scene_step();
+	map_pals_.config1_total_steps() = 0;
+	map_.scene_frames() = 0;
+	++map_.scene_step();
 }
 
 void Palettes::fade_to_next_step()
@@ -183,87 +184,87 @@ void Palettes::fade_to_next_step()
 // Func_85046: palettes 1 to 7 and the objects' to white (0xff)
 void Palettes::whiten_to_next_step()
 {
-	if (mem_.pal_config1_total_steps()) {
+	if (map_pals_.config1_total_steps()) {
 		fade_ob_slow();
 		if (!fade_bg_slow())
 			next_step();
 		return;
 	}
-	routines_.copy(mem_.bg_pals(1), mem_.shown_bg_pals(1), 7 * PAL_SIZE);
+	routines_.copy(screen_.bg_pals(1), screen_.shown_bg_pals(1), 7 * PAL_SIZE);
 	for (int i = 0; i < 7 * PAL_SIZE; i++)
-		mem_.bg_pals(1)[i] = 0xff;
-	routines_.copy(mem_.ob_pals(), mem_.shown_ob_pals(), 8 * PAL_SIZE);
+		screen_.bg_pals(1)[i] = 0xff;
+	routines_.copy(screen_.ob_pals(), screen_.shown_ob_pals(), 8 * PAL_SIZE);
 	for (int i = 0; i < 8 * PAL_SIZE; i++)
-		mem_.ob_pals()[i] = 0xff;
-	++mem_.pal_config1_total_steps();
-	mem_.bg_pal_config().set(BGPI_AUTOINC | (1 * PAL_SIZE), 7, mem_.shown_bg_pals(1));
-	mem_.ob_pal_config().set(OBPI_AUTOINC | 0, 8, mem_.shown_ob_pals());
+		screen_.ob_pals()[i] = 0xff;
+	++map_pals_.config1_total_steps();
+	map_pals_.bg().set(BGPI_AUTOINC | (1 * PAL_SIZE), 7, screen_.shown_bg_pals(1));
+	map_pals_.objects().set(OBPI_AUTOINC | 0, 8, screen_.shown_ob_pals());
 }
 
 // Func_850b9: the objects' palettes to white
 void Palettes::whiten_objects_to_next_step()
 {
-	if (mem_.pal_config2_total_steps()) {
+	if (map_pals_.config2_total_steps()) {
 		if (fade_ob_slow())
 			return;
-		mem_.pal_config2_total_steps() = 0;
-		mem_.scene_frames() = 0;
-		++mem_.scene_step();
+		map_pals_.config2_total_steps() = 0;
+		map_.scene_frames() = 0;
+		++map_.scene_step();
 		return;
 	}
-	routines_.copy(mem_.ob_pals(), mem_.shown_ob_pals(), 8 * PAL_SIZE);
+	routines_.copy(screen_.ob_pals(), screen_.shown_ob_pals(), 8 * PAL_SIZE);
 	for (int i = 0; i < 8 * PAL_SIZE; i++)
-		mem_.ob_pals()[i] = 0xff;
-	++mem_.pal_config2_total_steps();
-	mem_.ob_pal_config().set(OBPI_AUTOINC | 0, 8, mem_.shown_ob_pals());
+		screen_.ob_pals()[i] = 0xff;
+	++map_pals_.config2_total_steps();
+	map_pals_.objects().set(OBPI_AUTOINC | 0, 8, screen_.shown_ob_pals());
 }
 
 // Func_850ff: BG palettes 1 to 7 to white
 void Palettes::whiten_bg_to_next_step()
 {
-	if (mem_.pal_config1_total_steps()) {
+	if (map_pals_.config1_total_steps()) {
 		if (!fade_bg_slow())
 			next_step();
 		return;
 	}
-	routines_.copy(mem_.bg_pals(1), mem_.shown_bg_pals(1), 7 * PAL_SIZE);
+	routines_.copy(screen_.bg_pals(1), screen_.shown_bg_pals(1), 7 * PAL_SIZE);
 	for (int i = 0; i < 7 * PAL_SIZE; i++)
-		mem_.bg_pals(1)[i] = 0xff;
-	++mem_.pal_config1_total_steps();
-	mem_.bg_pal_config().set(BGPI_AUTOINC | (1 * PAL_SIZE), 7, mem_.shown_bg_pals(1));
+		screen_.bg_pals(1)[i] = 0xff;
+	++map_pals_.config1_total_steps();
+	map_pals_.bg().set(BGPI_AUTOINC | (1 * PAL_SIZE), 7, screen_.shown_bg_pals(1));
 }
 
 // Func_85145: for the map functions, then their next step
 void Palettes::fade_to_next_map_step()
 {
 	if (fade_all(true)) {
-		mem_.pal_config1_total_steps() = 0;
-		mem_.ow_func_counter() = 0;
-		++mem_.map_function_step();
+		map_pals_.config1_total_steps() = 0;
+		map_.func_counter() = 0;
+		++map_.function_step();
 	}
 }
 
 // Func_8518c: the BG palettes only (with OBPI's index, as the asm)
 void Palettes::fade_bg_to_next_map_step()
 {
-	if (!mem_.pal_config1_total_steps()) {
-		mem_.bg_pal_config().set(OBPI_AUTOINC | 0, 8, mem_.shown_bg_pals());
-		++mem_.pal_config1_total_steps();
+	if (!map_pals_.config1_total_steps()) {
+		map_pals_.bg().set(OBPI_AUTOINC | 0, 8, screen_.shown_bg_pals());
+		++map_pals_.config1_total_steps();
 		return;
 	}
 	if (fade_bg_slow())
 		return;
-	mem_.pal_config1_total_steps() = 0;
-	mem_.ow_func_counter() = 0;
-	++mem_.map_function_step();
+	map_pals_.config1_total_steps() = 0;
+	map_.func_counter() = 0;
+	++map_.function_step();
 }
 
 // LoadOWStarIndicatorPals
 void Palettes::star_indicator_pals()
 {
-	routines_.copy(ROM(gb_, Pals_848e0), mem_.ob_pals(4), 2 * PAL_SIZE);
-	mem_.bg_pal_config().set(OBPI_AUTOINC | (4 * PAL_SIZE), 2, mem_.ob_pals(4));
-	mem_.pal_config1_register() = PalConfig::SPRITES;
+	routines_.copy(pals::STAR_INDICATOR.at(gb_), screen_.ob_pals(4), 2 * PAL_SIZE);
+	map_pals_.bg().set(OBPI_AUTOINC | (4 * PAL_SIZE), 2, screen_.ob_pals(4));
+	map_pals_.config1_register() = PalConfig::SPRITES;
 }
 
 // ---------------------------------------------------------------------------
@@ -276,7 +277,7 @@ void Palettes::star_indicator_pals()
 // targets: red, green, blue a struct apart
 void Palettes::to_fade_structs(Source src, FadeField field)
 {
-	uint8_t &count = mem_.fading_colours();
+	uint8_t &count = map_pals_.fading_colours();
 	count = FADE_COLOURS;
 	int n = 0;
 	do {
@@ -293,7 +294,7 @@ void Palettes::to_fade_structs(Source src, FadeField field)
 // InitColourFadeStructs: each struct's direction and distance
 void Palettes::init_fade_structs()
 {
-	uint8_t &count = mem_.fading_colours();
+	uint8_t &count = map_pals_.fading_colours();
 	count = FADE_COLOURS * 3;
 	int n = 0;
 	do {
@@ -319,9 +320,9 @@ void Palettes::init_fade_structs()
 // ApplyPalFadeColours: the structs' current colours to the palettes shown
 void Palettes::apply_fade_structs()
 {
-	uint8_t &count = mem_.fading_colours();
+	uint8_t &count = map_pals_.fading_colours();
 	count = FADE_COLOURS;
-	uint8_t *dest = mem_.shown_bg_pals();
+	uint8_t *dest = screen_.shown_bg_pals();
 	int n = 0;
 	do {
 		uint8_t r = colour_fade(gb_, n).current();
@@ -338,8 +339,8 @@ void Palettes::apply_fade_structs()
 // DayNightTransition.AdvanceTable
 void Palettes::next_transition()
 {
-	mem_.ow_pal_transition_counter() = 0;
-	++mem_.ow_pal_transition_state();
+	map_pals_.transition_counter() = 0;
+	++map_pals_.transition_state();
 }
 
 // GetOWPals: the entry of OWPals for the time of day, the map side (or
@@ -347,16 +348,16 @@ void Palettes::next_transition()
 uint16_t Palettes::ow_pals(uint8_t which)
 {
 	uint8_t c = static_cast<uint8_t>(which * 2);
-	uint8_t side = mem_.cur_map_side();
-	if ((mem_.crayon_flags() & ALL_CRAYONS) == ALL_CRAYONS) { // .CheckCrayons
+	uint8_t side = map_path_.cur_map_side();
+	if ((progress_.crayon_flags() & ALL_CRAYONS) == ALL_CRAYONS) { // .CheckCrayons
 		if (side == NORTH)
 			side = 4;
 		else if (side == WEST)
 			side = 5;
 	}
 	uint8_t e = rotate_left(side, 4);
-	uint8_t time = rotate_right(rotate_left(mem_.is_night(), 4), 1);
-	return static_cast<uint16_t>(ADDR_OWPals + static_cast<uint8_t>(time | e | c));
+	uint8_t time = rotate_right(rotate_left(progress_.is_night(), 4), 1);
+	return static_cast<uint16_t>(rom::OW_PALS + static_cast<uint8_t>(time | e | c));
 }
 
 // LoadBaseAndTargetOWPals: entry which's base and target palettes, to fade
@@ -368,9 +369,9 @@ void Palettes::load_base_and_target(uint8_t which)
 	to_fade_structs(OW_ROM(target), &ColourFade::target);
 	to_fade_structs(OW_ROM(base), &ColourFade::base);
 	init_fade_structs();
-	routines_.copy(OW_ROM(base), mem_.shown_bg_pals(), 8 * PAL_SIZE);
-	mem_.day_night_transistion_steps() = TRANSITION_STEPS;
-	mem_.pal_transition_delay() = 0;
+	routines_.copy(OW_ROM(base), screen_.shown_bg_pals(), 8 * PAL_SIZE);
+	map_pals_.day_night_transistion_steps() = TRANSITION_STEPS;
+	map_pals_.transition_delay() = 0;
 }
 
 // VBlank_OWPalTransition: its V-Blank function, the palettes each frame,
@@ -385,7 +386,7 @@ void Palettes::transition_vblank()
 void Palettes::start_transition()
 {
 	transition_vblank();
-	routines_.copy(OW_ROM(OW_ROM(ow_pals(3)).word()), mem_.bg_pals(), 8 * PAL_SIZE);
+	routines_.copy(OW_ROM(OW_ROM(ow_pals(3)).word()), screen_.bg_pals(), 8 * PAL_SIZE);
 	load_base_and_target(0);
 	next_transition();
 }
@@ -395,17 +396,17 @@ void Palettes::start_transition()
 // map's state 0x0b skips it
 void Palettes::fade_colours()
 {
-	if (mem_.sub_state() == SST_OVERWORLD_0B) {
-		uint8_t pressed = mem_.joypad_pressed();
-		if ((pressed & (1 << B_PAD_B)) || (mem_.ow_allowed_d_pad_input() & pressed)) {
+	if (game_.sub_state() == SST_OVERWORLD_0B) {
+		uint8_t pressed = input_.pressed();
+		if ((pressed & (1 << B_PAD_B)) || (map_path_.ow_allowed_d_pad_input() & pressed)) {
 			skip_transition();
 			return;
 		}
 	}
-	if (mem_.ow_pal_transition_counter() < mem_.pal_transition_delay())
+	if (map_pals_.transition_counter() < map_pals_.transition_delay())
 		return;
-	mem_.ow_pal_transition_counter() = 0;
-	uint8_t &count = mem_.fading_colours();
+	map_pals_.transition_counter() = 0;
+	uint8_t &count = map_pals_.fading_colours();
 	count = FADE_COLOURS * 3;
 	int n = 0;
 	do {
@@ -413,11 +414,11 @@ void Palettes::fade_colours()
 		uint8_t sign = fade.sign();
 		if (sign) {
 			uint8_t step = sign == 1 ? 1 : 0xff;
-			mem_.colour_fade_step() = step;
+			map_pals_.colour_fade_step() = step;
 			uint8_t diff = fade.diff();
-			mem_.colour_fade_diff() = diff;
+			map_pals_.colour_fade_diff() = diff;
 			uint8_t accumulated = fade.accumulator();
-			mem_.colour_fade_accumulator() = accumulated;
+			map_pals_.colour_fade_accumulator() = accumulated;
 			uint8_t sum = static_cast<uint8_t>(accumulated + diff);
 			if (sum >= TRANSITION_STEPS) {
 				fade.accumulator() = static_cast<uint8_t>(sum - TRANSITION_STEPS);
@@ -429,7 +430,7 @@ void Palettes::fade_colours()
 		--count;
 	} while (count);
 	apply_fade_structs();
-	uint8_t &steps = mem_.day_night_transistion_steps();
+	uint8_t &steps = map_pals_.day_night_transistion_steps();
 	--steps;
 	if (!steps)
 		next_transition();
@@ -438,23 +439,23 @@ void Palettes::fade_colours()
 // SkipDayNightTransition: straight to the target palettes
 void Palettes::skip_transition()
 {
-	routines_.copy(mem_.bg_pals(), mem_.shown_bg_pals(), 8 * PAL_SIZE);
-	mem_.day_night_transistion_steps() = 0;
-	mem_.ow_pal_transition_counter() = 0;
-	mem_.ow_pal_transition_state() = mem_.is_night() ? 0x04 : 0x06;
+	routines_.copy(screen_.bg_pals(), screen_.shown_bg_pals(), 8 * PAL_SIZE);
+	map_pals_.day_night_transistion_steps() = 0;
+	map_pals_.transition_counter() = 0;
+	map_pals_.transition_state() = progress_.is_night() ? 0x04 : 0x06;
 }
 
 // DayNightTransition.SwitchDayNight
 void Palettes::switch_day_night()
 {
-	uint8_t night = mem_.is_night() ^ 1;
-	mem_.is_night() = night;
-	uint8_t &day_night = mem_.day_night();
+	uint8_t night = progress_.is_night() ^ 1;
+	progress_.is_night() = night;
+	uint8_t &day_night = progress_.day_night();
 	day_night = static_cast<uint8_t>(((day_night >> 1) << 1 | (night & 1)) & 0x7f);
 	home::play_overworld_music(gb_);
-	mem_.path_preview_step() = 0;
-	mem_.ow_pal_transition_state() = 0;
-	mem_.ow_pal_transition_counter() = 0;
+	map_path_.preview_step() = 0;
+	map_pals_.transition_state() = 0;
+	map_pals_.transition_counter() = 0;
 }
 
 // DayNightTransition: the map fading from day to night (through two
@@ -463,19 +464,19 @@ void Palettes::day_night()
 {
 	auto fade_until = [this](uint8_t steps) { // and from there, every frame
 		fade_colours();
-		if (mem_.day_night_transistion_steps() == steps)
-			mem_.pal_transition_delay() = 0;
+		if (map_pals_.day_night_transistion_steps() == steps)
+			map_pals_.transition_delay() = 0;
 	};
 
-	++mem_.ow_pal_transition_counter();
-	uint8_t state = mem_.ow_pal_transition_state();
-	if (mem_.is_night()) { // .NightToDayTable
+	++map_pals_.transition_counter();
+	uint8_t state = map_pals_.transition_state();
+	if (progress_.is_night()) { // .NightToDayTable
 		switch (state) {
 		case 0: // .InitNightToDay
 			start_transition();
-			mem_.moon_rising() = 0;
-			mem_.moon_moving() = 0;
-			mem_.pal_transition_delay() = 0;
+			map_.moon_rising() = 0;
+			map_.moon_moving() = 0;
+			map_pals_.transition_delay() = 0;
 			return;
 		case 1: fade_until(10); return; // .FadeDayToPal1
 		case 2: load_base_and_target(1); next_transition(); return; // .LoadPal1
@@ -487,9 +488,9 @@ void Palettes::day_night()
 	switch (state) {
 	case 0: // .InitDayToNight
 		start_transition();
-		mem_.moon_rising() = 0x01;
-		mem_.moon_moving() = 0;
-		mem_.pal_transition_delay() = 0;
+		map_.moon_rising() = 0x01;
+		map_.moon_moving() = 0;
+		map_pals_.transition_delay() = 0;
 		return;
 	case 1: case 5: fade_colours(); return;
 	case 2: load_base_and_target(1); next_transition(); return; // .LoadPal1_Day
@@ -505,41 +506,41 @@ void Palettes::day_night()
 void Palettes::to_daytime()
 {
 	auto wait = [this](uint8_t frames) {
-		if (mem_.ow_pal_transition_counter() >= frames)
+		if (map_pals_.transition_counter() >= frames)
 			next_transition();
 	};
 
-	++mem_.ow_pal_transition_counter();
-	switch (mem_.ow_pal_transition_state()) {
+	++map_pals_.transition_counter();
+	switch (map_pals_.transition_state()) {
 	case 0: // .Func_84bad
 		start_transition();
-		mem_.pal_transition_delay() = 0x03;
+		map_pals_.transition_delay() = 0x03;
 		return;
 	case 1: wait(4); return; // .Func_84bb6
 	case 2: // .Func_84bbf
 		fade_colours();
-		if (mem_.day_night_transistion_steps() == 0x0a)
-			mem_.pal_transition_delay() = 0;
+		if (map_pals_.day_night_transistion_steps() == 0x0a)
+			map_pals_.transition_delay() = 0;
 		return;
 	case 3: wait(6); return; // .Func_84bcd
 	case 4: // .Func_84bd6
 		load_base_and_target(1);
 		next_transition();
-		mem_.pal_transition_delay() = 0x02;
-		mem_.scene_object(7).start(0x13);
+		map_pals_.transition_delay() = 0x02;
+		scene_objects_.object(7).start(0x13);
 		return;
 	case 5: // .Func_84be7
 		fade_colours();
-		if (mem_.day_night_transistion_steps() == 0x16)
-			mem_.pal_transition_delay() = 0x03;
+		if (map_pals_.day_night_transistion_steps() == 0x16)
+			map_pals_.transition_delay() = 0x03;
 		return;
 	case 6: // .Func_84bf6
-		if (!mem_.ow_bars_state())
-			mem_.day_night() = 0;
-		mem_.is_night() = 0;
-		mem_.path_preview_step() = 0;
-		mem_.ow_pal_transition_state() = 0;
-		mem_.ow_pal_transition_counter() = 0;
+		if (!map_bars_.ow_bars_state())
+			progress_.day_night() = 0;
+		progress_.is_night() = 0;
+		map_path_.preview_step() = 0;
+		map_pals_.transition_state() = 0;
+		map_pals_.transition_counter() = 0;
 		return;
 	default:
 		impossible(gb_);
@@ -550,8 +551,8 @@ void Palettes::to_daytime()
 // Func_84c0d: the day and night spell's transition (no music)
 void Palettes::spell_transition()
 {
-	++mem_.ow_pal_transition_counter();
-	switch (mem_.ow_pal_transition_state()) {
+	++map_pals_.transition_counter();
+	switch (map_pals_.transition_state()) {
 	case 0: // .Init
 		transition_vblank();
 		load_base_and_target(0);
@@ -561,10 +562,10 @@ void Palettes::spell_transition()
 	case 2: load_base_and_target(1); next_transition(); return;
 	case 4: load_base_and_target(2); next_transition(); return;
 	case 6: // .SwitchDayNight
-		mem_.is_night() = mem_.is_night() ^ 0x01;
-		mem_.path_preview_step() = 0;
-		mem_.ow_pal_transition_state() = 0;
-		mem_.ow_pal_transition_counter() = 0;
+		progress_.is_night() = progress_.is_night() ^ 0x01;
+		map_path_.preview_step() = 0;
+		map_pals_.transition_state() = 0;
+		map_pals_.transition_counter() = 0;
 		return;
 	default:
 		impossible(gb_);
@@ -575,24 +576,24 @@ void Palettes::spell_transition()
 // OWGreyTransition: the map fading to grey (an exit unlocking)
 void Palettes::grey_transition()
 {
-	++mem_.ow_pal_transition_counter();
-	switch (mem_.ow_pal_transition_state()) {
+	++map_pals_.transition_counter();
+	switch (map_pals_.transition_state()) {
 	case 0: // .Start
-		to_fade_structs(mem_.bg_pals(), &ColourFade::base);
-		routines_.copy(mem_.bg_pals(), mem_.shown_bg_pals(), 8 * PAL_SIZE);
+		to_fade_structs(screen_.bg_pals(), &ColourFade::base);
+		routines_.copy(screen_.bg_pals(), screen_.shown_bg_pals(), 8 * PAL_SIZE);
 		load_grey();
-		to_fade_structs(mem_.bg_pals(), &ColourFade::target);
+		to_fade_structs(screen_.bg_pals(), &ColourFade::target);
 		init_fade_structs();
-		mem_.day_night_transistion_steps() = TRANSITION_STEPS;
-		mem_.pal_transition_delay() = 0;
+		map_pals_.day_night_transistion_steps() = TRANSITION_STEPS;
+		map_pals_.transition_delay() = 0;
 		transition_vblank();
 		next_transition();
 		return;
 	case 1: fade_colours(); return;
 	case 2: // .Finish
-		mem_.path_preview_step() = 0;
-		mem_.ow_pal_transition_state() = 0;
-		mem_.ow_pal_transition_counter() = 0;
+		map_path_.preview_step() = 0;
+		map_pals_.transition_state() = 0;
+		map_pals_.transition_counter() = 0;
 		return;
 	default:
 		impossible(gb_);
@@ -604,80 +605,80 @@ void Palettes::grey_transition()
 // before the Blue Book and the Magic Wand), without the level name's
 void Palettes::load_grey()
 {
-	uint8_t side = mem_.cur_map_side();
-	uint16_t entry = static_cast<uint16_t>(ADDR_Data_84e39 + static_cast<uint8_t>(side * 2));
+	uint8_t side = map_path_.cur_map_side();
+	uint16_t entry = static_cast<uint16_t>(tables::LOAD_GREY + static_cast<uint8_t>(side * 2));
 	if (side == EAST) { // .GetEastMapNoIcePalette
 		auto collected = [this](uint8_t treasure) { return home::is_treasure_collected(gb_, treasure); };
 		if (!collected(BLUE_BOOK) || !collected(MAGIC_WAND))
 			entry += 2;
 	}
-	routines_.copy(OW_ROM(OW_ROM(entry).word()), mem_.bg_pals(), 8 * PAL_SIZE);
+	routines_.copy(OW_ROM(OW_ROM(entry).word()), screen_.bg_pals(), 8 * PAL_SIZE);
 	for (int i = 0; i < 6; i++)
-		mem_.bg_pals(7)[COLOR_SIZE + i] = 0;
+		screen_.bg_pals(7)[COLOR_SIZE + i] = 0;
 }
 
 // _PrologueFade: the prologue's and epilogue's fades, by prologue_fade, from
 // wTempBGPals/wTempOBPals to the scene's palettes; then scene_step's next step
 void Palettes::prologue_fade()
 {
-	if (mem_.pal_config1_total_steps()) { // .do_fade
+	if (map_pals_.config1_total_steps()) { // .do_fade
 		fade_ob_slow();
 		if (fade_bg_slow())
 			return;
-		mem_.pal_config1_total_steps() = 0;
-		mem_.pal_config2_total_steps() = 0;
-		mem_.scene_frames() = 0;
-		++mem_.scene_step();
+		map_pals_.config1_total_steps() = 0;
+		map_pals_.config2_total_steps() = 0;
+		map_.scene_frames() = 0;
+		++map_.scene_step();
 		return;
 	}
 	auto from_current = [this] { // .CopyPalsToBGAndOBPals
-		routines_.copy(mem_.bg_pals(), mem_.shown_bg_pals(), 8 * PAL_SIZE);
-		routines_.copy(mem_.ob_pals(), mem_.shown_ob_pals(), 8 * PAL_SIZE);
+		routines_.copy(screen_.bg_pals(), screen_.shown_bg_pals(), 8 * PAL_SIZE);
+		routines_.copy(screen_.ob_pals(), screen_.shown_ob_pals(), 8 * PAL_SIZE);
 	};
 	auto zero = [this](uint8_t *pals, int count) { // WriteAToHL_BCTimes
 		home::fill(gb_, pals, 0, static_cast<uint32_t>(count));
 	};
-	switch (mem_.prologue_fade()) {
+	switch (temple_.prologue_fade()) {
 	case 0: // .zero: to black
 		from_current();
-		zero(mem_.bg_pals(), 8 * PAL_SIZE); // ClearTempPals_Bank21
-		zero(mem_.ob_pals(), 8 * PAL_SIZE);
+		zero(screen_.bg_pals(), 8 * PAL_SIZE); // ClearTempPals_Bank21
+		zero(screen_.ob_pals(), 8 * PAL_SIZE);
 		break;
 	case 1: case 6: // .one / .six
 		from_current();
-		routines_.copy(ROM(gb_, Pals_869cd), mem_.bg_pals(), 8 * PAL_SIZE);
-		routines_.copy(ROM(gb_, Pals_86a8d), mem_.ob_pals(), 8 * PAL_SIZE);
-		if (mem_.prologue_fade() == 6)
-			routines_.copy(ROM(gb_, Pals_86acd), mem_.ob_pals(), PAL_SIZE);
+		routines_.copy(pals::PROLOGUE_FADE.at(gb_), screen_.bg_pals(), 8 * PAL_SIZE);
+		routines_.copy(pals::PROLOGUE_FADE_2.at(gb_), screen_.ob_pals(), 8 * PAL_SIZE);
+		if (temple_.prologue_fade() == 6)
+			routines_.copy(pals::PROLOGUE_FADE_3.at(gb_), screen_.ob_pals(), PAL_SIZE);
 		break;
 	case 2: // .two
 		from_current();
-		routines_.copy(ROM(gb_, Pals_86a4d), mem_.bg_pals(), 8 * PAL_SIZE);
-		routines_.copy(ROM(gb_, Pals_86a8d), mem_.ob_pals(), 8 * PAL_SIZE);
-		routines_.copy(ROM(gb_, Pals_86ad5), mem_.ob_pals(), PAL_SIZE);
+		routines_.copy(pals::PROLOGUE_FADE_4.at(gb_), screen_.bg_pals(), 8 * PAL_SIZE);
+		routines_.copy(pals::PROLOGUE_FADE_2.at(gb_), screen_.ob_pals(), 8 * PAL_SIZE);
+		routines_.copy(pals::PROLOGUE_FADE_5.at(gb_), screen_.ob_pals(), PAL_SIZE);
 		break;
 	case 3: // .three
 		from_current();
-		zero(mem_.bg_pals(), 6 * PAL_SIZE);
-		zero(mem_.ob_pals(1), 7 * PAL_SIZE);
+		zero(screen_.bg_pals(), 6 * PAL_SIZE);
+		zero(screen_.ob_pals(1), 7 * PAL_SIZE);
 		break;
 	case 4: // .four
 		from_current();
-		home::copy_far_bytes(gb_, BANK_Pals_db000, ADDR_Pals_db000, mem_.bg_pals(), 8 * PAL_SIZE);
-		home::copy_far_bytes(gb_, BANK_Pals_db040, ADDR_Pals_db040, mem_.ob_pals(3), 5 * PAL_SIZE);
+		home::copy_far_bytes(gb_, pals::PROLOGUE_FADE_6.bank, pals::PROLOGUE_FADE_6.addr, screen_.bg_pals(), 8 * PAL_SIZE);
+		home::copy_far_bytes(gb_, pals::PROLOGUE_FADE_7.bank, pals::PROLOGUE_FADE_7.addr, screen_.ob_pals(3), 5 * PAL_SIZE);
 		break;
 	case 5: // .five
 		from_current();
-		routines_.copy(ROM(gb_, Pals_86a4d) + 6 * PAL_SIZE, mem_.bg_pals(6), 2 * PAL_SIZE);
-		routines_.copy(ROM(gb_, Pals_86a8d), mem_.ob_pals(), 8 * PAL_SIZE);
-		routines_.copy(ROM(gb_, Pals_86ad5), mem_.ob_pals(), PAL_SIZE);
+		routines_.copy(pals::PROLOGUE_FADE_4.at(gb_) + 6 * PAL_SIZE, screen_.bg_pals(6), 2 * PAL_SIZE);
+		routines_.copy(pals::PROLOGUE_FADE_2.at(gb_), screen_.ob_pals(), 8 * PAL_SIZE);
+		routines_.copy(pals::PROLOGUE_FADE_5.at(gb_), screen_.ob_pals(), PAL_SIZE);
 		break;
 	default: // straight to the configs
 		break;
 	}
-	mem_.bg_pal_config().set(BGPI_AUTOINC | 0, 8, mem_.shown_bg_pals()); // .set_pal_configs
-	mem_.ob_pal_config().set(OBPI_AUTOINC | 0, 8, mem_.shown_ob_pals());
-	++mem_.pal_config1_total_steps();
+	map_pals_.bg().set(BGPI_AUTOINC | 0, 8, screen_.shown_bg_pals()); // .set_pal_configs
+	map_pals_.objects().set(OBPI_AUTOINC | 0, 8, screen_.shown_ob_pals());
+	++map_pals_.config1_total_steps();
 }
 
 // ---------------------------------------------------------------------------

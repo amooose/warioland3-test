@@ -1,17 +1,18 @@
 // The Owl demonstration; see demo.hpp.
 #include "demo.hpp"
 #include "pals.hpp"
+#include "../data/action_help/owl.hpp"
 
 namespace wl3::action_help {
 
 void OwlDemo::run()
 {
 	run_state();
-	if (mem_.action_help_blacked_out())
+	if (action_help_.blacked_out())
 		return;
-	if (!mem_.action_help_frozen()) {
+	if (!action_help_.frozen()) {
 		animate_object(enemy());
-		animate_object(wario(), mem_.action_help_wario_oam_bank(), false);
+		animate_object(wario(), action_help_.wario_oam_bank(), false);
 	}
 	load_wario_sprite_from_bank();
 	load_object_sprite(enemy());
@@ -19,7 +20,7 @@ void OwlDemo::run()
 
 void OwlDemo::run_state()
 {
-	switch (mem_.action_help_state()) {
+	switch (action_help_.state()) {
 	case 0: init_demo(); break;
 	case 1:
 		if (timer_done())
@@ -53,13 +54,13 @@ void OwlDemo::run_state()
 // Wario flies in from the right, hanging from the owl.
 void OwlDemo::start()
 {
-	queue_wario_gfx(BANK_WarioHangGfx, ADDR_WarioHangGfx);
+	queue_wario_gfx(rom::WARIO_HANG_GFX.bank, rom::WARIO_HANG_GFX.addr);
 	MenuObject w = wario();
-	w.init(0x38, 0xc0, ADDR_Frameset_1fed7c);
+	w.init(0x38, 0xc0, frames::START);
 	w.var() = 0;
-	mem_.sfx_timer() = 0;
-	mem_.action_help_wario_oam_ptr() = ADDR_OAM_1fddb4;
-	mem_.action_help_wario_oam_bank() = BANK_OAM_1fddb4;
+	sound_.sfx_timer() = 0;
+	action_help_.wario_oam_ptr() = sprites::START.addr;
+	action_help_.wario_oam_bank() = sprites::START.bank;
 	hide_block_debris(enemy());
 	action_help::load_pals_without_water(gb_);
 	next_state();
@@ -68,7 +69,7 @@ void OwlDemo::start()
 bool OwlDemo::flap(uint8_t frames, bool every_other)
 {
 	play_sfx_rept(frames, SFX_FLAP);
-	return !every_other || !(mem_.action_help_counter() & 0x01);
+	return !every_other || !(action_help_.counter() & 0x01);
 }
 
 void OwlDemo::fly_left()
@@ -127,7 +128,7 @@ void OwlDemo::fly_right()
 		return;
 	if (++wario().x() < 0x60)
 		return;
-	mem_.sfx_timer() = 0;
+	sound_.sfx_timer() = 0;
 	show_dleft();
 	show_wario_owl_move_hang();
 	next_state();

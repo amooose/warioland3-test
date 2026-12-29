@@ -4,12 +4,13 @@
 #pragma once
 
 #include "stepped_scene.hpp"
+#include "../data/named.hpp"
 
 namespace wl3::overworld {
 
 class Prologue : public SteppedScene {
 public:
-	explicit Prologue(GB *gb) : SteppedScene(gb, BANK_Prologue) {}
+	explicit Prologue(GB *gb) : SteppedScene(gb, rom::PROLOGUE_BANK) {}
 
 	void load(); // _InitPrologue
 	void update(); // Prologue

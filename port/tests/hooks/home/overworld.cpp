@@ -80,9 +80,10 @@ PORT(GetOWCoordInTilemap)
 {
 	uint16_t pos = REG_HL(gb);
 	Memory mem(gb);
+	const wl3::state::Map map(gb);
 	uint8_t y = mem[pos] & 0xf8;
 	ow_map_tile(gb, mem[pos], mem[static_cast<uint16_t>(pos + 1)]);
-	uint16_t tile = mem.ow_tilemap_ptr();
+	uint16_t tile = map.tilemap_ptr();
 	uint8_t rows = static_cast<uint8_t>(y << 2 | y >> 6);
 	CPU &cpu = gb->cpu;
 	cpu.b = rows & 0x0f;
@@ -159,7 +160,7 @@ PORT(Func_3c03)
 // pop af's a and f (the bank it came from, the entry flags)
 PORT(LoadFarBGMap)
 {
-	uint8_t rom = Memory(gb).rom_bank();
+	uint8_t rom = wl3::state::Game(gb).rom_bank();
 	uint16_t src = REG_HL(gb);
 	load_far_bg_map(gb, gb->cpu.b, src);
 	SET_HL(gb, src + 18 * TILEMAP_WIDTH);

@@ -12,15 +12,15 @@ constexpr Animation WAKE_UP{ADDR_Frameset_14240, ADDR_Frameset_14249};
 
 void Sleeping::enter()
 {
-	mem_.wario_state() = WST_SLEEPING;
-	zero(mem_.sfx_loop_counter(), mem_.wario_state_counter(), mem_.wario_state_cycles());
+	wario_.state() = WST_SLEEPING;
+	zero(sound_.sfx_loop_counter(), wario_.state_counter(), wario_.state_cycles());
 	animate(IDLE_LOOK, DOZE_OFF);
 }
 
 void Sleeping::update()
 {
 	const bool ended = anim_and_ended(OAM1);
-	const uint8_t phase = mem_.wario_state_counter();
+	const uint8_t phase = wario_.state_counter();
 	if (phase == WAKING_UP) {
 		if (ended)
 			go(STAND);
@@ -29,7 +29,7 @@ void Sleeping::update()
 	if (ended)
 		play_sfx(SFX_SLEEP);
 	if (phase == ASLEEP) {
-		if (mem_.joypad_down())
+		if (input_.down())
 			next_phase(WAKE_UP);
 	} else if (ended) {
 		next_phase(SLEEP);

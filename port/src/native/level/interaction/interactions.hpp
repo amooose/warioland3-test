@@ -9,12 +9,13 @@
 #pragma once
 
 #include "../wario/state.hpp"
+#include "../../data/named.hpp"
 
 namespace wl3::level {
 
 class Interactions : wario::WarioState {
 public:
-	explicit Interactions(GB *gb) : WarioState(gb, BANK_ProcessInteractions) {}
+	explicit Interactions(GB *gb) : WarioState(gb, rom::PROCESS_INTERACTIONS_BANK) {}
 
 	void process();
 
@@ -31,31 +32,31 @@ private:
 	void keep_looking() { keep_looking_ = true; }
 	bool keep_looking_ = false;
 
-	ObjectSlot object() const { return mem_.object(mem_.obj_ptr()); }
+	ObjectSlot object() const { return object_.at(object_.ptr()); }
 	void set_action(uint8_t action);
 
 	// The sides, as the object is to him: above means he's above it
-	bool from(uint8_t sides) const { return mem_.interaction_side() & sides; }
+	bool from(uint8_t sides) const { return interaction_.interaction_side() & sides; }
 	bool from_above() const { return from(INTERACTION_UP); }
 	bool from_below() const { return from(INTERACTION_DOWN); }
 	bool from_above_or_below() const { return from(INTERACTION_UP | INTERACTION_DOWN); }
-	bool at_front() const { return from(mem_.obj_direction() == DIRECTION_RIGHT ? INTERACTION_LEFT : INTERACTION_RIGHT); }
-	bool at_back() const { return from(mem_.obj_direction() == DIRECTION_RIGHT ? INTERACTION_RIGHT : INTERACTION_LEFT); }
-	bool object_on_left() const { return mem_.obj_screen_x_pos() < mem_.wario_screen_x_pos(); }
+	bool at_front() const { return from(interaction_.direction() == DIRECTION_RIGHT ? INTERACTION_LEFT : INTERACTION_RIGHT); }
+	bool at_back() const { return from(interaction_.direction() == DIRECTION_RIGHT ? INTERACTION_RIGHT : INTERACTION_LEFT); }
+	bool object_on_left() const { return interaction_.screen_x_pos() < wario_.screen_x_pos(); }
 	uint8_t side_of_object() const { return object_on_left() ? INTERACTION_LEFT : INTERACTION_RIGHT; }
-	void add_side() { mem_.interaction_side() = mem_.interaction_side() | side_of_object(); }
+	void add_side() { interaction_.interaction_side() = interaction_.interaction_side() | side_of_object(); }
 
 	// How far he overlaps it, measured from each side, or 0xff
-	uint8_t &depth_above() const { return mem_.depth_above(); }
-	uint8_t &depth_below() const { return mem_.depth_below(); }
-	uint8_t &depth_on_right() const { return mem_.depth_on_right(); }
-	uint8_t &depth_on_left() const { return mem_.depth_on_left(); }
+	uint8_t &depth_above() const { return interaction_.depth_above(); }
+	uint8_t &depth_below() const { return interaction_.depth_below(); }
+	uint8_t &depth_on_right() const { return interaction_.depth_on_right(); }
+	uint8_t &depth_on_left() const { return interaction_.depth_on_left(); }
 
-	void face_away() { mem_.direction() = object_on_left() ? DIRECTION_RIGHT : DIRECTION_LEFT; }
-	bool is_heavy() const { return mem_.obj_interaction_type() & HEAVY_OBJ; }
-	bool has(uint8_t power_up) const { return mem_.power_up_level() >= power_up; }
-	bool being_stung() const { return mem_.invincible_counter() == 1; }
-	bool is_holding() const { return (mem_.grab_state() & GRAB_STATE_MASK) == GRAB_IDLE; }
+	void face_away() { wario_.direction() = object_on_left() ? DIRECTION_RIGHT : DIRECTION_LEFT; }
+	bool is_heavy() const { return interaction_.interaction_type() & HEAVY_OBJ; }
+	bool has(uint8_t power_up) const { return progress_.power_up_level() >= power_up; }
+	bool being_stung() const { return wario_.invincible_counter() == 1; }
+	bool is_holding() const { return (wario_.grab_state() & GRAB_STATE_MASK) == GRAB_IDLE; }
 	bool room_to_stand();
 
 	void touch_nothing() {}
@@ -166,8 +167,8 @@ private:
 
 	// -- Transformations (transforming.cpp) ---------------------------------
 
-	bool is_lasting() const { return mem_.transformation() & TRANSFORMATIONF_PERSISTENT; }
-	bool resists(uint8_t transformation) const { return is_lasting() || mem_.transformation() == transformation; }
+	bool is_lasting() const { return wario_.transformation() & TRANSFORMATIONF_PERSISTENT; }
+	bool resists(uint8_t transformation) const { return is_lasting() || wario_.transformation() == transformation; }
 	bool can_become(uint8_t transformation);
 	void transform(uint8_t transformation, uint8_t touch, uint8_t spike_reaction);
 	void transform_vulnerable(uint8_t transformation);

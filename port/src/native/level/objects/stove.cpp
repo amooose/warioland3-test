@@ -2,12 +2,11 @@
 // it falls off edges (shaking the ground as it lands) and lights Wario
 // on fire unless he's already transformed. See object.hpp.
 #include "../object_engine/shared_states.hpp"
+#include "../../data/level/objects/stove.hpp"
 
 namespace wl3::level {
 
 namespace {
-
-constexpr uint16_t UPDATE = ADDR_StoveFunc__Update;
 
 class Stove : public SharedStates {
 public:
@@ -35,7 +34,7 @@ void Stove::init()
 	set_update(UPDATE);
 	set_sides(-9, 10);
 	set_bottom(-9);
-	set_frameset(ADDR_Frameset_69615);
+	set_frameset(frames::INIT);
 	var1() = 0;
 }
 
@@ -50,12 +49,12 @@ void Stove::update()
 	case OBJSTATE_ATTACKED_RIGHT: pushed(false); return;
 	case OBJSTATE_ATTACKED_RIGHT_START: start_push(OBJSTATE_ATTACKED_RIGHT); return;
 	case OBJSTATE_VANISH_TOUCH: // .VanishTouch: Wario's set on fire
-		if (mem_.transformation()) {
+		if (wario_.transformation()) {
 			vanish_for_good();
 			return;
 		}
 		state() = OBJSTATE_3A;
-		set_frameset(ADDR_Frameset_69625);
+		set_frameset(frames::UPDATE);
 		state_duration() = 44;
 		return;
 	case OBJSTATE_3A:
@@ -70,13 +69,13 @@ void Stove::set_fall()
 {
 	state() = OBJSTATE_FALL;
 	var3() = 0;
-	set_frameset(ADDR_Frameset_69615);
+	set_frameset(frames::INIT);
 }
 
 // shaking the ground on landing, unless it's just been placed
 void Stove::fall()
 {
-	apply_y_movement(ADDR_Data_605e0);
+	apply_y_movement(moves::FALL);
 	look_at(y(), x());
 	if (!landing_floor())
 		return;
@@ -91,21 +90,21 @@ void Stove::fall()
 void Stove::set_land()
 {
 	state() = OBJSTATE_LAND;
-	set_frameset(ADDR_Frameset_69615);
+	set_frameset(frames::INIT);
 }
 
 void Stove::start_push(uint8_t s)
 {
 	state() = s;
 	var2() = 2;
-	set_frameset(ADDR_Frameset_69618);
+	set_frameset(frames::START_PUSH);
 }
 
 // pushed var2 pixels a frame, slowing every 8 frames, until it stops or
 // meets a wall
 void Stove::pushed(bool right)
 {
-	if (!(mem_.global_counter() & 0b111)) {
+	if (!(game_.global_counter() & 0b111)) {
 		play_sfx(SFX_078);
 		if (!--var2()) {
 			set_land();
@@ -122,7 +121,7 @@ void Stove::pushed(bool right)
 
 bool Stove::ground_at(uint16_t x_pos)
 {
-	mem_.pos_x() = x_pos;
+	blocks_state_.pos_x() = x_pos;
 	return ground_ahead();
 }
 

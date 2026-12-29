@@ -7,12 +7,13 @@
 #pragma once
 
 #include "level_part.hpp"
+#include "../data/named.hpp"
 
 namespace wl3::level {
 
 class Camera : public LevelPart {
 public:
-	explicit Camera(GB *gb) : LevelPart(gb, BANK_ScrollCameraRight) {}
+	explicit Camera(GB *gb) : LevelPart(gb, rom::SCROLL_CAMERA_RIGHT_BANK) {}
 
 	// -- A frame --
 	// Scrolls with his moves, or back towards him, a little at a time
@@ -35,7 +36,7 @@ private:
 
 	// A side of the screen: where it's an edge of the room, and the border
 	// kept out of view there
-	bool has_border(int side) const { return mem_.camera_config_flags() & (1 << side); }
+	bool has_border(int side) const { return camera_.config_flags() & (1 << side); }
 	uint8_t left_border() const { return has_border(CAM_BORDER_LEFT_F) ? CAMERA_BORDER_LEFT_W : 0; }
 	uint8_t top_border() const { return has_border(CAM_BORDER_UP_F) ? CAMERA_BORDER_UPPER_H : 0; }
 	uint8_t right_border() const { return has_border(CAM_BORDER_RIGHT_F) ? CAMERA_BORDER_RIGHT_W : 0; }
@@ -44,9 +45,9 @@ private:
 	uint8_t furthest_right() const { return static_cast<uint8_t>(TILEMAP_WIDTH_PX - SCREEN_WIDTH_PX - right_border()); }
 	uint8_t furthest_down() const { return static_cast<uint8_t>(TILEMAP_HEIGHT_PX - (SCREEN_HEIGHT_PX + 8) - bottom_border()); }
 
-	uint8_t scrolling() const { return mem_.camera_config_flags() & CAM_SCROLLING_MASK; }
+	uint8_t scrolling() const { return camera_.config_flags() & CAM_SCROLLING_MASK; }
 	bool floor_by_floor() const { return scrolling() >= CAM_TRANSITIONS; }
-	uint8_t spacing() const { return mem_.direction() ? mem_.cam_right_spacing() : mem_.cam_left_spacing(); } // on his side
+	uint8_t spacing() const { return wario_.direction() ? camera_.cam_right_spacing() : camera_.cam_left_spacing(); } // on his side
 
 	void scroll(void (Camera::*to)(uint8_t), uint8_t by, const uint8_t &edge, int new_edge, uint8_t &delta);
 	bool first_frame(uint8_t &counter);

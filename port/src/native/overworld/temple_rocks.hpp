@@ -2,6 +2,7 @@
 #pragma once
 
 #include "map_part.hpp"
+#include "../data/named.hpp"
 
 namespace wl3::overworld {
 
@@ -19,7 +20,7 @@ inline TempleRock temple_rock(GB *gb, int n) { return {gb, static_cast<uint16_t>
 
 class TempleRocks : public MapPart {
 public:
-	explicit TempleRocks(GB *gb) : MapPart(gb, BANK__HandleTempleShakeAndRocks) {}
+	explicit TempleRocks(GB *gb) : MapPart(gb, rom::HANDLE_TEMPLE_SHAKE_AND_ROCKS_BANK) {}
 
 	void update(); // _HandleTempleShakeAndRocks
 

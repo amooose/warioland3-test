@@ -16,7 +16,7 @@ public:
 	// ld a, BANK(target) / bankswitch
 	void homejp(uint8_t bank)
 	{
-		cpu_.a = mem_.rom_bank();
+		cpu_.a = game_.rom_bank();
 		push_af();
 		cpu_.a = bank;
 	}
@@ -175,7 +175,7 @@ void move_slow(GB *gb, bool x, int d)
 {
 	// ld a, [wGlobalCounter] / rra: right and down on even frames, left
 	// and up on odd ones
-	bool odd = wl3::Memory(gb).global_counter() & 1;
+	bool odd = wl3::state::Game(gb).global_counter() & 1;
 	if (odd == (d < 0)) {
 		if (x)
 			wl3::home::move_object_x(gb, d);
@@ -184,7 +184,7 @@ void move_slow(GB *gb, bool x, int d)
 	}
 }
 
-uint8_t var2(GB *gb) { return wl3::Memory(gb).cur_obj_var2(); }
+uint8_t var2(GB *gb) { return wl3::state::Object(gb).var2(); }
 
 } // namespace
 

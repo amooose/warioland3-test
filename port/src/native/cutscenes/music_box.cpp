@@ -1,12 +1,12 @@
 #include "cutscene.hpp"
 #include "loaders.hpp"
+#include "../data/cutscenes/music_box.hpp"
 
 namespace wl3::cutscenes {
 
 namespace {
 
 static_assert(wSceneObj2Duration == wSceneObj2State - 2);
-constexpr uint16_t MUSIC_BOX_FRAMESETS = ADDR_Func_9fc1d__framesets;
 
 // Func_9d6f0: box is the box's first state (1, 3, 5, 7, 9)
 class MusicBox final : public Cutscene {
@@ -26,9 +26,9 @@ private:
 // InitCutscene08, 10, 17, 1d and 25 (Func_9c25f): the box's palettes
 void MusicBox::load()
 {
-	load_pals2(BANK_Pals_b8ac0, pals_);
-	load_pals1(BANK_Pals_b8200, ADDR_Pals_b8200);
-	mem_.lcdc_flags_to_flip() = LCDC_BG_MAP;
+	load_pals2(pals::LOAD, pals_);
+	load_pals1(pals::LOAD_2.bank, pals::LOAD_2.addr);
+	vblank_.lcdc_flags_to_flip() = LCDC_BG_MAP;
 	load_cutscenes2_gfx(gb_);
 	load_cutscene_bg_maps(gb_, 1);
 	load_cutscene_bg_maps(gb_, 4);
@@ -36,7 +36,7 @@ void MusicBox::load()
 
 void MusicBox::play()
 {
-	switch (mem_.scene_step()) {
+	switch (map_.scene_step()) {
 	case 0:
 		wait(30);
 		break;
@@ -63,7 +63,7 @@ void MusicBox::play()
 		static constexpr uint16_t TUNES[5] = {SFX_11E, SFX_11F, SFX_120, SFX_121, SFX_122};
 		uint8_t closed = static_cast<uint8_t>(object(2).state() - 1);
 		if (closed < 10 && (closed & 1))
-			play_sfx(mem_, TUNES[closed / 2]);
+			play_sfx(gb_, TUNES[closed / 2]);
 		break;
 	}
 	case 7: // .Func_9d792
@@ -85,7 +85,7 @@ void MusicBox::draw_scene()
 	draw_shadow(object(2), SHADOW_1, 0x01, 0x00); // Func_9fb4c
 	uint8_t state = object(2).state(); // .Func_9fc2c
 	if (state)
-		draw(animate(object(2), frameset(MUSIC_BOX_FRAMESETS, state)), ADDR_OAM_bc1f6);
+		draw(animate(object(2), frameset(MUSIC_BOX_FRAMESETS, state)), sprites::DRAW_SCENE);
 	draw_shadow(object(2), SHADOW_2, 0x01, 0x01); // Func_9fb6c
 }
 

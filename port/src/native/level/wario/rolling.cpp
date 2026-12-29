@@ -2,6 +2,7 @@
 
 #include "in_air.hpp"
 #include "on_foot.hpp"
+#include "../../data/named.hpp"
 
 namespace wl3::level::wario {
 
@@ -20,12 +21,12 @@ constexpr uint8_t CURLED_UP = 2;
 
 void Rolling::enter_sliding()
 {
-	mem_.wario_state() = WST_SLIDING;
-	zero(mem_.sfx_loop_counter(), mem_.is_crouching(), mem_.walk_vel_index(), mem_.grab_state());
+	wario_.state() = WST_SLIDING;
+	zero(sound_.sfx_loop_counter(), wario_.is_crouching(), wario_.walk_vel_index(), wario_.grab_state());
 	reset_state_counters();
-	mem_.is_rolling() = CURLING_UP;
+	wario_.is_rolling() = CURLING_UP;
 	stand_collision_box();
-	const bool right = mem_.wario_slope_interaction() & LEFT_SLOPE;
+	const bool right = wario_.slope_interaction() & LEFT_SLOPE;
 	if (right)
 		particle_near(PARTICLE_SLIDE_DUST_RIGHT, -12, -12);
 	else
@@ -45,8 +46,8 @@ void Rolling::update_sliding()
 		fall();
 		return;
 	}
-	mem_.wario_y() = mem_.pos_y();
-	mem_.wario_x() = mem_.pos_x();
+	wario_.y() = blocks_state_.pos_y();
+	wario_.x() = blocks_state_.pos_x();
 	if (against_wall())
 		bump_back(2);
 	else if (anim_ended())
@@ -56,12 +57,12 @@ void Rolling::update_sliding()
 void Rolling::handle_sliding_input()
 {
 	if (pressed(PAD_A)) {
-		mem_.is_rolling() = 0;
+		wario_.is_rolling() = 0;
 		InAir(gb_).jump();
 		return;
 	}
 	if (pressed(facing_right() ? PAD_LEFT : PAD_RIGHT)) {
-		mem_.is_rolling() = 0;
+		wario_.is_rolling() = 0;
 		OnFoot(gb_).enter_standing();
 		return;
 	}
@@ -73,11 +74,11 @@ void Rolling::handle_sliding_input()
 
 void Rolling::enter()
 {
-	mem_.wario_state() = WST_ROLLING;
-	mem_.sfx_loop_counter() = 0;
+	wario_.state() = WST_ROLLING;
+	sound_.sfx_loop_counter() = 0;
 	reset_jump();
 	collision_box(-1, -14, -9, 9);
-	mem_.is_rolling() = CURLED_UP;
+	wario_.is_rolling() = CURLED_UP;
 	animate(ROLLING);
 }
 
@@ -120,22 +121,22 @@ void Rolling::update()
 
 void Rolling::jump()
 {
-	mem_.jump_vel_index() = 0;
+	wario_.jump_vel_index() = 0;
 	enter_airborne();
 }
 
 void Rolling::fall()
 {
-	mem_.jump_vel_index() = FALLING_JUMP_VEL_INDEX;
+	wario_.jump_vel_index() = FALLING_JUMP_VEL_INDEX;
 	enter_airborne();
 }
 
 void Rolling::enter_airborne()
 {
-	mem_.wario_state() = WST_ROLLING_AIRBORNE;
-	zero(mem_.wario_slope_interaction(), mem_.grab_state());
-	mem_.jump_vel_table() = JUMP_VEL_KNOCK_BACK;
-	mem_.is_rolling() = CURLED_UP;
+	wario_.state() = WST_ROLLING_AIRBORNE;
+	zero(wario_.slope_interaction(), wario_.grab_state());
+	wario_.jump_vel_table() = JUMP_VEL_KNOCK_BACK;
+	wario_.is_rolling() = CURLED_UP;
 	animate(ROLLING_LOOK, ROLLING);
 }
 
@@ -149,10 +150,10 @@ void Rolling::update_airborne()
 		bump_back(3);
 		return;
 	}
-	jump_vel_move(ADDR_JumpVelTable_HighJump);
+	jump_vel_move(rom::JUMP_VEL_TABLE_HIGH_JUMP);
 	if (rising()) {
 		if (up_collision())
-			mem_.jump_vel_index() = FALLING_JUMP_VEL_INDEX;
+			wario_.jump_vel_index() = FALLING_JUMP_VEL_INDEX;
 		return;
 	}
 	if (landed())

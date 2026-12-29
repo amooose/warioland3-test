@@ -72,20 +72,20 @@ public:
 
 protected:
 	// wCurObj's fields
-	uint8_t &flags() const { return mem_.cur_obj_flags(); }
-	uint8_t &substate() const { return mem_.cur_obj_sub_state(); }
-	uint8_t &state() const { return mem_.cur_obj_state(); }
-	uint8_t &state_duration() const { return mem_.cur_obj_state_duration(); }
-	uint8_t &frame() const { return mem_.cur_obj_frame(); }
-	uint8_t &frame_duration() const { return mem_.cur_obj_frame_duration(); }
-	uint8_t &interaction() const { return mem_.cur_obj_interaction_type(); }
-	uint8_t &screen_x() const { return mem_.cur_obj_screen_x_pos(); }
-	uint8_t &screen_y() const { return mem_.cur_obj_screen_y_pos(); }
-	uint8_t &var1() const { return mem_.cur_obj_var1(); }
-	uint8_t &var2() const { return mem_.cur_obj_var2(); }
-	uint8_t &var3() const { return mem_.cur_obj_var3(); }
-	Little16 &y() const { return mem_.cur_obj_y(); }
-	Little16 &x() const { return mem_.cur_obj_x(); }
+	uint8_t &flags() const { return state::Object(gb_).flags(); }
+	uint8_t &substate() const { return state::Object(gb_).sub_state(); }
+	uint8_t &state() const { return state::Object(gb_).state(); }
+	uint8_t &state_duration() const { return state::Object(gb_).state_duration(); }
+	uint8_t &frame() const { return state::Object(gb_).frame(); }
+	uint8_t &frame_duration() const { return state::Object(gb_).frame_duration(); }
+	uint8_t &interaction() const { return state::Object(gb_).interaction_type(); }
+	uint8_t &screen_x() const { return state::Object(gb_).screen_x_pos(); }
+	uint8_t &screen_y() const { return state::Object(gb_).screen_y_pos(); }
+	uint8_t &var1() const { return state::Object(gb_).var1(); }
+	uint8_t &var2() const { return state::Object(gb_).var2(); }
+	uint8_t &var3() const { return state::Object(gb_).var3(); }
+	Little16 &y() const { return state::Object(gb_).y(); }
+	Little16 &x() const { return state::Object(gb_).x(); }
 
 	// -- Sides --
 	static Side other(Side side) { return side == LEFT ? RIGHT : LEFT; }
@@ -104,13 +104,13 @@ protected:
 	void turn_round() { substate() ^= OBJSUBFLAG_HDIR; }
 
 	// -- Where Wario is, on the screen --
-	bool left_of_wario() const { return on_screen(screen_x()) < on_screen(mem_.wario_screen_x_pos()); }
-	bool right_of_wario() const { return on_screen(screen_x()) > on_screen(mem_.wario_screen_x_pos()); }
-	bool above_wario() const { return on_screen(screen_y()) < on_screen(mem_.wario_screen_y_pos()); }
+	bool left_of_wario() const { return on_screen(screen_x()) < on_screen(state::Wario(gb_).screen_x_pos()); }
+	bool right_of_wario() const { return on_screen(screen_x()) > on_screen(state::Wario(gb_).screen_x_pos()); }
+	bool above_wario() const { return on_screen(screen_y()) < on_screen(state::Wario(gb_).screen_y_pos()); }
 	Side wario_side() const { return left_of_wario() ? RIGHT : LEFT; }
 	// How far right of him and below him, wrapping round
-	uint8_t dx_from_wario() const { return static_cast<uint8_t>(screen_x() - mem_.wario_screen_x_pos()); }
-	uint8_t dy_from_wario() const { return static_cast<uint8_t>(screen_y() - mem_.wario_screen_y_pos()); }
+	uint8_t dx_from_wario() const { return static_cast<uint8_t>(screen_x() - state::Wario(gb_).screen_x_pos()); }
+	uint8_t dy_from_wario() const { return static_cast<uint8_t>(screen_y() - state::Wario(gb_).screen_y_pos()); }
 	static bool within(uint8_t difference, uint8_t distance)
 	{
 		return difference < distance || difference >= static_cast<uint8_t>(-distance);
@@ -123,8 +123,8 @@ protected:
 	// nonzero if it's solid, one way or another
 	void look_at(int at_y, int at_x)
 	{
-		mem_.pos_y() = static_cast<uint16_t>(at_y);
-		mem_.pos_x() = static_cast<uint16_t>(at_x);
+		state::Blocks(gb_).pos_y() = static_cast<uint16_t>(at_y);
+		state::Blocks(gb_).pos_x() = static_cast<uint16_t>(at_x);
 	}
 	uint8_t floor() { return hpos_block_down(); }
 	uint8_t landing_floor() { return hpos_block_unk1(); }
@@ -132,7 +132,7 @@ protected:
 	uint8_t ceiling() { return hpos_block_unk3(); }
 	uint8_t solid() { return hpos_block_unk4(); }
 	bool wall() { return solid() & 0x0f; }
-	void stand_on_floor() { y() = mem_.pos_y(); } // the one it looked at
+	void stand_on_floor() { y() = state::Blocks(gb_).pos_y(); } // the one it looked at
 
 	// A frame of the state's; true at the end
 	bool count_down()
@@ -142,14 +142,14 @@ protected:
 	}
 	void set_update(uint16_t f) // high byte first, as the asm
 	{
-		mem_.current_object().update_function().hi() = f >> 8;
-		mem_.cur_obj_update_function() = f & 0xff;
+		state::Object(gb_).current().update_function().hi() = f >> 8;
+		state::Object(gb_).update_function() = f & 0xff;
 	}
 	// -- The collision box, from its position --
 	void set_sides(int left, int right)
 	{
-		mem_.cur_obj_coll_box_left() = static_cast<uint8_t>(left);
-		mem_.cur_obj_coll_box_right() = static_cast<uint8_t>(right);
+		state::Object(gb_).coll_box_left() = static_cast<uint8_t>(left);
+		state::Object(gb_).coll_box_right() = static_cast<uint8_t>(right);
 	}
 	void set_box(int top, int bottom, int left, int right)
 	{
@@ -157,13 +157,13 @@ protected:
 		set_bottom(bottom);
 		set_sides(left, right);
 	}
-	void set_top(int top) { mem_.cur_obj_coll_box_top() = static_cast<uint8_t>(top); }
-	void set_bottom(int bottom) { mem_.cur_obj_coll_box_bottom() = static_cast<uint8_t>(bottom); }
+	void set_top(int top) { state::Object(gb_).coll_box_top() = static_cast<uint8_t>(top); }
+	void set_bottom(int bottom) { state::Object(gb_).coll_box_bottom() = static_cast<uint8_t>(bottom); }
 	// keeps HEAVY_OBJ
 	void set_interaction(uint8_t type) { interaction() = (interaction() & HEAVY_OBJ) | type; }
 
 	// Wario can't do anything to it, for some frames
-	void no_actions_for(uint8_t frames) { mem_.cur_obj_action() = 1 << NO_ACTIONS_F | frames; }
+	void no_actions_for(uint8_t frames) { state::Object(gb_).action() = 1 << NO_ACTIONS_F | frames; }
 	void no_actions() { no_actions_for(1); }
 
 	// home routines
@@ -180,7 +180,7 @@ protected:
 	void move_up_fast() { home::move_object_y(gb_, -2); }
 	void move_down_fast() { home::move_object_y(gb_, 2); }
 	// Every other frame: right and down on even ones, left and up on odd
-	bool odd_frame() const { return mem_.global_counter() & 1; }
+	bool odd_frame() const { return state::Game(gb_).global_counter() & 1; }
 	void move_slowly(Side side)
 	{
 		if (odd_frame() == (side == LEFT))
@@ -318,7 +318,7 @@ protected:
 	// the usual start: visible, no collision, initialised; its update
 	// function and frameset
 	void start(uint16_t update, uint16_t frameset);
-	void play_sfx(uint16_t sfx) { wl3::play_sfx(mem_, sfx); }
+	void play_sfx(uint16_t sfx) { wl3::play_sfx(gb_, sfx); }
 	// on the last tick of the given frame of the animation
 	bool frame_ending(uint8_t f) const { return frame() == f && frame_duration() == 1; }
 
@@ -328,6 +328,17 @@ protected:
 	GB *gb_;
 	uint8_t last_block_ = 0; // the last hpos_block's
 	Memory mem_;
+	state::Blocks blocks_state_{gb_};
+	state::Bosses bosses_{gb_};
+	state::Camera camera_{gb_};
+	state::Game game_{gb_};
+	state::HiddenFigure battle_{gb_};
+	state::Input input_{gb_};
+	state::Object object_{gb_};
+	state::Progress progress_{gb_};
+	state::Room room_{gb_};
+	state::Screen screen_{gb_};
+	state::Wario wario_{gb_};
 	Display display_{gb_};
 	Routines routines_;
 };

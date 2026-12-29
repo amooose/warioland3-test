@@ -9,6 +9,7 @@
 #include "home/sprites.hpp"
 #include "home/system.hpp"
 #include "native.hpp"
+#include "data/routines.hpp"
 
 namespace wl3 {
 
@@ -43,7 +44,7 @@ public:
 	// decompresses src from the given ROM bank (wTempBank) to dest
 	void far_decompress(uint8_t bank, uint16_t src, Place dest)
 	{
-		Memory(gb_).temp_bank() = bank;
+		state::Game(gb_).temp_bank() = bank;
 		home::far_decompress(gb_, src, dest);
 	}
 
@@ -94,12 +95,12 @@ public:
 	// animation finished.
 	bool update_golf_object_animation(uint16_t frameset, uint8_t *animation)
 	{
-		return home::update_golf_object_animation(gb_, frameset, animation, nullptr, BANK_Func_1c86f8); // golf's framesets, in its bank
+		return home::update_golf_object_animation(gb_, frameset, animation, nullptr, code::GOLF_OBJECT_ANIMATION); // golf's framesets, in its bank
 	}
 
 	void load_golf_sprite(const uint8_t *sprite)
 	{
-		home::load_golf_sprite(gb_, sprite, BANK_OAM_1ca6cf); // the golf objects' tables' bank
+		home::load_golf_sprite(gb_, sprite, sprites::LOAD_GOLF_SPRITE); // the golf objects' tables' bank
 	}
 
 	void update_golf_wario_animation() { home::update_golf_wario_animation(gb_); }
@@ -109,51 +110,47 @@ private:
 	int bank_ = -1; // -1: ROM sources through the bank mapped
 };
 
-// A mode's code, fn, with its WRAM bank mapped
-template <class F>
-void run_state(GB *gb, uint8_t wram_bank, F fn)
-{
-	WramBank mapped(gb, wram_bank);
-	fn();
-}
-
 // The play_sfx, stop_sfx and play_music2 / stop_music2 macros
-inline void play_sfx(Memory mem, uint16_t sfx)
+inline void play_sfx(GB *gb, uint16_t sfx)
 {
-	mem.sfx() = sfx;
+	state::Sound(gb).sfx() = sfx;
 }
 
-inline void play_music(Memory mem, uint16_t music)
+inline void play_music(GB *gb, uint16_t music)
 {
-	mem.music() = music;
+	state::Sound(gb).music() = music;
 }
 
-inline void stop_music(Memory mem)
+inline void stop_music(GB *gb)
 {
-	mem.music().hi() = 0xff;
-	mem.music().lo() = 0x00;
+	const state::Sound sound(gb);
+	sound.music().hi() = 0xff;
+	sound.music().lo() = 0x00;
 }
 
-inline void play_music2(Memory mem, uint16_t music)
+inline void play_music2(GB *gb, uint16_t music)
 {
-	mem.music_id_backup().hi() = static_cast<uint8_t>(music >> 8);
-	mem.music().hi() = static_cast<uint8_t>(music >> 8);
-	mem.music_id_backup().lo() = static_cast<uint8_t>(music);
-	mem.music().lo() = static_cast<uint8_t>(music);
+	const state::Sound sound(gb);
+	sound.music_id_backup().hi() = static_cast<uint8_t>(music >> 8);
+	sound.music().hi() = static_cast<uint8_t>(music >> 8);
+	sound.music_id_backup().lo() = static_cast<uint8_t>(music);
+	sound.music().lo() = static_cast<uint8_t>(music);
 }
 
-inline void stop_sfx(Memory mem)
+inline void stop_sfx(GB *gb)
 {
-	mem.sfx().hi() = 0xff;
-	mem.sfx().lo() = 0x00;
+	const state::Sound sound(gb);
+	sound.sfx().hi() = 0xff;
+	sound.sfx().lo() = 0x00;
 }
 
-inline void stop_music2(Memory mem)
+inline void stop_music2(GB *gb)
 {
-	mem.music_id_backup().hi() = 0xff;
-	mem.music().hi() = 0xff;
-	mem.music_id_backup().lo() = 0x00;
-	mem.music().lo() = 0x00;
+	const state::Sound sound(gb);
+	sound.music_id_backup().hi() = 0xff;
+	sound.music().hi() = 0xff;
+	sound.music_id_backup().lo() = 0x00;
+	sound.music().lo() = 0x00;
 }
 
 // sub n / daa on a BCD byte: the result, and whether it borrowed (the carry

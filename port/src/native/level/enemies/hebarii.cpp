@@ -2,6 +2,7 @@
 // A ground shake brings it down, on its back; Wario can then throw it until
 // it vanishes.
 #include "enemy.hpp"
+#include "../../data/level/enemies/hebarii.hpp"
 
 namespace wl3::level {
 
@@ -14,7 +15,7 @@ public:
 	{
 		Enemy::init(ATTACHED);
 		set_sides(-7, 5);
-		mem_.cur_obj_coll_box_bottom() = static_cast<uint8_t>(-12);
+		object_.coll_box_bottom() = static_cast<uint8_t>(-12);
 		show(CRAWL);
 		state_duration() = 20;
 		var1() = false;
@@ -176,10 +177,10 @@ void Hebarii::attached()
 void Hebarii::fall_off()
 {
 	set_update(DETACHED);
-	show(ADDR_Frameset_683f8);
+	show(frames::FALL_OFF);
 	set_sides(-6, 5);
-	mem_.cur_obj_coll_box_bottom() = static_cast<uint8_t>(-1);
-	mem_.cur_obj_coll_box_top() = static_cast<uint8_t>(-14);
+	object_.coll_box_bottom() = static_cast<uint8_t>(-1);
+	object_.coll_box_top() = static_cast<uint8_t>(-14);
 	set_interaction(OBJ_INTERACTION_01);
 	state() = FALLING;
 	var3() = 0;
@@ -194,7 +195,7 @@ void Hebarii::crawl()
 		var1() = true; // stopped
 		return;
 	}
-	if (mem_.global_counter() % 4)
+	if (game_.global_counter() % 4)
 		return;
 	const uint16_t ahead = static_cast<uint16_t>(facing_right() ? x() + 9 : x() - 11);
 	look_at(y() - 18, ahead);
@@ -214,7 +215,7 @@ void Hebarii::drop_spikes()
 	if (state_duration() == 30) {
 		state_duration() = 29;
 		if (flags() & OBJFLAG_ON_SCREEN)
-			create_object_at_offset(ADDR_ObjParams_HebariiProjectile);
+			create_object_at_offset(rom::OBJ_PARAMS_HEBARII_PROJECTILE);
 	} else if (count_down()) {
 		state_duration() = 126;
 		var1() = false;
@@ -228,13 +229,13 @@ void Hebarii::fall_to_floor()
 {
 	look_at(y(), x());
 	if (landing_floor()) {
-		y() = mem_.pos_y();
+		y() = blocks_state_.pos_y();
 		enter(OBJSTATE_WALK, kind_.hit, 160);
 		set_interaction(OBJ_INTERACTION_00);
-	} else if (mem_.is_in_water_or_sand()) {
+	} else if (wario_.is_in_water_or_sand()) {
 		vanish(true);
 	} else {
-		apply_y_movement(ADDR_FallingYVel_Light);
+		apply_y_movement(rom::FALLING_Y_VEL_LIGHT);
 	}
 }
 
@@ -258,7 +259,7 @@ public:
 		if (state_duration())
 			return;
 		state_duration() = 100;
-		const uint8_t left_of_it = static_cast<uint8_t>(screen_x() - mem_.wario_screen_x_pos());
+		const uint8_t left_of_it = static_cast<uint8_t>(screen_x() - wario_.screen_x_pos());
 		if (left_of_it < 24 || left_of_it >= static_cast<uint8_t>(-24)) {
 			set_update(SPIKE_DOWN);
 			return;
@@ -271,7 +272,7 @@ public:
 	}
 	void fall(bool sideways)
 	{
-		const bool odd_frame = mem_.global_counter() & 1;
+		const bool odd_frame = game_.global_counter() & 1;
 		if (sideways && facing_right() && !odd_frame)
 			move_right();
 		else if (sideways && !facing_right() && odd_frame)
@@ -280,11 +281,11 @@ public:
 			move_down();
 		state_duration() = state_duration() - 1;
 		if (state_duration() && !state()) { // nor did it hit him
-			mem_.pos_y() = mem_.cur_obj_y();
-			mem_.pos_x() = mem_.cur_obj_x();
+			blocks_state_.pos_y() = object_.y();
+			blocks_state_.pos_x() = object_.x();
 			if (!hpos_block_unk1())
 				return;
-			y() = mem_.pos_y();
+			y() = blocks_state_.pos_y();
 		}
 		set_update(SPIKE_GONE);
 		set_frameset(ADDR_Frameset_6840d);

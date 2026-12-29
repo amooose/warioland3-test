@@ -2,12 +2,11 @@
 // Wario's in sand), holds still a while, and sinks back, pulling Wario
 // down with it if it's caught him (state $2e). See object.hpp.
 #include "../object.hpp"
+#include "../../data/level/objects/hand.hpp"
 
 namespace wl3::level {
 
 namespace {
-
-constexpr uint16_t UPDATE = ADDR_HandFunc__Update;
 
 constexpr uint8_t HOLDING = 0x2e; // has Wario
 constexpr uint8_t GRABBED = 0x2f; // just caught him
@@ -74,8 +73,8 @@ void Hand::init()
 void Hand::apply_offset(uint8_t dy)
 {
 	uint16_t y_pos = static_cast<uint16_t>(y() - dy);
-	mem_.wario_y() = y_pos;
-	mem_.wario_x() = x();
+	wario_.y() = y_pos;
+	wario_.x() = x();
 }
 
 void Hand::update()
@@ -130,14 +129,14 @@ void Hand::step(uint8_t index)
 				apply_offset(7);
 		} else if (time < 49) {
 			uint8_t top = static_cast<uint8_t>(screen_y() - 4);
-			if (mem_.wario_screen_y_pos() < top) {
+			if (wario_.screen_y_pos() < top) {
 				--state_duration();
 				return;
 			}
 		}
 	}
 	no_actions();
-	if (index == RISE && mem_.is_in_sand()) {
+	if (index == RISE && wario_.is_in_sand()) {
 		state_duration() = 50;
 		return;
 	}
@@ -149,7 +148,7 @@ void Hand::step(uint8_t index)
 	if (index == RISE)
 		play_sfx(SFX_081);
 	if (index == DOWN && state() == HOLDING) {
-		mem_.auto_move_state() = 0;
+		wario_.auto_move_state() = 0;
 		state() = 0;
 	}
 }

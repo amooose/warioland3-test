@@ -4,12 +4,13 @@
 #pragma once
 
 #include "map_part.hpp"
+#include "../data/named.hpp"
 
 namespace wl3::overworld {
 
 class TopBar : public MapPart {
 public:
-	explicit TopBar(GB *gb) : MapPart(gb, BANK_UpdateTopBar) {}
+	explicit TopBar(GB *gb) : MapPart(gb, rom::UPDATE_TOP_BAR_BANK) {}
 
 	void update(); // UpdateTopBar
 	void init_buttons(); // UpdateTopBar.InitTopBarButtons

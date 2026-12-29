@@ -2,12 +2,13 @@
 #pragma once
 
 #include "transformed.hpp"
+#include "../../data/named.hpp"
 
 namespace wl3::level::wario {
 
 class OnRail : Transformed {
 public:
-	explicit OnRail(GB *gb) : Transformed(gb, BANK_UpdateWarioStates_Group4) {}
+	explicit OnRail(GB *gb) : Transformed(gb, rom::UPDATE_WARIO_STATES_GROUP4_BANK) {}
 
 	void enter();
 	void update();

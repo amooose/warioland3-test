@@ -224,7 +224,7 @@ constexpr uint16_t BG_PAL5_LIT = ADDR_Func_b4f58__pal;
 // Func_b4a3d
 void SceneObjects::update_before()
 {
-	uint8_t side = mem_.cur_map_side();
+	uint8_t side = map_path_.cur_map_side();
 	if (side >= 4) {
 		impossible(gb_);
 		return;
@@ -236,7 +236,7 @@ void SceneObjects::update_before()
 // Func_b4aa9
 void SceneObjects::update_after()
 {
-	uint8_t side = mem_.cur_map_side();
+	uint8_t side = map_path_.cur_map_side();
 	auto all = [&](const int *objects, size_t n) {
 		for (size_t i = 0; i < n; i++)
 			run(side, object(objects[i]));
@@ -253,7 +253,7 @@ void SceneObjects::update_after()
 // Func_b4fa2 and the like: an object, by its side's script
 void SceneObjects::run(uint8_t side, SceneObject obj)
 {
-	mem_.cur_scene_obj_ptr() = obj.addr();
+	scene_objects_.cur_scene_obj_ptr() = obj.addr();
 	run_state(side, obj, obj.state());
 }
 
@@ -273,11 +273,11 @@ void SceneObjects::run_state(uint8_t side, SceneObject obj, uint8_t s)
 			return;
 		// UpdateCurOWObjAnimation
 		home::update_ow_animation(gb_, OW_OBJ_BANK, obj, anim.frameset);
-		bool finished = mem_.ow_animation_finished() == 0xff;
+		bool finished = map_.animation_finished() == 0xff;
 		if (anim.special == Special::Palette)
-			obj.attributes() = mem_.is_night() ? 0x06 : 0x00;
+			obj.attributes() = progress_.is_night() ? 0x06 : 0x00;
 		if (anim.special == Special::SoundAtEnd && finished)
-			play_sfx(mem_, SFX_12F); // Func_b4dd4
+			play_sfx(gb_, SFX_12F); // Func_b4dd4
 		if (anim.next != NO_NEXT && finished) {
 			// Func_b4a0d: the next state, from its first frame
 			obj.start(anim.next);
@@ -310,11 +310,11 @@ void SceneObjects::after(uint8_t special)
 		object(8).state() = 0x08;
 		return;
 	case Special::BgPal5: { // Func_b4f58: BG palette 5 lit while object 11 shows
-		Source pal = mem_.bg_pals(5);
+		Source pal = screen_.bg_pals(5);
 		if (object(11).frame() != 0x57 && object(11).state())
 			pal = BG_PAL5_LIT;
-		routines_.copy(pal, mem_.shown_bg_pals(5), PAL_SIZE);
-		mem_.pal_config1() = PalConfig::BACKGROUND;
+		routines_.copy(pal, screen_.shown_bg_pals(5), PAL_SIZE);
+		map_pals_.config1() = PalConfig::BACKGROUND;
 		return;
 	}
 	default:

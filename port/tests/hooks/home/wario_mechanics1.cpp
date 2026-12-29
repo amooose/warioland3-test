@@ -7,8 +7,8 @@ using namespace wl3::home;
 
 PORT_EX(ApplyJumpVelocity, 0, ALL_REGISTERS) { apply_jump_velocity(gb); }
 
-PORT_EX(ApplyWalkVelocity, 0, ALL_REGISTERS & ~R_B) { gb->cpu.b = walk_velocity(wl3::Memory(gb)); }
-PORT_EX(ApplySlopedWalkVelocity, 0, ALL_REGISTERS & ~R_B) { gb->cpu.b = sloped_walk_velocity(wl3::Memory(gb)); }
+PORT_EX(ApplyWalkVelocity, 0, ALL_REGISTERS & ~R_B) { gb->cpu.b = walk_velocity(gb); }
+PORT_EX(ApplySlopedWalkVelocity, 0, ALL_REGISTERS & ~R_B) { gb->cpu.b = sloped_walk_velocity(gb); }
 PORT_EX(ApplyWalkVelocity_Right, 0, ALL_REGISTERS & ~R_B) { gb->cpu.b = apply_walk_velocity(gb, true); }
 PORT_EX(ApplyWalkVelocity_Left, 0, ALL_REGISTERS & ~R_B) { gb->cpu.b = apply_walk_velocity(gb, false); }
 

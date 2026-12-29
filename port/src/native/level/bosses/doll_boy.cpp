@@ -4,31 +4,11 @@
 // stunned and knocked over. And the barrels, his hammers and the hammer
 // platforms (with their spawner). See object.hpp.
 #include "../object_engine/shared_states.hpp"
+#include "../../data/level/bosses/doll_boy.hpp"
 
 namespace wl3::level {
 
 namespace {
-
-
-constexpr uint16_t INIT = ADDR_DollBoyFunc__Init;
-constexpr uint16_t BARREL_PHASE = ADDR_DollBoyFunc__BarrelPhase;
-constexpr uint16_t INIT_WALKING_PHASE = ADDR_DollBoyFunc__InitWalkingPhase;
-constexpr uint16_t WALKING_PHASE = ADDR_DollBoyFunc__WalkingPhase;
-constexpr uint16_t HIT_WARIO = ADDR_DollBoyFunc__HitWario;
-constexpr uint16_t WAIT_THEN_DO_NOTHING = ADDR_DollBoyFunc__WaitThenDoNothing;
-constexpr uint16_t DO_NOTHING = ADDR_DollBoyFunc__DoNothing;
-constexpr uint16_t DEFEATED = ADDR_DollBoyFunc__Defeated;
-
-constexpr uint16_t BARREL_START_DELAY = ADDR_DollBoyBarrelFunc__StartDelay;
-constexpr uint16_t BARREL_MAIN = ADDR_DollBoyBarrelFunc__Main;
-constexpr uint16_t HAMMER_INIT = ADDR_DollBoyHammerFunc__Init;
-constexpr uint16_t HAMMER_UPDATE = ADDR_DollBoyHammerFunc__Update;
-constexpr uint16_t HAMMER_HIT_LEFT = ADDR_DollBoyHammerFunc__HitLeft;
-constexpr uint16_t HAMMER_HIT_RIGHT = ADDR_DollBoyHammerFunc__HitRight;
-constexpr uint16_t SPAWNER_SPAWN = ADDR_HammerPlatformSpawnerFunc__SpawnHammerPlatform;
-constexpr uint16_t SPAWNER_DO_NOTHING = ADDR_HammerPlatformSpawnerFunc__DoNothing;
-constexpr uint16_t PLATFORM_MOVE_DOWN = ADDR_HammerPlatformFunc__MoveDown;
-constexpr uint16_t PLATFORM_MOVE_UP = ADDR_HammerPlatformFunc__MoveUp;
 
 // wDollBoyActiveBarrels flags
 constexpr uint8_t DOLLBOY_BARREL1 = 1 << 0; // top barrel
@@ -112,7 +92,7 @@ private:
 
 void DollBoy::start()
 {
-	mem_.is_boss_battle() = TRUE;
+	room_.is_boss_battle() = TRUE;
 	flags() &= ~OBJFLAG_INVISIBLE;
 	substate() &= ~OBJSUBFLAG_UNINITIALISED;
 	substate() = (substate() & OBJSUBFLAGS_MASK) | 0x5 | OBJSUBFLAG_HDIR;
@@ -120,7 +100,7 @@ void DollBoy::start()
 	set_sides(-12, 11);
 	set_bottom(0);
 	set_top(-28);
-	set_frameset(ADDR_Frameset_69632);
+	set_frameset(frames::START);
 	state_duration() = DOLLBOY_START_DELAY;
 }
 
@@ -132,23 +112,23 @@ void DollBoy::init()
 	if (!count_down())
 		return;
 	set_update(BARREL_PHASE);
-	mem_.doll_boy_no_flashing_barrel() = TRUE;
+	bosses_.doll_boy_no_flashing_barrel() = TRUE;
 	var1() = 0;
-	mem_.doll_boy_fall_immediately_middle_barrel() = 0;
-	mem_.doll_boy_hammer_range() = 0;
-	mem_.doll_boy_active_barrels() = DOLLBOY_BARREL1 | DOLLBOY_BARREL2 | DOLLBOY_BARREL3;
-	mem_.boss_state() = BOSS_REGULAR;
+	bosses_.doll_boy_fall_immediately_middle_barrel() = 0;
+	bosses_.doll_boy_hammer_range() = 0;
+	bosses_.doll_boy_active_barrels() = DOLLBOY_BARREL1 | DOLLBOY_BARREL2 | DOLLBOY_BARREL3;
+	bosses_.boss_state() = BOSS_REGULAR;
 	home::update_level_music(gb_);
 }
 
 void DollBoy::copy_pals(uint16_t pals)
 {
-	copy_and_apply_ob_pals(pals, mem_.ob_pals(4), 2, 4);
+	copy_and_apply_ob_pals(pals, screen_.ob_pals(4), 2, 4);
 }
 
 void DollBoy::after_fall()
 {
-	set_frameset(ADDR_Frameset_69632);
+	set_frameset(frames::START);
 	var1() = 0;
 }
 
@@ -158,7 +138,7 @@ void DollBoy::fall(uint8_t frame, uint8_t shake, uint8_t end, uint16_t movement)
 {
 	uint8_t at = var3();
 	if (at == frame) {
-		set_frameset(ADDR_Frameset_69646);
+		set_frameset(frames::FALL);
 	} else if (at == shake) {
 		ground_shake();
 	} else if (at == end) {
@@ -173,9 +153,9 @@ void DollBoy::barrel_phase()
 {
 	switch (var1()) {
 	case 0x00:
-		if (mem_.transformation() == TRANSFORMATION_BOUNCY_WARIO) {
+		if (wario_.transformation() == TRANSFORMATION_BOUNCY_WARIO) {
 			set_update(DO_NOTHING);
-			mem_.boss_state() = 0;
+			bosses_.boss_state() = 0;
 			return;
 		}
 		if (substate() == (0x2 | OBJSUBFLAG_HDIR)) { // on the floor
@@ -189,7 +169,7 @@ void DollBoy::barrel_phase()
 			return;
 		if (random_byte(gb_) < DOLLBOY_THROW_HAMMER_ODDS)
 			return;
-		set_frameset(ADDR_Frameset_6963b);
+		set_frameset(frames::BARREL_PHASE);
 		state_duration() = DOLLBOY_THROW_HAMMER_DELAY;
 		var1() = 1;
 		return;
@@ -203,16 +183,16 @@ void DollBoy::barrel_phase()
 		}
 		if (state_duration() != 19)
 			return;
-		uint8_t &range = mem_.doll_boy_hammer_range();
+		uint8_t &range = bosses_.doll_boy_hammer_range();
 		if (range == HAMMER_LONG)
 			range = 0;
 		++range;
 		play_sfx(SFX_0A2);
-		create_object_at_offset(ADDR_ObjParams_DollBoyHammer);
+		create_object_at_offset(rom::OBJ_PARAMS_DOLL_BOY_HAMMER);
 		return;
 	}
 	case 0x08:
-		set_frameset(ADDR_Frameset_69632);
+		set_frameset(frames::START);
 		var1() = 9;
 		var3() = 0;
 		break;
@@ -223,11 +203,11 @@ void DollBoy::barrel_phase()
 	}
 	// waits on the barrels still under the one attacked
 	uint8_t height = substate() & 0x0f;
-	uint8_t barrels = mem_.doll_boy_active_barrels();
+	uint8_t barrels = bosses_.doll_boy_active_barrels();
 	if (height == 0x4) {
 		if (barrels == (DOLLBOY_BARREL1 | DOLLBOY_BARREL2)) { // the bottom barrel
-			mem_.doll_boy_fall_immediately_middle_barrel() = TRUE;
-			fall(34, 42, 46, ADDR_Data_60ba0);
+			bosses_.doll_boy_fall_immediately_middle_barrel() = TRUE;
+			fall(34, 42, 46, tables::BARREL_PHASE);
 		} else if (barrels == (DOLLBOY_BARREL1 | DOLLBOY_BARREL3)) { // the middle one
 			fall_wait_1_barrel();
 		} else {
@@ -241,7 +221,7 @@ void DollBoy::barrel_phase()
 	}
 	if (barrels == DOLLBOY_BARREL1)
 		fall_wait_1_barrel();
-	else if (barrels == DOLLBOY_BARREL3 || mem_.doll_boy_fall_immediately_middle_barrel())
+	else if (barrels == DOLLBOY_BARREL3 || bosses_.doll_boy_fall_immediately_middle_barrel())
 		fall_immediately();
 	else
 		fall_wait_1_barrel();
@@ -251,11 +231,11 @@ void DollBoy::init_walking_phase()
 {
 	if (!count_down())
 		return;
-	set_frameset(ADDR_Frameset_6964d);
+	set_frameset(frames::WALKING_PHASE);
 	set_update(WALKING_PHASE);
 	state() = 0;
 	var1() = 0;
-	copy_pals(ADDR_DollBoyGreenPals);
+	copy_pals(rom::DOLL_BOY_GREEN_PALS);
 }
 
 void DollBoy::set_stunned()
@@ -264,10 +244,10 @@ void DollBoy::set_stunned()
 	state() = OBJSTATE_5C;
 	bool right = facing_right();
 	var3() = 0;
-	set_frameset(right ? ADDR_Frameset_69675 : ADDR_Frameset_6967a);
+	set_frameset(right ? frames::SET_STUNNED_RIGHT : frames::SET_STUNNED_LEFT);
 	state_duration() = DOLLBOY_STUN_DURATION;
 	var1() = 255;
-	copy_pals(ADDR_DollBoyRedPals);
+	copy_pals(rom::DOLL_BOY_RED_PALS);
 }
 
 // red, until it's over (green again near the end); then faces Wario
@@ -275,13 +255,13 @@ void DollBoy::update_stunned()
 {
 	look_at(y(), x());
 	if (!landing_floor()) {
-		apply_y_movement(ADDR_FallingYVel_Light);
+		apply_y_movement(rom::FALLING_Y_VEL_LIGHT);
 		return;
 	}
 	stand_on_floor();
 	if (!count_down()) {
 		if (state_duration() == 10)
-			copy_pals(ADDR_DollBoyGreenPals);
+			copy_pals(rom::DOLL_BOY_GREEN_PALS);
 		return;
 	}
 	state() = 0;
@@ -290,10 +270,10 @@ void DollBoy::update_stunned()
 	uint16_t frameset;
 	uint8_t duration;
 	if (!right) {
-		frameset = wario_right ? ADDR_Frameset_6966a : ADDR_Frameset_69656;
+		frameset = wario_right ? frames::STUNNED_RIGHT : frames::STUNNED_LEFT;
 		duration = wario_right ? DOLLBOY_TURN_DELAY : 0;
 	} else {
-		frameset = wario_right ? ADDR_Frameset_6964d : ADDR_Frameset_6965f;
+		frameset = wario_right ? frames::WALKING_PHASE : frames::STUNNED_LEFT_2;
 		duration = wario_right ? 0 : DOLLBOY_TURN_DELAY;
 	}
 	set_frameset(frameset);
@@ -323,8 +303,8 @@ void DollBoy::show_stars(uint16_t frameset, uint16_t params)
 {
 	set_update(HIT_WARIO);
 	var3() = 0;
-	mem_.boss_state() = 0;
-	stop_sfx(mem_);
+	bosses_.boss_state() = 0;
+	stop_sfx(gb_);
 	set_frameset(frameset);
 	state_duration() = 1;
 	create_object_at_offset(params);
@@ -333,17 +313,17 @@ void DollBoy::show_stars(uint16_t frameset, uint16_t params)
 // a step, bouncy as the foot comes down; turns at walls
 void DollBoy::walk()
 {
-	if (mem_.cur_obj_frameset_offset() == 0x06 && frame_duration() == 1)
+	if (object_.frameset_offset() == 0x06 && frame_duration() == 1)
 		play_sfx(SFX_0A2);
 	bool right = facing_right();
 	look_at(y() - 4, right ? x() + 11 : x() - 12);
 	if (solid()) {
-		set_frameset(right ? ADDR_Frameset_6965f : ADDR_Frameset_6966a);
+		set_frameset(right ? frames::STUNNED_LEFT_2 : frames::STUNNED_RIGHT);
 		state_duration() = DOLLBOY_TURN_DELAY;
 		var3() = 0;
 		return;
 	}
-	if (mem_.cur_obj_frameset_offset() < 0x06)
+	if (object_.frameset_offset() < 0x06)
 		return;
 	set_interaction(OBJ_INTERACTION_BOUNCY);
 	move(right ? RIGHT : LEFT);
@@ -355,14 +335,14 @@ void DollBoy::switch_direction()
 {
 	if (state_duration()) {
 		if (count_down()) {
-			set_frameset(facing_right() ? ADDR_Frameset_6964d : ADDR_Frameset_69656);
+			set_frameset(facing_right() ? frames::WALKING_PHASE : frames::STUNNED_LEFT);
 			return;
 		}
 		if (var3() == 23) {
 			turn_round();
 			ground_shake();
 		}
-		apply_y_movement(ADDR_Data_60c00);
+		apply_y_movement(moves::SWITCH_DIRECTION);
 		return;
 	}
 	if (var1()) {
@@ -371,7 +351,7 @@ void DollBoy::switch_direction()
 		return;
 	}
 	uint8_t x_screen = screen_x();
-	uint8_t wario_y = mem_.wario_screen_y_pos();
+	uint8_t wario_y = wario_.screen_y_pos();
 	uint8_t own_y = screen_y();
 	if (x_screen >= 0x78 || x_screen < 0x18 || wario_y < 0x28 || own_y >= 0xa0) {
 		walk();
@@ -409,10 +389,10 @@ void DollBoy::walking_phase()
 		switch_direction();
 		return;
 	case 0x5a:
-		jump_platform(ADDR_Data_60890);
+		jump_platform(tables::WALKING_PHASE);
 		return;
 	case 0x5b:
-		jump_platform(ADDR_Data_608a0);
+		jump_platform(tables::WALKING_PHASE_2);
 		return;
 	case 0x5c:
 		update_stunned();
@@ -430,10 +410,10 @@ void DollBoy::walking_phase()
 		bumped(LEFT);
 		return;
 	case 0x0b:
-		show_stars(ADDR_Frameset_696b9, ADDR_ObjParams_DollBoyHammerStarsLeft);
+		show_stars(frames::WALKING_PHASE_2, rom::OBJ_PARAMS_DOLL_BOY_HAMMER_STARS_LEFT);
 		return;
 	case 0x0c:
-		show_stars(ADDR_Frameset_696b6, ADDR_ObjParams_DollBoyHammerStarsRight);
+		show_stars(frames::WALKING_PHASE_3, rom::OBJ_PARAMS_DOLL_BOY_HAMMER_STARS_RIGHT);
 		return;
 	default:
 		break;
@@ -465,8 +445,8 @@ void DollBoy::walking_phase()
 	set_update(DEFEATED);
 	flags() |= OBJFLAG_PRIORITY;
 	set_block_object(0x05);
-	stop_music2(mem_);
-	set_frameset(ADDR_Frameset_6967f);
+	stop_music2(gb_);
+	set_frameset(frames::WALKING_PHASE_4);
 }
 
 void DollBoy::hit_wario()
@@ -478,7 +458,7 @@ void DollBoy::hit_wario()
 	}
 	look_at(y(), x());
 	if (!landing_floor()) {
-		apply_y_movement(ADDR_FallingYVel_Light);
+		apply_y_movement(rom::FALLING_Y_VEL_LIGHT);
 		return;
 	}
 	stand_on_floor();
@@ -491,7 +471,7 @@ void DollBoy::wait_then_do_nothing()
 	if (!count_down())
 		return;
 	set_update(DO_NOTHING);
-	set_frameset(facing_right() ? ADDR_Frameset_69695 : ADDR_Frameset_6969a);
+	set_frameset(facing_right() ? frames::WAIT_THEN_DO_NOTHING_RIGHT : frames::WAIT_THEN_DO_NOTHING_LEFT);
 }
 
 // off the bottom of the screen: the boss is beaten
@@ -500,21 +480,21 @@ void DollBoy::defeated()
 	no_actions();
 	if (screen_y() >= 0xd0) {
 		flags() = 0;
-		mem_.boss_state() = BOSS_DEFEATED;
+		bosses_.boss_state() = BOSS_DEFEATED;
 		home::update_level_music(gb_);
-		mem_.is_boss_battle() = 0;
+		room_.is_boss_battle() = 0;
 		ground_shake();
 		return;
 	}
 	if (state_duration()) {
 		if (state_duration() == 27) {
-			stop_sfx(mem_);
-			copy_pals(ADDR_DollBoyRedPals);
+			stop_sfx(gb_);
+			copy_pals(rom::DOLL_BOY_RED_PALS);
 		}
 		if (count_down())
 			play_sfx(SFX_0A3);
 	}
-	apply_y_movement(ADDR_Data_60bd0);
+	apply_y_movement(moves::DEFEATED);
 }
 
 // a barrel attacked from under him: its bit out of the parts left (the id's
@@ -523,11 +503,11 @@ void DollBoy::update_remaining_parts()
 {
 	if (substate() == 1)
 		return;
-	uint8_t part = mem_.cur_obj_id() & 0x0f;
-	uint8_t parts = mem_.doll_boy_remaining_parts();
+	uint8_t part = object_.id() & 0x0f;
+	uint8_t parts = bosses_.doll_boy_remaining_parts();
 	if (!(parts & part))
 		return;
-	mem_.doll_boy_remaining_parts() = static_cast<uint8_t>(~part & parts);
+	bosses_.doll_boy_remaining_parts() = static_cast<uint8_t>(~part & parts);
 	var1() = 8;
 	--substate();
 }
@@ -544,7 +524,7 @@ void DollBoyHelper::barrel(uint8_t part)
 	flags() &= ~OBJFLAG_INVISIBLE;
 	substate() = (substate() & ~OBJSUBFLAG_UNINITIALISED) | OBJSUBFLAG_UNK_4;
 	set_update(BARREL_START_DELAY);
-	set_frameset(ADDR_Frameset_6969f);
+	set_frameset(frames::BARREL);
 	set_sides(-8, 7);
 	set_bottom(0);
 	var1() = 0;
@@ -554,7 +534,7 @@ void DollBoyHelper::barrel(uint8_t part)
 void DollBoyHelper::barrel_start_delay()
 {
 	frame_duration() = 2;
-	if (!mem_.doll_boy_no_flashing_barrel())
+	if (!bosses_.doll_boy_no_flashing_barrel())
 		return;
 	set_update(BARREL_MAIN);
 }
@@ -573,9 +553,9 @@ void DollBoyHelper::barrel_fall(uint8_t shake, uint8_t end, uint16_t movement)
 
 void DollBoyHelper::end_flashing()
 {
-	set_frameset(ADDR_Frameset_6969f);
+	set_frameset(frames::BARREL);
 	set_update(BARREL_MAIN);
-	mem_.doll_boy_no_flashing_barrel() = TRUE;
+	bosses_.doll_boy_no_flashing_barrel() = TRUE;
 }
 
 // one barrel at a time flashes (when it's the last, or not level with
@@ -588,17 +568,17 @@ void DollBoyHelper::barrel_main()
 		DollBoy(gb_).update_remaining_parts();
 		if (var1() == 8)
 			return;
-		if ((mem_.cur_obj_id() & 0x03) != (mem_.global_counter() & 0x03))
+		if ((object_.id() & 0x03) != (game_.global_counter() & 0x03))
 			return;
-		if (!mem_.doll_boy_no_flashing_barrel())
+		if (!bosses_.doll_boy_no_flashing_barrel())
 			return;
-		uint8_t barrels = mem_.doll_boy_active_barrels();
+		uint8_t barrels = bosses_.doll_boy_active_barrels();
 		if (barrels != DOLLBOY_BARREL1 && barrels != DOLLBOY_BARREL2 && barrels != DOLLBOY_BARREL3) {
 			uint8_t dy = dy_from_wario();
 			if (dy < 8 || dy >= static_cast<uint8_t>(-8))
 				return;
 		}
-		mem_.doll_boy_no_flashing_barrel() = 0;
+		bosses_.doll_boy_no_flashing_barrel() = 0;
 		state_duration() = static_cast<uint8_t>(BARREL_FLASH_DELAY + (random_byte(gb_) & 0x03));
 		var1() = 1;
 		return;
@@ -606,28 +586,28 @@ void DollBoyHelper::barrel_main()
 	case 0x01:
 		if (!count_down())
 			return;
-		set_frameset(ADDR_Frameset_696a8);
+		set_frameset(frames::BARREL_MAIN);
 		state_duration() = BARREL_FLASH_DURATION;
 		var1() = 2;
 		state() = 0;
 		return;
 	case 0x02: {
-		if (mem_.transformation() == TRANSFORMATION_BOUNCY_WARIO) {
+		if (wario_.transformation() == TRANSFORMATION_BOUNCY_WARIO) {
 			state_duration() = 0;
 			var1() = 0;
 			end_flashing();
 			return;
 		}
-		if ((flags() & OBJFLAG_ON_SCREEN) && !(mem_.global_counter() & 0x07))
+		if ((flags() & OBJFLAG_ON_SCREEN) && !(game_.global_counter() & 0x07))
 			play_sfx(SFX_06A);
 		if (state() == OBJSTATE_ATTACKED_RIGHT_START) { // attacked
 			substate() &= OBJSUBFLAGS_MASK;
 			var3() = 0;
 			var2() = 1;
-			set_frameset(ADDR_Frameset_6969f);
+			set_frameset(frames::BARREL);
 			set_update(ATTACKED_LEFT);
 			play_sfx(SFX_017);
-			uint8_t id = mem_.cur_obj_id();
+			uint8_t id = object_.id();
 			uint8_t knocked, remaining;
 			if (id == DOLL_BOY_BARREL1) {
 				knocked = DOLLBOY_BARREL1;
@@ -639,9 +619,9 @@ void DollBoyHelper::barrel_main()
 				knocked = DOLLBOY_BARREL3;
 				remaining = DOLLBOY_BARREL1 | DOLLBOY_BARREL2 | DOLLBOY_DOLL;
 			}
-			mem_.doll_boy_active_barrels() &= static_cast<uint8_t>(0xff ^ knocked);
-			mem_.doll_boy_remaining_parts() = remaining;
-			mem_.doll_boy_no_flashing_barrel() = TRUE;
+			bosses_.doll_boy_active_barrels() &= static_cast<uint8_t>(0xff ^ knocked);
+			bosses_.doll_boy_remaining_parts() = remaining;
+			bosses_.doll_boy_no_flashing_barrel() = TRUE;
 			return;
 		}
 		if (!count_down())
@@ -659,10 +639,10 @@ void DollBoyHelper::barrel_main()
 	default:
 		return;
 	}
-	if (mem_.cur_obj_id() == DOLL_BOY_BARREL1 && mem_.doll_boy_active_barrels() == (DOLLBOY_BARREL1 | DOLLBOY_BARREL2))
-		barrel_fall(0x1a, 0x1e, ADDR_Data_60b80);
+	if (object_.id() == DOLL_BOY_BARREL1 && bosses_.doll_boy_active_barrels() == (DOLLBOY_BARREL1 | DOLLBOY_BARREL2))
+		barrel_fall(0x1a, 0x1e, tables::BARREL_MAIN);
 	else
-		barrel_fall(0x0a, 0x0e, ADDR_Data_60880);
+		barrel_fall(0x0a, 0x0e, tables::BARREL_MAIN_2);
 }
 
 void DollBoyHelper::hammer()
@@ -689,20 +669,20 @@ void DollBoyHelper::hammer_update()
 		set_update(left ? HAMMER_HIT_LEFT : HAMMER_HIT_RIGHT);
 		var3() = 0;
 		play_sfx(SFX_049);
-		create_object_here(ADDR_ObjParams_StarsCentre);
+		create_object_here(rom::OBJ_PARAMS_STARS_CENTRE);
 		return;
 	}
 	if (var1()) {
 		move_fast(RIGHT);
 		return;
 	}
-	apply_y_movement(ADDR_Data_60860);
+	apply_y_movement(moves::HAMMER_UPDATE);
 	uint16_t movement;
-	switch (static_cast<uint8_t>(mem_.doll_boy_hammer_range())) {
-	case HAMMER_SHORT: movement = ADDR_Data_60ae0; break;
-	case HAMMER_MID_SHORT: movement = ADDR_Data_60b00; break;
-	case HAMMER_MID_LONG: movement = ADDR_Data_60b30; break;
-	default: movement = ADDR_Data_60b60; break;
+	switch (static_cast<uint8_t>(bosses_.doll_boy_hammer_range())) {
+	case HAMMER_SHORT: movement = tables::HAMMER_UPDATE_MOVEMENT; break;
+	case HAMMER_MID_SHORT: movement = tables::HAMMER_UPDATE_MOVEMENT_HAMMER_MID_SHORT; break;
+	case HAMMER_MID_LONG: movement = tables::HAMMER_UPDATE_MOVEMENT_HAMMER_MID_LONG; break;
+	default: movement = tables::HAMMER_UPDATE_MOVEMENT_HAMMER_MID_LONG_2; break;
 	}
 	apply_x_movement(movement);
 }
@@ -711,14 +691,14 @@ void DollBoyHelper::hammer_hit(Side side)
 {
 	move(side);
 	no_actions();
-	apply_y_movement(ADDR_Data_60040);
+	apply_y_movement(moves::HAMMER_HIT);
 }
 
 void DollBoyHelper::platform()
 {
 	set_update(PLATFORM_MOVE_DOWN);
-	var2() = mem_.cur_obj_y().lo();
-	var3() = mem_.cur_obj_y().hi();
+	var2() = object_.y().lo();
+	var3() = object_.y().hi();
 	platform_down();
 }
 
@@ -736,7 +716,7 @@ void DollBoyHelper::platform_down()
 		return;
 	}
 	flags() &= ~OBJFLAG_STEPPED;
-	if (!(mem_.global_counter() & 1))
+	if (!(game_.global_counter() & 1))
 		return;
 	move_wario_down(1);
 	home::handle_downwards_floor_transition(gb_);
@@ -747,7 +727,7 @@ void DollBoyHelper::platform_down()
 void DollBoyHelper::platform_up()
 {
 	one_way_platform();
-	if (mem_.cur_obj_y().lo() == var2() && mem_.cur_obj_y().hi() == var3()) {
+	if (object_.y().lo() == var2() && object_.y().hi() == var3()) {
 		set_update(PLATFORM_MOVE_DOWN);
 		state() = 0;
 		state_duration() = HAMMER_PLATFORM_DURATION;
@@ -758,7 +738,7 @@ void DollBoyHelper::platform_up()
 		return;
 	}
 	flags() &= ~OBJFLAG_STEPPED;
-	if (!(mem_.global_counter() & 1))
+	if (!(game_.global_counter() & 1))
 		return;
 	move_wario_up(1);
 	home::handle_upwards_floor_transition(gb_);
@@ -778,7 +758,7 @@ void DollBoyHelper::spawner_spawn()
 {
 	if (count_down()) {
 		set_update(SPAWNER_DO_NOTHING);
-		create_object_at_offset(ADDR_ObjParams_HammerPlatform);
+		create_object_at_offset(rom::OBJ_PARAMS_HAMMER_PLATFORM);
 	}
 	spawner_do_nothing();
 }

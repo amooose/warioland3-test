@@ -12,6 +12,7 @@
 #include "../collisions.hpp"
 #include "../object.hpp"
 #include "transitions.hpp"
+#include "../../data/named.hpp"
 
 namespace wl3::level::wario {
 
@@ -28,12 +29,23 @@ protected:
 
 	GB *gb_;
 	Memory mem_;
+	state::Blocks blocks_state_{gb_};
+	state::Camera camera_{gb_};
+	state::Game game_{gb_};
+	state::Input input_{gb_};
+	state::Interaction interaction_{gb_};
+	state::Object object_{gb_};
+	state::Progress progress_{gb_};
+	state::Room room_{gb_};
+	state::Sound sound_{gb_};
+	state::VBlank vblank_{gb_};
+	state::Wario wario_{gb_};
 	Display display_{gb_};
 	Routines routines_;
 
 	void play_sfx(uint16_t sfx)
 	{
-		mem_.sfx() = sfx;
+		sound_.sfx() = sfx;
 	}
 
 	// Wario's collision checks: the result the asm leaves in b
@@ -57,18 +69,18 @@ protected:
 	// wDMASourceBank/Ptr = gfx, call LoadWarioGfx
 	void load_gfx(uint8_t bank, uint16_t ptr)
 	{
-		mem_.dma_source_bank() = bank;
-		mem_.dma_source_ptr() = ptr;
+		vblank_.dma_source_bank() = bank;
+		vblank_.dma_source_ptr() = ptr;
 		home::load_wario_gfx(gb_);
 	}
 	void set_oam(uint8_t bank, uint16_t ptr)
 	{
-		mem_.wario_oam_bank() = bank;
-		mem_.wario_oam_ptr() = ptr;
+		wario_.oam_bank() = bank;
+		wario_.oam_ptr() = ptr;
 	}
 	void set_frameset(uint16_t ptr)
 	{
-		mem_.wario_frameset_ptr() = ptr;
+		wario_.frameset_ptr() = ptr;
 	}
 	// UpdateWarioAnimation, its framesets in bank
 	void anim(uint8_t bank)
@@ -79,21 +91,21 @@ protected:
 
 	void collision_box(int8_t bottom, int8_t top, int8_t left, int8_t right)
 	{
-		mem_.collision_box_bottom() = static_cast<uint8_t>(bottom);
-		mem_.collision_box_top() = static_cast<uint8_t>(top);
-		mem_.collision_box_left() = static_cast<uint8_t>(left);
-		mem_.collision_box_right() = static_cast<uint8_t>(right);
+		wario_.collision_box_bottom() = static_cast<uint8_t>(bottom);
+		wario_.collision_box_top() = static_cast<uint8_t>(top);
+		wario_.collision_box_left() = static_cast<uint8_t>(left);
+		wario_.collision_box_right() = static_cast<uint8_t>(right);
 	}
 	// Wario's y from hYPos (where the last check left the point)
 	void update_pos_y()
 	{
-		mem_.wario_y() = mem_.pos_y();
+		wario_.y() = blocks_state_.pos_y();
 	}
 	// hPos = Wario's position
 	void get_pos()
 	{
-		mem_.pos_y() = mem_.wario_y();
-		mem_.pos_x() = mem_.wario_x();
+		blocks_state_.pos_y() = wario_.y();
+		blocks_state_.pos_x() = wario_.x();
 	}
 	// a particle at hPos (CreateParticle takes it in b)
 	void particle(uint8_t id)
@@ -108,15 +120,15 @@ protected:
 	// the sfx every reload frames
 	void sfx_loop(uint8_t reload, uint16_t sfx)
 	{
-		uint8_t v = mem_.sfx_loop_counter();
-		mem_.sfx_loop_counter() = static_cast<uint8_t>(v - 1);
+		uint8_t v = sound_.sfx_loop_counter();
+		sound_.sfx_loop_counter() = static_cast<uint8_t>(v - 1);
 		if (v >= 1)
 			return;
-		mem_.sfx_loop_counter() = reload;
+		sound_.sfx_loop_counter() = reload;
 		play_sfx(sfx);
 	}
-	bool room_transition() const { return mem_.room_transition_param(); }
-	bool still_in(uint8_t state) const { return mem_.wario_state() == state; }
+	bool room_transition() const { return room_.transition_param(); }
+	bool still_in(uint8_t state) const { return wario_.state() == state; }
 	// Func_19b25 / the room transition check; true if it started one
 	bool room_transition_check()
 	{
@@ -133,7 +145,7 @@ protected:
 	{
 		if (room_transition_check())
 			return true;
-		if (mem_.water_interaction()) {
+		if (blocks_state_.water_interaction()) {
 			home::recover_from_transformation(gb_);
 			return true;
 		}
@@ -148,25 +160,25 @@ protected:
 	// cap wWalkVelIndex at max (to v)
 	void cap_walk(uint8_t max, uint8_t v)
 	{
-		if (mem_.walk_vel_index() >= max)
-			mem_.walk_vel_index() = v;
+		if (wario_.walk_vel_index() >= max)
+			wario_.walk_vel_index() = v;
 	}
 	// The transformations' d-pad walk: false if neither way is held; else
 	// *turn when it points away from wDirection (which then takes it), or
 	// WalkIfPossible_Right / Left.
 	bool walk_or_turn(bool *turn)
 	{
-		uint8_t pad = mem_.joypad_down();
+		uint8_t pad = input_.down();
 		if (pad & PAD_RIGHT) {
 			*turn = !facing_right();
 			if (*turn)
-				mem_.direction() = DIRECTION_RIGHT;
+				wario_.direction() = DIRECTION_RIGHT;
 			else
 				go(gb_, WALK_IF_POSSIBLE_RIGHT);
 		} else if (pad & PAD_LEFT) {
-			*turn = mem_.direction() != DIRECTION_LEFT;
+			*turn = wario_.direction() != DIRECTION_LEFT;
 			if (*turn)
-				mem_.direction() = DIRECTION_LEFT;
+				wario_.direction() = DIRECTION_LEFT;
 			else
 				go(gb_, WALK_IF_POSSIBLE_LEFT);
 		} else {
@@ -175,25 +187,25 @@ protected:
 		return true;
 	}
 	// the jump velocity table's entry for wJumpVelIndex
-	uint8_t jump_vel(uint16_t table) const { return mem_[static_cast<uint16_t>(table + mem_.jump_vel_index())]; }
+	uint8_t jump_vel(uint16_t table) const { return mem_[static_cast<uint16_t>(table + wario_.jump_vel_index())]; }
 	// Wario moves by the jump velocity table (JumpVelTable_Normal) at wJumpVelIndex, up or down
 	// (MoveWarioUp / Down); rising, the index just goes up, else it stops
 	// at MAX_JUMP_VEL_INDEX. True if he rose.
-	bool jump_vel_move(uint16_t table = ADDR_JumpVelTable_Normal)
+	bool jump_vel_move(uint16_t table = rom::JUMP_VEL_TABLE_NORMAL.addr)
 	{
 		uint8_t v = jump_vel(table);
-		uint8_t index = static_cast<uint8_t>(mem_.jump_vel_index() + 1);
+		uint8_t index = static_cast<uint8_t>(wario_.jump_vel_index() + 1);
 		if (v & 0x80) {
 			move_y(-static_cast<uint8_t>(-v)); // cpl / inc a
-			mem_.jump_vel_index() = index;
+			wario_.jump_vel_index() = index;
 			return true;
 		}
 		move_y(v);
-		mem_.jump_vel_index() = index >= MAX_JUMP_VEL_INDEX ? MAX_JUMP_VEL_INDEX : index;
+		wario_.jump_vel_index() = index >= MAX_JUMP_VEL_INDEX ? MAX_JUMP_VEL_INDEX : index;
 		return false;
 	}
-	bool anim_ended() const { return mem_.wario_animation_ended(); }
-	bool facing_right() const { return mem_.direction(); }
+	bool anim_ended() const { return wario_.animation_ended(); }
+	bool facing_right() const { return wario_.direction(); }
 
 	uint8_t floor_for_y_pos() const { return home::floor_for_y_pos(gb_); } // GetFloorForYPos
 	// after moving down, the floor transition down if the camera does
@@ -216,26 +228,26 @@ protected:
 	void move_y(int delta) { home::move_wario_y(gb_, delta); }
 	// MoveWarioRight / Left by the direction
 	void move_by_dir(int n) { move_x(facing_right() ? n : -n); }
-	void center_on_ladder() { mem_.wario_x().lo() = static_cast<uint8_t>((mem_.wario_x().lo() & 0xf0) + 0x08); }
+	void center_on_ladder() { wario_.x().lo() = static_cast<uint8_t>((wario_.x().lo() & 0xf0) + 0x08); }
 	// ld hl, wWarioStateCounter / inc [hl]: the new count
 	uint8_t inc_counter()
 	{
-		uint8_t v = static_cast<uint8_t>(mem_.wario_state_counter() + 1);
-		mem_.wario_state_counter() = v;
+		uint8_t v = static_cast<uint8_t>(wario_.state_counter() + 1);
+		wario_.state_counter() = v;
 		return v;
 	}
-	void reset_anim() { zero(mem_.frame_duration(), mem_.animation_frame()); }
+	void reset_anim() { zero(wario_.frame_duration(), wario_.animation_frame()); }
 	void touch_states(uint8_t t, uint8_t ca94)
 	{
-		mem_.touch_state() = t;
-		mem_.sting_touch_state() = t;
-		mem_.spike_reaction() = ca94;
+		wario_.touch_state() = t;
+		wario_.sting_touch_state() = t;
+		wario_.spike_reaction() = ca94;
 	}
 	// the new direction
 	uint8_t flip_dir()
 	{
-		uint8_t dir = mem_.direction() ^ 1;
-		mem_.direction() = dir;
+		uint8_t dir = wario_.direction() ^ 1;
+		wario_.direction() = dir;
 		return dir;
 	}
 };

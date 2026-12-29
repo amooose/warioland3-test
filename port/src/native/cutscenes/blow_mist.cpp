@@ -1,5 +1,6 @@
 #include "cutscene.hpp"
 #include "loaders.hpp"
+#include "../data/cutscenes/blow_mist.hpp"
 
 namespace wl3::cutscenes {
 
@@ -17,15 +18,15 @@ public:
 // InitCutscene0c
 void BlowMist::load()
 {
-	load_pals1(BANK_Pals_b8040, ADDR_Pals_b8040);
-	load_pals2(BANK_Pals_b8d40, ADDR_Pals_b8d40);
+	load_pals1(pals::LOAD.bank, pals::LOAD.addr);
+	load_pals2(pals::LOAD_2.bank, pals::LOAD_2.addr);
 	load_cutscenes4_gfx(gb_);
 	load_cutscene_bg_maps(gb_, 3);
 }
 
 void BlowMist::play()
 {
-	switch (mem_.scene_step()) {
+	switch (map_.scene_step()) {
 	case 0:
 		wait(30);
 		break;
@@ -46,7 +47,7 @@ void BlowMist::play()
 	}
 	// Func_9f323
 	draw_shadow(object(2), SHADOW_1, 0x03, 0x05); // Func_9fb97
-	animate_all({object(2)}, ADDR_Func_9f323__framesets, ADDR_OAM_bdabc);
+	animate_all({object(2)}, frames::PLAY, sprites::PLAY);
 }
 
 } // namespace

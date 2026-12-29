@@ -3,12 +3,13 @@
 #pragma once
 
 #include "transformed.hpp"
+#include "../../data/named.hpp"
 
 namespace wl3::level::wario {
 
 class Ball : Transformed {
 public:
-	explicit Ball(GB *gb) : Transformed(gb, BANK_UpdateWarioStates_Group4) {}
+	explicit Ball(GB *gb) : Transformed(gb, rom::UPDATE_WARIO_STATES_GROUP4_BANK) {}
 
 	void enter_start();
 	void enter_shot(); // Shoot has him
@@ -35,6 +36,7 @@ private:
 	bool start_phase(uint8_t phase);
 	void stop_flying();
 	bool won();
+	state::Bosses bosses_{gb_};
 };
 
 } // namespace wl3::level::wario

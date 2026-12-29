@@ -3,12 +3,13 @@
 #pragma once
 
 #include "map_part.hpp"
+#include "../data/overworld/scene_sprites.hpp"
 
 namespace wl3::overworld {
 
 class SceneSprites : public MapPart {
 public:
-	explicit SceneSprites(GB *gb) : MapPart(gb, BANK_Func_ac074) {}
+	explicit SceneSprites(GB *gb) : MapPart(gb, code::SCENE_SPRITES) {}
 
 	void epilogue_front_objs(); // Func_ac074
 	void epilogue_back_objs(); // Func_ac080

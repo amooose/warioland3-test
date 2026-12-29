@@ -1,14 +1,15 @@
 // The Lead Overalls demonstration; see demo.hpp.
 #include "demo.hpp"
+#include "../data/action_help/lead_overalls.hpp"
 
 namespace wl3::action_help {
 
 void LeadOverallsDemo::run()
 {
 	run_state();
-	if (mem_.action_help_blacked_out())
+	if (action_help_.blacked_out())
 		return;
-	if (!mem_.action_help_frozen()) {
+	if (!action_help_.frozen()) {
 		animate_object(enemy());
 		animate_wario(0x05);
 	}
@@ -21,7 +22,7 @@ void LeadOverallsDemo::run()
 
 void LeadOverallsDemo::run_state()
 {
-	switch (mem_.action_help_state()) {
+	switch (action_help_.state()) {
 	case 0: init_demo(); break;
 	case 1:
 		if (timer_done())
@@ -181,7 +182,7 @@ void LeadOverallsDemo::fall_off()
 	uint8_t &step = wario_var();
 	if (step != 0x27)
 		++step;
-	wario().y() += ROM(gb_, JumpVelTable_Normal)[step];
+	wario().y() += rom::JUMP_VEL_TABLE_NORMAL.at(gb_)[step];
 	dec_twice_odd(enemy().x());
 	if (wario().y() < 0x40)
 		return;
@@ -190,8 +191,8 @@ void LeadOverallsDemo::fall_off()
 	clear_buttons();
 	show_wario_walk();
 	show_dright();
-	init_object(enemy(), 0x50, 0xc0, ADDR_Frameset_1e6f66, ADDR_OAM_1e6bab, BANK_OAM_1e6bab);
-	init_object(object(5), 0x40, 0xb8, ADDR_Frameset_1e6b8b, ADDR_OAM_1e697c, BANK_OAM_1e697c);
+	init_object(enemy(), 0x50, 0xc0, frames::FALL_OFF, sprites::FALL_OFF.addr, sprites::FALL_OFF.bank);
+	init_object(object(5), 0x40, 0xb8, frames::FALL_OFF_2, sprites::FALL_OFF_2.addr, sprites::FALL_OFF_2.bank);
 	next_state();
 }
 
@@ -244,7 +245,7 @@ void LeadOverallsDemo::pound_futamogu(uint8_t y)
 	show_wario_ground_pound();
 	enemy().y() += 4;
 	if (y == 0x40)
-		enemy().set_frameset(ADDR_Frameset_1e6f7d);
+		enemy().set_frameset(frames::POUND_FUTAMOGU);
 	timer() = 0x10;
 	next_state();
 }
@@ -281,7 +282,7 @@ void LeadOverallsDemo::futamogu_climbs()
 {
 	if (!timer_done())
 		return;
-	enemy().set_frameset(ADDR_Frameset_1e6f6b);
+	enemy().set_frameset(frames::FUTAMOGU_CLIMBS);
 	next_state();
 }
 

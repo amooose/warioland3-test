@@ -6,6 +6,7 @@
 #include "bottom_bar.hpp"
 #include "palettes.hpp"
 #include "overworld.hpp"
+#include "../data/overworld/top_bar.hpp"
 
 #include <initializer_list>
 
@@ -69,8 +70,8 @@ constexpr uint8_t OW_ANIMATION_BANK = 0x2a;
 
 void TopBar::update()
 {
-	++mem_.ow_bars_state_counter();
-	switch (mem_.ow_bars_state()) {
+	++map_bars_.ow_bars_state_counter();
+	switch (map_bars_.ow_bars_state()) {
 	case OWBARS_NONE: return;
 	case OWBARS_START_CLOSE_BOT: start_close_bottom_bar(); return;
 	case OWBARS_HANDLE_CLOSE_BOT: handle_bottom_bar_close(); return;
@@ -93,24 +94,24 @@ void TopBar::update()
 void TopBar::start_close_bottom_bar()
 {
 	BottomBar(gb_).draw();
-	mem_.bottom_bar_action() = BOTBAR_CLOSING;
-	mem_.bottom_bar_state() = 0;
-	mem_.magnifying_glass_counter() = 0;
-	++mem_.ow_bars_state();
+	map_bars_.bottom_bar_action() = BOTBAR_CLOSING;
+	map_bars_.bottom_bar_state() = 0;
+	map_bars_.magnifying_glass_counter() = 0;
+	++map_bars_.ow_bars_state();
 }
 
 void TopBar::handle_bottom_bar_close()
 {
 	BottomBar(gb_).handle();
 	BottomBar(gb_).draw();
-	if (mem_.bottom_bar_action())
+	if (map_bars_.bottom_bar_action())
 		return;
-	play_sfx(mem_, SFX_0E9);
-	mem_.top_bar_selection() = TOPBAR_COLLECTION;
+	play_sfx(gb_, SFX_0E9);
+	map_bars_.top_bar_selection() = TOPBAR_COLLECTION;
 	init_buttons();
 	apply_button_attributes();
 	set_obj_pals_to_load();
-	++mem_.ow_bars_state();
+	++map_bars_.ow_bars_state();
 }
 
 // UpdateTopBar.InitTopBarButtons
@@ -118,20 +119,20 @@ void TopBar::init_buttons()
 {
 	show_selected_button();
 	load_button_attributes();
-	mem_.owui_obj1_y_coord() = 0;
-	mem_.owui_obj2_y_coord() = 0;
-	mem_.owui_obj2_x_coord() = 0x1c;
+	scene_objects_.owui_obj1_y_coord() = 0;
+	scene_objects_.owui_obj2_y_coord() = 0;
+	scene_objects_.owui_obj2_x_coord() = 0x1c;
 	draw();
-	copy_far_bytes(BANK_Pals_84a20, ADDR_Pals_84a20, mem_.ob_pals(4), 4 * PAL_SIZE);
+	copy_far_bytes(pals::BUTTONS.bank, pals::BUTTONS.addr, screen_.ob_pals(4), 4 * PAL_SIZE);
 }
 
 void TopBar::open()
 {
-	uint8_t &scy = mem_.scy();
+	uint8_t &scy = screen_.scy();
 	scy -= 2;
 	if (scy == 0xec) {
-		mem_.bar_transition_param() = mem_.transition_param();
-		++mem_.ow_bars_state();
+		map_bars_.bar_transition_param() = game_.transition_param();
+		++map_bars_.ow_bars_state();
 	}
 	draw();
 }
@@ -139,23 +140,23 @@ void TopBar::open()
 void TopBar::handle_input()
 {
 	if (!handle_selection() && !handle_dpad()
-		&& (mem_.joypad_pressed() & (PAD_B | PAD_SELECT))) {
-		play_sfx(mem_, SFX_0EA);
-		++mem_.ow_bars_state();
+		&& (input_.pressed() & (PAD_B | PAD_SELECT))) {
+		play_sfx(gb_, SFX_0EA);
+		++map_bars_.ow_bars_state();
 	}
 	draw();
 }
 
 void TopBar::close()
 {
-	uint8_t &scy = mem_.scy();
+	uint8_t &scy = screen_.scy();
 	scy += 2;
 	if (scy == 0x04) {
-		mem_.scene_step() = 0;
-		mem_.ow_bars_state() = OWBARS_NONE;
+		map_.scene_step() = 0;
+		map_bars_.ow_bars_state() = OWBARS_NONE;
 		// the map side's object palettes, back from the top bar's
-		uint16_t pals = static_cast<uint16_t>(ADDR_Pals_84900 + 4 * PAL_SIZE + mem_.cur_map_side() * 8 * PAL_SIZE);
-		copy_far_bytes(BANK_Pals_84900, pals, mem_.ob_pals(4), 4 * PAL_SIZE);
+		uint16_t pals = static_cast<uint16_t>(pals::CLOSE.addr + 4 * PAL_SIZE + map_path_.cur_map_side() * 8 * PAL_SIZE);
+		copy_far_bytes(pals::CLOSE.bank, pals, screen_.ob_pals(4), 4 * PAL_SIZE);
 		set_obj_pals_to_load();
 	}
 	draw();
@@ -165,18 +166,18 @@ void TopBar::close()
 // before doing their thing; the bar is then back to taking input.
 bool TopBar::wait_for_selection()
 {
-	if (!has_bit(mem_.joypad_pressed(), B_PAD_A) && mem_.ow_bars_state_counter() < 30)
+	if (!has_bit(input_.pressed(), B_PAD_A) && map_bars_.ow_bars_state_counter() < 30)
 		return false;
-	mem_.ow_bars_state_counter() = 0;
-	mem_.ow_bars_state() = OWBARS_INPUT_TOP;
+	map_bars_.ow_bars_state_counter() = 0;
+	map_bars_.ow_bars_state() = OWBARS_INPUT_TOP;
 	return true;
 }
 
 void TopBar::cutscene()
 {
 	if (wait_for_selection()) {
-		mem_.transition_param() = mem_.stored_transition_param();
-		mem_.sub_state() = 0;
+		game_.transition_param() = map_.stored_transition_param();
+		game_.sub_state() = 0;
 	}
 	draw();
 }
@@ -184,23 +185,23 @@ void TopBar::cutscene()
 void TopBar::collection()
 {
 	if (wait_for_selection())
-		mem_.sub_state() = SST_OVERWORLD_COLLECTION;
+		game_.sub_state() = SST_OVERWORLD_COLLECTION;
 	draw();
 }
 
 void TopBar::next_map()
 {
 	if (wait_for_selection()) {
-		bool prev = mem_.owui_obj1_state() == PREV_MAP_PRESSED;
-		uint8_t &side = mem_.next_map_side();
+		bool prev = scene_objects_.owui_obj1_state() == PREV_MAP_PRESSED;
+		uint8_t &side = map_path_.next_map_side();
 		side = (side + (prev ? 0xff : 1)) & 0x03;
 		uint8_t level = MAP_SIDE_ENTRIES[side][prev ? 1 : 0];
-		mem_.map_side_level_id() = level;
-		mem_.wario_map_level() = level;
-		stop_music2(mem_);
-		mem_.scene_step() = 0;
-		mem_.scene_frames() = 0;
-		mem_.sub_state() = SST_OVERWORLD_08;
+		map_path_.map_side_level_id() = level;
+		map_wario_.map_level() = level;
+		stop_music2(gb_);
+		map_.scene_step() = 0;
+		map_.scene_frames() = 0;
+		game_.sub_state() = SST_OVERWORLD_08;
 	}
 	draw();
 }
@@ -209,29 +210,29 @@ void TopBar::next_map()
 void TopBar::day_night()
 {
 	draw();
-	uint8_t frame = mem_.owui_obj1_frame();
+	uint8_t frame = scene_objects_.owui_obj1_frame();
 	if (frame != 4 && frame != 6)
 		return;
 	do_day_night_spell(gb_);
 	load_button_attributes();
 	apply_button_attributes();
-	++mem_.ow_bars_state();
+	++map_bars_.ow_bars_state();
 }
 
 void TopBar::delay_day_night_transition()
 {
-	uint8_t state = mem_.owui_obj1_state();
+	uint8_t state = scene_objects_.owui_obj1_state();
 	if (state == 0x05 || state == 0x07)
-		++mem_.ow_bars_state();
+		++map_bars_.ow_bars_state();
 	draw();
 }
 
 void TopBar::do_day_night_transition()
 {
 	Palettes(gb_).day_night();
-	if (!mem_.ow_pal_transition_state()) {
+	if (!map_pals_.transition_state()) {
 		without_interrupts([&] { set_vblank_overworld(gb_); });
-		mem_.ow_bars_state() = OWBARS_INPUT_TOP;
+		map_bars_.ow_bars_state() = OWBARS_INPUT_TOP;
 	}
 	draw();
 }
@@ -242,39 +243,39 @@ void TopBar::do_day_night_transition()
 // HandleTopBarSelection: A does the selected button's thing; whether it did
 bool TopBar::handle_selection()
 {
-	if (!has_bit(mem_.joypad_pressed(), B_PAD_A))
+	if (!has_bit(input_.pressed(), B_PAD_A))
 		return false;
-	uint8_t &selection = mem_.top_bar_selection();
+	uint8_t &selection = map_bars_.top_bar_selection();
 	if (has_bit(selection, TOPBAR_DAY_NIGHT_F)) {
 		press_button(DAY_NIGHT_COLUMN);
-		mem_.ow_bars_state() = OWBARS_DAY_NIGHT;
+		map_bars_.ow_bars_state() = OWBARS_DAY_NIGHT;
 	} else if (has_bit(selection, TOPBAR_CUTSCENE_F)) {
-		if (!mem_.stored_transition_param())
+		if (!map_.stored_transition_param())
 			return false;
 		press_button(CUTSCENE_COLUMN);
-		mem_.ow_bars_state() = OWBARS_EVENT;
-		mem_.ow_bars_state_counter() = 0;
+		map_bars_.ow_bars_state() = OWBARS_EVENT;
+		map_bars_.ow_bars_state_counter() = 0;
 	} else if (has_bit(selection, TOPBAR_COLLECTION_F)) {
 		press_button(COLLECTION_COLUMN);
-		mem_.ow_bars_state() = OWBARS_COLLECTION;
-		mem_.ow_bars_state_counter() = 0;
-		mem_.is_collection_open() = FALSE;
+		map_bars_.ow_bars_state() = OWBARS_COLLECTION;
+		map_bars_.ow_bars_state_counter() = 0;
+		collection_.is_collection_open() = FALSE;
 	} else if (has_bit(selection, TOPBAR_NEXT_MAP_F) || has_bit(selection, TOPBAR_PREV_MAP_F)) {
-		advance_obj_state(mem_.ui_object(1));
-		advance_obj_state(mem_.ui_object(2)); // the NEXT MAP indicator flashes
-		mem_.ow_bars_state() = OWBARS_NEXT_MAP;
-		mem_.ow_bars_state_counter() = 0;
+		advance_obj_state(scene_objects_.ui(1));
+		advance_obj_state(scene_objects_.ui(2)); // the NEXT MAP indicator flashes
+		map_bars_.ow_bars_state() = OWBARS_NEXT_MAP;
+		map_bars_.ow_bars_state_counter() = 0;
 	} else {
 		return false;
 	}
-	play_sfx(mem_, SFX_SELECTION);
+	play_sfx(gb_, SFX_SELECTION);
 	return true;
 }
 
 // HandleTopBarSelection.ShowPressedButton and .ApplyPressedButtonAttrs
 void TopBar::press_button(int column)
 {
-	advance_obj_state(mem_.ui_object(1));
+	advance_obj_state(scene_objects_.ui(1));
 	write_button_attrs(column, PRESSED);
 	apply_button_attributes();
 }
@@ -289,9 +290,9 @@ void TopBar::advance_obj_state(SceneObject obj)
 // that can be selected; whether it moved
 bool TopBar::handle_dpad()
 {
-	uint8_t &pressed = mem_.joypad_pressed();
-	uint8_t selectable = mem_.top_bar_selectable_buttons();
-	uint8_t selection = mem_.top_bar_selection();
+	uint8_t &pressed = input_.pressed();
+	uint8_t selectable = map_bars_.top_bar_selectable_buttons();
+	uint8_t selection = map_bars_.top_bar_selection();
 	if (!selection && (has_bit(pressed, B_PAD_RIGHT) || has_bit(pressed, B_PAD_LEFT))) {
 		impossible(gb_); // the asm looks for a button forever
 		return false;
@@ -317,11 +318,11 @@ bool TopBar::handle_dpad()
 	} else {
 		return false;
 	}
-	mem_.top_bar_selection() = selection;
+	map_bars_.top_bar_selection() = selection;
 	show_selected_button();
 	load_button_attributes();
 	apply_button_attributes();
-	play_sfx(mem_, SFX_0E2);
+	play_sfx(gb_, SFX_0E2);
 	return true;
 }
 
@@ -332,10 +333,10 @@ bool TopBar::handle_dpad()
 // previous map selected, the NEXT MAP indicator
 void TopBar::show_selected_button()
 {
-	uint8_t &selection = mem_.top_bar_selection();
+	uint8_t &selection = map_bars_.top_bar_selection();
 	int button;
 	if (has_bit(selection, TOPBAR_DAY_NIGHT_F))
-		button = mem_.is_night() ? 5 : 0; // the night spell
+		button = progress_.is_night() ? 5 : 0; // the night spell
 	else if (has_bit(selection, TOPBAR_CUTSCENE_F))
 		button = 1;
 	else if (has_bit(selection, TOPBAR_COLLECTION_F))
@@ -344,27 +345,27 @@ void TopBar::show_selected_button()
 		button = 3;
 	else
 		button = 4;
-	mem_.owui_obj1_x_coord() = BUTTONS[button].x;
-	mem_.owui_obj1_state() = BUTTONS[button].state;
-	mem_.owui_obj1_frameset_offset() = 0;
-	mem_.owui_obj1_duration() = 0;
+	scene_objects_.owui_obj1_x_coord() = BUTTONS[button].x;
+	scene_objects_.owui_obj1_state() = BUTTONS[button].state;
+	scene_objects_.owui_obj1_frameset_offset() = 0;
+	scene_objects_.owui_obj1_duration() = 0;
 
 	bool map = selection & (TOPBAR_NEXT_MAP | TOPBAR_PREV_MAP);
-	mem_.owui_obj2_state() = map ? NEXT_MAP_INDICATOR : 0;
-	mem_.owui_obj2_frameset_offset() = 0;
-	mem_.owui_obj2_duration() = 0;
+	scene_objects_.owui_obj2_state() = map ? NEXT_MAP_INDICATOR : 0;
+	scene_objects_.owui_obj2_frameset_offset() = 0;
+	scene_objects_.owui_obj2_duration() = 0;
 }
 
 // LoadTopBarButtonAttributes: the day/night, cutscene and collection
 // buttons, greyed out when they can't be selected, lit when selected
 void TopBar::load_button_attributes()
 {
-	uint8_t &selectable = mem_.top_bar_selectable_buttons();
+	uint8_t &selectable = map_bars_.top_bar_selectable_buttons();
 	write_button_attrs(DAY_NIGHT_COLUMN, has_bit(selectable, TOPBAR_DAY_NIGHT_F) ? DAY_NIGHT : NOT_SELECTABLE);
 	write_button_attrs(CUTSCENE_COLUMN, has_bit(selectable, TOPBAR_CUTSCENE_F) ? CUTSCENE : NOT_SELECTABLE);
 	write_button_attrs(COLLECTION_COLUMN, has_bit(selectable, TOPBAR_COLLECTION_F) ? COLLECTION : NOT_SELECTABLE);
 
-	uint8_t &selection = mem_.top_bar_selection();
+	uint8_t &selection = map_bars_.top_bar_selection();
 	if (has_bit(selection, TOPBAR_DAY_NIGHT_F))
 		write_button_attrs(DAY_NIGHT_COLUMN, SELECTED);
 	if (has_bit(selection, TOPBAR_CUTSCENE_F))
@@ -378,7 +379,7 @@ void TopBar::load_button_attributes()
 void TopBar::write_button_attrs(int column, const uint8_t *attrs)
 {
 	for (int row : {21, 19}) {
-		uint8_t *button = mem_.map_attributes(row, column);
+		uint8_t *button = map_.attributes(row, column);
 		button[0] = attrs[0];
 		button[1] = attrs[1];
 		button[TILEMAP_WIDTH] = attrs[2];
@@ -391,23 +392,23 @@ void TopBar::write_button_attrs(int column, const uint8_t *attrs)
 // the HDMA (both rows: the two DMA channels)
 void TopBar::apply_button_attributes()
 {
-	mem_.scene_hdma().set(mem_.map_attribute_gfx(0x2a), 0x1bc0, 4 - 1); // 4 tiles
-	mem_.name_hdma().set(mem_.map_attribute_gfx(0x26), 0x1bc0, 4 - 1);
+	vblank_.scene_tiles().set(map_.attribute_gfx(0x2a), 0x1bc0, 4 - 1); // 4 tiles
+	vblank_.name_tiles().set(map_.attribute_gfx(0x26), 0x1bc0, 4 - 1);
 }
 
 // DrawTopBar: the selected button, and the NEXT MAP indicator if shown
 void TopBar::draw()
 {
-	mem_.ow_animation_finished() = 0;
-	draw_obj(mem_.ui_object(1)); // Func_824f1
-	if (mem_.ui_object(2).state()) // Func_8250a
-		draw_obj(mem_.ui_object(2));
+	map_.animation_finished() = 0;
+	draw_obj(scene_objects_.ui(1)); // Func_824f1
+	if (scene_objects_.ui(2).state()) // Func_8250a
+		draw_obj(scene_objects_.ui(2));
 }
 
 void TopBar::draw_obj(SceneObject obj)
 {
 	animate(obj);
-	home::load_ow_sprite_with_scroll(gb_, BANK_OAM_a9fe2, ADDR_OAM_a9fe2, obj.oam());
+	home::load_ow_sprite_with_scroll(gb_, sprites::DRAW_OBJ.bank, sprites::DRAW_OBJ.addr, obj.oam());
 }
 
 // Func_82521: the object's animation in its state. States 6 and 8 end in
@@ -424,7 +425,7 @@ void TopBar::animate(SceneObject obj)
 			return;
 		home::update_ow_animation(gb_, OW_ANIMATION_BANK, obj, FRAMESETS[state]);
 		uint8_t next = state == 6 ? 0x07 : state == 8 ? 0x05 : 0;
-		if (!next || mem_.ow_animation_finished() != 0xff)
+		if (!next || map_.animation_finished() != 0xff)
 			return;
 		obj.start(next);
 	}
@@ -442,8 +443,8 @@ void TopBar::copy_far_bytes(uint8_t bank, uint16_t src, Place dest, uint8_t coun
 // The four object palettes from wTempPals2 palette 4, for the V-Blank.
 void TopBar::set_obj_pals_to_load()
 {
-	mem_.bg_pal_config().which() = PalConfig::SPRITES;
-	mem_.bg_pal_config().set(OBPI_AUTOINC | 4 * PAL_SIZE, 4, mem_.ob_pals(4));
+	map_pals_.bg().which() = PalConfig::SPRITES;
+	map_pals_.bg().set(OBPI_AUTOINC | 4 * PAL_SIZE, 4, screen_.ob_pals(4));
 }
 
 } // namespace wl3::overworld

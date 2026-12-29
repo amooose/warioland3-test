@@ -27,6 +27,11 @@ private:
 
 	GB *gb_;
 	Memory mem_;
+	state::Game game_{gb_};
+	state::Room room_{gb_};
+	state::Screen screen_{gb_};
+	state::Sound sound_{gb_};
+	state::Wario wario_{gb_};
 	Display display_{gb_};
 };
 
@@ -36,12 +41,12 @@ void DoorTransition::set_vblank() { put_aside_vblank(gb_, VBLANK_DOOR); }
 // tile down and left (wrapping in the BG map), for 16 steps
 void DoorTransition::prepare_next_step()
 {
-	if (mem_.door_transition_counter() >= 16)
+	if (room_.door_transition_counter() >= 16)
 		return;
-	mem_.transition_effect_step() = static_cast<uint8_t>(mem_.transition_effect_step() + 2);
+	room_.transition_effect_step() = static_cast<uint8_t>(room_.transition_effect_step() + 2);
 	// wDoorTransitionEffectBGPtr (low byte first): one row below
-	uint8_t &lo = mem_.door_transition_effect_bg_ptr().lo();
-	uint8_t &hi = mem_.door_transition_effect_bg_ptr().hi();
+	uint8_t &lo = room_.door_transition_effect_bg_ptr().lo();
+	uint8_t &hi = room_.door_transition_effect_bg_ptr().hi();
 	unsigned below = lo + TILEMAP_WIDTH;
 	lo = static_cast<uint8_t>(below);
 	uint8_t row = static_cast<uint8_t>(hi + (below >> 8));
@@ -59,26 +64,25 @@ void DoorTransition::prepare_next_step()
 // level's next sub-state
 void DoorTransition::update()
 {
-	WramBank mapped(gb_, GFX_RAM);
-	if (!(mem_.door_transition_counter() | mem_.door_transition_orientation())) {
-		mem_.unused_c186() = 0x01;
+	if (!(room_.door_transition_counter() | room_.door_transition_orientation())) {
+		game_.unused_c186() = 0x01;
 		set_vblank();
-		mem_.door_transition_orientation() ^= 1;
-		mem_.transition_effect_step() = 1;
+		room_.door_transition_orientation() ^= 1;
+		room_.transition_effect_step() = 1;
 		// starting with Wario's tile
-		mem_.door_transition_effect_bg_ptr() = mem_.wario_tile_bg_ptr();
-	} else if (mem_.door_transition_orientation() ^= 1) { // .already_started
+		room_.door_transition_effect_bg_ptr() = wario_.tile_bg_ptr();
+	} else if (room_.door_transition_orientation() ^= 1) { // .already_started
 		prepare_next_step();
-	} else if (++mem_.door_transition_counter() >= 17) { // .skip_incr_step
+	} else if (++room_.door_transition_counter() >= 17) { // .skip_incr_step
 		put_back_vblank(gb_);
-		mem_.door_transition_counter() = 0;
-		mem_.unused_c186() = 0;
-		mem_.door_transition_orientation() = 0;
-		mem_.music().hi() = 0xff; // stop_music
-		mem_.music().lo() = 0x00;
-		mem_.sfx().hi() = 0xff; // stop_sfx
-		mem_.sfx().lo() = 0x00;
-		++mem_.sub_state();
+		room_.door_transition_counter() = 0;
+		game_.unused_c186() = 0;
+		room_.door_transition_orientation() = 0;
+		sound_.music().hi() = 0xff; // stop_music
+		sound_.music().lo() = 0x00;
+		sound_.sfx().hi() = 0xff; // stop_sfx
+		sound_.sfx().lo() = 0x00;
+		++game_.sub_state();
 	}
 }
 
@@ -119,11 +123,10 @@ uint16_t DoorTransition::fill_left(uint16_t at, uint8_t n)
 // the scroll, then the step's tiles: up then left, or left then up
 void DoorTransition::effect()
 {
-	display_.set_scroll(mem_.scx(), mem_.scy());
-	WramBank mapped(gb_, GFX_RAM);
-	uint8_t step = mem_.transition_effect_step();
-	uint16_t at = mem_.door_transition_effect_bg_ptr();
-	if (mem_.door_transition_orientation()) {
+	display_.set_scroll(screen_.scx(), screen_.scy());
+	uint8_t step = room_.transition_effect_step();
+	uint16_t at = room_.door_transition_effect_bg_ptr();
+	if (room_.door_transition_orientation()) {
 		at = fill_upwards(at, step);
 		fill_left(at, static_cast<uint8_t>(step + 1));
 	} else { // .left_then_up

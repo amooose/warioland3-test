@@ -3,12 +3,13 @@
 #pragma once
 
 #include "state.hpp"
+#include "../../data/named.hpp"
 
 namespace wl3::level::wario {
 
 class Slipping : WarioState {
 public:
-	explicit Slipping(GB *gb) : WarioState(gb, BANK_UpdateWarioStates_Group2) {}
+	explicit Slipping(GB *gb) : WarioState(gb, rom::UPDATE_WARIO_STATES_GROUP2_BANK) {}
 
 	void enter();
 	void enter_crouched();
@@ -36,7 +37,7 @@ private:
 
 	void crouch();
 	void turn_against_slide();
-	void face_slide_direction() { mem_.direction() = mem_.wario_state_cycles() & 1; }
+	void face_slide_direction() { wario_.direction() = wario_.state_cycles() & 1; }
 	bool slip_to_stop(uint8_t state, Transition fall, bool follow_ground, const Slide &slide);
 	bool slip(const Slide &slide);
 };

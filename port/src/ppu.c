@@ -135,7 +135,7 @@ static void hdma_copy_block(GB *gb)
 	uint64_t *romx_reads = gb->romx_reads;
 	gb->romx_reads = NULL;
 	int bank = gb->ppu.hdma_bank - 1;
-	const uint8_t *wram = bank >= HDMA_WRAM && src >= 0xd000 && src < 0xe000 && !gb_switches_wram(gb)
+	const uint8_t *wram = bank >= HDMA_WRAM && src >= 0xd000 && src < 0xe000
 		? gb->wram[bank - HDMA_WRAM] + (src - 0xd000) : NULL;
 	bool by_bank = bank >= 0 && bank < HDMA_WRAM && src >= 0x4000 && src < 0x8000;
 	for (int i = 0; i < 16; i++)

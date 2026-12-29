@@ -2,6 +2,7 @@
 
 #include "../home/ow.hpp"
 #include "loaders.hpp"
+#include "../data/cutscenes/spray_iron_wall.hpp"
 
 namespace wl3::cutscenes {
 
@@ -23,9 +24,9 @@ private:
 // InitCutscene4f, Func_9e5a1
 void SprayIronWall::load()
 {
-	load_pals1(BANK_Pals_b8480, ADDR_Pals_b8480);
-	load_pals2(BANK_Pals_b8480, ADDR_Pals_b8480);
-	home::load_far_tiles(gb_, BANK_LevelMainTiles23, ADDR_LevelMainTiles23);
+	load_pals1(pals::LOAD.bank, pals::LOAD.addr);
+	load_pals2(pals::LOAD.bank, pals::LOAD.addr);
+	home::load_far_tiles(gb_, rom::LEVEL_MAIN_TILES23.bank, rom::LEVEL_MAIN_TILES23.addr);
 	load_cutscene_bg_maps(gb_, 22);
 	place(object(2), 0x20, 0x4c, 0x01);
 	place(object(3), 0x50, 0x60, 0x04);
@@ -47,7 +48,7 @@ void SprayIronWall::play()
 		if (y == (down ? 0x5c : 0x44))
 			advance();
 	};
-	switch (mem_.scene_step()) {
+	switch (map_.scene_step()) {
 	case 0:
 		wait(30);
 		break;
@@ -56,7 +57,7 @@ void SprayIronWall::play()
 			break;
 		uint8_t y = ++object(2).y();
 		if (y == 0x31) {
-			play_sfx(mem_, SFX_112); // Func_9ce1f
+			play_sfx(gb_, SFX_112); // Func_9ce1f
 			break;
 		}
 		if (y == 0x44)
@@ -120,7 +121,7 @@ void SprayIronWall::draw_scene()
 			uint8_t s = obj.state();
 			if (!s)
 				break;
-			animate(obj, frameset(ADDR_Func_9f86a__framesets, s));
+			animate(obj, frameset(frames::DRAW_SCENE, s));
 			uint8_t now = obj.state();
 			if (now == 0x02) {
 				loop_sound(object(2).script_var(), 0x1a, SFX_076); // .Func_9f8a8
@@ -129,7 +130,7 @@ void SprayIronWall::draw_scene()
 				if (next_state_when_done(obj, 0x05))
 					continue;
 			}
-			draw(obj, ADDR_OAM_bf157);
+			draw(obj, sprites::DRAW_SCENE);
 			break;
 		}
 	}

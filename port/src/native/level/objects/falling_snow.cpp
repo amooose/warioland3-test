@@ -2,18 +2,11 @@
 // often shows a flurry and drops a clump of snow, which lands and breaks
 // up (or melts away once hit). See object.hpp.
 #include "../object.hpp"
+#include "../../data/level/objects/falling_snow.hpp"
 
 namespace wl3::level {
 
 namespace {
-
-constexpr uint16_t SPAWNER_WAIT = ADDR_FallingSnowSpawnerFunc__Func_49544;
-constexpr uint16_t SPAWNER_DROPPED = ADDR_FallingSnowSpawnerFunc__Func_49566;
-constexpr uint16_t SPAWNER_FLURRY = ADDR_FallingSnowSpawnerFunc__Func_4959d;
-constexpr uint16_t SNOW_FORMING = ADDR_FallingSnowFunc__Func_495ef;
-constexpr uint16_t SNOW_FALLING = ADDR_FallingSnowFunc__Func_49610;
-constexpr uint16_t SNOW_HIT = ADDR_FallingSnowFunc__Func_49675;
-constexpr uint16_t SNOW_GONE = ADDR_FallingSnowFunc__Func_496ae;
 
 class FallingSnow : public Object {
 public:
@@ -53,7 +46,7 @@ void FallingSnow::spawner_wait()
 	state_duration() = 86;
 	var1() = 0;
 	set_update(SPAWNER_DROPPED);
-	create_object_here(ADDR_ObjParams_FallingSnow);
+	create_object_here(rom::OBJ_PARAMS_FALLING_SNOW);
 }
 
 // a flurry above, randomly to the left
@@ -67,7 +60,7 @@ void FallingSnow::spawner_dropped()
 	move_up_by_var2();
 	set_update(SPAWNER_FLURRY);
 	flags() &= ~OBJFLAG_INVISIBLE;
-	set_frameset(ADDR_Frameset_695c0);
+	set_frameset(frames::SPAWNER_DROPPED);
 	state_duration() = 29;
 	if (!(random_byte(gb_) & 1))
 		return;
@@ -101,7 +94,7 @@ void FallingSnow::snow()
 	flags() |= OBJFLAG_NO_COLLISION;
 	if (!count_down())
 		return;
-	set_frameset(ADDR_Frameset_6958f);
+	set_frameset(frames::SNOW);
 	state_duration() = 32;
 	set_update(SNOW_FORMING);
 	sfx_on_screen(SFX_080);
@@ -112,7 +105,7 @@ void FallingSnow::forming()
 	no_actions();
 	if (!count_down())
 		return;
-	set_frameset(ADDR_Frameset_695a6);
+	set_frameset(frames::FORMING);
 	set_update(SNOW_FALLING);
 	y() = static_cast<uint16_t>(y() + 8);
 }
@@ -121,7 +114,7 @@ bool FallingSnow::landed()
 {
 	look_at(y(), x());
 	if (!landing_floor()) {
-		apply_y_movement(ADDR_Data_603e0);
+		apply_y_movement(moves::LANDED);
 		return false;
 	}
 	stand_on_floor();
@@ -135,16 +128,16 @@ void FallingSnow::falling()
 	uint8_t s = state();
 	if (s == OBJSTATE_18) {
 		set_update(SNOW_HIT);
-		set_frameset(ADDR_Frameset_695d6);
+		set_frameset(frames::FALLING);
 		return;
 	}
 	if (!s) {
 		if (!landed())
 			return;
-		set_frameset(ADDR_Frameset_695af);
+		set_frameset(frames::FALLING_2);
 		state_duration() = 45;
 	} else {
-		set_frameset(ADDR_Frameset_695cb);
+		set_frameset(frames::FALLING_3);
 		state_duration() = 17;
 	}
 	set_update(SNOW_GONE);
@@ -156,7 +149,7 @@ void FallingSnow::hit()
 	no_actions();
 	if (!landed())
 		return;
-	set_frameset(ADDR_Frameset_695d9);
+	set_frameset(frames::HIT);
 	state_duration() = 7;
 	set_update(SNOW_GONE);
 }

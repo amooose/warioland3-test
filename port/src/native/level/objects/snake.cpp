@@ -3,14 +3,12 @@
 // mode is the substate's low nibble; var2/var3 hold its start. See
 // object.hpp.
 #include "../object.hpp"
+#include "../../data/level/objects/snake.hpp"
 
 namespace wl3::level {
 
 namespace {
 
-constexpr uint16_t INIT = ADDR_SnakeFunc__Init;
-constexpr uint16_t UPDATE = ADDR_SnakeFunc__Update;
-constexpr uint16_t FIRE_UPDATE = ADDR_SnakeFireFunc__Update;
 constexpr uint8_t SNAKE_ID = 0x2d;
 
 class Snake : public Object {
@@ -49,8 +47,8 @@ private:
 void Snake::start()
 {
 	set_update(INIT);
-	var2() = mem_.cur_obj_y().lo(); // its start
-	var3() = mem_.cur_obj_y().hi();
+	var2() = object_.y().lo(); // its start
+	var3() = object_.y().hi();
 }
 
 void Snake::init()
@@ -60,10 +58,10 @@ void Snake::init()
 	substate() &= ~OBJSUBFLAG_UNINITIALISED;
 	if (left_of_wario()) {
 		face(RIGHT);
-		set_frameset(ADDR_Frameset_6881d);
+		set_frameset(frames::INIT);
 	} else {
 		face(LEFT);
-		set_frameset(ADDR_Frameset_68804);
+		set_frameset(frames::INIT_2);
 	}
 	state_duration() = 120;
 	var1() = 0;
@@ -129,7 +127,7 @@ void Snake::carry_wario(bool up)
 	}
 	flags() &= ~OBJFLAG_STEPPED;
 	set_bottom(0);
-	if (!(mem_.global_counter() & 1))
+	if (!(game_.global_counter() & 1))
 		return;
 	lift_wario(up);
 	up ? move_up() : move_down();
@@ -162,13 +160,13 @@ void Snake::looking()
 	if (frame() != (right ? 0x0e : 0x05))
 		return;
 	next_mode();
-	set_frameset(right ? ADDR_Frameset_688c6 : ADDR_Frameset_68852);
+	set_frameset(right ? frames::LOOKING_RIGHT : frames::LOOKING_LEFT);
 	state_duration() = 49;
 }
 
 void Snake::breath_sfx()
 {
-	if (mem_.cur_obj_frameset_offset() == 0x0a && !frame_duration())
+	if (object_.frameset_offset() == 0x0a && !frame_duration())
 		play_sfx(SFX_08A);
 }
 
@@ -185,7 +183,7 @@ void Snake::opening()
 	if (frame() != (right ? 0x45 : 0x22))
 		return;
 	next_mode();
-	set_frameset(right ? ADDR_Frameset_688e3 : ADDR_Frameset_6886f);
+	set_frameset(right ? frames::OPENING_RIGHT : frames::OPENING_LEFT);
 	state_duration() = 49;
 	var1() = 2;
 }
@@ -198,7 +196,7 @@ void Snake::breathing()
 		breath_sfx();
 		return;
 	}
-	if (!mem_.find_object([](ObjectSlot o) { return !o.active(); })) {
+	if (!object_.find([](ObjectSlot o) { return !o.active(); })) {
 		set_close();
 		return;
 	}
@@ -206,8 +204,8 @@ void Snake::breathing()
 	play_sfx(SFX_089);
 	next_mode();
 	bool right = facing_right();
-	set_frameset(right ? ADDR_Frameset_68900 : ADDR_Frameset_6888c);
-	create_object_at_offset(right ? ADDR_ObjParams_SnakeFireRight : ADDR_ObjParams_SnakeFireLeft);
+	set_frameset(right ? frames::BREATHING_RIGHT : frames::BREATHING_LEFT);
+	create_object_at_offset(right ? rom::OBJ_PARAMS_SNAKE_FIRE_RIGHT : rom::OBJ_PARAMS_SNAKE_FIRE_LEFT);
 }
 
 void Snake::closing()
@@ -221,7 +219,7 @@ void Snake::set_close()
 {
 	state_duration() = 49;
 	set_mode(7);
-	set_frameset(facing_right() ? ADDR_Frameset_6891d : ADDR_Frameset_688a9);
+	set_frameset(facing_right() ? frames::SET_CLOSE_RIGHT : frames::SET_CLOSE_LEFT);
 }
 
 void Snake::closed()
@@ -235,7 +233,7 @@ void Snake::set_sinking()
 {
 	var1() = 0;
 	substate() = static_cast<uint8_t>((substate() & 0xf0) | 8);
-	set_frameset(facing_right() ? ADDR_Frameset_6881d : ADDR_Frameset_68804);
+	set_frameset(facing_right() ? frames::INIT : frames::INIT_2);
 	state_duration() = 1;
 }
 
@@ -264,9 +262,9 @@ void Snake::face_wario()
 			return;
 		bool open = mode() == 4;
 		if (facing_right())
-			set_frameset(open ? ADDR_Frameset_688c6 : ADDR_Frameset_6881d);
+			set_frameset(open ? frames::LOOKING_RIGHT : frames::INIT);
 		else
-			set_frameset(open ? ADDR_Frameset_68852 : ADDR_Frameset_68804);
+			set_frameset(open ? frames::LOOKING_LEFT : frames::INIT_2);
 		return;
 	}
 	uint8_t dy = dy_from_wario();
@@ -278,10 +276,10 @@ void Snake::face_wario()
 	bool open = mode() == 4;
 	if (wario_right) {
 		face(RIGHT);
-		set_frameset(open ? ADDR_Frameset_68844 : ADDR_Frameset_68836);
+		set_frameset(open ? frames::FACE_WARIO_OPEN : frames::FACE_WARIO_NOT_OPEN);
 	} else {
 		face(LEFT);
-		set_frameset(open ? ADDR_Frameset_6884b : ADDR_Frameset_6883d);
+		set_frameset(open ? frames::FACE_WARIO_OPEN_2 : frames::FACE_WARIO_NOT_OPEN_2);
 	}
 	var1() = 20;
 }
@@ -304,8 +302,8 @@ void Snake::fire()
 // OBJ_UNK_01/02) is breathing (mode 6)
 void Snake::fire_update()
 {
-	uint8_t map_spot_lo = mem_.cur_obj_map_spot_lo(), map_spot_hi = mem_.cur_obj_map_spot_hi();
-	ObjectSlot snake = mem_.find_object([&](ObjectSlot o) {
+	uint8_t map_spot_lo = object_.map_spot_lo(), map_spot_hi = object_.map_spot_hi();
+	ObjectSlot snake = object_.find([&](ObjectSlot o) {
 		return o.map_spot_hi() == map_spot_hi && o.map_spot_lo() == map_spot_lo
 			&& (o.flags() & (OBJFLAG_ACTIVE | OBJFLAG_TRANSIENT)) == OBJFLAG_ACTIVE && o.id() == SNAKE_ID;
 	});

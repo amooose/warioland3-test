@@ -3,15 +3,11 @@
 // the truck wheel collected. See object.hpp.
 #include "../../home/ow.hpp"
 #include "../object.hpp"
+#include "../../data/level/objects/cart.hpp"
 
 namespace wl3::level {
 
 namespace {
-
-constexpr uint16_t WAITING = ADDR_CartFunc__Waiting;
-constexpr uint16_t MOVING = ADDR_CartFunc__Moving;
-constexpr uint16_t VARIABLE_WAITING = ADDR_CartVariableFunc__Waiting;
-constexpr uint16_t VARIABLE_MOVING = ADDR_CartVariableFunc__Moving;
 
 class Cart : public Object {
 public:
@@ -39,19 +35,16 @@ void Cart::set_up(uint16_t update, uint16_t frameset)
 	set_bottom(-12);
 }
 
-void Cart::init() { set_up(WAITING, ADDR_Frameset_69199); }
+void Cart::init() { set_up(WAITING, frames::INIT); }
 
 void Cart::variable()
 {
 	bool collected;
-	{
-		WramBank mapped(gb_, 0x02);
-		collected = home::is_treasure_collected(gb_, TRUCK_WHEEL);
-	}
+	collected = home::is_treasure_collected(gb_, TRUCK_WHEEL);
 	if (collected)
-		set_up(VARIABLE_WAITING, ADDR_Frameset_691bf);
+		set_up(VARIABLE_WAITING, frames::VARIABLE);
 	else
-		set_up(ADDR_CartStoppedFunc, ADDR_Frameset_691a7);
+		set_up(rom::CART_STOPPED_FUNC, frames::VARIABLE_2);
 }
 
 bool Cart::stepped_on()
@@ -68,7 +61,7 @@ void Cart::waiting()
 	if (!stepped_on())
 		return;
 	set_update(MOVING);
-	set_frameset(ADDR_Frameset_6919e);
+	set_frameset(frames::WAITING);
 }
 
 void Cart::variable_waiting()
@@ -76,18 +69,18 @@ void Cart::variable_waiting()
 	if (!stepped_on())
 		return;
 	set_update(VARIABLE_MOVING);
-	set_frameset(mem_.cur_obj_id() == CART_VARIABLE_RIGHT ? ADDR_Frameset_691aa : ADDR_Frameset_691b3);
+	set_frameset(object_.id() == CART_VARIABLE_RIGHT ? frames::VARIABLE_WAITING_CART_VARIABLE_RIGHT : frames::VARIABLE_WAITING_NOT_CART_VARIABLE_RIGHT);
 }
 
-void Cart::moving() { roll(mem_.cur_obj_id() == CART_RIGHT, ADDR_Frameset_69199); }
-void Cart::variable_moving() { roll(mem_.cur_obj_id() == CART_VARIABLE_RIGHT, ADDR_Frameset_691bf); }
+void Cart::moving() { roll(object_.id() == CART_RIGHT, frames::INIT); }
+void Cart::variable_moving() { roll(object_.id() == CART_VARIABLE_RIGHT, frames::VARIABLE); }
 
 // a pixel every other frame, and Wario with it (unless he's blocked);
 // stops at a wall in front
 void Cart::roll(bool right, uint16_t stopped)
 {
 	one_way_platform();
-	uint8_t counter = mem_.global_counter();
+	uint8_t counter = game_.global_counter();
 	if (!(counter & 0x3f))
 		play_sfx(SFX_06D);
 	if (counter & 1)
@@ -95,7 +88,7 @@ void Cart::roll(bool right, uint16_t stopped)
 	look_at(y() - 0x04, right ? x() + 0x0e : x() - 0x0f);
 	if (solid()) {
 		set_frameset(stopped);
-		set_update(ADDR_CartStoppedFunc);
+		set_update(rom::CART_STOPPED_FUNC);
 		return;
 	}
 	move(right ? RIGHT : LEFT);

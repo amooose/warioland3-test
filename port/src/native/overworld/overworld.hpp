@@ -5,6 +5,7 @@
 #pragma once
 
 #include "map_part.hpp"
+#include "../data/named.hpp"
 
 namespace wl3::overworld {
 
@@ -33,7 +34,7 @@ void set_obj_position_to_level_coords(GB *gb, SceneObject obj, uint8_t level); /
 
 class Overworld : public MapPart {
 public:
-	explicit Overworld(GB *gb) : MapPart(gb, BANK_OverworldStateTable) {}
+	explicit Overworld(GB *gb) : MapPart(gb, rom::OVERWORLD_STATE_TABLE_BANK) {}
 
 	void handle(); // HandleOverworld
 	void after_cutscene(); // InitOverworld.after_cutscene
@@ -42,7 +43,7 @@ private:
 	bool treasure_collected(uint8_t treasure) { return home::is_treasure_collected(gb_, treasure); }
 	void set_compass(); // SetCompassSprite
 	void load_compass(); // LoadCompassSprite
-	void stop_music() { stop_music2(mem_); }
+	void stop_music() { stop_music2(gb_); }
 
 	void run_state(); // OverworldStateTable
 	void update_cutscene(); // UpdateCutscene

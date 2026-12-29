@@ -1,4 +1,5 @@
 #include "swallowed.hpp"
+#include "../../data/named.hpp"
 
 namespace wl3::level::wario {
 
@@ -14,42 +15,42 @@ constexpr Animation CRASH{ADDR_Frameset_1dc926, ADDR_Frameset_1dc90d};
 
 void Swallowed::enter()
 {
-	mem_.wario_state() = WST_SWALLOWED;
+	wario_.state() = WST_SWALLOWED;
 	stop_everything();
-	zero(mem_.sfx_loop_counter(), mem_.walk_vel_index(), mem_.jump_vel_table(), mem_.jump_vel_index(),
-		mem_.is_turning());
-	mem_.is_intangible() = TRUE;
-	mem_.auto_move_state() = 1; // until the enemy spits him out
-	set_pal(ADDR_WarioDefaultPal);
-	mem_.direction() = mem_.obj_direction();
+	zero(sound_.sfx_loop_counter(), wario_.walk_vel_index(), wario_.jump_vel_table(), wario_.jump_vel_index(),
+		wario_.is_turning());
+	wario_.is_intangible() = TRUE;
+	wario_.auto_move_state() = 1; // until the enemy spits him out
+	set_pal(rom::WARIO_DEFAULT_PAL.addr);
+	wario_.direction() = interaction_.direction();
 	animate(LOOK, INSIDE);
 }
 
 void Swallowed::update()
 {
-	if (mem_.is_turning()) {
-		mem_.is_turning() = FALSE;
+	if (wario_.is_turning()) {
+		wario_.is_turning() = FALSE;
 		flip_dir();
 		animate(INSIDE, OAM3);
 	} else {
 		anim(OAM3);
 	}
-	if (mem_.auto_move_state())
+	if (wario_.auto_move_state())
 		return;
-	mem_.direction() = DIRECTION_LEFT;
+	wario_.direction() = DIRECTION_LEFT;
 	enter_launched();
 }
 
 void Swallowed::enter_launched()
 {
-	mem_.is_intangible() = FALSE;
-	mem_.transformation() = TRANSFORMATION_LAUNCHED;
+	wario_.is_intangible() = FALSE;
+	wario_.transformation() = TRANSFORMATION_LAUNCHED;
 	touch_states(TOUCH_VANISH, 0x02);
-	mem_.wario_state() = WST_LAUNCHED;
+	wario_.state() = WST_LAUNCHED;
 	stop_everything();
-	zero(mem_.sfx_loop_counter(), mem_.walk_vel_index(), mem_.jump_vel_table(), mem_.jump_vel_index());
+	zero(sound_.sfx_loop_counter(), wario_.walk_vel_index(), wario_.jump_vel_table(), wario_.jump_vel_index());
 	collision_box(-1, -15, -9, 9);
-	set_pal(ADDR_WarioDefaultPal);
+	set_pal(rom::WARIO_DEFAULT_PAL.addr);
 	animate(LAUNCHED_LOOK, FLYING);
 }
 
@@ -64,7 +65,7 @@ void Swallowed::update_launched()
 		return;
 	}
 	play_sfx(SFX_048);
-	mem_.wario_state() = WST_LAUCH_CRASH;
+	wario_.state() = WST_LAUCH_CRASH;
 	animate(CRASH, OAM3);
 }
 

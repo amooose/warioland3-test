@@ -3,12 +3,13 @@
 #pragma once
 
 #include "transformed.hpp"
+#include "../../data/named.hpp"
 
 namespace wl3::level::wario {
 
 class OnFire : Transformed {
 public:
-	explicit OnFire(GB *gb) : Transformed(gb, BANK_UpdateWarioStates_Group3) {}
+	explicit OnFire(GB *gb) : Transformed(gb, rom::UPDATE_WARIO_STATES_GROUP3_BANK) {}
 
 	void catch_fire();
 	void enter_running();

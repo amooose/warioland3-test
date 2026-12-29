@@ -3,16 +3,11 @@
 // a wall, the floor or anything it hits (or is lost in water). See
 // object.hpp.
 #include "../object.hpp"
+#include "../../data/level/objects/mizuuo.hpp"
 
 namespace wl3::level {
 
 namespace {
-
-constexpr uint16_t SWIMMING = ADDR_MizuuoFunc__Update1;
-constexpr uint16_t SURFACING = ADDR_MizuuoFunc__Update2;
-constexpr uint16_t SPITTING = ADDR_MizuuoFunc__Update3;
-constexpr uint16_t DIVING = ADDR_MizuuoFunc__Update4;
-constexpr uint16_t SPLAT = ADDR_MizzouProjectileFunc__Update;
 
 constexpr uint8_t SURFACE = 0x5f; // var1 at which it surfaces
 
@@ -40,7 +35,7 @@ void Mizuuo::init()
 	flags() = (flags() & ~OBJFLAG_INVISIBLE) | OBJFLAG_NO_COLLISION;
 	set_update(SWIMMING);
 	substate() &= ~OBJSUBFLAG_UNINITIALISED;
-	set_frameset(ADDR_Frameset_686e5);
+	set_frameset(frames::INIT);
 	var1() = 48;
 	var2() = 8;
 	move_left_by_var2();
@@ -55,13 +50,13 @@ void Mizuuo::swimming()
 		if (!count_down())
 			return;
 		turn_round();
-		set_frameset(frameset(ADDR_Frameset_686e5, ADDR_Frameset_686ea));
+		set_frameset(frameset(frames::INIT, frames::SWIMMING));
 		return;
 	}
 	if (var1() == SURFACE) {
 		--var1();
 		set_update(SURFACING);
-		set_frameset(frameset(ADDR_Frameset_686ef, ADDR_Frameset_686f8));
+		set_frameset(frameset(frames::SWIMMING_2, frames::SWIMMING_3));
 		state_duration() = 25;
 		return;
 	}
@@ -69,7 +64,7 @@ void Mizuuo::swimming()
 		move(facing());
 		return;
 	}
-	set_frameset(frameset(ADDR_Frameset_68713, ADDR_Frameset_6871e));
+	set_frameset(frameset(frames::SWIMMING_4, frames::SWIMMING_5));
 	state_duration() = 34;
 	var1() = 96;
 }
@@ -80,7 +75,7 @@ void Mizuuo::surfacing()
 	if (!count_down())
 		return;
 	set_update(SPITTING);
-	set_frameset(frameset(ADDR_Frameset_686a4, ADDR_Frameset_686b9));
+	set_frameset(frameset(frames::SURFACING, frames::SURFACING_2));
 	state_duration() = 93;
 }
 
@@ -93,10 +88,10 @@ void Mizuuo::spitting()
 		if (state_duration() != 36)
 			return;
 		play_sfx(SFX_07F);
-		create_object_at_offset(frameset(ADDR_ObjParams_MizzouProjectileLeft, ADDR_ObjParams_MizzouProjectileRight));
+		create_object_at_offset(frameset(rom::OBJ_PARAMS_MIZZOU_PROJECTILE_LEFT, rom::OBJ_PARAMS_MIZZOU_PROJECTILE_RIGHT));
 		return;
 	}
-	set_frameset(frameset(ADDR_Frameset_68701, ADDR_Frameset_6870a));
+	set_frameset(frameset(frames::SPITTING, frames::SPITTING_2));
 	state_duration() = 25;
 	set_update(DIVING);
 }
@@ -107,13 +102,13 @@ void Mizuuo::diving()
 	if (!count_down())
 		return;
 	set_update(SWIMMING);
-	set_frameset(frameset(ADDR_Frameset_686e5, ADDR_Frameset_686ea));
+	set_frameset(frameset(frames::INIT, frames::SWIMMING));
 }
 
 void Mizuuo::set_splat()
 {
 	set_update(SPLAT);
-	set_frameset(ADDR_Frameset_686de);
+	set_frameset(frames::SET_SPLAT);
 	state_duration() = 23;
 }
 
@@ -126,17 +121,17 @@ void Mizuuo::spit()
 		set_splat();
 		return;
 	}
-	uint16_t movement = ADDR_Data_60700;
+	uint16_t movement = tables::SPIT_MOVEMENT;
 	if (var1()) {
 		if (floor()) {
 			set_splat();
 			return;
 		}
-		if (mem_.is_in_water_or_sand()) {
+		if (wario_.is_in_water_or_sand()) {
 			flags() = 0;
 			return;
 		}
-		movement = ADDR_Data_60740;
+		movement = tables::SPIT_MOVEMENT_2;
 	}
 	apply_y_movement(movement);
 	if (state()) {
@@ -146,7 +141,7 @@ void Mizuuo::spit()
 	if (!state_duration() || --state_duration())
 		return;
 	var1() = 1;
-	set_frameset(frameset(ADDR_Frameset_686d8, ADDR_Frameset_686db));
+	set_frameset(frameset(frames::SPIT, frames::SPIT_2));
 }
 
 void Mizuuo::splat()

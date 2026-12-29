@@ -105,7 +105,7 @@ PORT(Func_101e)
 {
 	uint8_t active = 0;
 	// (read in the call, with the Audio RAM bank mapped)
-	if (engine_hook(gb, ADDR_Func_3f30, [&](Engine &) { active = Memory(gb).active_channels(); })) {
+	if (engine_hook(gb, ADDR_Func_3f30, [&](Engine &) { active = wl3::state::Audio(gb).active_channels(); })) {
 		gb->cpu.d = active & SFX_CHANNELS;
 		gb->cpu.e = static_cast<uint8_t>((active & MUSIC_CHANNELS) >> 4);
 	}
@@ -121,8 +121,8 @@ PORT(Func_101e)
 PORT(ExecuteAudioMod)
 {
 	uint8_t mod = gb->cpu.a, b = gb->cpu.b, c = gb->cpu.c, d = gb->cpu.d, e = gb->cpu.e;
-	Memory mem(gb);
-	mem.audio_mod() = mod;
+	const wl3::state::Audio audio(gb);
+	audio.mod() = mod;
 	if (!engine_hook(gb, ADDR_AudioFunc_ExecuteAudioMod, [&](Engine &en) { en.execute_audio_mod(mod, b, c, d, e); }) ||
 		mod >= NUM_AUDIOMOD_FUNCTIONS)
 		return;
@@ -146,8 +146,8 @@ PORT(ExecuteAudioMod)
 PORT(UnreferencedMusicFadeOut)
 {
 	uint8_t period = gb->cpu.a;
-	Memory mem(gb);
-	mem.audio_mod() = period;
+	const wl3::state::Audio audio(gb);
+	audio.mod() = period;
 	engine_hook(gb, ADDR_AudioFunc_MusicFadeOut, [&](Engine &e) { e.set_music_fade_out(period); });
 }
 
@@ -156,8 +156,8 @@ PORT(UnreferencedMusicFadeOut)
 PORT(UnreferencedGetPlayingSoundID)
 {
 	uint8_t which = gb->cpu.a;
-	Memory mem(gb);
-	mem.audio_mod() = which;
+	const wl3::state::Audio audio(gb);
+	audio.mod() = which;
 	uint16_t id = 0;
 	if (engine_hook(gb, ADDR_AudioFunc_GetPlayingSoundID, [&](Engine &e) { id = e.playing_sound_id(which); }))
 		SET_BC(gb, id);

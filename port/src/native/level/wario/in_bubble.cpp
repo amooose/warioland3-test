@@ -1,4 +1,5 @@
 #include "in_bubble.hpp"
+#include "../../data/level/wario/in_bubble.hpp"
 
 namespace wl3::level::wario {
 
@@ -12,28 +13,28 @@ constexpr uint8_t DRIFT_FRAMES = 47; // one way
 
 void InBubble::enter()
 {
-	mem_.wario_state() = WST_IN_BUBBLE;
+	wario_.state() = WST_IN_BUBBLE;
 	stand_collision_box();
 	stop_everything();
-	mem_.sfx_loop_counter() = 0;
+	sound_.sfx_loop_counter() = 0;
 	reset_jump();
 	home::update_level_music(gb_);
-	set_pal(ADDR_WarioBubblePal);
-	mem_.direction() = mem_.obj_direction();
-	mem_.wario_state_counter() = mem_.obj_direction(); // the way it drifts
+	set_pal(rom::WARIO_BUBBLE_PAL);
+	wario_.direction() = interaction_.direction();
+	wario_.state_counter() = interaction_.direction(); // the way it drifts
 	animate(LOOK, FLOAT);
 }
 
 void InBubble::update()
 {
 	look_at_ankles();
-	if (!mem_.water_interaction()) {
+	if (!blocks_state_.water_interaction()) {
 		burst();
 		return;
 	}
 	sfx_loop(14, SFX_023);
 	anim(OAM2);
-	if (mem_.global_counter() % 2)
+	if (game_.global_counter() % 2)
 		rise();
 	else
 		drift_sideways();
@@ -53,24 +54,24 @@ void InBubble::drift_sideways()
 		const bool right = held(PAD_RIGHT);
 		if (!side_collision(right)) {
 			move_x(right ? 1 : -1);
-			mem_.jump_vel_index() = 0;
+			wario_.jump_vel_index() = 0;
 			return;
 		}
 	} else {
-		mem_.direction() = mem_.wario_state_counter();
+		wario_.direction() = wario_.state_counter();
 		if (!front_collision()) {
-			const uint8_t frame = mem_.jump_vel_index();
-			move_by_dir(ROM(gb_, Data_2b6b4)[frame]);
-			mem_.jump_vel_index() = frame + 1;
-			if (mem_.jump_vel_index() < DRIFT_FRAMES)
+			const uint8_t frame = wario_.jump_vel_index();
+			move_by_dir(moves::DRIFT_SIDEWAYS.at(gb_)[frame]);
+			wario_.jump_vel_index() = frame + 1;
+			if (wario_.jump_vel_index() < DRIFT_FRAMES)
 				return;
 		}
 	}
 	// the other way
-	const uint8_t way = mem_.wario_state_counter() ^ 1;
-	mem_.wario_state_counter() = way;
-	mem_.direction() = way;
-	mem_.jump_vel_index() = 0;
+	const uint8_t way = wario_.state_counter() ^ 1;
+	wario_.state_counter() = way;
+	wario_.direction() = way;
+	wario_.jump_vel_index() = 0;
 }
 
 void InBubble::burst()

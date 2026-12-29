@@ -6,6 +6,7 @@
 #include "bg_map.hpp"
 #include "../home/level_map.hpp"
 #include "../home/vblank_routines.hpp"
+#include "../data/named.hpp"
 
 namespace wl3::level {
 
@@ -24,8 +25,8 @@ uint16_t entry_offset(uint8_t block) { return static_cast<uint16_t>((block & 0x7
 TileQueue::Blocks TileQueue::blocks(Layer layer) const
 {
 	if (layer == ATTRIBUTES)
-		return {&mem_.bg_map_tile_vram1_queue(), mem_.tile_queue_place(true), &mem_.room_block_attributes()};
-	return {&mem_.bg_map_tile_vram0_queue(), mem_.tile_queue_place(false), &mem_.room_block_tiles()};
+		return {&vblank_.bg_map_tile_vram1_queue(), vblank_.tile_queue_place(true), &room_.block_attributes()};
+	return {&vblank_.bg_map_tile_vram0_queue(), vblank_.tile_queue_place(false), &room_.block_tiles()};
 }
 
 // ---- A run of blocks ----
@@ -37,7 +38,7 @@ public:
 	Run(TileQueue &queue, Layer layer, uint16_t block, bool down, bool second_half)
 		: owner_(queue), mem_(queue.mem_), blocks_(queue.blocks(layer)), block_(block), down_(down),
 		  near_(second_half ? (down ? 1 : 2) : 0), far_(static_cast<uint8_t>(near_ + (down ? 2 : 1))),
-		  at_(mem_.bg_map_tile_queue_size())
+		  at_(vblank_.bg_map_tile_queue_size())
 	{
 		blocks_.next.hi() = static_cast<uint8_t>(mem_.address(blocks_.queue) >> 8);
 		blocks_.next.lo() = static_cast<uint8_t>(mem_.address(blocks_.queue) + at_);
@@ -94,12 +95,14 @@ private:
 		block_ = static_cast<uint16_t>(block_ + 0x100);
 		if (block_ >> 8 == MAP_END) {
 			block_ = static_cast<uint16_t>(MAP_TOP << 8 | (block_ & 0xff));
-			owner_.map_sram(static_cast<uint8_t>(mem_.sram_bank() + 1));
+			owner_.map_sram(static_cast<uint8_t>(game_.sram_bank() + 1));
 		}
 	}
 
 	TileQueue &owner_;
 	Memory mem_;
+	state::Game game_{mem_.gb()};
+	state::VBlank vblank_{mem_.gb()};
 	const Blocks blocks_;
 	uint16_t block_;
 	bool down_;
@@ -110,7 +113,7 @@ private:
 // 12 blocks, from the middle of the first or to the middle of the last
 void TileQueue::queue_column_of(Layer layer, uint16_t block, bool right_half)
 {
-	const bool from_middle = mem_.block_y().lo() & 0x08;
+	const bool from_middle = blocks_state_.block_y().lo() & 0x08;
 	auto queue = [&] {
 		Run run(*this, layer, block, true, right_half);
 		if (from_middle) {
@@ -122,16 +125,13 @@ void TileQueue::queue_column_of(Layer layer, uint16_t block, bool right_half)
 			run.last_half();
 		}
 	};
-	if (layer == ATTRIBUTES)
-		in_wram(BANK_wRoomBlockAttributes, queue);
-	else
-		queue();
+	queue();
 }
 
 // 13 blocks
 void TileQueue::queue_row_of(Layer layer, uint16_t block, bool bottom_half)
 {
-	const bool from_middle = mem_.block_x().lo() & 0x08;
+	const bool from_middle = blocks_state_.block_x().lo() & 0x08;
 	auto queue = [&] {
 		Run run(*this, layer, block, false, bottom_half);
 		if (!from_middle) {
@@ -147,10 +147,7 @@ void TileQueue::queue_row_of(Layer layer, uint16_t block, bool bottom_half)
 			run.whole(12);
 		}
 	};
-	if (layer == ATTRIBUTES)
-		in_wram(BANK_wRoomBlockAttributes, queue);
-	else
-		queue();
+	queue();
 }
 
 // 16 blocks, as tall as the BG map. A bug in the original (see
@@ -159,7 +156,7 @@ void TileQueue::queue_row_of(Layer layer, uint16_t block, bool bottom_half)
 // otherwise queues half a block too many.
 void TileQueue::queue_tall_column_of(Layer layer, uint16_t block, bool right_half)
 {
-	const bool from_middle = mem_.block_y().lo() & 0x08;
+	const bool from_middle = blocks_state_.block_y().lo() & 0x08;
 	const bool buggy = layer == ATTRIBUTES && right_half;
 	auto queue = [&] {
 		Run run(*this, layer, block, true, right_half);
@@ -169,10 +166,7 @@ void TileQueue::queue_tall_column_of(Layer layer, uint16_t block, bool right_hal
 		if (buggy && !from_middle)
 			run.last_half();
 	};
-	if (layer == ATTRIBUTES)
-		in_wram(BANK_wRoomBlockAttributes, queue);
-	else
-		queue();
+	queue();
 }
 
 // ---- What scrolled into view ----
@@ -181,21 +175,21 @@ void TileQueue::queue_tall_column_of(Layer layer, uint16_t block, bool right_hal
 template <class F>
 void TileQueue::queue_addresses(uint16_t bg, int count, F next)
 {
-	uint8_t *queue = &mem_.bg_map_address_queue();
-	int at = mem_.bg_map_address_queue_size();
+	uint8_t *queue = &vblank_.bg_map_address_queue();
+	int at = vblank_.bg_map_address_queue_size();
 	for (int i = 0; i < count; i++, bg = next(bg)) {
 		mem_.in_page(queue, at++) = static_cast<uint8_t>(bg >> 8);
 		mem_.in_page(queue, at++) = static_cast<uint8_t>(bg);
 	}
-	mem_.bg_map_address_queue_size() += 2 * count;
+	vblank_.bg_map_address_queue_size() += 2 * count;
 }
 
 uint16_t TileQueue::block_at_pos()
 {
-	const uint16_t block = home::block_ptr(gb_, mem_.block_point()).ptr;
+	const uint16_t block = home::block_ptr(gb_, blocks_state_.block_point()).ptr;
 	if (block < MAP_TOP << 8)
 		impossible(gb_); // below the level: the ROM, by any bank
-	map_sram(mem_.block_ptr_bank());
+	map_sram(blocks_state_.block_ptr_bank());
 	return block;
 }
 
@@ -203,9 +197,9 @@ void TileQueue::queue_column()
 {
 	queue_addresses(block_bg_ptr(gb_), COLUMN_TILES, tile_below);
 	const uint16_t block = block_at_pos();
-	const bool right_half = mem_.block_x().lo() & 0x08;
+	const bool right_half = blocks_state_.block_x().lo() & 0x08;
 	queue_column_of(TILES, block, right_half);
-	map_sram(mem_.block_ptr_bank());
+	map_sram(blocks_state_.block_ptr_bank());
 	queue_column_of(ATTRIBUTES, block, right_half);
 	add_tiles(COLUMN_TILES);
 }
@@ -214,9 +208,9 @@ void TileQueue::queue_row()
 {
 	queue_addresses(block_bg_ptr(gb_), ROW_TILES, tile_right);
 	const uint16_t block = block_at_pos();
-	const bool bottom_half = mem_.block_y().lo() & 0x08;
+	const bool bottom_half = blocks_state_.block_y().lo() & 0x08;
 	queue_row_of(TILES, block, bottom_half);
-	map_sram(mem_.block_ptr_bank());
+	map_sram(blocks_state_.block_ptr_bank());
 	queue_row_of(ATTRIBUTES, block, bottom_half);
 	add_tiles(ROW_TILES);
 }
@@ -224,51 +218,51 @@ void TileQueue::queue_row()
 // 2 tiles outside the screen, within the level
 uint16_t TileQueue::left_of_view() const
 {
-	const uint16_t x = static_cast<uint16_t>(tile_aligned(mem_.camera_scx()) - 0x10);
+	const uint16_t x = static_cast<uint16_t>(tile_aligned(camera_.scx()) - 0x10);
 	return x & 0x8000 ? 0 : x;
 }
 
 uint16_t TileQueue::top_of_view() const
 {
-	const uint16_t y = static_cast<uint16_t>(tile_aligned(mem_.camera_scy()) - 0x10);
+	const uint16_t y = static_cast<uint16_t>(tile_aligned(camera_.scy()) - 0x10);
 	return y & 0x8000 ? 0 : y;
 }
 
 void TileQueue::queue_scrolled_edges()
 {
 	const uint16_t bottom_of_level = 0x300, right_of_level = 0xa00;
-	uint8_t edges = mem_.level_edge_update_flags();
+	uint8_t edges = camera_.level_edge_update_flags();
 	if (!edges)
 		return;
 
 	if (edges & (LEVEL_EDGE_UPDATE_RIGHT | LEVEL_EDGE_UPDATE_LEFT)) {
 		const bool right = edges & LEVEL_EDGE_UPDATE_RIGHT;
 		const uint16_t top = top_of_view();
-		mem_.block_y() = static_cast<uint8_t>((top + 0xb8) >> 8) >= bottom_of_level >> 8 ? bottom_of_level - 0xc0 : top;
+		blocks_state_.block_y() = static_cast<uint8_t>((top + 0xb8) >> 8) >= bottom_of_level >> 8 ? bottom_of_level - 0xc0 : top;
 		if (right) {
-			const uint16_t x = static_cast<uint16_t>(tile_aligned(mem_.camera_scx()) + SCREEN_WIDTH_PX + 0x10);
-			mem_.block_x() = x >= right_of_level ? right_of_level - 8 : x;
+			const uint16_t x = static_cast<uint16_t>(tile_aligned(camera_.scx()) + SCREEN_WIDTH_PX + 0x10);
+			blocks_state_.block_x() = x >= right_of_level ? right_of_level - 8 : x;
 		} else {
-			mem_.block_x() = left_of_view();
+			blocks_state_.block_x() = left_of_view();
 		}
 		queue_column();
-		mem_.level_edge_update_flags() &= ~(right ? LEVEL_EDGE_UPDATE_RIGHT : LEVEL_EDGE_UPDATE_LEFT);
+		camera_.level_edge_update_flags() &= ~(right ? LEVEL_EDGE_UPDATE_RIGHT : LEVEL_EDGE_UPDATE_LEFT);
 		ObjectMap(gb_).spawn_column();
-		edges = mem_.level_edge_update_flags();
+		edges = camera_.level_edge_update_flags();
 	}
 
 	if (!(edges & (LEVEL_EDGE_UPDATE_UP | LEVEL_EDGE_UPDATE_DOWN)))
 		return;
 	const bool up = edges & LEVEL_EDGE_UPDATE_UP;
 	if (up) {
-		mem_.block_y() = top_of_view();
+		blocks_state_.block_y() = top_of_view();
 	} else {
-		const uint16_t y = static_cast<uint16_t>(tile_aligned(mem_.camera_scy()) + SCREEN_HEIGHT_PX + 0x10);
-		mem_.block_y() = y >= bottom_of_level ? bottom_of_level - 8 : y;
+		const uint16_t y = static_cast<uint16_t>(tile_aligned(camera_.scy()) + SCREEN_HEIGHT_PX + 0x10);
+		blocks_state_.block_y() = y >= bottom_of_level ? bottom_of_level - 8 : y;
 	}
-	mem_.block_x() = left_of_view();
+	blocks_state_.block_x() = left_of_view();
 	queue_row();
-	mem_.level_edge_update_flags() &= ~(up ? LEVEL_EDGE_UPDATE_UP : LEVEL_EDGE_UPDATE_DOWN);
+	camera_.level_edge_update_flags() &= ~(up ? LEVEL_EDGE_UPDATE_UP : LEVEL_EDGE_UPDATE_DOWN);
 	ObjectMap(gb_).spawn_row();
 }
 
@@ -277,7 +271,7 @@ void TileQueue::queue_scrolled_edges()
 void TileQueue::copy_whole_block(Layer layer, uint8_t block)
 {
 	const Blocks of = blocks(layer);
-	const int at = mem_.bg_map_tile_queue_size();
+	const int at = vblank_.bg_map_tile_queue_size();
 	for (int i = 0; i < 4; i++)
 		mem_.in_page(of.queue, at + i) = of.entries[entry_offset(block) + i];
 }
@@ -286,10 +280,10 @@ void TileQueue::copy_whole_block(Layer layer, uint8_t block)
 // both SRAM banks; changed_blocks_next: the next one
 bool TileQueue::queue_changed_block()
 {
-	if (mem_.is_dma_transfer_pending())
+	if (vblank_.is_dma_transfer_pending())
 		return false;
-	uint8_t &next = mem_.changed_blocks_next();
-	uint8_t *changed = &mem_.changed_blocks() + next;
+	uint8_t &next = vblank_.changed_blocks_next();
+	uint8_t *changed = &vblank_.changed_blocks() + next;
 	uint8_t row = changed[0];
 	if (!row)
 		return true;
@@ -297,21 +291,19 @@ bool TileQueue::queue_changed_block()
 	for (; bank < BANK_sLevelBlockObjectMap + 2 && row >= MAP_END; bank++)
 		row = static_cast<uint8_t>(row - (MAP_END - MAP_TOP));
 	const uint16_t at = static_cast<uint16_t>(row << 8 | changed[1]);
-	mem_.block_ptr_bank() = bank;
+	blocks_state_.block_ptr_bank() = bank;
 	map_sram(bank);
 
 	const uint16_t bg = home::block_bg_map_address(gb_, at);
 	int tile = 0;
 	queue_addresses(bg, 4, [&](uint16_t last) { return ++tile == 2 ? tile_below(bg) : tile_right(last); });
 	const uint8_t block = mem_[at];
-	in_wram(BANK_wRoomBlockAttributes, [&] {
-		copy_whole_block(TILES, block);
-		copy_whole_block(ATTRIBUTES, block);
-		add_tiles(4);
-		changed[0] = 0;
-		changed[1] = 0;
-		next = static_cast<uint8_t>((next + 2) & 0x0f);
-	});
+	copy_whole_block(TILES, block);
+	copy_whole_block(ATTRIBUTES, block);
+	add_tiles(4);
+	changed[0] = 0;
+	changed[1] = 0;
+	next = static_cast<uint8_t>((next + 2) & 0x0f);
 	return true;
 }
 
@@ -320,7 +312,7 @@ bool TileQueue::queue_changed_block()
 // To the BG map's column at wBGPtr
 void TileQueue::copy_queued_column(const uint8_t *queue)
 {
-	uint16_t bg = mem_.bg_pointer();
+	uint16_t bg = blocks_state_.bg_pointer();
 	for (int i = 0; i < TILEMAP_HEIGHT; i++) {
 		mem_[bg] = *queue++;
 		bg = static_cast<uint16_t>(bg + TILEMAP_WIDTH);
@@ -331,27 +323,27 @@ void TileQueue::copy_queued_column(const uint8_t *queue)
 
 void TileQueue::draw_room()
 {
-	const uint16_t top = mem_.block_y(), left = mem_.block_x();
-	mem_.backup_block_point() = mem_.block_point();
-	uint8_t &columns = mem_.draw_room_width_loop_var();
+	const uint16_t top = blocks_state_.block_y(), left = blocks_state_.block_x();
+	blocks_state_.backup_block_point() = blocks_state_.block_point();
+	uint8_t &columns = room_.draw_room_width_loop_var();
 	for (columns = TILEMAP_WIDTH; columns; --columns) {
 		queue_addresses(block_bg_ptr(gb_), TILEMAP_HEIGHT, tile_below);
 		const uint16_t block = block_at_pos();
-		const bool right_half = mem_.block_x().lo() & 0x08;
+		const bool right_half = blocks_state_.block_x().lo() & 0x08;
 		queue_tall_column_of(TILES, block, right_half);
-		map_sram(mem_.block_ptr_bank());
+		map_sram(blocks_state_.block_ptr_bank());
 		queue_tall_column_of(ATTRIBUTES, block, right_half);
 
-		copy_queued_column(&mem_.bg_map_tile_vram0_queue());
+		copy_queued_column(&vblank_.bg_map_tile_vram0_queue());
 		display_.use_vram(1);
-		copy_queued_column(&mem_.bg_map_tile_vram1_queue());
+		copy_queued_column(&vblank_.bg_map_tile_vram1_queue());
 		display_.use_vram(0);
-		mem_.bg_map_address_queue_size() = 0;
-		mem_.bg_map_tile_queue_size() = 0;
-		mem_.block_x() = static_cast<uint16_t>(mem_.block_x() + 8);
+		vblank_.bg_map_address_queue_size() = 0;
+		vblank_.bg_map_tile_queue_size() = 0;
+		blocks_state_.block_x() = static_cast<uint16_t>(blocks_state_.block_x() + 8);
 	}
-	mem_.block_y() = top;
-	mem_.block_x() = left;
+	blocks_state_.block_y() = top;
+	blocks_state_.block_x() = left;
 }
 
 // ---- The V-Blank's copy ----
@@ -382,12 +374,12 @@ void TileQueue::write_jump(uint8_t *at, uint16_t to)
 
 void TileQueue::build_vblank_code()
 {
-	uint8_t *at = &mem_.vblank_func() + 0x10;
-	if (const uint8_t size = mem_.bg_map_tile_queue_size()) {
-		write_jump(write_copies(at, size), ADDR_ProcessLevelTileQueue_VRAM1);
-		at = write_copies(&mem_.vblank_func_extended(), mem_.bg_map_tile_queue_size());
+	uint8_t *at = &vblank_.vblank_func() + 0x10;
+	if (const uint8_t size = vblank_.bg_map_tile_queue_size()) {
+		write_jump(write_copies(at, size), rom::PROCESS_LEVEL_TILE_QUEUE_VRAM1);
+		at = write_copies(&vblank_.vblank_func_extended(), vblank_.bg_map_tile_queue_size());
 	}
-	write_jump(at, ADDR_ClearLevelTileQueue);
+	write_jump(at, rom::CLEAR_LEVEL_TILE_QUEUE);
 }
 
 void queue_scrolled_edge(GB *gb) { TileQueue(gb).queue_scrolled_edges(); }
@@ -399,8 +391,8 @@ void set_tile_queue_processing_functions(GB *gb) { TileQueue(gb).build_vblank_co
 // transfer's pending.
 uint8_t queue_changed_block(GB *gb, uint8_t last)
 {
-	const Memory mem(gb);
-	const bool nothing = !(&mem.changed_blocks())[mem.changed_blocks_next()];
+	const state::VBlank vblank(gb);
+	const bool nothing = !(&vblank.changed_blocks())[vblank.changed_blocks_next()];
 	if (!TileQueue(gb).queue_changed_block())
 		return last;
 	return nothing ? BANK_sLevelBlockObjectMap : 0;

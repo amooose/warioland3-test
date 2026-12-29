@@ -23,17 +23,17 @@ void Object::vanish_for_now()
 
 void Object::despawn()
 {
-	despawn_object(gb_, mem_.current_object());
+	despawn_object(gb_, object_.current());
 }
 
 void Object::set_block_object(uint8_t nybble)
 {
-	set_object_block(gb_, mem_.current_object(), nybble);
+	set_object_block(gb_, object_.current(), nybble);
 }
 
 void Object::collect()
 {
-	clear_object_block(gb_, mem_.current_object());
+	clear_object_block(gb_, object_.current());
 }
 
 void Object::start(uint16_t update, uint16_t frameset)

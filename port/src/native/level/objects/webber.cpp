@@ -3,13 +3,11 @@
 // its start; shaken or pounded it drops. Its mode is the substate's low
 // bits. See object.hpp.
 #include "../object.hpp"
+#include "../../data/level/objects/webber.hpp"
 
 namespace wl3::level {
 
 namespace {
-
-constexpr uint16_t UPDATE = ADDR_WebberFunc__Update;
-constexpr uint16_t WEB_GONE = ADDR_WebberProjectileFunc__Destroy;
 
 // the modes (the substate's low bits)
 enum : uint8_t {
@@ -70,38 +68,38 @@ void Webber::init()
 	substate() &= ~OBJSUBFLAG_UNINITIALISED;
 	set_sides(-16, -2);
 	set_bottom(-4);
-	var1() = mem_.cur_obj_y().lo(); // its start
-	var2() = mem_.cur_obj_y().hi();
+	var1() = object_.y().lo(); // its start
+	var2() = object_.y().hi();
 	var3() = 4; // webs before a rest
 	set_fire();
 }
 
 void Webber::set_fire()
 {
-	set_mode(FIRING, ADDR_Frameset_682b7);
+	set_mode(FIRING, frames::SET_FIRE);
 	state_duration() = 64;
 }
 
-void Webber::set_idle() { set_mode(IDLE, ADDR_Frameset_682a4); }
+void Webber::set_idle() { set_mode(IDLE, frames::SET_IDLE); }
 
 void Webber::set_return()
 {
 	substate() = (substate() & (OBJSUBFLAGS_MASK ^ OBJSUBFLAG_HDIR)) | RETURNING;
 	var3() = 5;
-	set_frameset(ADDR_Frameset_682b2);
+	set_frameset(frames::SET_RETURN);
 }
 
 void Webber::set_shake()
 {
 	set_mode(SHAKING);
 	var3() = 0;
-	set_frameset(ADDR_Frameset_682a9);
+	set_frameset(frames::SET_SHAKE);
 	state_duration() = 48;
 }
 
 bool Webber::shaken()
 {
-	if (mem_.ground_shake_counter() < 0x10)
+	if (camera_.ground_shake_counter() < 0x10)
 		return false;
 	set_shake();
 	return true;
@@ -121,11 +119,11 @@ void Webber::update()
 {
 	uint8_t s = state();
 	if (s == OBJSTATE_ATTACKED_LEFT_START) {
-		knocked(ATTACKED_RIGHT, ADDR_Frameset_682c2);
+		knocked(ATTACKED_RIGHT, frames::UPDATE);
 		return;
 	}
 	if (s == OBJSTATE_ATTACKED_RIGHT_START) {
-		knocked(ATTACKED_LEFT, ADDR_Frameset_682c5);
+		knocked(ATTACKED_LEFT, frames::UPDATE_2);
 		return;
 	}
 	if (s == OBJSTATE_VANISH_TOUCH) { // .set_smash_attacked
@@ -136,13 +134,13 @@ void Webber::update()
 		}
 		set_mode(SMASHED);
 		var3() = 0;
-		set_frameset(ADDR_Frameset_682a9);
+		set_frameset(frames::SET_SHAKE);
 		state_duration() = 48;
 		return;
 	}
 	if (s) { // hit: climbs up its thread a bit
 		state() = 0;
-		set_mode(CLIMBING, ADDR_Frameset_682d1);
+		set_mode(CLIMBING, frames::UPDATE_3);
 		state_duration() = 50;
 		flags() &= ~OBJFLAG_NO_COLLISION;
 	}
@@ -185,7 +183,7 @@ void Webber::move_vertically(bool up)
 {
 	if (flags() & OBJFLAG_STEPPED) {
 		flags() &= ~OBJFLAG_STEPPED;
-		if (!(mem_.global_counter() & 1))
+		if (!(game_.global_counter() & 1))
 			return;
 		lift_wario(up);
 	} else if (frame_duration()) { // the animation at double speed
@@ -204,7 +202,7 @@ bool Webber::landed()
 void Webber::shaking()
 {
 	if (var3() != 15) {
-		apply_y_movement(ADDR_Data_604a0);
+		apply_y_movement(moves::SHAKING);
 		if (!landed())
 			return;
 		stand_on_floor();
@@ -214,7 +212,7 @@ void Webber::shaking()
 		set_return();
 		return;
 	}
-	if (mem_.ground_shake_counter() >= 0x11)
+	if (camera_.ground_shake_counter() >= 0x11)
 		set_shake();
 }
 
@@ -224,16 +222,16 @@ void Webber::idle()
 	if (shaken())
 		return;
 	if (flags() & OBJFLAG_STEPPED) {
-		set_mode(STEPPED_ON, ADDR_Frameset_682d6);
+		set_mode(STEPPED_ON, frames::IDLE);
 		return;
 	}
-	if (mem_.global_counter() & 0x7f)
+	if (game_.global_counter() & 0x7f)
 		return;
 	if (--var3()) {
 		set_fire();
 		return;
 	}
-	set_mode(RESTING, ADDR_Frameset_682e2);
+	set_mode(RESTING, frames::IDLE_2);
 	state_duration() = 162;
 }
 
@@ -257,8 +255,8 @@ void Webber::smashed()
 	}
 	if (facing_right())
 		return;
-	bool super_jump_slam = mem_.effective_power_up() >= SUPER_JUMP_SLAM_OVERALLS;
-	apply_y_movement(super_jump_slam ? ADDR_Data_60490 : ADDR_Data_603f0);
+	bool super_jump_slam = bosses_.effective_power_up() >= SUPER_JUMP_SLAM_OVERALLS;
+	apply_y_movement(super_jump_slam ? moves::SMASHED_SUPER_JUMP_SLAM : moves::SMASHED_NOT_SUPER_JUMP_SLAM);
 	if (!landed())
 		return;
 	if (super_jump_slam) {
@@ -279,7 +277,7 @@ void Webber::firing()
 	}
 	if (state_duration() != 40)
 		return;
-	create_object_at_offset(ADDR_ObjParams_WebberProjectile);
+	create_object_at_offset(rom::OBJ_PARAMS_WEBBER_PROJECTILE);
 }
 
 void Webber::climbing()
@@ -305,7 +303,7 @@ void Webber::resting()
 	if (shaken())
 		return;
 	if (flags() & OBJFLAG_STEPPED)
-		set_mode(STEPPED_ON, ADDR_Frameset_682d6);
+		set_mode(STEPPED_ON, frames::IDLE);
 }
 
 // drifts down towards Wario until it lands or hits something
@@ -321,7 +319,7 @@ void Webber::web()
 		stand_on_floor();
 	}
 	set_update(WEB_GONE);
-	set_frameset(ADDR_Frameset_682db);
+	set_frameset(frames::WEB);
 	state_duration() = 24;
 }
 

@@ -1,4 +1,5 @@
 #include "throwable.hpp"
+#include "../../data/level/enemies/throwable.hpp"
 
 namespace wl3::level {
 
@@ -8,9 +9,9 @@ void Throwable::init()
 	set_update(kind_.update);
 	set_frameset(kind_.whole);
 	substate() &= ~OBJSUBFLAG_UNINITIALISED;
-	mem_.cur_obj_coll_box_right() = 6;
-	mem_.cur_obj_coll_box_left() = static_cast<uint8_t>(-7);
-	mem_.cur_obj_coll_box_bottom() = 0;
+	object_.coll_box_right() = 6;
+	object_.coll_box_left() = static_cast<uint8_t>(-7);
+	object_.coll_box_bottom() = 0;
 	state() = OBJSTATE_WALK; // it just sits there
 }
 
@@ -92,7 +93,7 @@ void Throwable::knock_away(Side to, uint16_t update)
 
 void Throwable::start_picked_up(Side side)
 {
-	const uint16_t steps = side == LEFT ? ADDR_Data_601c0 : ADDR_Data_601e0;
+	const uint16_t steps = side == LEFT ? tables::START_PICKED_UP_LEFT : tables::START_PICKED_UP_NOT_LEFT;
 	state() = by_side(side, OBJSTATE_PICKED_UP_LEFT, OBJSTATE_PICKED_UP_RIGHT);
 	var3() = steps >> 8;
 	var2() = steps & 0xff;
@@ -112,7 +113,7 @@ void Throwable::start_carried(Side side)
 // It faces the way Wario does
 void Throwable::carried(Side side)
 {
-	if ((mem_.direction() ? RIGHT : LEFT) == side) {
+	if ((wario_.direction() ? RIGHT : LEFT) == side) {
 		held(side);
 		return;
 	}

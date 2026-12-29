@@ -5,6 +5,7 @@
 #include "../home/system.hpp"
 #include "../overworld/prologue.hpp"
 #include "cutscene.hpp"
+#include "../data/named.hpp"
 
 namespace wl3::cutscenes {
 
@@ -78,35 +79,38 @@ const Scene *find_scene(uint8_t event)
 
 void load(GB *gb)
 {
-	Memory mem(gb, BANK_DoCutsceneFunc);
-	Routines routines(gb, BANK_DoCutsceneFunc);
-	const uint8_t event = mem.cur_event();
-	mem.lcdc_flags_to_flip() = 0;
+	const state::Progress progress(gb);
+	const state::VBlank vblank(gb);
+	const state::Game game(gb);
+	Routines routines(gb, rom::DO_CUTSCENE_FUNC_BANK);
+	const uint8_t event = progress.cur_event();
+	vblank.lcdc_flags_to_flip() = 0;
 	routines.clear_virtual_oam();
 	if (event == EVENT_PROLOGUE) {
-		mem.event_with_cutscene() = event;
+		progress.event_with_cutscene() = event;
 		overworld::Prologue(gb).load();
 		return;
 	}
 	Display(gb).use_vram(1);
-	mem.temp_bank() = BANK_Cutscenes6Gfx;
-	home::decompress(gb, ROM(gb, Cutscenes6Gfx), v1Tiles0);
+	game.temp_bank() = rom::CUTSCENES6_GFX.bank;
+	home::decompress(gb, rom::CUTSCENES6_GFX.at(gb), v1Tiles0);
 	Display(gb).use_vram(0);
-	mem.event_with_cutscene() = event;
+	progress.event_with_cutscene() = event;
 	if (const Scene *scene = find_scene(event))
 		scene->load(gb);
 	else if (event < NUM_EVENTS) // NoInitCutscene
-		mem.event_with_cutscene() = 0;
+		progress.event_with_cutscene() = 0;
 	else
 		impossible(gb);
 }
 
 void update(GB *gb)
 {
-	Memory mem(gb, BANK_DoCutsceneFunc);
+	const state::Map map(gb);
+	const state::Progress progress(gb);
 	home::process_dpad_repeat(gb);
-	++mem.scene_frames();
-	const uint8_t event = mem.event_with_cutscene();
+	++map.scene_frames();
+	const uint8_t event = progress.event_with_cutscene();
 	if (event == EVENT_PROLOGUE)
 		overworld::Prologue(gb).update();
 	else if (const Scene *scene = find_scene(event))

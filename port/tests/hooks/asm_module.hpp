@@ -142,13 +142,13 @@ protected:
 	// the play_sfx macro: a ends as the SFX's low byte
 	void play_sfx(uint16_t sfx)
 	{
-		mem_.sfx().hi() = static_cast<uint8_t>(sfx >> 8);
+		sound_.sfx().hi() = static_cast<uint8_t>(sfx >> 8);
 		cpu_.a = static_cast<uint8_t>(sfx);
-		mem_.sfx().lo() = cpu_.a;
+		sound_.sfx().lo() = cpu_.a;
 	}
 	void sramswitch(uint8_t bank)
 	{
-		mem_.sram_bank() = bank;
+		game_.sram_bank() = bank;
 		wr8(rRAMB + 0x100, bank);
 	}
 	// push af / pop af, on the real stack
@@ -169,20 +169,20 @@ protected:
 	// wDMASourceBank/Ptr = gfx, call LoadWarioGfx
 	void load_gfx(uint8_t bank, uint16_t ptr)
 	{
-		mem_.dma_source_bank() = bank;
-		mem_.dma_source_ptr().hi() = static_cast<uint8_t>(ptr >> 8);
+		vblank_.dma_source_bank() = bank;
+		vblank_.dma_source_ptr().hi() = static_cast<uint8_t>(ptr >> 8);
 		st(wDMASourcePtr + 1, static_cast<uint8_t>(ptr));
 		home::load_wario_gfx(gb_);
 	}
 	void set_oam(uint8_t bank, uint16_t ptr)
 	{
-		mem_.wario_oam_bank() = bank;
-		mem_.wario_oam_ptr().hi() = static_cast<uint8_t>(ptr >> 8);
+		wario_.oam_bank() = bank;
+		wario_.oam_ptr().hi() = static_cast<uint8_t>(ptr >> 8);
 		st(wWarioOAMPtr + 1, static_cast<uint8_t>(ptr));
 	}
 	void set_frameset(uint16_t ptr)
 	{
-		mem_.wario_frameset_ptr().hi() = static_cast<uint8_t>(ptr >> 8);
+		wario_.frameset_ptr().hi() = static_cast<uint8_t>(ptr >> 8);
 		st(wWarioFramesetPtr + 1, static_cast<uint8_t>(ptr));
 	}
 	// ld a, BANK("Wario OAM n") / ldh [hCallFuncBank], a / hcall UpdateWarioAnimation
@@ -193,24 +193,24 @@ protected:
 	// bottom -1, left -9, right 9, top -27 (a = -27)
 	void coll_box_blrt()
 	{
-		mem_.collision_box_bottom() = static_cast<uint8_t>(-1);
-		mem_.collision_box_left() = static_cast<uint8_t>(-9);
-		mem_.collision_box_right() = 9;
+		wario_.collision_box_bottom() = static_cast<uint8_t>(-1);
+		wario_.collision_box_left() = static_cast<uint8_t>(-9);
+		wario_.collision_box_right() = 9;
 		st(wCollisionBoxTop, static_cast<uint8_t>(-27));
 	}
 	// bottom -1, top -27, left -9, right 9 (a = 9)
 	void coll_box_btlr()
 	{
-		mem_.collision_box_bottom() = static_cast<uint8_t>(-1);
-		mem_.collision_box_top() = static_cast<uint8_t>(-27);
-		mem_.collision_box_left() = static_cast<uint8_t>(-9);
+		wario_.collision_box_bottom() = static_cast<uint8_t>(-1);
+		wario_.collision_box_top() = static_cast<uint8_t>(-27);
+		wario_.collision_box_left() = static_cast<uint8_t>(-9);
 		st(wCollisionBoxRight, 9);
 	}
 	void update_pos_y()
 	{
-		mem_.wario_y().hi() = mem_.pos_y().hi();
-		cpu_.a = mem_.pos_y().lo();
-		mem_.wario_y().lo() = cpu_.a;
+		wario_.y().hi() = blocks_state_.pos_y().hi();
+		cpu_.a = blocks_state_.pos_y().lo();
+		wario_.y().lo() = cpu_.a;
 		SET_HL(gb_, hYPosHi + 1);
 		SET_DE(gb_, wWarioYPos + 1);
 	}
@@ -226,8 +226,8 @@ protected:
 	// ld a, [wSFXLoopCounter] / sub 1 / ...: the sfx every reload frames
 	void sfx_loop(uint8_t reload, uint16_t sfx)
 	{
-		cpu_.a = alu_.sub(mem_.sfx_loop_counter(), 1);
-		mem_.sfx_loop_counter() = cpu_.a;
+		cpu_.a = alu_.sub(sound_.sfx_loop_counter(), 1);
+		sound_.sfx_loop_counter() = cpu_.a;
 		if (!CF)
 			return;
 		st(wSFXLoopCounter, reload);
@@ -245,16 +245,16 @@ protected:
 	}
 	void center_on_ladder()
 	{
-		cpu_.a = alu_.and_(mem_.wario_x().lo(), 0xf0);
+		cpu_.a = alu_.and_(wario_.x().lo(), 0xf0);
 		cpu_.a = alu_.add(cpu_.a, 0x08);
-		mem_.wario_x().lo() = cpu_.a;
+		wario_.x().lo() = cpu_.a;
 	}
 	// ld hl, wWarioStateCounter / inc [hl] / ld a, [hl]
 	uint8_t inc_counter()
 	{
 		SET_HL(gb_, wWarioStateCounter);
-		cpu_.a = alu_.inc(mem_.wario_state_counter());
-		mem_.wario_state_counter() = cpu_.a;
+		cpu_.a = alu_.inc(wario_.state_counter());
+		wario_.state_counter() = cpu_.a;
 		return cpu_.a;
 	}
 	bool facing_right() { return ld_and(wDirection); }
@@ -275,8 +275,8 @@ protected:
 	void reset_anim()
 	{
 		xor_a();
-		mem_.frame_duration() = 0;
-		mem_.animation_frame() = 0;
+		wario_.frame_duration() = 0;
+		wario_.animation_frame() = 0;
 	}
 	void touch_states(uint8_t t, uint8_t ca94)
 	{
@@ -286,8 +286,8 @@ protected:
 	}
 	void flip_dir()
 	{
-		cpu_.a = alu_.xor_(mem_.direction(), 0x1);
-		mem_.direction() = cpu_.a;
+		cpu_.a = alu_.xor_(wario_.direction(), 0x1);
+		wario_.direction() = cpu_.a;
 	}
 	bool flip_dir_and()
 	{
@@ -298,6 +298,11 @@ protected:
 	GB *gb_;
 	CPU &cpu_;
 	Memory mem_;
+	state::Blocks blocks_state_{gb_};
+	state::Game game_{gb_};
+	state::Sound sound_{gb_};
+	state::VBlank vblank_{gb_};
+	state::Wario wario_{gb_};
 	Routines routines_;
 	Alu alu_;
 	int code_bank_ = -1; // -1: ROM through the memory map

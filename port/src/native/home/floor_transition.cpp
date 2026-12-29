@@ -15,33 +15,35 @@ namespace wl3::home {
 // 1 if $280 <= ypos < $300
 uint8_t floor_for_y_pos(GB *gb)
 {
-	Memory mem(gb);
-	uint8_t hi = mem.wario_y().hi();
+	const state::Wario wario(gb);
+	uint8_t hi = wario.y().hi();
 	uint8_t floor = hi == 1 ? 3 : hi == 2 ? 1 : 5;
-	if (mem.wario_y().lo() < 0x80)
+	if (wario.y().lo() < 0x80)
 		floor++;
 	return floor;
 }
 
 void update_floor(GB *gb)
 {
-	Memory mem(gb);
-	mem.floor() = floor_for_y_pos(gb);
+	const state::Blocks blocks(gb);
+	blocks.floor() = floor_for_y_pos(gb);
 }
 
 void start_floor_transition(GB *gb, uint8_t floor, bool up)
 {
-	Memory mem(gb);
-	mem.floor() = floor;
+	const state::Blocks blocks(gb);
+	const state::Room room(gb);
+	const state::Camera camera(gb);
+	blocks.floor() = floor;
 	uint8_t timer = (!up && floor == 5) ? 0x68 : 0x80;
 	if (!up)
-		mem.floor_transition_timer() = timer;
-	play_sfx(mem, SFX_PIPE_EXIT);
-	mem.floor_transition_dir() = up ? FLOOR_TRANSITION_DOWN : FLOOR_TRANSITION_UP;
-	mem.is_floor_transition() = TRUE;
+		room.floor_transition_timer() = timer;
+	play_sfx(gb, SFX_PIPE_EXIT);
+	room.floor_transition_dir() = up ? FLOOR_TRANSITION_DOWN : FLOOR_TRANSITION_UP;
+	room.is_floor_transition() = TRUE;
 	if (up)
-		mem.floor_transition_timer() = timer;
-	mem.camera_room_y_scroll_limit() = 0;
+		room.floor_transition_timer() = timer;
+	camera.room_y_scroll_limit() = 0;
 }
 
 namespace {
@@ -49,11 +51,12 @@ namespace {
 // wFloor less Wario's floor, if the camera does transitions
 bool floor_delta(GB *gb, int &delta, uint8_t &floor)
 {
-	Memory mem(gb);
-	if ((mem.camera_config_flags() & CAM_SCROLLING_MASK) < CAM_TRANSITIONS)
+	const state::Camera camera(gb);
+	const state::Blocks blocks(gb);
+	if ((camera.config_flags() & CAM_SCROLLING_MASK) < CAM_TRANSITIONS)
 		return false;
 	floor = floor_for_y_pos(gb);
-	delta = mem.floor() - floor;
+	delta = blocks.floor() - floor;
 	return true;
 }
 

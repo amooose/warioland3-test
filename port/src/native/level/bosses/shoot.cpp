@@ -5,26 +5,11 @@
 // goal counters show them. And GK Tortoise's platform, and the routines
 // that move Wario along with a kick. See object.hpp.
 #include "../object_engine/shared_states.hpp"
+#include "../../data/level/bosses/shoot.hpp"
 
 namespace wl3::level {
 
 namespace {
-
-
-constexpr uint16_t START_WAIT = ADDR_ShootFunc__StartWait;
-constexpr uint16_t TAUNT = ADDR_ShootFunc__Taunt;
-constexpr uint16_t MAIN = ADDR_ShootFunc__Main;
-constexpr uint16_t BALL_FORM = ADDR_ShootFunc__BallForm;
-constexpr uint16_t DEFEAT_RISE = ADDR_ShootFunc__DefeatRise;
-constexpr uint16_t DEFEAT_SUSPEND = ADDR_ShootFunc__DefeatSuspendAndFall;
-
-constexpr uint16_t GK_MAIN = ADDR_GKTortoiseFunc__Main;
-
-constexpr uint16_t PLATFORM_MOVE_LEFT = ADDR_GKTortoisePlatformFunc__MoveLeft;
-constexpr uint16_t PLATFORM_MOVE_UP_AND_DOWN = ADDR_GKTortoisePlatformFunc__MoveUpAndDown;
-
-constexpr uint16_t SHOOT_UPDATE_SCORE = ADDR_ShootGoalCounterFunc__UpdateScore;
-constexpr uint16_t WARIO_UPDATE_SCORE = ADDR_WarioGoalCounterFunc__UpdateScore;
 
 // wShootBallState
 constexpr uint8_t SHOOTBALL_WARIO_KICKED = 5;
@@ -134,10 +119,10 @@ private:
 
 void Shoot::start()
 {
-	mem_.is_boss_battle() = TRUE;
-	stop_music2(mem_);
-	mem_.shoot_can_turn_around() = 0;
-	mem_.shoot_ball_state() = 0;
+	room_.is_boss_battle() = TRUE;
+	stop_music2(gb_);
+	bosses_.shoot_can_turn_around() = 0;
+	bosses_.shoot_ball_state() = 0;
 	flags() &= ~OBJFLAG_INVISIBLE;
 	set_update(START_WAIT);
 	substate() &= ~OBJSUBFLAG_UNINITIALISED;
@@ -145,7 +130,7 @@ void Shoot::start()
 	substate() = (substate() & OBJSUBFLAGS_MASK) | 0x5;
 	set_sides(-8, 7);
 	set_bottom(-8);
-	set_frameset(ADDR_Frameset_69f7c);
+	set_frameset(frames::START);
 	state_duration() = SHOOT_TAUNT_DURATION;
 	// 32 pixels up and 96 pixels right
 	var2() = 32;
@@ -168,7 +153,7 @@ void Shoot::set_standing()
 		substate() |= OBJSUBFLAG_VDIR;
 	else
 		substate() &= ~OBJSUBFLAG_VDIR;
-	set_frameset(right ? ADDR_Frameset_6a03a : ADDR_Frameset_6a022);
+	set_frameset(right ? frames::SET_STANDING_RIGHT : frames::SET_STANDING_LEFT);
 	state_duration() = SHOOT_IDLE_DURATION;
 	var1() = SHOOTPHASE_STANDING;
 	var2() = 1; // the jump's x speed
@@ -186,14 +171,14 @@ void Shoot::set_jumping_up(uint16_t frameset)
 void Shoot::taunt()
 {
 	// a sound every 16 frames
-	if (!(mem_.global_counter() & 0x0f))
+	if (!(game_.global_counter() & 0x0f))
 		play_sfx(SFX_0C6);
 	if (!count_down())
 		return;
 	set_update(MAIN);
 	set_interaction(OBJ_INTERACTION_SHOOT);
-	mem_.shoot_ball_state() = 0x01;
-	mem_.boss_state() = BOSS_REGULAR;
+	bosses_.shoot_ball_state() = 0x01;
+	bosses_.boss_state() = BOSS_REGULAR;
 	home::update_level_music(gb_);
 	set_standing();
 }
@@ -206,7 +191,7 @@ void Shoot::out_of_ball(bool vdir)
 		substate() |= OBJSUBFLAG_VDIR;
 	else
 		substate() &= ~OBJSUBFLAG_VDIR;
-	uint16_t frameset = facing_right() ? ADDR_Frameset_6a03a + 2 : ADDR_Frameset_6a022 + 2;
+	uint16_t frameset = facing_right() ? frames::SET_STANDING_RIGHT + 2 : frames::SET_STANDING_LEFT + 2;
 	var2() = 2; // out of the ball's x speed
 	set_jumping_up(frameset);
 }
@@ -218,14 +203,14 @@ void Shoot::interacted_with_ball_wario()
 	var3() = 0;
 	var2() = 16;
 	move_up_by_var2();
-	set_frameset(ADDR_Frameset_69ffd);
+	set_frameset(frames::INTERACTED_WITH_BALL_WARIO);
 	var1() = SHOOTPHASE_PREKICK_JUMP;
 	var2() = 1; // the pre-kick x speed
 	// Wario 16 pixels below
-	uint8_t lo = mem_.cur_obj_y().lo();
-	mem_.wario_y().lo() = static_cast<uint8_t>(lo + 16);
-	mem_.wario_y().hi() = static_cast<uint8_t>(mem_.wario_y().hi() + (lo + 16 > 0xff));
-	mem_.wario_x().lo() = mem_.cur_obj_x().lo();
+	uint8_t lo = object_.y().lo();
+	wario_.y().lo() = static_cast<uint8_t>(lo + 16);
+	wario_.y().hi() = static_cast<uint8_t>(wario_.y().hi() + (lo + 16 > 0xff));
+	wario_.x().lo() = object_.x().lo();
 	play_sfx(SFX_FAT_WALK);
 	face(RIGHT);
 	// bug (docs/ASM_BUGS.md): meant to compare the x position with 123, it compares a, the
@@ -239,7 +224,7 @@ void Shoot::interacted_with_ball_wario()
 // stomped on: curls into a ball
 void Shoot::stepped_on()
 {
-	set_frameset(ADDR_Frameset_69f5d);
+	set_frameset(frames::STEPPED_ON);
 	set_update(BALL_FORM);
 	interaction() = OBJ_INTERACTION_01;
 	set_top(-18);
@@ -281,23 +266,23 @@ void Shoot::main()
 void Shoot::still_more_goals_needed()
 {
 	bool turn = false;
-	uint8_t wario_x = mem_.wario_x().lo();
+	uint8_t wario_x = wario_.x().lo();
 	if (wario_x < 192) {
-		bool c = mem_.cur_obj_x().lo() < wario_x;
+		bool c = object_.x().lo() < wario_x;
 		turn = facing_right() ? !c : c;
 	}
 	if (!turn)
-		turn = mem_.shoot_can_turn_around();
+		turn = bosses_.shoot_can_turn_around();
 	bool right = facing_right();
 	if (turn) {
-		set_frameset(right ? ADDR_Frameset_69f40 : ADDR_Frameset_69f35);
+		set_frameset(right ? frames::STILL_MORE_GOALS_NEEDED_RIGHT : frames::STILL_MORE_GOALS_NEEDED_LEFT);
 		state_duration() = SHOOT_TURN_AROUND_DURATION;
 		var1() = SHOOTPHASE_TURNING;
-		mem_.shoot_can_turn_around() = 0;
+		bosses_.shoot_can_turn_around() = 0;
 		return;
 	}
-	set_frameset(right ? ADDR_Frameset_6a04f : ADDR_Frameset_6a037);
-	state_duration() = mem_.wario_goals() ? 2 : 25; // the jumping delay
+	set_frameset(right ? frames::STILL_MORE_GOALS_NEEDED_RIGHT_2 : frames::STILL_MORE_GOALS_NEEDED_LEFT_2);
+	state_duration() = bosses_.wario_goals() ? 2 : 25; // the jumping delay
 	var1() = SHOOTPHASE_BETWEEN_JUMPS;
 }
 
@@ -305,7 +290,7 @@ void Shoot::still_more_goals_needed()
 bool Shoot::ground_below(uint8_t offset)
 {
 	uint16_t y_pos = static_cast<uint16_t>(y() + offset);
-	mem_.pos_y() = y_pos;
+	blocks_state_.pos_y() = y_pos;
 	return landing_floor();
 }
 
@@ -315,11 +300,11 @@ void Shoot::run(uint8_t phase)
 	case SHOOTPHASE_STANDING:
 		if (!count_down())
 			return;
-		set_jumping_up(facing_right() ? ADDR_Frameset_6a043 : ADDR_Frameset_6a02b);
+		set_jumping_up(facing_right() ? frames::RUN_RIGHT : frames::RUN_LEFT);
 		return;
 	case SHOOTPHASE_JUMPING_UP:
 		if (!count_down()) {
-			apply_y_movement(ADDR_Data_603d0);
+			apply_y_movement(moves::RUN);
 			move_left_or_right();
 			return;
 		}
@@ -327,7 +312,7 @@ void Shoot::run(uint8_t phase)
 		var3() = 0;
 		return;
 	case SHOOTPHASE_JUMPING_DOWN: {
-		apply_y_movement(ADDR_Data_603e0);
+		apply_y_movement(moves::RUN_SHOOTPHASE_JUMPING_DOWN);
 		move_left_or_right();
 		look_at(y(), x());
 		if (landing_floor()) { // grounded
@@ -338,11 +323,11 @@ void Shoot::run(uint8_t phase)
 		// lands soon: the landing frames
 		uint16_t frameset;
 		if (ground_below(16))
-			frameset = facing_right() ? ADDR_Frameset_6a04c : ADDR_Frameset_6a034;
+			frameset = facing_right() ? frames::RUN_RIGHT_SHOOTPHASE_JUMPING_DOWN : frames::RUN_LEFT_SHOOTPHASE_JUMPING_DOWN;
 		else if (ground_below(32))
-			frameset = facing_right() ? ADDR_Frameset_6a049 : ADDR_Frameset_6a031;
+			frameset = facing_right() ? frames::RUN_RIGHT_SHOOTPHASE_JUMPING_DOWN_2 : frames::RUN_LEFT_SHOOTPHASE_JUMPING_DOWN_2;
 		else if (ground_below(48))
-			frameset = facing_right() ? ADDR_Frameset_6a046 : ADDR_Frameset_6a02e;
+			frameset = facing_right() ? frames::RUN_RIGHT_SHOOTPHASE_JUMPING_DOWN_3 : frames::RUN_LEFT_SHOOTPHASE_JUMPING_DOWN_3;
 		else
 			return;
 		set_frameset(frameset);
@@ -363,66 +348,66 @@ void Shoot::run(uint8_t phase)
 		return;
 	case SHOOTPHASE_PREKICK_JUMP:
 		prekick_x_movement();
-		prekick_y_movement(ADDR_Data_54000);
-		if (mem_.cur_obj_y().lo() < 224)
+		prekick_y_movement(moves::RUN_SHOOTPHASE_PREKICK_JUMP);
+		if (object_.y().lo() < 224)
 			return;
-		set_frameset(ADDR_Frameset_6a000);
+		set_frameset(frames::RUN);
 		var1() = SHOOTPHASE_PREKICK_ANIMATION;
 		var2() = 16;
 		move_down_by_var2();
 		// Shoot and Wario at y = 240, Wario at Shoot's x + 8
-		mem_.cur_obj_y().lo() = 240;
-		mem_.wario_y().lo() = 240;
-		mem_.wario_y().hi() = mem_.cur_obj_y().hi();
-		mem_.wario_x().lo() = static_cast<uint8_t>(mem_.cur_obj_x().lo() + 8);
+		object_.y().lo() = 240;
+		wario_.y().lo() = 240;
+		wario_.y().hi() = object_.y().hi();
+		wario_.x().lo() = static_cast<uint8_t>(object_.x().lo() + 8);
 		return;
 	case SHOOTPHASE_PREKICK_ANIMATION: {
 		if (frame_duration())
 			return;
-		uint8_t offset = mem_.cur_obj_frameset_offset();
+		uint8_t offset = object_.frameset_offset();
 		if (offset == 6) { // Wario 8 pixels right
-			mem_.wario_x().lo() = static_cast<uint8_t>(mem_.wario_x().lo() + 8);
+			wario_.x().lo() = static_cast<uint8_t>(wario_.x().lo() + 8);
 			play_sfx(SFX_HANG_GRAB);
 			return;
 		}
 		if (offset != 10)
 			return;
 		var1() = SHOOTPHASE_KICKING;
-		set_frameset(ADDR_Frameset_69f54);
+		set_frameset(frames::RUN_SHOOTPHASE_PREKICK_ANIMATION);
 		return;
 	}
 	case SHOOTPHASE_KICKING: {
-		if (mem_.shoot_ball_state() == SHOOTBALL_WARIO_KICKED)
+		if (bosses_.shoot_ball_state() == SHOOTBALL_WARIO_KICKED)
 			move_wario_ball_after_kick();
 		if (frame_duration())
 			return;
-		uint8_t offset = mem_.cur_obj_frameset_offset();
+		uint8_t offset = object_.frameset_offset();
 		if (offset == 4) { // kicks Wario
-			mem_.shoot_ball_state() = SHOOTBALL_WARIO_KICKED;
+			bosses_.shoot_ball_state() = SHOOTBALL_WARIO_KICKED;
 			var3() = 0;
-			mem_.auto_move_state() = 0x2 | (1 << 7);
+			wario_.auto_move_state() = 0x2 | (1 << 7);
 			play_sfx(SFX_034);
 			return;
 		}
 		if (offset != 8)
 			return;
 		var1() = SHOOTPHASE_SCORE_GOAL;
-		set_frameset(ADDR_Frameset_6a00b);
+		set_frameset(frames::RUN_SHOOTPHASE_KICKING);
 		return;
 	}
 	case SHOOTPHASE_SCORE_GOAL: {
-		if (mem_.shoot_ball_state() != SHOOTBALL_WARIO_GOAL) {
+		if (bosses_.shoot_ball_state() != SHOOTBALL_WARIO_GOAL) {
 			move_wario_ball_after_kick();
 			return;
 		}
-		if (mem_.shoot_goals() == NUM_SHOOT_GOALS_NEEDED) { // it had won
+		if (bosses_.shoot_goals() == NUM_SHOOT_GOALS_NEEDED) { // it had won
 			impossible(gb_);
 			return;
 		}
-		const uint8_t goals = ++mem_.shoot_goals();
-		mem_.auto_move_state() = 0x1 | (1 << 7);
+		const uint8_t goals = ++bosses_.shoot_goals();
+		wario_.auto_move_state() = 0x1 | (1 << 7);
 		play_sfx(SFX_0C7);
-		mem_.shoot_can_turn_around() = TRUE;
+		bosses_.shoot_can_turn_around() = TRUE;
 		substate() &= ~OBJSUBFLAG_VDIR;
 		if (goals != NUM_SHOOT_GOALS_NEEDED) {
 			still_more_goals_needed();
@@ -442,17 +427,17 @@ void Shoot::run(uint8_t phase)
 
 void Shoot::move_wario_ball_after_kick()
 {
-	if (mem_.wario_x().lo() < 237) { // Wario right
-		kicked_ball_y_offset(ADDR_Data_54010);
+	if (wario_.x().lo() < 237) { // Wario right
+		kicked_ball_y_offset(tables::MOVE_WARIO_BALL_AFTER_KICK);
 		move_wario_right(3);
 		return;
 	}
 	// in the net: Wario down to the ground
-	if (mem_.wario_y().lo() < 240) {
+	if (wario_.y().lo() < 240) {
 		move_wario_down(3);
 		return;
 	}
-	mem_.shoot_ball_state() = SHOOTBALL_WARIO_GOAL;
+	bosses_.shoot_ball_state() = SHOOTBALL_WARIO_GOAL;
 }
 
 void Shoot::prekick_x_movement()
@@ -469,7 +454,7 @@ void Shoot::prekick_x_movement()
 // moves by var2 along its vertical direction, turning at the pitch's ends
 void Shoot::move_left_or_right()
 {
-	uint8_t x_pos = mem_.cur_obj_x().lo();
+	uint8_t x_pos = object_.x().lo();
 	if (substate() & OBJSUBFLAG_VDIR) {
 		if (x_pos < 219) {
 			move_right_by_var2();
@@ -489,7 +474,7 @@ void Shoot::move_left_or_right()
 		if (facing_right())
 			return;
 	}
-	mem_.shoot_can_turn_around() = TRUE;
+	bosses_.shoot_can_turn_around() = TRUE;
 }
 
 // the next of the offsets ($80-terminated: stays on the last)
@@ -538,7 +523,7 @@ void Shoot::move_wario_up_by_neg(uint8_t b)
 void Shoot::ball_form()
 {
 	// can't be grabbed in the net
-	if (mem_.cur_obj_x().lo() >= 219)
+	if (object_.x().lo() >= 219)
 		flags() &= ~OBJFLAG_GRABBED;
 	else
 		flags() |= OBJFLAG_GRABBED;
@@ -573,26 +558,26 @@ void Shoot::stay_curled()
 	uint8_t left = var1();
 	bool wobble = false;
 	if (left == 0x12) {
-		set_frameset(ADDR_Frameset_69f93);
+		set_frameset(frames::STAY_CURLED);
 		play_sfx(SFX_0B7);
 	} else if (left > 0x12) {
 		if (left == 0x64) {
-			set_frameset(ADDR_Frameset_69f66);
+			set_frameset(frames::STAY_CURLED_2);
 			wobble = true;
 		} else if (left < 0x64) {
 			wobble = true;
 		}
 	}
-	if (wobble && !(mem_.global_counter() & 0x0f))
+	if (wobble && !(game_.global_counter() & 0x0f))
 		play_sfx(SFX_06A);
-	apply_y_movement_loop(ADDR_Data_60e40);
+	apply_y_movement_loop(moves::STAY_CURLED);
 }
 
 void Shoot::bump(Side to)
 {
 	no_actions_for(15);
 	state() = by_side(to, OBJSTATE_WOBBLE_LEFT, OBJSTATE_WOBBLE_RIGHT);
-	set_frameset(ADDR_Frameset_69f5d);
+	set_frameset(frames::STEPPED_ON);
 	state_duration() = 4;
 	var2() = 2;
 	var3() = 0;
@@ -607,13 +592,13 @@ void Shoot::kick(Side to)
 		substate() &= ~OBJSUBFLAG_VDIR;
 	state() = by_side(to, OBJSTATE_ATTACKED_RIGHT, OBJSTATE_ATTACKED_LEFT);
 	var3() = 0;
-	var2() = mem_.cur_obj_y().lo() < 216 ? 4 : 2;
-	set_frameset(to == RIGHT ? ADDR_Frameset_69f9f : ADDR_Frameset_69fa4);
+	var2() = object_.y().lo() < 216 ? 4 : 2;
+	set_frameset(to == RIGHT ? frames::KICK_RIGHT : frames::KICK_NOT_RIGHT);
 }
 
 void Shoot::set_defeated()
 {
-	set_frameset(ADDR_Frameset_69f8a);
+	set_frameset(frames::SET_DEFEATED);
 	state_duration() = SHOOT_DEFEAT_RISE_DURATION;
 	set_update(DEFEAT_RISE);
 	state() = OBJSTATE_48;
@@ -627,9 +612,9 @@ void Shoot::set_defeated()
 // kicked: rolls along by var2, turning at the pitch's ends
 void Shoot::ball_move()
 {
-	uint8_t x_pos = mem_.cur_obj_x().lo();
+	uint8_t x_pos = object_.x().lo();
 	if (substate() & OBJSUBFLAG_VDIR) {
-		if (mem_.cur_obj_y().lo() >= 208) { // in the net
+		if (object_.y().lo() >= 208) { // in the net
 			if (x_pos < 243)
 				move_right_by_var2();
 			return;
@@ -646,7 +631,7 @@ void Shoot::ball_move()
 		}
 		substate() |= OBJSUBFLAG_VDIR;
 	}
-	mem_.shoot_can_turn_around() = TRUE;
+	bosses_.shoot_can_turn_around() = TRUE;
 	play_sfx(SFX_01A);
 }
 
@@ -655,29 +640,29 @@ void Shoot::curl_up()
 	state() = OBJSTATE_WALK;
 	var3() = 0;
 	// the ball's duration ($100, or 160 for the last goal)
-	var1() = mem_.wario_goals() < 2 ? 0 : 160;
-	set_frameset(ADDR_Frameset_69f5d);
+	var1() = bosses_.wario_goals() < 2 ? 0 : 160;
+	set_frameset(frames::STEPPED_ON);
 	stay_curled();
 }
 
 void Shoot::kicked()
 {
 	no_actions();
-	if (mem_.shoot_can_turn_around()) {
-		mem_.shoot_can_turn_around() = FALSE;
-		set_frameset(ADDR_Frameset_69f5d);
+	if (bosses_.shoot_can_turn_around()) {
+		bosses_.shoot_can_turn_around() = FALSE;
+		set_frameset(frames::STEPPED_ON);
 	}
 	ball_move();
-	apply_y_movement(var2() == 4 ? ADDR_Data_60e70 : ADDR_Data_60e20);
-	if (mem_.cur_obj_y().lo() < 240)
+	apply_y_movement(var2() == 4 ? tables::KICKED_VAR2 : tables::KICKED_NOT_VAR2);
+	if (object_.y().lo() < 240)
 		return;
-	mem_.cur_obj_y().lo() = 240;
-	if (mem_.shoot_ball_state() == 0x04) {
-		if (mem_.wario_goals() == NUM_WARIO_GOALS_NEEDED) {
+	object_.y().lo() = 240;
+	if (bosses_.shoot_ball_state() == 0x04) {
+		if (bosses_.wario_goals() == NUM_WARIO_GOALS_NEEDED) {
 			set_defeated();
 			return;
 		}
-		mem_.shoot_ball_state() = 0x01;
+		bosses_.shoot_ball_state() = 0x01;
 		return_to_regular_form();
 		return;
 	}
@@ -685,19 +670,19 @@ void Shoot::kicked()
 		state() = OBJSTATE_WOBBLE_RIGHT_START;
 		return;
 	}
-	if (mem_.cur_obj_x().lo() < 219) {
+	if (object_.x().lo() < 219) {
 		state() = OBJSTATE_WOBBLE_LEFT_START;
 		return;
 	}
 	// in the net: a goal
 	state() = OBJSTATE_SPECIAL_1;
-	mem_.shoot_ball_state() = 0x02;
+	bosses_.shoot_ball_state() = 0x02;
 	play_sfx(SFX_0C7);
-	if (mem_.wario_goals() != NUM_WARIO_GOALS_NEEDED) {
-		if (++mem_.wario_goals() == NUM_WARIO_GOALS_NEEDED)
-			stop_music2(mem_);
+	if (bosses_.wario_goals() != NUM_WARIO_GOALS_NEEDED) {
+		if (++bosses_.wario_goals() == NUM_WARIO_GOALS_NEEDED)
+			stop_music2(gb_);
 	}
-	set_frameset(ADDR_Frameset_69f9a);
+	set_frameset(frames::KICKED);
 }
 
 // Until GK Tortoise throws him back
@@ -705,24 +690,24 @@ void Shoot::in_net()
 {
 	no_actions();
 	flags() &= ~OBJFLAG_GRABBED;
-	if (mem_.shoot_ball_state() != 0x04)
+	if (bosses_.shoot_ball_state() != 0x04)
 		return;
-	set_frameset(ADDR_Frameset_69fa4);
+	set_frameset(frames::KICK_NOT_RIGHT);
 	state() = OBJSTATE_ATTACKED_RIGHT;
 	substate() &= ~OBJSUBFLAG_VDIR;
 	var3() = 0;
-	var2() = mem_.wario_goals() == NUM_WARIO_GOALS_NEEDED ? 0x01 : 0x03;
+	var2() = bosses_.wario_goals() == NUM_WARIO_GOALS_NEEDED ? 0x01 : 0x03;
 }
 
 void Shoot::defeat_rise()
 {
 	no_actions();
 	if (!count_down()) {
-		apply_y_movement(ADDR_Data_60e90);
+		apply_y_movement(moves::DEFEAT_RISE);
 		return;
 	}
 	var3() = 0;
-	set_frameset(ADDR_Frameset_69f6f);
+	set_frameset(frames::DEFEAT_RISE);
 	state_duration() = SHOOT_DEFEAT_SUSPENDED_DURATION;
 	set_update(DEFEAT_SUSPEND);
 }
@@ -731,7 +716,7 @@ void Shoot::defeat_suspend()
 {
 	no_actions();
 	if (!state_duration()) { // falls
-		apply_y_movement(ADDR_Data_60ea0);
+		apply_y_movement(moves::DEFEAT_SUSPEND);
 		return;
 	}
 	if (!count_down())
@@ -777,7 +762,7 @@ void Shoot::run_ball(uint8_t which)
 	case OBJSTATE_29:
 		state() = OBJSTATE_SPECIAL_1;
 		flags() &= ~OBJFLAG_GRABBED;
-		set_frameset(ADDR_Frameset_69f5d);
+		set_frameset(frames::STEPPED_ON);
 		return;
 	case OBJSTATE_SPECIAL_1: in_net(); return;
 	case OBJSTATE_WALK: stay_curled(); return;
@@ -826,7 +811,7 @@ void Shoot::update_score(uint16_t goals, bool shoot)
 	case 3:
 		frame() = 0x3e;
 		if (shoot)
-			mem_.boss_state() = 0;
+			bosses_.boss_state() = 0;
 		return;
 	}
 }
@@ -840,7 +825,7 @@ void GKTortoise::start()
 	substate() &= ~OBJSUBFLAG_UNINITIALISED;
 	substate() |= OBJSUBFLAG_UNK_4;
 	set_sides(-6, 5);
-	set_frameset(ADDR_Frameset_69fed);
+	set_frameset(frames::START_2);
 	var1() = GK_WAITING;
 	// 64 pixels right and 16 pixels down
 	var2() = 64;
@@ -851,17 +836,17 @@ void GKTortoise::start()
 
 void GKTortoise::set_ducking()
 {
-	set_frameset(ADDR_Frameset_6a017);
+	set_frameset(frames::SET_DUCKING);
 	var1() = GK_DUCKING;
 	set_top(-10);
 }
 
 void GKTortoise::main()
 {
-	if (mem_.transformation())
+	if (wario_.transformation())
 		no_actions();
 	// ducks when Shoot kicks Wario towards the net
-	if (mem_.shoot_ball_state() == SHOOTBALL_WARIO_KICKED && var1() != GK_DUCKING) {
+	if (bosses_.shoot_ball_state() == SHOOTBALL_WARIO_KICKED && var1() != GK_DUCKING) {
 		set_ducking();
 		return;
 	}
@@ -870,8 +855,8 @@ void GKTortoise::main()
 
 void GKTortoise::catch_ball()
 {
-	mem_.shoot_ball_state() = 0x07;
-	set_frameset(ADDR_Frameset_69fba);
+	bosses_.shoot_ball_state() = 0x07;
+	set_frameset(frames::CATCH_BALL);
 	var1() = GK_CARRY_WARIO;
 	set_top(-20);
 	play_sfx(SFX_FAT_WALK);
@@ -882,16 +867,16 @@ void GKTortoise::catch_ball()
 // position: an object as far off.
 ObjectSlot GKTortoise::shoot()
 {
-	if (ObjectSlot shoot = mem_.active_object(SHOOT))
+	if (ObjectSlot shoot = object_.active(SHOOT))
 		return shoot;
-	const ObjectSlot last = mem_.object_slot(NUM_OBJECTS - 1);
-	return mem_.object(static_cast<uint16_t>(last.addr() + (last.id() == SHOOT ? OBJ_FLAGS + 1 : OBJ_ID) - OBJ_Y_POS));
+	const ObjectSlot last = object_.slot(NUM_OBJECTS - 1);
+	return object_.at(static_cast<uint16_t>(last.addr() + (last.id() == SHOOT ? OBJ_FLAGS + 1 : OBJ_ID) - OBJ_Y_POS));
 }
 
 // stops the first active Shoot's actions for 8 frames
 void GKTortoise::stop_shoot()
 {
-	if (ObjectSlot shoot = mem_.active_object(SHOOT))
+	if (ObjectSlot shoot = object_.active(SHOOT))
 		shoot.action() = (1 << NO_ACTIONS_F) | 8;
 }
 
@@ -910,14 +895,14 @@ void GKTortoise::wario_to(int dy, int dx)
 {
 	uint16_t y_pos = static_cast<uint16_t>(y() + dy);
 	uint16_t x_pos = static_cast<uint16_t>(x() + dx);
-	mem_.wario_y() = y_pos;
-	mem_.wario_x() = x_pos;
+	wario_.y() = y_pos;
+	wario_.x() = x_pos;
 }
 
 void GKTortoise::stand_back()
 {
 	state() = 0;
-	set_frameset(ADDR_Frameset_69fcf);
+	set_frameset(frames::STAND_BACK);
 	var1() = GK_STOOD_BACK;
 	set_top(-10);
 	flags() |= OBJFLAG_NO_COLLISION;
@@ -925,7 +910,7 @@ void GKTortoise::stand_back()
 
 void GKTortoise::reset()
 {
-	set_frameset(ADDR_Frameset_69fa9);
+	set_frameset(frames::RESET);
 	var1() = GK_WATCHING;
 	state() = 0;
 	set_top(-20);
@@ -934,19 +919,19 @@ void GKTortoise::reset()
 
 void GKTortoise::meet()
 {
-	if (mem_.shoot_ball_state() == 0x02) {
-		mem_.shoot_ball_state() = 0x03;
-		set_frameset(ADDR_Frameset_69fba);
+	if (bosses_.shoot_ball_state() == 0x02) {
+		bosses_.shoot_ball_state() = 0x03;
+		set_frameset(frames::CATCH_BALL);
 		var1() = GK_CARRY_SHOOT;
 		return;
 	}
-	mem_.cur_obj_action() = 0;
+	object_.action() = 0;
 	uint8_t s = state();
 	if (!s)
 		return;
 	if (s == OBJSTATE_SPECIAL_3) { // grabs Wario
 		state() = 0;
-		set_frameset(ADDR_Frameset_69ff2);
+		set_frameset(frames::MEET);
 		var1() = GK_THROW_WARIO;
 		play_sfx(SFX_FAT_WALK);
 		wario_to(-16, -11);
@@ -958,9 +943,9 @@ void GKTortoise::meet()
 	}
 	// grabs Shoot
 	state() = 0;
-	set_frameset(ADDR_Frameset_69ff2);
+	set_frameset(frames::MEET);
 	var1() = GK_THROW_SHOOT;
-	mem_.shoot_ball_state() = 0x03;
+	bosses_.shoot_ball_state() = 0x03;
 	play_sfx(SFX_FAT_WALK);
 	stop_shoot();
 	shoot_to(-16, -11);
@@ -971,7 +956,7 @@ bool GKTortoise::frame_ended(uint8_t &offset)
 {
 	if (frame_duration())
 		return false;
-	offset = mem_.cur_obj_frameset_offset();
+	offset = object_.frameset_offset();
 	return true;
 }
 
@@ -985,12 +970,12 @@ void GKTortoise::run(uint8_t phase)
 			return;
 		flags() = 0;
 		set_block_object(0x08);
-		mem_.boss_state() = BOSS_DEFEATED;
+		bosses_.boss_state() = BOSS_DEFEATED;
 		home::update_level_music(gb_);
-		mem_.is_boss_battle() = 0;
+		room_.is_boss_battle() = 0;
 		return;
 	case GK_DUCKING:
-		offset = mem_.cur_obj_frameset_offset();
+		offset = object_.frameset_offset();
 		if (offset == 10) {
 			if (frame_duration())
 				return;
@@ -1000,12 +985,12 @@ void GKTortoise::run(uint8_t phase)
 		if (offset < 6)
 			return;
 		// a delay if Wario's still not in the net
-		if (mem_.shoot_ball_state() == SHOOTBALL_WARIO_GOAL)
+		if (bosses_.shoot_ball_state() == SHOOTBALL_WARIO_GOAL)
 			return;
 		frame_duration() = 16;
 		return;
 	case GK_WAITING:
-		if (mem_.shoot_ball_state()) {
+		if (bosses_.shoot_ball_state()) {
 			reset();
 			return;
 		}
@@ -1015,11 +1000,11 @@ void GKTortoise::run(uint8_t phase)
 		meet();
 		return;
 	case GK_STOOD_BACK:
-		if (mem_.shoot_ball_state() != 0x02 && (state() & 0xfe)) {
+		if (bosses_.shoot_ball_state() != 0x02 && (state() & 0xfe)) {
 			stand_back();
 			return;
 		}
-		if (mem_.cur_obj_frameset_offset() != 0x0c || frame_duration())
+		if (object_.frameset_offset() != 0x0c || frame_duration())
 			return;
 		reset();
 		return;
@@ -1029,7 +1014,7 @@ void GKTortoise::run(uint8_t phase)
 			stand_back();
 			return;
 		}
-		if (mem_.cur_obj_frameset_offset() != 0x06 || frame_duration())
+		if (object_.frameset_offset() != 0x06 || frame_duration())
 			return;
 		reset();
 		return;
@@ -1044,7 +1029,7 @@ void GKTortoise::run(uint8_t phase)
 			wario_to(-16, -11);
 			return;
 		case 6:
-			mem_.auto_move_state() = 0;
+			wario_.auto_move_state() = 0;
 			no_actions_for(15);
 			play_sfx(SFX_067);
 			return;
@@ -1069,15 +1054,15 @@ void GKTortoise::run(uint8_t phase)
 			shoot_to(-0x10, -0x0b);
 			return;
 		case 0x10:
-			mem_.shoot_ball_state() = 0x04;
+			bosses_.shoot_ball_state() = 0x04;
 			play_sfx(SFX_067);
 			return;
 		case 0x14:
-			if (mem_.wario_goals() != NUM_WARIO_GOALS_NEEDED) {
+			if (bosses_.wario_goals() != NUM_WARIO_GOALS_NEEDED) {
 				reset();
 				return;
 			}
-			set_frameset(ADDR_Frameset_6a00e);
+			set_frameset(frames::RUN_2);
 			state_duration() = 180;
 			var1() = GK_DEFEATED;
 			set_top(-10);
@@ -1095,7 +1080,7 @@ void GKTortoise::run(uint8_t phase)
 			shoot_to(-16, -11);
 			return;
 		case 6:
-			mem_.shoot_ball_state() = 0x04;
+			bosses_.shoot_ball_state() = 0x04;
 			play_sfx(SFX_067);
 			return;
 		case 10:
@@ -1117,8 +1102,8 @@ void GKTortoise::run(uint8_t phase)
 			wario_to(-0x10, -0x0b);
 			return;
 		case 0x10:
-			mem_.shoot_ball_state() = 0x01;
-			mem_.auto_move_state() = 0;
+			bosses_.shoot_ball_state() = 0x01;
+			wario_.auto_move_state() = 0;
 			play_sfx(SFX_067);
 			return;
 		case 0x14:
@@ -1140,7 +1125,7 @@ void GKTortoise::platform()
 	set_update(PLATFORM_MOVE_LEFT);
 	substate() = (substate() & ~OBJSUBFLAG_UNINITIALISED) | OBJSUBFLAG_UNK_4;
 	set_sides(-6, 5);
-	set_frameset(ADDR_Frameset_69fdc);
+	set_frameset(frames::PLATFORM);
 	state_duration() = 32;
 	var1() = 60;
 	// 64 pixels right and 16 pixels down

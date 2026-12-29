@@ -21,7 +21,7 @@ using namespace wario;
 
 void update_wario_states_group3(GB *gb)
 {
-	const uint8_t state = Memory(gb).wario_state();
+	const uint8_t state = state::Wario(gb).state();
 	switch (state) {
 	case WST_ON_FIRE: OnFire(gb).update_running(); return;
 	case WST_ON_FIRE_AIRBORNE: OnFire(gb).update_running_airborne(); return;

@@ -5,6 +5,7 @@
 #pragma once
 
 #include "../routines.hpp"
+#include "../data/golf/golf.hpp"
 
 namespace wl3::golf {
 
@@ -29,7 +30,7 @@ public:
 // What the golf screens share: the machine, and the golf objects.
 class GolfScreen {
 public:
-	explicit GolfScreen(GB *gb) : gb_(gb), mem_(gb, BANK_VBlank_1c84e0), routines_(gb, BANK_VBlank_1c84e0) {}
+	explicit GolfScreen(GB *gb) : gb_(gb), mem_(gb, tables::GOLF_SCREEN), routines_(gb, tables::GOLF_SCREEN) {}
 
 protected:
 	GolfObject object(int n) const { return GolfObject(gb_, static_cast<uint16_t>(wGolfObj1 + (n - 1) * 8)); } // 1 to 5
@@ -46,6 +47,12 @@ protected:
 
 	GB *gb_;
 	Memory mem_;
+	state::Animation animation_{gb_};
+	state::Game game_{gb_};
+	state::Golf golf_{gb_};
+	state::Input input_{gb_};
+	state::Progress progress_{gb_};
+	state::Screen screen_{gb_};
 	Display display_{gb_};
 	Routines routines_;
 };
@@ -159,6 +166,7 @@ private:
 	bool animate_special_text();
 	void set_coin_sprites(); // Func_1c9fbd
 	void set_attrmap_dma();
+	state::Sprites sprites_state_{gb_};
 };
 
 } // namespace wl3::golf

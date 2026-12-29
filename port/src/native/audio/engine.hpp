@@ -84,13 +84,13 @@ private:
 	Track track(int n) const { return Track(gb_, static_cast<uint16_t>(wTracks + n * TRACK_STRUCT_LENGTH)); } // one per sound generator
 	Tempo tempo(bool sfx) const
 	{
-		return sfx ? Tempo{mem_.sfx_base_tempo(), mem_.sfx_tempo_mult(), mem_.sfx_tempo(), mem_.sfx_beat()} :
-			Tempo{mem_.music_base_tempo(), mem_.music_tempo_mult(), mem_.music_tempo(), mem_.music_beat()};
+		return sfx ? Tempo{audio_.sfx_base_tempo(), audio_.sfx_tempo_mult(), audio_.sfx_tempo(), audio_.sfx_beat()} :
+			Tempo{audio_.music_base_tempo(), audio_.music_tempo_mult(), audio_.music_tempo(), audio_.music_beat()};
 	}
 
 	// The channel and track being worked on (wCurChannelPtr, wCurTrackPtr).
-	Channel cur_channel() const { return Channel(gb_, mem_.cur_channel_ptr()); }
-	Track cur_track() const { return Track(gb_, mem_.cur_track_ptr()); }
+	Channel cur_channel() const { return Channel(gb_, audio_.cur_channel_ptr()); }
+	Track cur_track() const { return Track(gb_, audio_.cur_track_ptr()); }
 
 	// Stepping through channels and tracks, keeping the original's cursors.
 	void set_channels(Channel first, uint8_t count);
@@ -170,6 +170,7 @@ private:
 
 	GB *gb_;
 	Memory mem_;
+	state::Audio audio_{gb_};
 	SoundChip chip_{gb_};
 };
 

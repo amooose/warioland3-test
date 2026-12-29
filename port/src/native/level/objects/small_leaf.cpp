@@ -1,15 +1,11 @@
 // The small leaf (small_leaf.asm): a one-way platform that wilts once
 // Wario's stood on it, then comes back. See object.hpp.
 #include "../object_engine/shared_states.hpp"
+#include "../../data/level/objects/small_leaf.hpp"
 
 namespace wl3::level {
 
 namespace {
-
-constexpr uint16_t REGROWN = ADDR_SmallLeafFunc__Update4;
-constexpr uint16_t IDLE = ADDR_SmallLeafFunc__Update1;
-constexpr uint16_t WILTING = ADDR_SmallLeafFunc__Update2;
-constexpr uint16_t GONE = ADDR_SmallLeafFunc__Update3;
 
 class SmallLeaf : public SharedStates {
 public:
@@ -40,7 +36,7 @@ void SmallLeaf::init()
 void SmallLeaf::reset()
 {
 	set_update(IDLE);
-	set_frameset(ADDR_Frameset_68a9f);
+	set_frameset(frames::RESET);
 }
 
 void SmallLeaf::regrown()
@@ -70,7 +66,7 @@ void SmallLeaf::idle()
 	if (!(flags() & OBJFLAG_STEPPED))
 		return;
 	flags() &= ~OBJFLAG_STEPPED;
-	set_frameset(ADDR_Frameset_68aa8);
+	set_frameset(frames::IDLE);
 	state_duration() = 40;
 	set_update(WILTING);
 }
@@ -95,7 +91,7 @@ void SmallLeaf::gone()
 	if (!count_down())
 		return;
 	flags() &= ~OBJFLAG_INVISIBLE;
-	set_frameset(ADDR_Frameset_68abb);
+	set_frameset(frames::GONE);
 	state_duration() = 40;
 	set_update(REGROWN);
 }

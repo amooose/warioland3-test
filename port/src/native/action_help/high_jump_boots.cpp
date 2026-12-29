@@ -1,19 +1,20 @@
 // The High Jump Boots demonstration; see demo.hpp.
 #include "demo.hpp"
+#include "../data/action_help/high_jump_boots.hpp"
 
 namespace wl3::action_help {
 
 void HighJumpBootsDemo::run()
 {
 	run_state();
-	if (mem_.action_help_blacked_out())
+	if (action_help_.blacked_out())
 		return;
 	MenuObject block = object(5);
-	if (!mem_.action_help_frozen()) {
+	if (!action_help_.frozen()) {
 		animate_object(block);
 		animate_object(enemy());
 		animate_wario(0x05);
-		wario().animation_ended() = mem_.obj_anim_was_reset();
+		wario().animation_ended() = action_help_.obj_anim_was_reset();
 	}
 	load_object_sprite(block);
 	load_object_sprite(enemy());
@@ -39,7 +40,7 @@ uint8_t HighJumpBootsDemo::jump_by(uint16_t table, Step step)
 
 void HighJumpBootsDemo::run_state()
 {
-	switch (mem_.action_help_state()) {
+	switch (action_help_.state()) {
 	case 0: init_demo(); break;
 	case 1:
 		if (timer_done())
@@ -96,7 +97,7 @@ void HighJumpBootsDemo::run_state()
 		break;
 	case 21:
 		--object(5).x();
-		jump_by(ADDR_JumpVelTable_HighJump, Step::Next);
+		jump_by(rom::JUMP_VEL_TABLE_HIGH_JUMP, Step::Next);
 		if (wario_var() < 0x18)
 			break;
 		clear_buttons();
@@ -122,7 +123,7 @@ void HighJumpBootsDemo::start()
 	show_initial_wario_walk();
 	show_dright();
 	show_paragoom_walk();
-	init_object(object(5), 0x40, 0xe8, ADDR_Frameset_1e6b99, ADDR_OAM_1e697c, BANK_OAM_1e697c, false);
+	init_object(object(5), 0x40, 0xe8, frames::START, sprites::START.addr, sprites::START.bank, false);
 	load_pals_without_water();
 	next_state();
 }
@@ -130,7 +131,7 @@ void HighJumpBootsDemo::start()
 void HighJumpBootsDemo::rise()
 {
 	--object(5).x();
-	jump_by(ADDR_JumpVelTable_HighJump, Step::Next);
+	jump_by(rom::JUMP_VEL_TABLE_HIGH_JUMP, Step::Next);
 	if (wario_var() < 0x18)
 		return;
 	clear_buttons();
@@ -141,7 +142,7 @@ void HighJumpBootsDemo::rise()
 void HighJumpBootsDemo::high_jump_up()
 {
 	object(5).x() -= 2;
-	if (jump_by(ADDR_JumpVelTable_HighJump, Step::Current) < 0x10)
+	if (jump_by(rom::JUMP_VEL_TABLE_HIGH_JUMP, Step::Current) < 0x10)
 		return;
 	land_on_top(false);
 }
@@ -163,7 +164,7 @@ void HighJumpBootsDemo::land_on_top(bool dright)
 void HighJumpBootsDemo::jump_down()
 {
 	--object(5).x();
-	if (jump_by(ADDR_JumpVelTable_HighJump, Step::NextCapped) < 0x40)
+	if (jump_by(rom::JUMP_VEL_TABLE_HIGH_JUMP, Step::NextCapped) < 0x40)
 		return;
 	wario().y() = 0x40;
 	clear_dpad();
@@ -175,7 +176,7 @@ void HighJumpBootsDemo::jump_down()
 void HighJumpBootsDemo::jump_on_paragoom()
 {
 	--enemy().x();
-	jump_by(ADDR_JumpVelTable_Normal, Step::Next);
+	jump_by(rom::JUMP_VEL_TABLE_NORMAL.addr, Step::Next);
 	if (wario_var() < 0x18 || wario().y() < 0x34)
 		return;
 	show_dleft();
@@ -192,7 +193,7 @@ void HighJumpBootsDemo::bounce_back()
 		++block_x;
 		++enemy().x();
 	}
-	jump_by(ADDR_JumpVelTable_Normal, Step::Next);
+	jump_by(rom::JUMP_VEL_TABLE_NORMAL.addr, Step::Next);
 	if (wario_var() < 0x18)
 		return;
 	clear_buttons();
@@ -202,7 +203,7 @@ void HighJumpBootsDemo::bounce_back()
 
 void HighJumpBootsDemo::jump_on_block()
 {
-	if (jump_by(ADDR_JumpVelTable_Normal, Step::Next) < 0x10)
+	if (jump_by(rom::JUMP_VEL_TABLE_NORMAL.addr, Step::Next) < 0x10)
 		return;
 	land_on_top(true);
 }
@@ -224,7 +225,7 @@ void HighJumpBootsDemo::smash_paragoom()
 {
 	--enemy().x();
 	--object(5).x();
-	if (jump_by(ADDR_JumpVelTable_Normal, Step::NextCapped) < 0x34)
+	if (jump_by(rom::JUMP_VEL_TABLE_NORMAL.addr, Step::NextCapped) < 0x34)
 		return;
 	wario().y() = 0x30;
 	show_dleft();
@@ -238,7 +239,7 @@ void HighJumpBootsDemo::bounce_up()
 {
 	++enemy().x();
 	++object(5).x();
-	jump_by(ADDR_JumpVelTable_Normal, Step::Next);
+	jump_by(rom::JUMP_VEL_TABLE_NORMAL.addr, Step::Next);
 	if (wario_var() < 0x18)
 		return;
 	clear_buttons();
@@ -250,7 +251,7 @@ void HighJumpBootsDemo::bounce_on()
 {
 	enemy().x() += 2;
 	object(5).x() += 2;
-	if (jump_by(ADDR_JumpVelTable_Normal, Step::Next) < 0x10)
+	if (jump_by(rom::JUMP_VEL_TABLE_NORMAL.addr, Step::Next) < 0x10)
 		return;
 	wario().y() = 0x10;
 	wario_var() = 0x0e;
@@ -263,7 +264,7 @@ void HighJumpBootsDemo::fall()
 		hide_block_debris(object(4));
 	}
 	++object(5).x();
-	if (jump_by(ADDR_JumpVelTable_Normal, Step::NextCapped) < 0x40)
+	if (jump_by(rom::JUMP_VEL_TABLE_NORMAL.addr, Step::NextCapped) < 0x40)
 		return;
 	wario().y() = 0x40;
 	clear_dpad();
@@ -291,7 +292,7 @@ void HighJumpBootsDemo::land_after_jump()
 void HighJumpBootsDemo::jump_off()
 {
 	object(5).x() -= 2;
-	uint8_t y = jump_by(ADDR_JumpVelTable_Normal, Step::NextCapped);
+	uint8_t y = jump_by(rom::JUMP_VEL_TABLE_NORMAL.addr, Step::NextCapped);
 	if (static_cast<uint8_t>(y + 0x20) < 0x60)
 		return;
 	wario().y() = 0x40;

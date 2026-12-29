@@ -3,12 +3,13 @@
 #pragma once
 
 #include "level_part.hpp"
+#include "../data/named.hpp"
 
 namespace wl3::level {
 
 class RoomAnimation : public LevelPart {
 public:
-	explicit RoomAnimation(GB *gb) : LevelPart(gb, BANK_LoadRoomGfx) {}
+	explicit RoomAnimation(GB *gb) : LevelPart(gb, rom::LOAD_ROOM_GFX_BANK) {}
 
 	void start_tiles(); // the group in wAnimatedTilesGroup
 	void start_palettes(); // the cycle in wRoomPalCycle

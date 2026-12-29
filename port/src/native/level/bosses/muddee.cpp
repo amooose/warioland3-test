@@ -4,27 +4,11 @@
 // until hit enough; then the turtle resurfaces. And the turtles: platforms
 // that swim right, carrying Wario. See object.hpp.
 #include "../object.hpp"
+#include "../../data/level/bosses/muddee.hpp"
 
 namespace wl3::level {
 
 namespace {
-
-
-constexpr uint16_t HIDDEN = ADDR_MuddeeFunc__Func_5564e;
-constexpr uint16_t SURFACING = ADDR_MuddeeFunc__Func_55676;
-constexpr uint16_t LURKING = ADDR_MuddeeFunc__Func_55696;
-constexpr uint16_t LEAPING = ADDR_MuddeeFunc__Func_556f0;
-constexpr uint16_t FIGHTING = ADDR_MuddeeFunc__Func_55711;
-constexpr uint16_t DEFEATED = ADDR_MuddeeFunc__Func_55ba7;
-
-constexpr uint16_t T1_WAITING = ADDR_Turtle1Func__Func_55c7d;
-constexpr uint16_t T1_SWIMMING = ADDR_Turtle1Func__Func_55c91;
-constexpr uint16_t T1_STOPPED = ADDR_Turtle1Func__Func_55cdd;
-constexpr uint16_t T1_DIVING = ADDR_Turtle1Func__Func_55cf9;
-constexpr uint16_t T1_UNDER = ADDR_Turtle1Func__Func_55d18;
-constexpr uint16_t T1_RESURFACING = ADDR_Turtle1Func__Func_55d4c;
-constexpr uint16_t TC_SWIMMING = ADDR_TurtleCommonFunc__Func_55d90;
-constexpr uint16_t TC_STOPPED = ADDR_TurtleCommonFunc__Func_55de0;
 
 class Muddee : public Object {
 public:
@@ -95,7 +79,7 @@ void Muddee::start()
 	substate() = (substate() & OBJSUBFLAGS_MASK) | 0x05;
 	set_sides(-8, 7);
 	set_bottom(7);
-	set_frameset(ADDR_Frameset_69d73);
+	set_frameset(frames::START);
 	state_duration() = 60;
 	var2() = 112;
 	move_right_by_var2();
@@ -108,11 +92,11 @@ void Muddee::hidden()
 {
 	no_actions();
 	flicker();
-	if (mem_.muddee_ambush_state() != 1)
+	if (bosses_.muddee_ambush_state() != 1)
 		return;
-	mem_.is_boss_battle() = TRUE;
+	room_.is_boss_battle() = TRUE;
 	set_update(SURFACING);
-	copy_and_apply_ob_pals(ADDR_Pals_55e46, mem_.ob_pals(6), 1, 6);
+	copy_and_apply_ob_pals(pals::HIDDEN, screen_.ob_pals(6), 1, 6);
 }
 
 void Muddee::surfacing()
@@ -122,7 +106,7 @@ void Muddee::surfacing()
 	if (!count_down())
 		return;
 	set_update(LURKING);
-	set_frameset(ADDR_Frameset_69d85);
+	set_frameset(frames::SURFACING);
 	var3() = 0;
 }
 
@@ -131,18 +115,18 @@ void Muddee::lurking()
 {
 	no_actions();
 	flicker();
-	if (mem_.wario_x().hi() >= 0x09 && mem_.wario_x().lo() >= 0x40)
+	if (wario_.x().hi() >= 0x09 && wario_.x().lo() >= 0x40)
 		return;
-	uint8_t dy = static_cast<uint8_t>(screen_y() - mem_.wario_screen_y_pos());
+	uint8_t dy = static_cast<uint8_t>(screen_y() - wario_.screen_y_pos());
 	if (dy < 0x48 || dy >= 0x96)
 		return;
 	set_update(LEAPING);
-	set_frameset(ADDR_Frameset_69cf2);
+	set_frameset(frames::LURKING);
 	var3() = 0;
 	flags() &= ~OBJFLAG_INVISIBLE;
-	mem_.boss_state() = BOSS_REGULAR;
+	bosses_.boss_state() = BOSS_REGULAR;
 	home::update_level_music(gb_);
-	mem_.muddee_hit_state() = 0;
+	bosses_.muddee_hit_state() = 0;
 	spawn_stingers();
 }
 
@@ -150,7 +134,7 @@ void Muddee::leaping()
 {
 	no_actions();
 	if (var3() != 14) {
-		apply_y_movement(ADDR_Data_60d30);
+		apply_y_movement(moves::LEAPING);
 		return;
 	}
 	set_update(FIGHTING);
@@ -179,7 +163,7 @@ void Muddee::fighting()
 		}
 		set_interaction(type);
 	}
-	uint8_t hit_state = mem_.muddee_hit_state();
+	uint8_t hit_state = bosses_.muddee_hit_state();
 	if (!hit_state) {
 		switch (var1()) {
 		case 0: swim_up(); return;
@@ -199,14 +183,14 @@ void Muddee::fighting()
 		return;
 	}
 	play_sfx(SFX_VANISH);
-	mem_.muddee_hit_state() = 0x02;
+	bosses_.muddee_hit_state() = 0x02;
 	uint8_t type = interaction();
 	if (type == 0x48)
-		set_frameset(ADDR_Frameset_69d48);
+		set_frameset(frames::FIGHTING);
 	else if (type == 0x47)
-		set_frameset(ADDR_Frameset_69d4d);
+		set_frameset(frames::FIGHTING_2);
 	else
-		set_frameset(facing_right() ? ADDR_Frameset_69d52 : ADDR_Frameset_69d57);
+		set_frameset(facing_right() ? frames::FIGHTING_RIGHT : frames::FIGHTING_LEFT);
 	state_duration() = 60;
 	var3() = 0;
 	decrement_boss_hits();
@@ -222,7 +206,7 @@ void Muddee::hit()
 			return;
 		if ((substate() & 0x0f) != 0x02)
 			return;
-		set_frameset(ADDR_Frameset_69d6a);
+		set_frameset(frames::HIT);
 		state_duration() = 40;
 		var1() = 20;
 		set_update(DEFEATED);
@@ -234,18 +218,18 @@ void Muddee::hit()
 		var3() = 0;
 		flags() |= OBJFLAG_PRIORITY;
 		set_block_object(0x07);
-		stop_music2(mem_);
-		mem_.muddee_ambush_state() = 2;
+		stop_music2(gb_);
+		bosses_.muddee_ambush_state() = 2;
 		return;
 	}
 	look_at(y(), x());
 	landing_floor();
-	if (!mem_.is_in_water_or_sand()) {
-		apply_y_movement(ADDR_Data_60d40);
+	if (!wario_.is_in_water_or_sand()) {
+		apply_y_movement(moves::HIT);
 		return;
 	}
-	mem_.muddee_hit_state() = 0;
-	set_frameset(ADDR_Frameset_69dc0);
+	bosses_.muddee_hit_state() = 0;
+	set_frameset(frames::HIT_2);
 	state_duration() = 44;
 	var1() = 4;
 	play_sfx(SFX_083);
@@ -287,11 +271,11 @@ void Muddee::swim_vertically(bool up)
 
 bool Muddee::wario_left() const
 {
-	uint8_t hi = mem_.cur_obj_x().hi();
-	uint8_t w_hi = mem_.wario_x().hi();
+	uint8_t hi = object_.x().hi();
+	uint8_t w_hi = wario_.x().hi();
 	if (w_hi != hi)
 		return w_hi < hi;
-	return mem_.wario_x().lo() < static_cast<uint8_t>(mem_.cur_obj_x().lo());
+	return wario_.x().lo() < static_cast<uint8_t>(object_.x().lo());
 }
 
 void Muddee::next(uint8_t move, uint16_t frameset, uint8_t offset)
@@ -303,14 +287,14 @@ void Muddee::next(uint8_t move, uint16_t frameset, uint8_t offset)
 void Muddee::spawn_stingers()
 {
 	play_sfx(SFX_0B2);
-	create_object_here(ADDR_ObjParams_MuddeeStinger1);
-	create_object_here(ADDR_ObjParams_MuddeeStinger2);
+	create_object_here(rom::OBJ_PARAMS_MUDDEE_STINGER1);
+	create_object_here(rom::OBJ_PARAMS_MUDDEE_STINGER2);
 }
 
 // up to Wario's height
 void Muddee::swim_up()
 {
-	if (!waited(ADDR_Frameset_69d04))
+	if (!waited(frames::SWIM_UP))
 		return;
 	pos_to_h(-0x1c, 0);
 	if (!ceiling() && !level_with_wario()) {
@@ -318,32 +302,32 @@ void Muddee::swim_up()
 		return;
 	}
 	if (wario_left())
-		next(0x02, ADDR_Frameset_69d16, 0x0e);
+		next(0x02, frames::SWIM_UP_2, 0x0e);
 	else
-		next(0x03, ADDR_Frameset_69d2f, 0x0e);
+		next(0x03, frames::SWIM_UP_3, 0x0e);
 }
 
 // down to Wario's height
 void Muddee::swim_down()
 {
-	if (!waited(ADDR_Frameset_69cf2))
+	if (!waited(frames::LURKING))
 		return;
 	pos_to_h(0x30, 0);
 	landing_floor();
-	if (!mem_.is_in_water_or_sand() && !level_with_wario()) {
+	if (!wario_.is_in_water_or_sand() && !level_with_wario()) {
 		swim_vertically(false);
 		return;
 	}
 	if (wario_left())
-		next(0x02, ADDR_Frameset_69d2f, 0x02);
+		next(0x02, frames::SWIM_UP_3, 0x02);
 	else
-		next(0x03, ADDR_Frameset_69d16, 0x02);
+		next(0x03, frames::SWIM_UP_2, 0x02);
 }
 
 // to a wall, then up or down
 void Muddee::swim_side(bool right)
 {
-	if (!waited(right ? ADDR_Frameset_69cfb : ADDR_Frameset_69d0d))
+	if (!waited(right ? frames::SWIM_SIDE_LEFT : frames::SWIM_SIDE_RIGHT))
 		return;
 	pos_to_h(0, right ? 0x18 : -0x18);
 	if (!solid()) {
@@ -351,16 +335,16 @@ void Muddee::swim_side(bool right)
 		return;
 	}
 	if (above_wario())
-		next(0x01, right ? ADDR_Frameset_69d2f : ADDR_Frameset_69d16, 0x14);
+		next(0x01, right ? frames::SWIM_UP_3 : frames::SWIM_UP_2, 0x14);
 	else
-		next(0x00, right ? ADDR_Frameset_69d16 : ADDR_Frameset_69d2f, 0x08);
+		next(0x00, right ? frames::SWIM_UP_2 : frames::SWIM_UP_3, 0x08);
 }
 
 void Muddee::stop()
 {
 	if (!count_down())
 		return;
-	set_frameset(ADDR_Frameset_69d85);
+	set_frameset(frames::SURFACING);
 	var1() = 5;
 	var2() = 8;
 	move_down_by_var2();
@@ -379,20 +363,20 @@ void Muddee::sink()
 // along the floor under Wario, then more stingers
 void Muddee::follow()
 {
-	uint8_t lo = mem_.cur_obj_x().lo(), hi = mem_.cur_obj_x().hi();
+	uint8_t lo = object_.x().lo(), hi = object_.x().hi();
 	uint16_t y_pos = static_cast<uint16_t>(y() - 0x40);
-	mem_.pos_y() = y_pos;
-	uint8_t w_hi = mem_.wario_x().hi(), w_lo = mem_.wario_x().lo();
+	blocks_state_.pos_y() = y_pos;
+	uint8_t w_hi = wario_.x().hi(), w_lo = wario_.x().lo();
 	int dir = w_hi < hi ? -1 : w_hi > hi ? 1 : w_lo < lo ? -1 : w_lo > lo ? 1 : 0;
 	if (!dir) {
-		set_frameset(ADDR_Frameset_69d04);
+		set_frameset(frames::SWIM_UP);
 		var1() = 7;
 		var3() = 0;
 		spawn_stingers();
 		return;
 	}
 	uint16_t x_pos = static_cast<uint16_t>(x() + (dir > 0 ? 0x08 : -0x08));
-	mem_.pos_x() = x_pos;
+	blocks_state_.pos_x() = x_pos;
 	if (solid())
 		return;
 	move_slowly(dir > 0 ? RIGHT : LEFT);
@@ -401,7 +385,7 @@ void Muddee::follow()
 void Muddee::charge_start()
 {
 	if (var3() != 14) {
-		apply_y_movement(ADDR_Data_60d30);
+		apply_y_movement(moves::LEAPING);
 		return;
 	}
 	if ((substate() & 0x0f) != 0x03) {
@@ -422,16 +406,16 @@ void Muddee::charge()
 		substate() |= 1 << 6;
 	else
 		substate() &= ~(1 << 6);
-	set_frameset(left ? ADDR_Frameset_69d8e : ADDR_Frameset_69da7);
+	set_frameset(left ? frames::CHARGE_LEFT : frames::CHARGE_RIGHT);
 }
 
 // round the pool, bouncing off walls, floor and surface; three laps of
 // frames, then a pause
 void Muddee::charging()
 {
-	if (var3() != 255 && !frame_duration() && mem_.cur_obj_frameset_offset() == 0x18 && ++var3() == 3) {
+	if (var3() != 255 && !frame_duration() && object_.frameset_offset() == 0x18 && ++var3() == 3) {
 		var3() = 255;
-		set_frameset(ADDR_Frameset_69cf2);
+		set_frameset(frames::LURKING);
 		state_duration() = 60;
 		return;
 	}
@@ -462,7 +446,7 @@ void Muddee::charging()
 	} else {
 		pos_to_h(0x30, 0);
 		landing_floor();
-		if (!mem_.is_in_water_or_sand()) {
+		if (!wario_.is_in_water_or_sand()) {
 			move_down_slowly();
 			return;
 		}
@@ -482,13 +466,13 @@ void Muddee::defeated()
 			play_sfx(SFX_0A3);
 		return;
 	}
-	apply_y_movement(ADDR_Data_60180);
+	apply_y_movement(moves::DEFEATED);
 	move(other(facing()));
 }
 
 void Muddee::sfx_0c1()
 {
-	if (!(mem_.global_counter() & 0x0f))
+	if (!(game_.global_counter() & 0x0f))
 		play_sfx(SFX_0C1);
 }
 
@@ -497,26 +481,26 @@ void Muddee::swim_sfx()
 {
 	uint8_t round = substate() & 0x0f;
 	uint8_t mask = round == 0x05 ? 0x1f : round == 0x04 ? 0x0f : 0x07;
-	if (!(mem_.global_counter() & mask))
+	if (!(game_.global_counter() & mask))
 		play_sfx(SFX_085);
 }
 
 void Muddee::set_frameset_raw(uint16_t frameset, uint8_t offset, uint8_t duration)
 {
-	mem_.current_object().frameset_ptr() = frameset;
+	object_.current().frameset_ptr() = frameset;
 	frame_duration() = 0;
-	mem_.cur_obj_frameset_offset() = offset;
+	object_.frameset_offset() = offset;
 	state_duration() = duration;
 }
 
 bool Muddee::level_with_wario() const
 {
-	return (screen_y() & 0xf8) == (static_cast<uint8_t>(mem_.wario_screen_y_pos() - 0x10) & 0xf8);
+	return (screen_y() & 0xf8) == (static_cast<uint8_t>(wario_.screen_y_pos() - 0x10) & 0xf8);
 }
 
 void Muddee::flicker()
 {
-	if (mem_.global_counter() & 0x03)
+	if (game_.global_counter() & 0x03)
 		flags() &= ~(1 << 4);
 	else
 		flags() |= 1 << 4;
@@ -526,13 +510,13 @@ void Turtle::init_box()
 {
 	set_sides(-11, 10);
 	set_bottom(4);
-	set_frameset(ADDR_Frameset_69d5c);
+	set_frameset(frames::BOX);
 }
 
 // the turtle Muddee hides under
 void Turtle::start1()
 {
-	mem_.muddee_ambush_state() = 0;
+	bosses_.muddee_ambush_state() = 0;
 	flags() &= ~OBJFLAG_INVISIBLE;
 	set_update(T1_WAITING);
 	substate() = (substate() & ~OBJSUBFLAG_UNINITIALISED) | OBJSUBFLAG_UNK_4;
@@ -546,12 +530,12 @@ void Turtle::start1()
 void Turtle::start2()
 {
 	flags() &= ~OBJFLAG_INVISIBLE;
-	set_update(ADDR_TurtleCommonFunc);
+	set_update(rom::TURTLE_COMMON_FUNC);
 	substate() &= ~OBJSUBFLAG_UNINITIALISED;
 	init_box();
 	var2() = 16;
 	move_up_by_var2();
-	if (mem_.active_object(TURTLE1))
+	if (object_.active(TURTLE1))
 		flags() = 0;
 }
 
@@ -580,7 +564,7 @@ void Turtle::swimming1()
 {
 	one_way_platform();
 	paddle_sfx();
-	if (!(mem_.global_counter() & 1))
+	if (!(game_.global_counter() & 1))
 		return;
 	if (!count_down()) {
 		move_right();
@@ -588,7 +572,7 @@ void Turtle::swimming1()
 		return;
 	}
 	set_update(T1_STOPPED);
-	set_frameset(ADDR_Frameset_69d65);
+	set_frameset(frames::SWIMMING1);
 	state_duration() = 60;
 	play_sfx(SFX_0CA);
 }
@@ -601,7 +585,7 @@ void Turtle::stopped1()
 	state_duration() = 40;
 	var1() = 64;
 	set_update(T1_DIVING);
-	mem_.muddee_ambush_state() = 1;
+	bosses_.muddee_ambush_state() = 1;
 }
 
 void Turtle::diving()
@@ -623,9 +607,9 @@ void Turtle::diving()
 void Turtle::under()
 {
 	no_actions();
-	if (mem_.muddee_ambush_state() != 2)
+	if (bosses_.muddee_ambush_state() != 2)
 		return;
-	set_frameset(ADDR_Frameset_69d5c);
+	set_frameset(frames::BOX);
 	state_duration() = 60;
 	var1() = 64;
 	set_update(T1_RESURFACING);
@@ -636,21 +620,21 @@ void Turtle::under()
 void Turtle::resurfacing()
 {
 	one_way_platform();
-	if (!(mem_.global_counter() & 1))
+	if (!(game_.global_counter() & 1))
 		return;
 	if (state_duration()) {
 		if (!count_down())
 			return;
-		mem_.boss_state() = BOSS_DEFEATED;
+		bosses_.boss_state() = BOSS_DEFEATED;
 		home::update_level_music(gb_);
-		mem_.is_boss_battle() = 0;
+		room_.is_boss_battle() = 0;
 		return;
 	}
 	if (--var1()) {
 		move_up();
 		return;
 	}
-	set_update(ADDR_TurtleCommonFunc);
+	set_update(rom::TURTLE_COMMON_FUNC);
 	flags() &= ~(1 << 5);
 }
 
@@ -659,11 +643,11 @@ void Turtle::swimming()
 {
 	one_way_platform();
 	paddle_sfx();
-	if (!(mem_.global_counter() & 1))
+	if (!(game_.global_counter() & 1))
 		return;
 	uint16_t x_pos = static_cast<uint16_t>(x() + 0x30);
-	mem_.pos_y() = y();
-	mem_.pos_x() = x_pos;
+	blocks_state_.pos_y() = y();
+	blocks_state_.pos_x() = x_pos;
 	if (solid()) {
 		set_update(TC_STOPPED);
 		return;
@@ -674,7 +658,7 @@ void Turtle::swimming()
 
 void Turtle::paddle_sfx()
 {
-	if (!frame_duration() && mem_.cur_obj_frameset_offset() == 0x04)
+	if (!frame_duration() && object_.frameset_offset() == 0x04)
 		play_sfx(SFX_084);
 }
 

@@ -3,12 +3,11 @@
 // shakes, and is knocked down by a ground pound (or out, with the super
 // jump slam overalls). See object.hpp.
 #include "../object.hpp"
+#include "../../data/level/objects/futamogu.hpp"
 
 namespace wl3::level {
 
 namespace {
-
-constexpr uint16_t UPDATE = ADDR_FutamoguFunc__Update;
 
 class Futamogu : public Object {
 public:
@@ -36,9 +35,9 @@ void Futamogu::init()
 	flags() &= ~OBJFLAG_INVISIBLE;
 	set_update(UPDATE);
 	substate() &= ~OBJSUBFLAG_UNINITIALISED;
-	set_frameset(ADDR_Frameset_68319);
-	var1() = mem_.cur_obj_y().lo(); // its start
-	var2() = mem_.cur_obj_y().hi();
+	set_frameset(frames::INIT);
+	var1() = object_.y().lo(); // its start
+	var2() = object_.y().hi();
 	set_sides(-21, 5);
 	set_bottom(4);
 }
@@ -61,7 +60,7 @@ void Futamogu::update()
 		fall();
 	else if ((s & 0xfe) == OBJSTATE_ATTACKED_LEFT_START) { // .Attacked
 		state() = OBJSTATE_ATTACKED_LEFT;
-		set_frameset(ADDR_Frameset_68351);
+		set_frameset(frames::UPDATE);
 		state_duration() = 16;
 	} else
 		set_idle();
@@ -69,19 +68,19 @@ void Futamogu::update()
 
 bool Futamogu::at_start()
 {
-	return mem_.cur_obj_y().lo() == var1() && mem_.cur_obj_y().hi() == var2();
+	return object_.y().lo() == var1() && object_.y().hi() == var2();
 }
 
 void Futamogu::set_shake()
 {
 	state() = OBJSTATE_ATTACKED_LEFT;
-	set_frameset(ADDR_Frameset_68348);
+	set_frameset(frames::SET_SHAKE);
 	state_duration() = 32;
 }
 
 void Futamogu::set_idle()
 {
-	set_frameset(ADDR_Frameset_68319);
+	set_frameset(frames::INIT);
 	flags() &= ~OBJFLAG_NO_COLLISION;
 	state() = 0;
 }
@@ -89,26 +88,26 @@ void Futamogu::set_idle()
 // at its start, annoyed when stood on; else climbs back
 void Futamogu::idle()
 {
-	if (mem_.ground_shake_counter() >= 0x10) {
+	if (camera_.ground_shake_counter() >= 0x10) {
 		set_shake();
 		return;
 	}
 	if (!at_start()) {
 		state() = OBJSTATE_SPECIAL_3;
 		face(LEFT);
-		set_frameset(ADDR_Frameset_68336);
+		set_frameset(frames::IDLE);
 		return;
 	}
 	if (!(flags() & OBJFLAG_STEPPED))
 		return;
 	state() = OBJSTATE_SPECIAL_2;
-	set_frameset(ADDR_Frameset_68343);
+	set_frameset(frames::IDLE_2);
 }
 
 // a pixel a frame (half that, with Wario on it)
 void Futamogu::climb()
 {
-	if (mem_.ground_shake_counter() >= 0x10) {
+	if (camera_.ground_shake_counter() >= 0x10) {
 		set_shake();
 		return;
 	}
@@ -118,7 +117,7 @@ void Futamogu::climb()
 	}
 	if (flags() & OBJFLAG_STEPPED) {
 		flags() &= ~OBJFLAG_STEPPED;
-		if (!(mem_.global_counter() & 1))
+		if (!(game_.global_counter() & 1))
 			return;
 		move_wario_up(1);
 		home::handle_upwards_floor_transition(gb_);
@@ -146,7 +145,7 @@ void Futamogu::pounded()
 	}
 	state() = OBJSTATE_3A;
 	var3() = 0;
-	set_frameset(ADDR_Frameset_68348);
+	set_frameset(frames::SET_SHAKE);
 	state_duration() = 48;
 }
 
@@ -159,8 +158,8 @@ void Futamogu::fall()
 	}
 	if (facing_right())
 		return;
-	bool super_jump_slam = mem_.effective_power_up() >= SUPER_JUMP_SLAM_OVERALLS;
-	apply_y_movement(super_jump_slam ? ADDR_Data_60490 : ADDR_Data_603f0);
+	bool super_jump_slam = bosses_.effective_power_up() >= SUPER_JUMP_SLAM_OVERALLS;
+	apply_y_movement(super_jump_slam ? moves::FALL_SUPER_JUMP_SLAM : moves::FALL_NOT_SUPER_JUMP_SLAM);
 	look_at(y(), x());
 	if (!landing_floor())
 		return;

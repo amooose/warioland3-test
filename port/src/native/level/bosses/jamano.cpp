@@ -6,34 +6,11 @@
 // the skulls. See object.hpp.
 #include "../object.hpp"
 #include "../object_engine/shared_states.hpp"
+#include "../../data/level/bosses/jamano.hpp"
 
 namespace wl3::level {
 
 namespace {
-
-
-constexpr uint16_t REVEAL = ADDR_JamanoFunc__Func_54d7d;
-constexpr uint16_t STARTING = ADDR_JamanoFunc__Func_54daa;
-constexpr uint16_t IDLE = ADDR_JamanoFunc__Func_54e0a;
-constexpr uint16_t FIGHTING = ADDR_JamanoFunc__Func_54e10;
-constexpr uint16_t HAMMERLESS = ADDR_JamanoFunc__Func_54f9d;
-constexpr uint16_t STOPPING = ADDR_JamanoFunc__Func_5507b;
-constexpr uint16_t STOPPED = ADDR_JamanoFunc__Func_55097;
-constexpr uint16_t HAT_LOSS = ADDR_JamanoFunc__Func_550b3;
-constexpr uint16_t HATLESS = ADDR_JamanoFunc__Func_550db;
-constexpr uint16_t FALLING = ADDR_JamanoFunc__Func_550ff;
-
-constexpr uint16_t HAT_FLYING = ADDR_JamanoHatFunc__Func_55125;
-constexpr uint16_t PLATFORM_UPDATE = ADDR_HatPlatformFunc__Func_55194;
-constexpr uint16_t SPAWNER_UPDATE = ADDR_SkullSpawnerFunc__Func_5522c;
-
-constexpr uint16_t SKULL_WAITING = ADDR_SkullFunc__Func_5529f;
-constexpr uint16_t SKULL_DELAY = ADDR_SkullFunc__Func_552ba;
-constexpr uint16_t SKULL_FLYING_OUT = ADDR_SkullFunc__Func_552d4;
-constexpr uint16_t SKULL_AT_EDGE = ADDR_SkullFunc__Func_5531c;
-constexpr uint16_t SKULL_CIRCLING = ADDR_SkullFunc__Func_55347;
-constexpr uint16_t SKULL_KNOCKED_RIGHT = ADDR_SkullFunc__Func_55396;
-constexpr uint16_t SKULL_KNOCKED_LEFT = ADDR_SkullFunc__Func_553a0;
 
 class Jamano : public Object {
 public:
@@ -100,20 +77,20 @@ private:
 	void fall(); // .asm_553a8
 };
 
-bool fight_on(Memory mem) { return mem.jamano_skulls_out() || mem.doll_boy_hammer_range(); }
+bool fight_on(GB *gb) { return state::Bosses(gb).jamano_skulls_out() || state::Bosses(gb).doll_boy_hammer_range(); }
 
 } // namespace
 
 void Jamano::start()
 {
-	mem_.is_boss_battle() = TRUE;
-	stop_music2(mem_);
+	room_.is_boss_battle() = TRUE;
+	stop_music2(gb_);
 	flags() &= ~OBJFLAG_INVISIBLE;
 	set_update(REVEAL);
 	substate() &= ~OBJSUBFLAG_UNINITIALISED;
 	set_sides(-4, 3);
 	set_bottom(6);
-	set_frameset(ADDR_Frameset_69ce9);
+	set_frameset(frames::START);
 	state_duration() = 255;
 	var2() = 8;
 	move_left_by_var2();
@@ -125,10 +102,10 @@ void Jamano::reveal()
 {
 	no_actions();
 	if (state_duration() == 192)
-		play_music2(mem_, MUSIC_BOSS_REVEAL);
+		play_music2(gb_, MUSIC_BOSS_REVEAL);
 	if (!count_down())
 		return;
-	set_frameset(ADDR_Frameset_69cdb);
+	set_frameset(frames::REVEAL);
 	state_duration() = 255;
 	set_update(STARTING);
 }
@@ -137,10 +114,10 @@ void Jamano::starting()
 {
 	no_actions();
 	if (state_duration() == 48)
-		stop_music2(mem_);
+		stop_music2(gb_);
 	if (!count_down())
 		return;
-	mem_.boss_state() = BOSS_REGULAR;
+	bosses_.boss_state() = BOSS_REGULAR;
 	home::update_level_music(gb_);
 	flags() |= 1 << 7;
 	set_update(FIGHTING);
@@ -148,40 +125,40 @@ void Jamano::starting()
 	var1() = 0;
 	var2() = 0;
 	var3() = 0;
-	mem_.jamano_skulls_out() = 0;
+	bosses_.jamano_skulls_out() = 0;
 	bool right = left_of_wario();
 	if (right)
 		substate() |= 1 << 7;
 	else
 		substate() &= ~(1 << 7);
 	state() = right ? 0x5b : 0x5a;
-	set_frameset(right ? ADDR_Frameset_69ca1 : ADDR_Frameset_69c1c);
+	set_frameset(right ? frames::STARTING_RIGHT : frames::STARTING_LEFT);
 }
 
 // flies back and forth (state $5a left, $5b right), turning at walls and
 // when Wario's passed, bobbing
 void Jamano::fighting()
 {
-	if (!(mem_.global_counter() & 1)) {
+	if (!(game_.global_counter() & 1)) {
 		flags() &= ~(1 << 4);
 		return;
 	}
 	flags() |= 1 << 4;
-	if (!mem_.doll_boy_hammer_range()) {
+	if (!bosses_.doll_boy_hammer_range()) {
 		set_update(HAMMERLESS);
 		flags() &= ~OBJFLAG_INVISIBLE;
-		set_frameset(ADDR_Frameset_69ce0);
+		set_frameset(frames::FIGHTING);
 		state_duration() = 160;
-		stop_music2(mem_);
+		stop_music2(gb_);
 		return;
 	}
 	uint8_t s = state();
 	bool left = s == OBJSTATE_5A;
 	if (!left && s != OBJSTATE_5B) {
-		uint16_t frameset = (substate() & (1 << 7)) ? ADDR_Frameset_69c7a : ADDR_Frameset_69c92;
+		uint16_t frameset = (substate() & (1 << 7)) ? frames::FIGHTING_2 : frames::FIGHTING_3;
 		flags() &= ~OBJFLAG_INVISIBLE;
 		set_update(IDLE);
-		stop_music2(mem_);
+		stop_music2(gb_);
 		set_frameset(frameset);
 		return;
 	}
@@ -196,7 +173,7 @@ void Jamano::fighting()
 	if (turn) {
 		state() = left ? 0x5b : 0x5a;
 	} else {
-		apply_x_movement_loop(left ? ADDR_Data_60c80 : ADDR_Data_60c20);
+		apply_x_movement_loop(left ? moves::FIGHTING_LEFT : moves::FIGHTING_RIGHT);
 	}
 	bob();
 }
@@ -204,8 +181,8 @@ void Jamano::fighting()
 uint8_t Jamano::wall_ahead(bool right)
 {
 	uint16_t x_pos = static_cast<uint16_t>(x() + (right ? 0x08 : -0x08));
-	mem_.pos_y() = y();
-	mem_.pos_x() = x_pos;
+	blocks_state_.pos_y() = y();
+	blocks_state_.pos_x() = x_pos;
 	return solid();
 }
 
@@ -237,7 +214,7 @@ void Jamano::bob()
 			up = false;
 		}
 	}
-	apply_y_movement_loop(up ? ADDR_Data_60c80 : ADDR_Data_60c20);
+	apply_y_movement_loop(up ? moves::FIGHTING_LEFT : moves::FIGHTING_RIGHT);
 }
 
 void Jamano::face_y()
@@ -254,9 +231,9 @@ void Jamano::face_wario()
 	if (state_duration()) {
 		if (!count_down())
 			return;
-		hammer_frame(mem_.doll_boy_hammer_range(), mem_.current_object());
+		hammer_frame(bosses_.doll_boy_hammer_range(), object_.current());
 		frame_duration() = 0;
-		mem_.cur_obj_frameset_offset() = 0;
+		object_.frameset_offset() = 0;
 		return;
 	}
 	bool right = left_of_wario();
@@ -266,7 +243,7 @@ void Jamano::face_wario()
 		substate() |= 1 << 7;
 	else
 		substate() &= ~(1 << 7);
-	set_frameset(right ? ADDR_Frameset_69c92 : ADDR_Frameset_69c7a);
+	set_frameset(right ? frames::FIGHTING_3 : frames::FIGHTING_2);
 	state_duration() = 20;
 	play_sfx(SFX_0BC);
 }
@@ -279,7 +256,7 @@ void Jamano::hammerless()
 		--state_duration();
 	} else if (screen_x() == 0x58) {
 		set_update(STOPPING);
-		set_frameset(ADDR_Frameset_69c40);
+		set_frameset(frames::HAMMERLESS);
 		state_duration() = 40;
 		play_sfx(SFX_0BD);
 		return;
@@ -328,11 +305,11 @@ bool Jamano::step(uint16_t then, uint16_t frameset)
 // the hat flies off
 void Jamano::hat_loss()
 {
-	if (!step(HATLESS, ADDR_Frameset_69c4f))
+	if (!step(HATLESS, frames::HAT_LOSS))
 		return;
 	var2() = 15;
 	move_up_by_var2();
-	create_object_at_offset(ADDR_ObjParams_JamanoHat);
+	create_object_at_offset(rom::OBJ_PARAMS_JAMANO_HAT);
 }
 
 void Jamano::hatless()
@@ -350,7 +327,7 @@ void Jamano::hatless()
 void Jamano::falling()
 {
 	no_actions();
-	apply_y_movement(ADDR_Data_60d20);
+	apply_y_movement(moves::FALLING);
 }
 
 // the hammer's frameset by the range, and the side it faces
@@ -371,16 +348,16 @@ void Jamano::hammer_frame(uint8_t range, ObjectSlot hammer)
 // the active Jamano's hammer, unless it's turning
 void Jamano::find_jamano()
 {
-	if (mem_.jamano_skulls_out())
+	if (bosses_.jamano_skulls_out())
 		return;
-	ObjectSlot jamano = mem_.active_object(JAMANO);
+	ObjectSlot jamano = object_.active(JAMANO);
 	if (jamano && !jamano.state_duration())
-		hammer_frame(mem_.doll_boy_hammer_range(), jamano);
+		hammer_frame(bosses_.doll_boy_hammer_range(), jamano);
 }
 
 void Jamano::range_changed(bool more, bool frame, uint16_t pals)
 {
-	uint8_t &range = mem_.doll_boy_hammer_range();
+	uint8_t &range = bosses_.doll_boy_hammer_range();
 	if (more)
 		++range;
 	else
@@ -398,33 +375,33 @@ void Jamano::range_changed(bool more, bool frame, uint16_t pals)
 // they're knocked back
 void Jamano::hammer_range()
 {
-	uint8_t skulls = mem_.jamano_circling_skulls();
-	switch (static_cast<uint8_t>(mem_.doll_boy_hammer_range())) {
+	uint8_t skulls = bosses_.jamano_circling_skulls();
+	switch (static_cast<uint8_t>(bosses_.doll_boy_hammer_range())) {
 	case 0:
 		if (skulls == 0x01)
-			range_changed(true, true, ADDR_Pals_55551);
+			range_changed(true, true, pals::HAMMER_RANGE);
 		return;
 	case 1:
 		if (skulls == 0x02)
-			range_changed(true, true, ADDR_Pals_55591);
+			range_changed(true, true, pals::HAMMER_RANGE_2);
 		else if (!skulls)
-			range_changed(false, false, ADDR_Pals_55511);
+			range_changed(false, false, pals::HAMMER_RANGE_3);
 		return;
 	case 2:
 		if (skulls == 0x03)
-			range_changed(true, true, ADDR_Pals_555d1);
+			range_changed(true, true, pals::HAMMER_RANGE_4);
 		else if (skulls == 0x01)
-			range_changed(false, true, ADDR_Pals_55551);
+			range_changed(false, true, pals::HAMMER_RANGE);
 		return;
 	case 3:
 		if (skulls == 0x04)
 			range_changed(true, true, 0);
 		else if (skulls == 0x02)
-			range_changed(false, true, ADDR_Pals_55591);
+			range_changed(false, true, pals::HAMMER_RANGE_2);
 		return;
 	default:
 		if (skulls == 0x03)
-			range_changed(false, true, ADDR_Pals_555d1);
+			range_changed(false, true, pals::HAMMER_RANGE_4);
 		return;
 	}
 }
@@ -451,9 +428,9 @@ void JamanoHat::flying()
 		return;
 	flags() = 0;
 	set_block_object(0x06);
-	mem_.boss_state() = BOSS_DEFEATED;
+	bosses_.boss_state() = BOSS_DEFEATED;
 	home::update_level_music(gb_);
-	mem_.is_boss_battle() = 0;
+	room_.is_boss_battle() = 0;
 }
 
 void HatPlatform::start()
@@ -463,7 +440,7 @@ void HatPlatform::start()
 	set_update(PLATFORM_UPDATE);
 	set_sides(-6, 5);
 	set_bottom(0);
-	set_frameset(ADDR_Frameset_69cef);
+	set_frameset(frames::START_2);
 	state_duration() = 0;
 	state() = 0;
 	var1() = 1;
@@ -477,7 +454,7 @@ void HatPlatform::start()
 void HatPlatform::update()
 {
 	one_way_platform();
-	if (!(mem_.global_counter() & 1))
+	if (!(game_.global_counter() & 1))
 		return;
 	if (var1()) {
 		if (++state_duration() == 0x30 || state()) {
@@ -521,13 +498,13 @@ void Skull::spawner_start()
 	move_left_by_var2();
 	var2() = 20;
 	move_up_by_var2();
-	for (uint16_t params : {ADDR_ObjParams_Skull1, ADDR_ObjParams_Skull2, ADDR_ObjParams_Skull3, ADDR_ObjParams_Skull4}) {
+	for (uint16_t params : {rom::OBJ_PARAMS_SKULL1, rom::OBJ_PARAMS_SKULL2, rom::OBJ_PARAMS_SKULL3, rom::OBJ_PARAMS_SKULL4}) {
 		create_object_at_offset(params);
 	}
-	mem_.jamano_active_skulls() = 0x0f; // JAMANO_SKULL1 | JAMANO_SKULL2 | JAMANO_SKULL3 | JAMANO_SKULL4
-	mem_.jamano_circling_skulls() = 0;
-	mem_.doll_boy_hammer_range() = 0;
-	mem_.jamano_skulls_out() = 0x01;
+	bosses_.jamano_active_skulls() = 0x0f; // JAMANO_SKULL1 | JAMANO_SKULL2 | JAMANO_SKULL3 | JAMANO_SKULL4
+	bosses_.jamano_circling_skulls() = 0;
+	bosses_.doll_boy_hammer_range() = 0;
+	bosses_.jamano_skulls_out() = 0x01;
 }
 
 // respawns lost skulls (one a frame) while the fight's on
@@ -538,13 +515,13 @@ void Skull::spawner_update()
 	};
 	no_actions();
 	frame_duration() = 2;
-	if (!fight_on(mem_)) {
+	if (!fight_on(gb_)) {
 		flags() = 0;
 		set_block_object(0x07);
 		return;
 	}
 	Jamano(gb_).hammer_range();
-	uint8_t &skulls = mem_.jamano_active_skulls();
+	uint8_t &skulls = bosses_.jamano_active_skulls();
 	for (int i = 0; i < 4; i++) {
 		if (skulls & (1 << i))
 			continue;
@@ -556,11 +533,11 @@ void Skull::spawner_update()
 
 void Skull::flicker()
 {
-	if (!fight_on(mem_)) {
+	if (!fight_on(gb_)) {
 		flags() = 0;
 		return;
 	}
-	if (mem_.global_counter() & 1)
+	if (game_.global_counter() & 1)
 		flags() &= ~(1 << 4);
 	else
 		flags() |= 1 << 4;
@@ -598,16 +575,16 @@ void Skull::flying_out()
 {
 	flicker();
 	no_actions();
-	uint8_t id = mem_.cur_obj_id();
+	uint8_t id = object_.id();
 	bool right = id >= SKULL3;
 	if (screen_x() == (right ? SCREEN_WIDTH_PX : 0x10)) {
 		set_update(SKULL_AT_EDGE);
 		state_duration() = 39;
-		++mem_.jamano_circling_skulls();
+		++bosses_.jamano_circling_skulls();
 		return;
 	}
 	move(right ? RIGHT : LEFT);
-	apply_y_movement((id & 1) ? ADDR_Data_60d00 : ADDR_Data_60ce0);
+	apply_y_movement((id & 1) ? moves::FLYING_OUT_ID : moves::FLYING_OUT_NOT_ID);
 }
 
 void Skull::at_edge()
@@ -618,17 +595,17 @@ void Skull::at_edge()
 		--state_duration();
 		return;
 	}
-	if (mem_.cur_obj_frameset_offset() != 0x02)
+	if (object_.frameset_offset() != 0x02)
 		return;
 	flags() &= ~((1 << 7) | (1 << 4));
 	set_update(SKULL_CIRCLING);
-	set_frameset(ADDR_Frameset_69cd6);
+	set_frameset(frames::AT_EDGE);
 }
 
 // until Wario knocks it (states 4 and 5)
 void Skull::circling()
 {
-	if (mem_.jamano_skulls_out()) {
+	if (bosses_.jamano_skulls_out()) {
 		no_actions();
 		flicker();
 		return;
@@ -644,11 +621,11 @@ void Skull::circling()
 	set_update(then);
 	var3() = 0;
 	var2() = 1;
-	set_frameset(ADDR_Frameset_69cec);
+	set_frameset(frames::CIRCLING);
 	state_duration() = 255;
 	no_actions();
 	play_sfx(SFX_017);
-	--mem_.jamano_circling_skulls();
+	--bosses_.jamano_circling_skulls();
 }
 
 void Skull::attacked(Side side)
@@ -669,12 +646,12 @@ void Skull::fall()
 	if (!count_down())
 		return;
 	flags() = 0;
-	uint8_t id = mem_.cur_obj_id();
+	uint8_t id = object_.id();
 	uint8_t mask = id == SKULL1 ? 0xff ^ (1 << 0)
 		: id == SKULL2 ? 0xff ^ (1 << 1)
 		: id == SKULL3 ? 0xff ^ (1 << 2)
 		: 0xff ^ (1 << 3);
-	mem_.jamano_active_skulls() &= mask;
+	bosses_.jamano_active_skulls() &= mask;
 }
 
 static const ObjectUpdates UPDATES{

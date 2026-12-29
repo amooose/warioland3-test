@@ -17,7 +17,7 @@ public:
 	void init()
 	{
 		Enemy::init(UPDATE);
-		if (mem_.day_night() & 1)
+		if (progress_.day_night() & 1)
 			fall_asleep();
 		else
 			reset();

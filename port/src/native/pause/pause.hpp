@@ -8,6 +8,7 @@
 
 #include "../menu_object.hpp"
 #include "../routines.hpp"
+#include "../data/named.hpp"
 
 namespace wl3::pause {
 
@@ -19,7 +20,7 @@ void return_from_action_help(GB *gb); // ReturnToPauseMenuFromActionHelp
 
 class PauseMenu {
 public:
-	explicit PauseMenu(GB *gb) : gb_(gb), mem_(gb, BANK__PauseMenuStateTable), routines_(gb, BANK__PauseMenuStateTable) {}
+	explicit PauseMenu(GB *gb) : gb_(gb), mem_(gb, rom::PAUSE_MENU_STATE_TABLE_BANK), routines_(gb, rom::PAUSE_MENU_STATE_TABLE_BANK) {}
 
 	void run_state(); // _PauseMenuStateTable
 	void return_from_action_help(); // _ReturnToPauseMenuFromActionHelp
@@ -48,7 +49,7 @@ private:
 	void choose(uint16_t frameset, uint16_t sfx); // the cursor's chosen animation
 	// by the transformation: owl, rail, vampire, or none
 	uint16_t transformation_frameset(uint16_t owl, uint16_t rail, uint16_t vampire, uint16_t other) const;
-	bool time_attack() const { return has_bit(mem_.game_mode_flags(), MODE_TIME_ATTACK_F); }
+	bool time_attack() const { return has_bit(state::Progress(gb_).game_mode_flags(), MODE_TIME_ATTACK_F); }
 
 	// bank7d.asm
 	void load_gfx(); // LoadPauseMenuGfx
@@ -57,6 +58,14 @@ private:
 
 	GB *gb_;
 	Memory mem_;
+	state::ActionHelp action_help_{gb_};
+	state::Animation animation_{gb_};
+	state::Game game_{gb_};
+	state::Input input_{gb_};
+	state::Progress progress_{gb_};
+	state::Room room_{gb_};
+	state::Sound sound_{gb_};
+	state::Wario wario_{gb_};
 	Display display_{gb_};
 	Routines routines_;
 };
@@ -65,7 +74,7 @@ private:
 // to SRAM with checksums and backups.
 class SaveScreen {
 public:
-	explicit SaveScreen(GB *gb) : gb_(gb), mem_(gb, BANK_HandleSaveCompleteBox), routines_(gb, BANK_HandleSaveCompleteBox) {}
+	explicit SaveScreen(GB *gb) : gb_(gb), mem_(gb, rom::HANDLE_SAVE_COMPLETE_BOX_BANK), routines_(gb, rom::HANDLE_SAVE_COMPLETE_BOX_BANK) {}
 
 	void init(bool backup); // InitSaveScreen, InitSaveScreenAndBackupVRAM
 	void fill_bar(); // FillSaveScreenBar
@@ -92,6 +101,14 @@ private:
 
 	GB *gb_;
 	Memory mem_;
+	state::Game game_{gb_};
+	state::Input input_{gb_};
+	state::Object object_{gb_};
+	state::Progress progress_{gb_};
+	state::Room room_{gb_};
+	state::Save save_{gb_};
+	state::Screen screen_{gb_};
+	state::VBlank vblank_{gb_};
 	Display display_{gb_};
 	Routines routines_;
 };
@@ -101,7 +118,7 @@ private:
 // Checksums are 16-bit byte sums, stored high byte first.
 class SaveData {
 public:
-	explicit SaveData(GB *gb) : gb_(gb), mem_(gb, BANK_ValidateSaveData) {}
+	explicit SaveData(GB *gb) : gb_(gb), mem_(gb, rom::VALIDATE_SAVE_DATA_BANK) {}
 
 	void validate(); // ValidateSaveData
 	void increment_save_counter(); // IncrementSaveCounter
@@ -141,6 +158,11 @@ private:
 
 	GB *gb_;
 	Memory mem_;
+	state::Game game_{gb_};
+	state::Golf golf_{gb_};
+	state::Object object_{gb_};
+	state::Progress progress_{gb_};
+	state::Save save_{gb_};
 };
 
 void validate_save_data(GB *gb); // ValidateSaveData, when the game starts

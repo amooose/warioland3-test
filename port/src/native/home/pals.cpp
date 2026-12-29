@@ -2,6 +2,7 @@
 #include "pals.hpp"
 
 #include "memory.hpp"
+#include "../data/named.hpp"
 
 namespace wl3::home {
 
@@ -29,11 +30,12 @@ struct TreasurePal {
 
 TreasurePal treasure_pal(GB *gb)
 {
-	Memory mem(gb);
-	uint8_t index = static_cast<uint8_t>((mem.level_end_screen() & 0x7f) - 1);
-	uint8_t colour = (&mem.level_treasure_pals())[index];
+	const state::Progress progress(gb);
+	const state::Collection collection(gb);
+	uint8_t index = static_cast<uint8_t>((progress.level_end_screen() & 0x7f) - 1);
+	uint8_t colour = (&collection.level_treasure_pals())[index];
 	uint8_t offset = static_cast<uint8_t>((colour - OBPAL_TREASURE_YELLOW) * 8);
-	return {index, static_cast<uint16_t>(ADDR_TreasurePals + offset)};
+	return {index, static_cast<uint16_t>(rom::TREASURE_PALS.addr + offset)};
 }
 
 } // namespace
@@ -75,37 +77,37 @@ uint8_t store_ob_pals(GB *gb, Place dest)
 	return store_pals(gb, dest, Palettes::SPRITES);
 }
 
-void load_bg_pals(GB *gb, Source pals) { copy_short(gb, pals, GameState(gb).bg_pals(), PALS_SIZE); }
-void load_ob_pals(GB *gb, Source pals) { copy_short(gb, pals, GameState(gb).ob_pals(), PALS_SIZE); }
-void load_obj_pals(GB *gb, Source pals) { copy_short(gb, pals, GameState(gb).ob_pals(4), 4 * PAL_SIZE); }
+void load_bg_pals(GB *gb, Source pals) { copy_short(gb, pals, state::Screen(gb).bg_pals(), PALS_SIZE); }
+void load_ob_pals(GB *gb, Source pals) { copy_short(gb, pals, state::Screen(gb).ob_pals(), PALS_SIZE); }
+void load_obj_pals(GB *gb, Source pals) { copy_short(gb, pals, state::Screen(gb).ob_pals(4), 4 * PAL_SIZE); }
 
 void set_wario_pal(GB *gb, uint16_t pals)
 {
-	Memory mem(gb);
-	mem.wario_pals_ptr() = pals;
-	RomPtr src(gb, BANK_WarioDefaultPal, pals);
-	copy_short(gb, src, mem.ob_pals(), 2 * PAL_SIZE);
+	const state::Wario wario(gb);
+	const state::Screen screen(gb);
+	wario.pals_ptr() = pals;
+	RomPtr src(gb, rom::WARIO_DEFAULT_PAL.bank, pals);
+	copy_short(gb, src, screen.ob_pals(), 2 * PAL_SIZE);
 	apply_pals(gb, src, Palettes::SPRITES, 0, 2);
 }
 
 void load_collected_treasure_pal_clear_screen(GB *gb)
 {
-	Memory mem(gb);
-	WramBank mapped(gb, BANK_wLevelTreasurePals);
+	const state::Screen screen(gb);
 	TreasurePal pal = treasure_pal(gb);
-	copy_short(gb, RomPtr(gb, BANK_TreasurePals, pal.pals), mem.ob_pals(7), PAL_SIZE);
+	copy_short(gb, RomPtr(gb, rom::TREASURE_PALS.bank, pal.pals), screen.ob_pals(7), PAL_SIZE);
 }
 
 void load_collected_treasure_pal_level(GB *gb)
 {
 	Memory mem(gb);
-	WramBank mapped(gb, BANK_wLevelTreasurePals);
+	const state::Screen screen(gb);
 	TreasurePal pal = treasure_pal(gb);
 	uint8_t offset = static_cast<uint8_t>(pal.index * 8);
 	// in its page, for any index
-	uint8_t *dest = &mem.in_page(mem.ob_pals(4), offset);
-	copy_short(gb, RomPtr(gb, BANK_TreasurePals, pal.pals), dest, PAL_SIZE);
-	apply_pals(gb, RomPtr(gb, BANK_TreasurePals, pal.pals), Palettes::SPRITES, static_cast<uint8_t>((4 * PAL_SIZE | offset) / PAL_SIZE), 1);
+	uint8_t *dest = &mem.in_page(screen.ob_pals(4), offset);
+	copy_short(gb, RomPtr(gb, rom::TREASURE_PALS.bank, pal.pals), dest, PAL_SIZE);
+	apply_pals(gb, RomPtr(gb, rom::TREASURE_PALS.bank, pal.pals), Palettes::SPRITES, static_cast<uint8_t>((4 * PAL_SIZE | offset) / PAL_SIZE), 1);
 }
 
 uint16_t set_pals(GB *gb, bool bg, uint16_t src, uint8_t count, uint8_t first, uint8_t *last, int code_bank)

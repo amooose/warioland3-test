@@ -2,15 +2,11 @@
 // flame block's torches, lit by a hit and going out after a while until
 // all are lit at once. See object.hpp.
 #include "../object.hpp"
+#include "../../data/level/objects/torch.hpp"
 
 namespace wl3::level {
 
 namespace {
-
-constexpr uint16_t LIT = ADDR_FlameBlockTorchUpdate__Update;
-constexpr uint16_t NO_EMBERS = ADDR_TorchNoEmbersFunc__Update;
-constexpr uint16_t BURNING = ADDR_TorchFunc__Update;
-constexpr uint16_t EMBER_OUT = ADDR_TorchEmberCommonFunc__Destroy;
 
 class Torch : public Object {
 public:
@@ -26,7 +22,7 @@ public:
 	void ember(); // TorchEmberCommonFunc
 	void ember_drifting(int dx) // every other frame
 	{
-		const bool odd = mem_.global_counter() & 1;
+		const bool odd = game_.global_counter() & 1;
 		if (odd == (dx < 0))
 			home::move_object_x(gb_, dx);
 		ember();
@@ -44,19 +40,19 @@ private:
 void Torch::torch()
 {
 	set_update(BURNING);
-	set_up(ADDR_Frameset_68360);
+	set_up(frames::TORCH_2);
 }
 
 void Torch::no_embers()
 {
 	set_update(NO_EMBERS);
-	set_up(ADDR_Frameset_68360);
+	set_up(frames::TORCH_2);
 }
 
 void Torch::flame_block_torch()
 {
-	set_update(ADDR_FlameBlockTorchUpdate);
-	set_up(ADDR_Frameset_68369);
+	set_update(rom::FLAME_BLOCK_TORCH_UPDATE);
+	set_up(frames::FLAME_BLOCK_TORCH_2);
 }
 
 void Torch::set_up(uint16_t frameset)
@@ -79,9 +75,9 @@ void Torch::unlit()
 	play_sfx(SFX_073);
 	set_update(LIT);
 	set_interaction(OBJ_INTERACTION_FIRE);
-	set_frameset(ADDR_Frameset_68360);
+	set_frameset(frames::TORCH_2);
 	relight();
-	if (++mem_.num_lit_torches() == NUM_FLAME_BLOCK_TORCHES)
+	if (++bosses_.num_lit_torches() == NUM_FLAME_BLOCK_TORCHES)
 		play_sfx(SFX_0FA);
 }
 
@@ -94,7 +90,7 @@ void Torch::relight()
 // for 512 frames (from the last hit), unless all are lit by then
 void Torch::lit()
 {
-	if (mem_.num_lit_torches() == NUM_FLAME_BLOCK_TORCHES)
+	if (bosses_.num_lit_torches() == NUM_FLAME_BLOCK_TORCHES)
 		return;
 	if (state()) {
 		state() = 0;
@@ -106,7 +102,7 @@ void Torch::lit()
 	if (--var1())
 		return;
 	despawn();
-	--mem_.num_lit_torches();
+	--bosses_.num_lit_torches();
 }
 
 // an ember every 128 frames, alternately both ways
@@ -116,24 +112,24 @@ void Torch::burning()
 	uint16_t params;
 	switch (state_duration()) {
 	case 0:
-		if (mem_.global_counter() & 0x7f)
+		if (game_.global_counter() & 0x7f)
 			return;
 		next = 1;
-		params = ADDR_ObjParams_TorchEmberLeft1;
+		params = rom::OBJ_PARAMS_TORCH_EMBER_LEFT1;
 		break;
 	case 1:
 		next = 2;
-		params = ADDR_ObjParams_TorchEmberRight1;
+		params = rom::OBJ_PARAMS_TORCH_EMBER_RIGHT1;
 		break;
 	case 2:
-		if (mem_.global_counter() & 0x7f)
+		if (game_.global_counter() & 0x7f)
 			return;
 		next = 3;
-		params = ADDR_ObjParams_TorchEmberLeft2;
+		params = rom::OBJ_PARAMS_TORCH_EMBER_LEFT2;
 		break;
 	default:
 		next = 0;
-		params = ADDR_ObjParams_TorchEmberRight2;
+		params = rom::OBJ_PARAMS_TORCH_EMBER_RIGHT2;
 		break;
 	}
 	state_duration() = next;
@@ -148,14 +144,14 @@ void Torch::ember_towards_wario()
 		move_right();
 	else
 		move_slowly(LEFT);
-	apply_y_movement(ADDR_Data_60320);
+	apply_y_movement(moves::EMBER_TOWARDS_WARIO);
 	ember();
 }
 
 // arcs down until it lands (or is hit), then fizzles out
 void Torch::ember()
 {
-	apply_y_movement(ADDR_Data_60320);
+	apply_y_movement(moves::EMBER_TOWARDS_WARIO);
 	flags() |= OBJFLAG_NO_COLLISION;
 	if (!state()) {
 		look_at(y(), x());
@@ -164,7 +160,7 @@ void Torch::ember()
 		stand_on_floor();
 	}
 	set_update(EMBER_OUT);
-	set_frameset(ADDR_Frameset_68359);
+	set_frameset(frames::EMBER);
 	state_duration() = 24;
 }
 

@@ -6,21 +6,24 @@
 #include "../home/memory.hpp"
 #include "../routines.hpp"
 #include "../home/system.hpp"
+#include "../data/named.hpp"
 
 namespace wl3::overworld {
 
 void switch_day_night(GB *gb)
 {
-	Memory mem(gb);
-	mem.day_night() = static_cast<uint8_t>(mem.day_night() ^ (1 << 4));
+	const state::Progress progress(gb);
+	progress.day_night() = static_cast<uint8_t>(progress.day_night() ^ (1 << 4));
 }
 
 // the East side stays by day without the Sun Medallion
 void do_day_night_spell(GB *gb)
 {
-	Memory mem(gb);
-	if (mem.cur_map_side() == EAST && !mem.got_sun_medallion()) {
-		mem.day_night() = static_cast<uint8_t>(mem.day_night() & ~(1 << 4));
+	const state::MapPath map_path(gb);
+	const state::Game game(gb);
+	const state::Progress progress(gb);
+	if (map_path.cur_map_side() == EAST && !game.got_sun_medallion()) {
+		progress.day_night() = static_cast<uint8_t>(progress.day_night() & ~(1 << 4));
 		return;
 	}
 	switch_day_night(gb);
@@ -29,18 +32,18 @@ void do_day_night_spell(GB *gb)
 // the crayons' bits of wTreasuresCollected (they span two bytes)
 void get_crayon_flags(GB *gb)
 {
-	Memory mem(gb);
+	const state::Progress progress(gb);
 	constexpr int HIGH = CRAYON_YELLOW_T / 8;
-	uint8_t flags = static_cast<uint8_t>(mem.treasures_collected(HIGH) << 2 | mem.treasures_collected(HIGH - 1) >> 6);
-	mem.crayon_flags() = flags & 0x7f;
+	uint8_t flags = static_cast<uint8_t>(progress.treasures_collected(HIGH) << 2 | progress.treasures_collected(HIGH - 1) >> 6);
+	progress.crayon_flags() = flags & 0x7f;
 }
 
 // Func_80bd9: no BG priority for the tile at (0, 14) and the 3x4 block
 // at (0, 15) of wAttrmap
 void clear_bottom_left_bg_priority(GB *gb)
 {
-	Memory mem(gb);
-	auto clear = [&](int row, int col) { *mem.map_attributes(row, col) &= ~(1 << B_BG_PRIO); };
+	const state::Map map(gb);
+	auto clear = [&](int row, int col) { *map.attributes(row, col) &= ~(1 << B_BG_PRIO); };
 	clear(14, 0);
 	for (int row = 15; row < 19; row++)
 		for (int col = 0; col < 3; col++)
@@ -51,8 +54,10 @@ void clear_bottom_left_bg_priority(GB *gb)
 // screen)
 void save_after_level(GB *gb)
 {
-	Memory mem(gb);
-	if (!mem.transition_param() || mem.ow_bars_state() || mem.map_side_level_id() >= OW_EXITS)
+	const state::Game game(gb);
+	const state::MapBars map_bars(gb);
+	const state::MapPath map_path(gb);
+	if (!game.transition_param() || map_bars.ow_bars_state() || map_path.map_side_level_id() >= OW_EXITS)
 		return;
 	home::save_game_or_enter_perfect_screen(gb);
 }
@@ -60,21 +65,23 @@ void save_after_level(GB *gb)
 // Func_80de0: start in time attack opens the best times
 void check_best_times(GB *gb)
 {
-	Memory mem(gb);
-	if ((mem.game_mode_flags() & (1 << MODE_TIME_ATTACK_F)) && (mem.joypad_pressed() & (1 << B_PAD_START)))
-		mem.sub_state() = SST_OVERWORLD_BEST_TIMES;
+	const state::Progress progress(gb);
+	const state::Input input(gb);
+	const state::Game game(gb);
+	if ((progress.game_mode_flags() & (1 << MODE_TIME_ATTACK_F)) && (input.pressed() & (1 << B_PAD_START)))
+		game.sub_state() = SST_OVERWORLD_BEST_TIMES;
 }
 
 // DrawCoinCount (bank26.asm): wNumCoins's three BCD digits as tiles, from
 // NumbersGfx (two tiles a digit) to v0Tiles1 tile $0a on
 void draw_coin_count(GB *gb)
 {
-	Memory mem(gb);
-	uint8_t digits[3] = {static_cast<uint8_t>(mem.num_coins().hi() & 0x0f),
-		static_cast<uint8_t>(mem.num_coins().lo() >> 4), static_cast<uint8_t>(mem.num_coins().lo() & 0x0f)};
+	const state::Progress progress(gb);
+	uint8_t digits[3] = {static_cast<uint8_t>(progress.num_coins().hi() & 0x0f),
+		static_cast<uint8_t>(progress.num_coins().lo() >> 4), static_cast<uint8_t>(progress.num_coins().lo() & 0x0f)};
 	uint16_t dest = v0Tiles1 + 0xa * TILE_SIZE;
 	for (uint8_t digit : digits) {
-		home::copy(gb, ROM(gb, NumbersGfx) + (digit * 0x20), dest, 0x20);
+		home::copy(gb, rom::NUMBERS_GFX.at(gb) + (digit * 0x20), dest, 0x20);
 		dest += 0x20;
 	}
 }
@@ -84,7 +91,7 @@ void draw_coin_count(GB *gb)
 uint8_t level_with_treasure(GB *gb, uint8_t treasure)
 {
 	Memory mem(gb);
-	uint16_t at = ADDR_LevelTreasureIDs;
+	uint16_t at = rom::LEVEL_TREASURE_I_DS.addr;
 	uint8_t index = 0xff;
 	do {
 		index++;
@@ -101,12 +108,12 @@ uint8_t level_with_treasure(GB *gb, uint8_t treasure)
 // NoInitCutscene, else 0
 void check_if_event_has_cutscene(GB *gb)
 {
-	Memory mem(gb);
-	uint8_t event = mem.cur_event();
-	mem.event_with_cutscene() = 0;
-	uint16_t init = ROM(mem.gb(), CutsceneInitFunctions).word(event * 2);
-	if (init != ADDR_NoInitCutscene)
-		mem.event_with_cutscene() = event;
+	const state::Progress progress(gb);
+	uint8_t event = progress.cur_event();
+	progress.event_with_cutscene() = 0;
+	uint16_t init = rom::CUTSCENE_INIT_FUNCTIONS.at(gb).word(event * 2);
+	if (init != rom::NO_INIT_CUTSCENE)
+		progress.event_with_cutscene() = event;
 }
 
 // _InitCutscene (cutscene/init.asm): the screen off and cleared, the
@@ -114,22 +121,26 @@ void check_if_event_has_cutscene(GB *gb)
 // flags the cutscene asked flipped)
 void init_cutscene(GB *gb)
 {
-	Memory mem(gb);
+	const state::VBlank vblank(gb);
+	const state::SceneObjects scene_objects(gb);
+	const state::Map map(gb);
+	const state::MapPals map_pals(gb);
+	const state::Game game(gb);
 	home::disable_lcd(gb);
 	home::clear_virtual_oam(gb);
-	stop_music2(mem);
-	home::fill(gb, &mem.lcdc_flags_to_flip(), 0, 0x30);
+	stop_music2(gb);
+	home::fill(gb, &vblank.lcdc_flags_to_flip(), 0, 0x30);
 	set_vblank_cutscene(gb);
 	cutscenes::load(gb);
 	Display(gb).scroll_to(0, 0);
-	mem.unused_2d801() = 0;
-	mem.scene_step() = 0; // the scene's step and its frames
-	mem.scene_frames() = 0;
-	mem.pal_config1_total_steps() = 0;
-	mem.pal_config2_total_steps() = 0;
-	Display(gb).show(static_cast<uint8_t>((LCDC_BG_ON | LCDC_OBJ_ON | LCDC_OBJ_16 | LCDC_WIN_9C00 | LCDC_ON) ^ mem.lcdc_flags_to_flip()));
-	mem.lcdc_flags_to_flip() = 0;
-	++mem.sub_state();
+	scene_objects.unused_2d801() = 0;
+	map.scene_step() = 0; // the scene's step and its frames
+	map.scene_frames() = 0;
+	map_pals.config1_total_steps() = 0;
+	map_pals.config2_total_steps() = 0;
+	Display(gb).show(static_cast<uint8_t>((LCDC_BG_ON | LCDC_OBJ_ON | LCDC_OBJ_16 | LCDC_WIN_9C00 | LCDC_ON) ^ vblank.lcdc_flags_to_flip()));
+	vblank.lcdc_flags_to_flip() = 0;
+	++game.sub_state();
 }
 
 // SetObjPositionToLevelCoords (treasure_collection/common.asm): a scene
@@ -146,8 +157,8 @@ void set_obj_position_to_level_coords(GB *gb, SceneObject obj, uint8_t level)
 // words a level (GetCthWordFromAthTable with c = level * 2)
 uint16_t map_level_coords(GB *gb, uint8_t level)
 {
-	Memory mem(gb);
-	uint16_t side = ROM(gb, MapLevelCoords).word(mem.cur_map_side() * 2);
+	const state::MapPath map_path(gb);
+	uint16_t side = rom::MAP_LEVEL_COORDS.at(gb).word(map_path.cur_map_side() * 2);
 	return static_cast<uint16_t>(side + static_cast<uint8_t>(level * 2) * 2);
 }
 

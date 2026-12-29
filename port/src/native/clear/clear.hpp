@@ -6,12 +6,13 @@
 
 #include "../menu_object.hpp"
 #include "../routines.hpp"
+#include "../data/named.hpp"
 
 namespace wl3::clear {
 
 class ClearScreen {
 public:
-	explicit ClearScreen(GB *gb) : gb_(gb), mem_(gb, BANK__ClearScreenStateTable), routines_(gb, BANK__ClearScreenStateTable) {}
+	explicit ClearScreen(GB *gb) : gb_(gb), mem_(gb, rom::CLEAR_SCREEN_STATE_TABLE_BANK), routines_(gb, rom::CLEAR_SCREEN_STATE_TABLE_BANK) {}
 
 	void run_state(); // _ClearScreenStateTable
 
@@ -58,6 +59,13 @@ private:
 
 	GB *gb_;
 	Memory mem_;
+	state::ActionHelp action_help_{gb_};
+	state::Animation animation_{gb_};
+	state::Game game_{gb_};
+	state::Input input_{gb_};
+	state::Progress progress_{gb_};
+	state::Sound sound_{gb_};
+	state::VBlank vblank_{gb_};
 	Display display_{gb_};
 	Routines routines_;
 };

@@ -1,5 +1,6 @@
 #include "cutscene.hpp"
 #include "loaders.hpp"
+#include "../data/cutscenes/reveal_warped_void.hpp"
 
 namespace wl3::cutscenes {
 
@@ -17,15 +18,15 @@ public:
 // InitCutscene38
 void RevealWarpedVoid::load()
 {
-	load_pals1(BANK_Pals_b8200, ADDR_Pals_b8200);
-	load_pals2(BANK_Pals_b8f80, ADDR_Pals_b8f80);
+	load_pals1(pals::LOAD.bank, pals::LOAD.addr);
+	load_pals2(pals::LOAD_2.bank, pals::LOAD_2.addr);
 	load_cutscenes7_5_gfx(gb_);
 	load_cutscene_bg_maps(gb_, 3);
 }
 
 void RevealWarpedVoid::play()
 {
-	switch (mem_.scene_step()) {
+	switch (map_.scene_step()) {
 	case 0:
 		wait(30);
 		break;
@@ -34,7 +35,7 @@ void RevealWarpedVoid::play()
 			break;
 		place(object(2), 152, 72, 0x01);
 		object(1).y() = 1;
-		play_sfx(mem_, SFX_112); // Func_9ce1f
+		play_sfx(gb_, SFX_112); // Func_9ce1f
 		advance();
 		break;
 	case 2: // .Func_9de87
@@ -48,13 +49,13 @@ void RevealWarpedVoid::play()
 	case 4: // .Func_9de9d
 		if (object(2).frame() != 0x01)
 			break;
-		play_sfx(mem_, SFX_SWITCH);
+		play_sfx(gb_, SFX_SWITCH);
 		advance();
 		break;
 	case 5: // .Func_9deae
 		if (object(2).frame() != 0x05)
 			break;
-		play_sfx(mem_, SFX_106);
+		play_sfx(gb_, SFX_106);
 		advance();
 		break;
 	case 6: // .Func_9debf
@@ -84,13 +85,13 @@ void RevealWarpedVoid::play()
 		uint8_t s = object(2).state();
 		if (!s)
 			break;
-		const SceneObject obj = animate(object(2), frameset(ADDR_Func_9f547__framesets, s));
+		const SceneObject obj = animate(object(2), frameset(frames::PLAY, s));
 		uint8_t now = object(2).state();
 		if (now == 0x02 && next_state_when_done(obj, 0x03))
 			continue;
 		if (now == 0x03)
 			loop_sound(object(2).script_var(), 0x10, SFX_040); // .Func_9f587
-		draw(obj, ADDR_OAM_be3ce);
+		draw(obj, sprites::PLAY);
 		break;
 	}
 	draw_shadow(object(2), SHADOW_2, 0x01, 0x01); // Func_9fb6c

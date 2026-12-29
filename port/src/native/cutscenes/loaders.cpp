@@ -3,6 +3,7 @@
 
 #include "../home/memory.hpp"
 #include "../home/ow.hpp"
+#include "../data/named.hpp"
 
 #include <initializer_list>
 
@@ -13,15 +14,14 @@ namespace {
 // decompress_tiles0: from gfx's bank (wTempBank, then hCallFuncBank) with
 void decompress_far(GB *gb, uint8_t bank, uint16_t gfx, uint16_t dest)
 {
-	Memory mem(gb);
-	mem.temp_bank() = bank;
+	const state::Game game(gb);
+	game.temp_bank() = bank;
 	home::decompress(gb, RomPtr(gb, bank, gfx), dest);
 }
 
 // decompress_tiles1: into VRAM bank 1, then back to bank 0
 void decompress_far_vram1(GB *gb, uint8_t bank, uint16_t gfx, uint16_t dest)
 {
-	Memory mem(gb);
 	Display(gb).use_vram(BANK_v1Tiles0);
 	decompress_far(gb, bank, gfx, dest);
 	Display(gb).use_vram(0);
@@ -59,14 +59,12 @@ void load_sheets(GB *gb, bool vram1, std::initializer_list<Sheet> sheets)
 // then VRAM bank 0
 void load_bg_map(GB *gb, uint16_t map, uint16_t dest)
 {
-	Memory mem(gb);
-	decompress_far(gb, BANK_Cutscene01Tilemap, map, dest);
+	decompress_far(gb, rom::CUTSCENE01_TILEMAP_BANK, map, dest);
 	Display(gb).use_vram(0);
 }
 
 void set_top_rows_attributes(GB *gb, uint16_t bg_map, uint8_t attributes)
 {
-	Memory mem(gb);
 	Display(gb).use_vram(BANK_v1Tiles0);
 	home::fill(gb, bg_map, attributes, 5 * TILEMAP_WIDTH);
 	Display(gb).use_vram(0);
@@ -90,33 +88,35 @@ void load_cutscenes9_gfx_vram0(GB *gb) { load_sheets(gb, false, {SHEET_9, SHEET_
 
 void load_level_main_tiles29_vram1(GB *gb)
 {
-	Memory mem(gb);
 	Display(gb).use_vram(1);
-	home::load_far_tiles(gb, BANK_LevelMainTiles29, ADDR_LevelMainTiles29);
+	home::load_far_tiles(gb, rom::LEVEL_MAIN_TILES29.bank, rom::LEVEL_MAIN_TILES29.addr);
 	Display(gb).use_vram(0);
 }
 
 void load_level_main_tiles29_vram0(GB *gb)
 {
-	home::load_far_tiles(gb, BANK_LevelMainTiles29, ADDR_LevelMainTiles29);
+	home::load_far_tiles(gb, rom::LEVEL_MAIN_TILES29.bank, rom::LEVEL_MAIN_TILES29.addr);
 }
 
 void clear_temp_bg_ob_pals(GB *gb)
 {
-	home::fill(gb, GameState(gb).shown_bg_pals(), 0, 8 * PAL_SIZE);
-	home::fill(gb, GameState(gb).shown_ob_pals(), 0, 8 * PAL_SIZE);
+	const state::Screen screen(gb);
+	home::fill(gb, screen.shown_bg_pals(), 0, 8 * PAL_SIZE);
+	home::fill(gb, screen.shown_ob_pals(), 0, 8 * PAL_SIZE);
 }
 
 void clear_temp_pals(GB *gb)
 {
-	home::fill(gb, GameState(gb).bg_pals(), 0, 8 * PAL_SIZE);
-	home::fill(gb, GameState(gb).ob_pals(), 0, 8 * PAL_SIZE);
+	const state::Screen screen(gb);
+	home::fill(gb, screen.bg_pals(), 0, 8 * PAL_SIZE);
+	home::fill(gb, screen.ob_pals(), 0, 8 * PAL_SIZE);
 }
 
 void copy_temp_pals_to_bg_ob_pals(GB *gb)
 {
-	home::copy(gb, GameState(gb).ob_pals(), GameState(gb).shown_ob_pals(), 8 * PAL_SIZE);
-	home::copy(gb, GameState(gb).bg_pals(), GameState(gb).shown_bg_pals(), 8 * PAL_SIZE);
+	const state::Screen screen(gb);
+	home::copy(gb, screen.ob_pals(), screen.shown_ob_pals(), 8 * PAL_SIZE);
+	home::copy(gb, screen.bg_pals(), screen.shown_bg_pals(), 8 * PAL_SIZE);
 }
 
 void set_bg_priority_on_top_rows_bg_map1(GB *gb)
@@ -137,7 +137,6 @@ void set_bg_priority_on_top_rows_vram0(GB *gb)
 // the 6x7 block at (0, 5) of v1BGMap0
 void set_bg_priority_on_block(GB *gb)
 {
-	Memory mem(gb);
 	Display(gb).use_vram(BANK_v1Tiles0);
 	for (int row = 0; row < 7; row++)
 		home::fill(gb, static_cast<uint16_t>(v1BGMap0 + (5 + row) * TILEMAP_WIDTH), BG_BANK0 | BG_PRIO, 6);

@@ -1,5 +1,6 @@
 #include "cutscene.hpp"
 #include "loaders.hpp"
+#include "../data/cutscenes/summon_snakes.hpp"
 
 namespace wl3::cutscenes {
 
@@ -20,8 +21,8 @@ private:
 // InitCutscene0d
 void SummonSnakes::load()
 {
-	load_pals1(BANK_Pals_b8040, ADDR_Pals_b8040);
-	load_pals2(BANK_Pals_b8dc0, ADDR_Pals_b8dc0);
+	load_pals1(pals::LOAD.bank, pals::LOAD.addr);
+	load_pals2(pals::LOAD_2.bank, pals::LOAD_2.addr);
 	load_cutscenes4_gfx(gb_);
 	load_cutscene_bg_maps(gb_, 1);
 	load_cutscene_bg_maps(gb_, 2);
@@ -29,7 +30,7 @@ void SummonSnakes::load()
 
 void SummonSnakes::play()
 {
-	switch (mem_.scene_step()) {
+	switch (map_.scene_step()) {
 	case 0:
 		wait(30);
 		break;
@@ -44,7 +45,7 @@ void SummonSnakes::play()
 		wait(20);
 		break;
 	case 4: // .Func_9d901
-		mem_.collection_row() = 0x08;
+		collection_.row() = 0x08;
 		advance();
 		break;
 	case 5: // .Func_9d909
@@ -52,7 +53,7 @@ void SummonSnakes::play()
 		break;
 	case 6: // .Func_9d90e
 		place(object(3), 88, 64, 0x02);
-		play_sfx(mem_, SFX_117);
+		play_sfx(gb_, SFX_117);
 		advance();
 		break;
 	case 7: // .Func_9d929: object 3 left on odd frames, to x $1c, then
@@ -89,7 +90,7 @@ void SummonSnakes::play()
 		return;
 	}
 	// Func_9f340
-	animate_all({object(3), object(4), object(2)}, ADDR_Func_9f340__framesets, ADDR_OAM_bdb06);
+	animate_all({object(3), object(4), object(2)}, frames::PLAY, sprites::PLAY);
 }
 
 // .Func_9d967: on even frames, object 4 left a pixel; whether it got to x $18

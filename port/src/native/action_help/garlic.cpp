@@ -1,12 +1,13 @@
 // The Garlic demonstration; see demo.hpp.
 #include "demo.hpp"
+#include "../data/action_help/garlic.hpp"
 
 namespace wl3::action_help {
 
 void GarlicDemo::run()
 {
 	run_state();
-	if (mem_.action_help_blacked_out())
+	if (action_help_.blacked_out())
 		return;
 	MenuObject debris = object(5);
 	animate_object(debris);
@@ -15,11 +16,11 @@ void GarlicDemo::run()
 	animate_object(debris2);
 	load_object_sprite(debris2);
 	MenuObject block2 = object(6);
-	if (!mem_.action_help_frozen()) {
+	if (!action_help_.frozen()) {
 		animate_object(enemy());
 		animate_object(block2, block2.frameset_bank(), false);
 		animate_wario(0x05);
-		wario().animation_ended() = mem_.obj_anim_was_reset();
+		wario().animation_ended() = action_help_.obj_anim_was_reset();
 	}
 	load_object_sprite(enemy());
 	load_object_sprite(block2);
@@ -28,7 +29,7 @@ void GarlicDemo::run()
 
 void GarlicDemo::run_state()
 {
-	switch (mem_.action_help_state()) {
+	switch (action_help_.state()) {
 	case 0: init_demo(); break;
 	case 1:
 		if (timer_done())
@@ -125,9 +126,9 @@ void GarlicDemo::start()
 {
 	show_initial_wario_walk();
 	show_dright();
-	init_object(enemy(), 0x40, 0xe8, ADDR_Frameset_1e6b9c, ADDR_OAM_1e697c, BANK_OAM_1e697c);
+	init_object(enemy(), 0x40, 0xe8, frames::START, sprites::START.addr, sprites::START.bank);
 	hide_obj5_debris();
-	init_object(object(6), 0x40, 0xf8, ADDR_Frameset_1e6b9c, ADDR_OAM_1e697c, BANK_OAM_1e697c, false);
+	init_object(object(6), 0x40, 0xf8, frames::START, sprites::START.addr, sprites::START.bank, false);
 	hide_block_debris(object(7));
 	load_pals_without_water();
 	next_state();
@@ -157,7 +158,7 @@ bool GarlicDemo::attack_blocks()
 {
 	if (!attack_countdown())
 		return false;
-	push_blocks((mem_.action_help_counter() & 0x01) ? 2 : 1);
+	push_blocks((action_help_.counter() & 0x01) ? 2 : 1);
 	return enemy().x() < 0x50;
 }
 
@@ -189,7 +190,7 @@ void GarlicDemo::break_first_block()
 		return;
 	break_blocks();
 	enemy().x() = object(6).x();
-	init_object(object(6), 0x40, 0xf8, ADDR_Frameset_1e6b96, ADDR_OAM_1e697c, BANK_OAM_1e697c, false);
+	init_object(object(6), 0x40, 0xf8, frames::BREAK_FIRST_BLOCK, sprites::START.addr, sprites::START.bank, false);
 	next_state();
 }
 
@@ -202,7 +203,7 @@ void GarlicDemo::break_second_block()
 	if (x >= 0x50)
 		return;
 	break_blocks();
-	init_object(enemy(), 0x40, 0xe8, ADDR_Frameset_1e6b96, ADDR_OAM_1e697c, BANK_OAM_1e697c, false);
+	init_object(enemy(), 0x40, 0xe8, frames::BREAK_FIRST_BLOCK, sprites::START.addr, sprites::START.bank, false);
 	next_state();
 }
 
@@ -225,7 +226,7 @@ void GarlicDemo::break_blocks_again()
 		return;
 	break_blocks();
 	enemy().x() = object(6).x();
-	init_object(object(6), 0xa0, 0xf8, ADDR_Frameset_1e6ba2, ADDR_OAM_1e697c, BANK_OAM_1e697c, false);
+	init_object(object(6), 0xa0, 0xf8, frames::BREAK_BLOCKS_AGAIN, sprites::START.addr, sprites::START.bank, false);
 	clear_dpad();
 	clear_buttons();
 	show_wario_attack();
@@ -263,7 +264,7 @@ void GarlicDemo::knock_out_count()
 {
 	if (!attack_enemy())
 		return;
-	play_sfx(mem_, SFX_017);
+	play_sfx(gb_, SFX_017);
 	show_count_richtertoff_stun();
 	clear_dpad();
 	clear_buttons();
@@ -310,7 +311,7 @@ void GarlicDemo::bump_count()
 	dec_twice_odd(x);
 	if (x >= 0x50)
 		return;
-	play_sfx(mem_, SFX_BUMP);
+	play_sfx(gb_, SFX_BUMP);
 	show_count_richtertoff_stun();
 	wario_var() = 0x0e;
 	next_state();
@@ -324,7 +325,7 @@ void GarlicDemo::count_falls()
 	count.x() += 2;
 	if (count.y() < 0x80)
 		return;
-	init_object(count, 0x40, 0xd8, ADDR_Frameset_1e6b64, ADDR_OAM_1e697c, BANK_OAM_1e697c, false);
+	init_object(count, 0x40, 0xd8, frames::COUNT_FALLS, sprites::START.addr, sprites::START.bank, false);
 	object(6).y() = 0x40;
 	wario_var() = 0;
 	next_state();
@@ -332,7 +333,7 @@ void GarlicDemo::count_falls()
 
 void GarlicDemo::blocks_come()
 {
-	push_blocks((mem_.action_help_counter() & 0x01) ? 2 : 1);
+	push_blocks((action_help_.counter() & 0x01) ? 2 : 1);
 	if ((enemy().x() & 0xfe) != 0x48)
 		return;
 	enemy().x() = 0x48;
@@ -356,7 +357,7 @@ void GarlicDemo::blocks_break()
 	if (at != 0x48)
 		return;
 	show_block_debris_with_y_offset(0x00);
-	enemy().init(0x50, 0xe8, ADDR_Frameset_1e6b85);
+	enemy().init(0x50, 0xe8, frames::BLOCKS_BREAK);
 	next_state();
 }
 

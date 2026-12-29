@@ -52,7 +52,7 @@ public:
 	bool animate(uint8_t bank)
 	{
 		home::step_animation(gb_, animation(), bank);
-		return GameState(gb_).obj_anim_was_reset();
+		return state::ActionHelp(gb_).obj_anim_was_reset();
 	}
 
 	// LoadSprite with the OAM data at oam, the y relative to the background
@@ -68,17 +68,17 @@ public:
 	void set_cur_sprite(bool scrolled = true) const
 	{
 		Memory mem(gb_);
-		uint8_t scroll = scrolled ? static_cast<uint8_t>(mem.scy()) : 0;
-		mem.cur_sprite_y_coord() = static_cast<uint8_t>(y() + OAM_Y_OFS - scroll);
-		mem.cur_sprite_x_coord() = static_cast<uint8_t>(x() + OAM_X_OFS);
-		mem.cur_sprite_frame() = frame();
-		mem.cur_sprite_attributes() = attributes();
+		uint8_t scroll = scrolled ? static_cast<uint8_t>(state::Screen(mem.gb()).scy()) : 0;
+		state::Sprites(mem.gb()).cur_sprite_y_coord() = static_cast<uint8_t>(y() + OAM_Y_OFS - scroll);
+		state::Sprites(mem.gb()).cur_sprite_x_coord() = static_cast<uint8_t>(x() + OAM_X_OFS);
+		state::Sprites(mem.gb()).cur_sprite_frame() = frame();
+		state::Sprites(mem.gb()).cur_sprite_attributes() = attributes();
 	}
 
 private:
 	home::Animation animation() const
 	{
-		return {word_be(6), frame(), frameset_offset(), duration(), GameState(gb_).obj_anim_was_reset()};
+		return {word_be(6), frame(), frameset_offset(), duration(), state::ActionHelp(gb_).obj_anim_was_reset()};
 	}
 };
 

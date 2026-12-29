@@ -2,6 +2,7 @@
 
 #include "../home/ow.hpp"
 #include "loaders.hpp"
+#include "../data/cutscenes/remove_warps.hpp"
 
 namespace wl3::cutscenes {
 
@@ -25,7 +26,7 @@ void RemoveWarps::load()
 {
 	clear_temp_pals(gb_);
 	load_cutscenes9_gfx_vram1(gb_);
-	home::load_far_tiles(gb_, BANK_LevelMainTiles30, ADDR_LevelMainTiles30);
+	home::load_far_tiles(gb_, rom::LEVEL_MAIN_TILES30.bank, rom::LEVEL_MAIN_TILES30.addr);
 	load_cutscene_bg_maps(gb_, 37);
 	load_cutscene_bg_maps(gb_, 38);
 	place(object(2), 0x54, 0x46, 0x01); // Func_9ccf9
@@ -40,7 +41,7 @@ void RemoveWarps::play()
 {
 	if (object(7).state() == 0x03) // .Func_9e153
 		loop_sound(object(7).script_var(), 0x1b, SFX_080);
-	uint8_t step = mem_.scene_step();
+	uint8_t step = map_.scene_step();
 	if (step >= 8 && step < 20) {
 		// .Func_9e108 and the like: each warp at its frame $0a goes (state 4)
 		// and is waited for
@@ -68,8 +69,8 @@ void RemoveWarps::play()
 		break;
 	case 1: // .Func_9e07d
 		clear_temp_bg_ob_pals(gb_);
-		load_pals1(BANK_Pals_b8780, ADDR_Pals_b8780);
-		load_pals2(BANK_Pals_b8780, ADDR_Pals_b8780);
+		load_pals1(pals::PLAY.bank, pals::PLAY.addr);
+		load_pals2(pals::PLAY.bank, pals::PLAY.addr);
 		advance();
 		break;
 	case 2: // Func_9cdbd
@@ -85,7 +86,7 @@ void RemoveWarps::play()
 		y -= 2;
 		++object(2).x();
 		if (y == 0x50) {
-			play_sfx(mem_, SFX_SWITCH);
+			play_sfx(gb_, SFX_SWITCH);
 			break;
 		}
 		if (y == 0x4c)
@@ -101,7 +102,7 @@ void RemoveWarps::play()
 	case 6: // .Func_9e0c8
 		if (frame() < 0x8c)
 			break;
-		mem_.collection_row() = 0x08;
+		collection_.row() = 0x08;
 		object(3).state() = 0;
 		object(2).state() = 0;
 		stop_sfx();
@@ -132,13 +133,13 @@ void RemoveWarps::draw_scene()
 			uint8_t s = obj.state();
 			if (!s)
 				break;
-			animate(obj, frameset(ADDR_Func_9f638__framesets, s));
+			animate(obj, frameset(frames::DRAW_SCENE, s));
 			uint8_t now = obj.state();
 			if (now == 0x04 && next_state_when_done(obj, 0x00))
 				continue;
 			if (now == 0x02)
 				loop_sound(object(3).script_var(), 0x48, SFX_10E); // .Func_9f689
-			draw(obj, ADDR_OAM_bea06);
+			draw(obj, sprites::DRAW_SCENE);
 			break;
 		}
 	}

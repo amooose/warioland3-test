@@ -2,6 +2,7 @@
 // SetSceneWarioState). See overworld.hpp.
 #include "scene_wario.hpp"
 #include "overworld.hpp"
+#include "../data/overworld/scene_wario.hpp"
 
 namespace wl3::overworld {
 
@@ -100,30 +101,28 @@ constexpr uint8_t GROUPS[] = {
 	SCENEWARIO_GROUP_12, SCENEWARIO_GROUP_13,
 };
 
-constexpr uint16_t SPRITE_POINTERS = ADDR_SetSceneWarioState__WarioSpritePointers;
-
 } // namespace
 
 // SetSceneWarioState: the state; a new group of states loads its sprites'
 // OAM and (by HDMA) tiles.
 void SceneWario::set_state(uint8_t state)
 {
-	mem_.scene_wario_state() = state;
+	scene_wario_.state() = state;
 	uint8_t group = 0;
 	while (group < 13 && state >= GROUPS[group])
 		++group;
-	if (mem_.scene_wario_state_group() != group) { // .LoadGfx
-		mem_.scene_wario_state_group() = group;
+	if (scene_wario_.state_group() != group) { // .LoadGfx
+		scene_wario_.state_group() = group;
 		uint16_t entry = static_cast<uint16_t>(SPRITE_POINTERS + static_cast<uint8_t>(group * 6));
-		mem_.scene_wario_oam_ptr() = mem_.word(entry); // dab: the sprites
-		mem_.scene_wario_oam_bank() = mem_[entry + 2];
-		mem_.hdma_bank() = mem_[entry + 3]; // dba: the tiles
-		mem_.scene_hdma().set(mem_.word(static_cast<uint16_t>(entry + 4)), 0, 0x80 - 1); // $80 dma_tiles
-		mem_.hdma_dest_vram_bank() = 0;
+		scene_wario_.oam_ptr() = mem_.word(entry); // dab: the sprites
+		scene_wario_.oam_bank() = mem_[entry + 2];
+		vblank_.hdma_bank() = mem_[entry + 3]; // dba: the tiles
+		vblank_.scene_tiles().set(mem_.word(static_cast<uint16_t>(entry + 4)), 0, 0x80 - 1); // $80 dma_tiles
+		vblank_.hdma_dest_vram_bank() = 0;
 	}
-	mem_.scene_wario_duration() = 0;
-	mem_.owui_obj1_frameset_offset() = 0;
-	mem_.scene_wario_sounds() = 0;
+	scene_wario_.duration() = 0;
+	scene_objects_.owui_obj1_frameset_offset() = 0;
+	scene_wario_.sounds() = 0;
 }
 
 // UpdateSceneWario: his animation, and his sprite (with the scroll, or
@@ -131,22 +130,22 @@ void SceneWario::set_state(uint8_t state)
 void SceneWario::update()
 {
 	animate();
-	if (!mem_.scene_wario_state())
+	if (!scene_wario_.state())
 		return;
-	bool scroll = !mem_.scene_wario_ignore_scroll();
-	uint8_t oam_bank = mem_.scene_wario_oam_bank();
-	uint16_t oam = mem_.scene_wario_oam_ptr();
+	bool scroll = !scene_wario_.ignore_scroll();
+	uint8_t oam_bank = scene_wario_.oam_bank();
+	uint16_t oam = scene_wario_.oam_ptr();
 	if (scroll)
-		home::load_ow_sprite_with_scroll(gb_, oam_bank, oam, mem_.scene_wario().oam());
+		home::load_ow_sprite_with_scroll(gb_, oam_bank, oam, scene_wario_.object().oam());
 	else
-		home::load_ow_sprite(gb_, oam_bank, oam, mem_.scene_wario().oam());
+		home::load_ow_sprite(gb_, oam_bank, oam, scene_wario_.object().oam());
 }
 
 // UpdateSceneWario.DoAnimation: a frame of the state's animation, on to
 // the next state at its end (and that one's first frame)
 void SceneWario::animate()
 {
-	uint8_t state = mem_.scene_wario_state();
+	uint8_t state = scene_wario_.state();
 	if (state >= NUM_SCENEWARIO_STATES) {
 		impossible(gb_);
 		return;
@@ -155,26 +154,26 @@ void SceneWario::animate()
 		return;
 	const Animation &anim = ANIMATIONS[state];
 	// .UpdateAnimation
-	home::update_ow_animation(gb_, mem_.scene_wario_oam_bank(), mem_.scene_wario(), anim.frameset);
-	bool finished = mem_.ow_animation_finished() == 0xff;
+	home::update_ow_animation(gb_, scene_wario_.oam_bank(), scene_wario_.object(), anim.frameset);
+	bool finished = map_.animation_finished() == 0xff;
 
 	switch (anim.extra) {
 	case Extra::WALK: footsteps(); return;
 	case Extra::PANIC_RUN: panic_steps(); return;
 	case Extra::SLEEP: // the snoring
-		mem_.scene_wario_animation_finished() = mem_.ow_animation_finished();
+		scene_wario_.animation_finished() = map_.animation_finished();
 		if (finished)
-			play_sfx(mem_, SFX_SNORE);
+			play_sfx(gb_, SFX_SNORE);
 		return;
 	case Extra::JUMP_AND_BOW: // .Func_ac7b7
-		if (mem_.scene_wario_frame() == 0x07 && !mem_.scene_wario_script_var()) {
-			mem_.scene_wario_script_var() = 0x01;
-			play_sfx(mem_, SFX_LAND);
+		if (scene_wario_.frame() == 0x07 && !scene_wario_.script_var()) {
+			scene_wario_.script_var() = 0x01;
+			play_sfx(gb_, SFX_LAND);
 		}
 		break;
 	case Extra::PANIC_JUMP: // .Func_ac7ff
 		if (finished)
-			play_sfx(mem_, SFX_LAND);
+			play_sfx(gb_, SFX_LAND);
 		break;
 	default:
 		break;
@@ -192,9 +191,9 @@ void SceneWario::animate()
 // Func_ac4fa: a footstep every 0x24 frames
 void SceneWario::footsteps()
 {
-	uint8_t &steps = mem_.scene_wario_sounds();
+	uint8_t &steps = scene_wario_.sounds();
 	if (!steps)
-		play_sfx(mem_, SFX_12A);
+		play_sfx(gb_, SFX_12A);
 	++steps;
 	if (steps >= 0x24)
 		steps = 0;
@@ -203,26 +202,26 @@ void SceneWario::footsteps()
 // Func_ac515: and a panicked one every 8
 void SceneWario::panic_steps()
 {
-	uint8_t &steps = mem_.scene_wario_sounds();
+	uint8_t &steps = scene_wario_.sounds();
 	++steps;
 	if (steps < 0x08)
 		return;
 	steps = 0;
-	play_sfx(mem_, SFX_137);
+	play_sfx(gb_, SFX_137);
 }
 
 // UpdateSceneWario.asm_ac65f: looking around, a sound as he turns (frames
 // 0 and 4), once each (scene_wario_sounds)
 void SceneWario::look_around_sounds()
 {
-	if (mem_.scene_wario_state() == SCENEWARIO_LOOK_BACK)
+	if (scene_wario_.state() == SCENEWARIO_LOOK_BACK)
 		return;
-	uint8_t frame = mem_.scene_wario_frame();
+	uint8_t frame = scene_wario_.frame();
 	bool turning = frame == 0x00 || frame == 0x04;
-	uint8_t &played = mem_.scene_wario_sounds();
+	uint8_t &played = scene_wario_.sounds();
 	if (played == 0) {
 		if (turning) {
-			play_sfx(mem_, SFX_0F1);
+			play_sfx(gb_, SFX_0F1);
 			played = 0x01;
 		}
 	} else if (played == 1 && !turning) {
@@ -233,17 +232,17 @@ void SceneWario::look_around_sounds()
 // UpdateSceneWario.LookUp's: frame 0x0c's sound and 0x0d's, once each
 void SceneWario::look_up_sounds()
 {
-	if (mem_.scene_wario_state() == SCENEWARIO_IDLE_RIGHT)
+	if (scene_wario_.state() == SCENEWARIO_IDLE_RIGHT)
 		return;
-	uint8_t frame = mem_.scene_wario_frame();
-	uint8_t &played = mem_.scene_wario_sounds();
+	uint8_t frame = scene_wario_.frame();
+	uint8_t &played = scene_wario_.sounds();
 	switch (played) {
 	case 0:
 		if (frame == 0x0c) {
-			play_sfx(mem_, SFX_011);
+			play_sfx(gb_, SFX_011);
 			played = 0x02;
 		} else if (frame == 0x0d) {
-			play_sfx(mem_, SFX_0F2);
+			play_sfx(gb_, SFX_0F2);
 			played = 0x01;
 		}
 		return;

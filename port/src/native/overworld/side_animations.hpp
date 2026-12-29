@@ -4,12 +4,13 @@
 #pragma once
 
 #include "map_part.hpp"
+#include "../data/named.hpp"
 
 namespace wl3::overworld {
 
 class SideAnimations : public MapPart {
 public:
-	explicit SideAnimations(GB *gb) : MapPart(gb, BANK_UpdateMapSideOWAnimations) {}
+	explicit SideAnimations(GB *gb) : MapPart(gb, rom::UPDATE_MAP_SIDE_OW_ANIMATIONS_BANK) {}
 
 	void update(); // UpdateMapSideOWAnimations
 	void fall_leaves(); // Func_b542e
@@ -20,7 +21,7 @@ private:
 		int obj;
 		uint8_t hide, show;
 	};
-	bool by_day() const { return !mem_.is_night(); }
+	bool by_day() const { return !progress_.is_night(); }
 	void north(uint8_t state); // Func_b7984
 	void west(uint8_t state); // Func_b7a6d
 	void south(uint8_t state); // Func_b7c18

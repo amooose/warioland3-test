@@ -2,12 +2,13 @@
 #pragma once
 
 #include "transformed.hpp"
+#include "../../data/named.hpp"
 
 namespace wl3::level::wario {
 
 class WithOwl : Transformed {
 public:
-	explicit WithOwl(GB *gb) : Transformed(gb, BANK_UpdateWarioStates_Group4) {}
+	explicit WithOwl(GB *gb) : Transformed(gb, rom::UPDATE_WARIO_STATES_GROUP4_BANK) {}
 
 	void enter_grabbing();
 
@@ -24,7 +25,7 @@ private:
 	void release();
 
 	bool taken_from_flight(uint8_t state); // at the start of a flying update
-	bool flying_vertically() const { return mem_.swimming_direction_input() & (PAD_UP | PAD_DOWN); }
+	bool flying_vertically() const { return wario_.swimming_direction_input() & (PAD_UP | PAD_DOWN); }
 	uint8_t heading() const; // one of the d-pad's directions
 	void turn_back(uint8_t heading);
 };

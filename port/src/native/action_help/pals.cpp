@@ -6,13 +6,11 @@
 #include "../home/memory.hpp"
 #include "../home/pals.hpp"
 #include "../home/sprites.hpp"
+#include "../data/action_help/pals.hpp"
 
 namespace wl3::action_help {
 
 namespace {
-
-// The palettes in the ROM are all in this module's bank
-constexpr uint8_t PALS_BANK = BANK_LoadActionHelpBGPals;
 
 Source own(GB *gb, Source src) { return src.in_romx() ? Source(RomPtr(gb, PALS_BANK, src.address())) : src; }
 
@@ -20,30 +18,30 @@ Source own(GB *gb, Source src) { return src.in_romx() ? Source(RomPtr(gb, PALS_B
 // hasn't got it yet, so its colours are blacked out.
 enum class PowerUp { SPECIAL, MISSING, OWNED };
 
-PowerUp power_up(Memory mem)
+PowerUp power_up(GB *gb)
 {
-	uint8_t shown = mem.action_help_power_up();
+	uint8_t shown = state::ActionHelp(gb).power_up();
 	if (shown >= NUM_MAIN_POWER_UPS)
 		return PowerUp::SPECIAL;
-	return (mem.power_up_level() & POWER_UP_MASK) < shown ? PowerUp::MISSING : PowerUp::OWNED;
+	return (state::Progress(gb).power_up_level() & POWER_UP_MASK) < shown ? PowerUp::MISSING : PowerUp::OWNED;
 }
 
 } // namespace
 
 void load_ob_pals(GB *gb)
 {
-	Memory mem(gb);
-	Source src = ROM(gb, Pals_1e4f2f);
-	switch (power_up(mem)) {
+	const state::Screen screen(gb);
+	Source src = pals::LOAD_OB.at(gb);
+	switch (power_up(gb)) {
 	case PowerUp::SPECIAL:
 		return;
 	case PowerUp::MISSING:
-		home::fill(gb, GameState(gb).ob_pals(), 0, 2 * PAL_SIZE);
-		home::fill(gb, GameState(gb).ob_pals(3), 0, 5 * PAL_SIZE);
-		src = mem.ob_pals();
+		home::fill(gb, screen.ob_pals(), 0, 2 * PAL_SIZE);
+		home::fill(gb, screen.ob_pals(3), 0, 5 * PAL_SIZE);
+		src = screen.ob_pals();
 		break;
 	case PowerUp::OWNED:
-		home::copy_short(gb, src, GameState(gb).ob_pals(), 8 * PAL_SIZE);
+		home::copy_short(gb, src, screen.ob_pals(), 8 * PAL_SIZE);
 		break;
 	}
 	home::apply_pals(gb, own(gb, src), Palettes::SPRITES, 0, 8);
@@ -51,19 +49,19 @@ void load_ob_pals(GB *gb)
 
 void load_ob_pals_4_to_7(GB *gb)
 {
-	Memory mem(gb);
-	Source src = ROM(gb, Pals_1e4f2f) + 4 * PAL_SIZE;
-	switch (power_up(mem)) {
+	const state::Screen screen(gb);
+	Source src = pals::LOAD_OB.at(gb) + 4 * PAL_SIZE;
+	switch (power_up(gb)) {
 	case PowerUp::SPECIAL:
 		return;
 	case PowerUp::MISSING:
-		home::fill(gb, GameState(gb).ob_pals(4), 0, PAL_SIZE);
-		home::fill(gb, GameState(gb).ob_pals(7), 0, PAL_SIZE);
-		src = mem.ob_pals(4);
+		home::fill(gb, screen.ob_pals(4), 0, PAL_SIZE);
+		home::fill(gb, screen.ob_pals(7), 0, PAL_SIZE);
+		src = screen.ob_pals(4);
 		break;
 	case PowerUp::OWNED:
-		home::copy_short(gb, src, GameState(gb).ob_pals(4), PAL_SIZE);
-		home::copy_short(gb, ROM(gb, Pals_1e4f2f) + 7 * PAL_SIZE, GameState(gb).ob_pals(7), PAL_SIZE);
+		home::copy_short(gb, src, screen.ob_pals(4), PAL_SIZE);
+		home::copy_short(gb, pals::LOAD_OB.at(gb) + 7 * PAL_SIZE, screen.ob_pals(7), PAL_SIZE);
 		break;
 	}
 	home::apply_pals(gb, own(gb, src), Palettes::SPRITES, 4, 4);
@@ -71,28 +69,28 @@ void load_ob_pals_4_to_7(GB *gb)
 
 void load_bg_pals(GB *gb, uint16_t pals)
 {
-	home::copy_short(gb, RomPtr(gb, PALS_BANK, pals), GameState(gb).bg_pals(), 8 * PAL_SIZE);
+	home::copy_short(gb, RomPtr(gb, PALS_BANK, pals), state::Screen(gb).bg_pals(), 8 * PAL_SIZE);
 	home::apply_pals(gb, RomPtr(gb, PALS_BANK, pals), Palettes::BACKGROUND, 0, 8);
 }
 
 void load_pals_with_water(GB *gb)
 {
-	Memory(gb).action_help_blacked_out() = 0;
-	load_bg_pals(gb, ADDR_Pals_1e4e6f);
+	state::ActionHelp(gb).blacked_out() = 0;
+	load_bg_pals(gb, pals::LOAD_PALS_WITH_WATER);
 	load_ob_pals(gb);
 }
 
 void load_pals_without_water(GB *gb)
 {
-	Memory(gb).action_help_blacked_out() = 0;
-	load_bg_pals(gb, ADDR_Pals_1e4eaf);
+	state::ActionHelp(gb).blacked_out() = 0;
+	load_bg_pals(gb, pals::LOAD_PALS_WITHOUT_WATER);
 	load_ob_pals(gb);
 }
 
 void load_blacked_out_bg_pals(GB *gb)
 {
-	Memory(gb).action_help_blacked_out() = TRUE;
-	load_bg_pals(gb, ADDR_Pals_1e4eef);
+	state::ActionHelp(gb).blacked_out() = TRUE;
+	load_bg_pals(gb, pals::LOAD_BLACKED_OUT_BG);
 }
 
 namespace {
@@ -108,9 +106,9 @@ public:
 	// (a = wVirtualOAM's page).
 	void run()
 	{
-		if (mem_.is_dma_transfer_pending()) {
+		if (vblank_.is_dma_transfer_pending()) {
 			home::pending_vram_dma(gb_);
-			mem_.is_dma_transfer_pending() = 0;
+			vblank_.is_dma_transfer_pending() = 0;
 		}
 		scroll();
 		transfer_sprites();

@@ -3,12 +3,13 @@
 #pragma once
 
 #include "transformed.hpp"
+#include "../../data/named.hpp"
 
 namespace wl3::level::wario {
 
 class Zombie : Transformed {
 public:
-	explicit Zombie(GB *gb) : Transformed(gb, BANK_UpdateWarioStates_Group3) {}
+	explicit Zombie(GB *gb) : Transformed(gb, rom::UPDATE_WARIO_STATES_GROUP3_BANK) {}
 
 	void enter_standing();
 	void enter_knocked_back();
@@ -40,6 +41,7 @@ private:
 	void stand_by_input();
 	void walk_by_input();
 	bool on_thin_floor();
+	state::Sound sound_{gb_};
 };
 
 } // namespace wl3::level::wario

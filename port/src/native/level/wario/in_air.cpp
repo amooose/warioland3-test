@@ -23,8 +23,8 @@ constexpr int SMASH_FRAMES = 0x1b;
 
 void InAir::enter()
 {
-	mem_.wario_state() = WST_AIRBORNE;
-	zero(mem_.wario_slope_interaction(), mem_.is_crouching(), mem_.attack_counter());
+	wario_.state() = WST_AIRBORNE;
+	zero(wario_.slope_interaction(), wario_.is_crouching(), wario_.attack_counter());
 	reset_state_counters();
 	stand_collision_box();
 	animate(AIRBORNE_LOOK, JUMPING);
@@ -33,46 +33,46 @@ void InAir::enter()
 
 void InAir::stand_up()
 {
-	mem_.jump_vel_table() = jumps_higher() ? JUMP_VEL_HIGH_JUMP : JUMP_VEL_NORMAL;
+	wario_.jump_vel_table() = jumps_higher() ? JUMP_VEL_HIGH_JUMP : JUMP_VEL_NORMAL;
 	enter();
 }
 
 void InAir::jump()
 {
 	play_sfx(SFX_JUMP);
-	mem_.jump_vel_index() = 0;
-	mem_.is_smash_attacking() = FALSE;
-	mem_.jumping_upwards() = TRUE;
+	wario_.jump_vel_index() = 0;
+	wario_.is_smash_attacking() = FALSE;
+	wario_.jumping_upwards() = TRUE;
 	stand_up();
 }
 
 void InAir::jump_out_of_water()
 {
 	play_sfx(SFX_SPLASH);
-	mem_.jump_vel_index() = 1;
-	mem_.jumping_upwards() = TRUE;
-	mem_.do_full_jump() = TRUE;
+	wario_.jump_vel_index() = 1;
+	wario_.jumping_upwards() = TRUE;
+	wario_.do_full_jump() = TRUE;
 	stand_up();
 }
 
 void InAir::jump_out_of_sand()
 {
-	mem_.jump_vel_index() = 0;
-	mem_.jumping_upwards() = TRUE;
-	mem_.do_full_jump() = TRUE;
-	mem_.jump_vel_table() = jumps_higher() ? JUMP_VEL_NORMAL : JUMP_VEL_KNOCK_BACK;
+	wario_.jump_vel_index() = 0;
+	wario_.jumping_upwards() = TRUE;
+	wario_.do_full_jump() = TRUE;
+	wario_.jump_vel_table() = jumps_higher() ? JUMP_VEL_NORMAL : JUMP_VEL_KNOCK_BACK;
 	enter();
 }
 
 void InAir::fall()
 {
-	mem_.jumping_upwards() = FALSE;
+	wario_.jumping_upwards() = FALSE;
 	fall_on();
 }
 
 void InAir::fall_on()
 {
-	mem_.jump_vel_index() = FALLING_JUMP_VEL_INDEX;
+	wario_.jump_vel_index() = FALLING_JUMP_VEL_INDEX;
 	stand_up();
 }
 
@@ -81,11 +81,11 @@ void InAir::update()
 	if (room_transition_check())
 		return;
 	if (!rising()) {
-		if (mem_.water_interaction()) {
+		if (blocks_state_.water_interaction()) {
 			Swimming(gb_).fall_in();
 			return;
 		}
-		if (mem_.is_in_sand()) {
+		if (wario_.is_in_sand()) {
 			go(SINK_IN_SAND);
 			return;
 		}
@@ -102,7 +102,7 @@ void InAir::update()
 	if (rising()) {
 		if (!hit_ceiling(WST_AIRBORNE))
 			return;
-		if (mem_.jump_collision())
+		if (blocks_state_.jump_collision())
 			fall_on();
 		else
 			center_on_ladder(); // through a gap over a ladder
@@ -117,7 +117,7 @@ void InAir::update()
 	}
 	update_pos_y();
 	particle_at_wario(PARTICLE_DUST);
-	if (mem_.jump_vel_index() >= MAX_JUMP_VEL_INDEX && !held(PAD_RIGHT | PAD_LEFT))
+	if (wario_.jump_vel_index() >= MAX_JUMP_VEL_INDEX && !held(PAD_RIGHT | PAD_LEFT))
 		land_hard();
 	else
 		land_softly();
@@ -125,14 +125,14 @@ void InAir::update()
 
 bool InAir::climbs_on()
 {
-	if (mem_.ladder_interaction() && held(PAD_UP)) {
+	if (wario_.ladder_interaction() && held(PAD_UP)) {
 		go(CLIMB_LADDER);
 		return true;
 	}
 	if (!still_in(WST_AIRBORNE))
 		return true;
 	look_at_head();
-	if (mem_.is_near_fence() && held(PAD_UP)) {
+	if (wario_.is_near_fence() && held(PAD_UP)) {
 		go(CLIMB_FENCE);
 		return true;
 	}
@@ -160,7 +160,7 @@ void InAir::land_hard()
 	home::trigger_floor_transition(gb_, false);
 	reset_jump();
 	reset_anim();
-	mem_.walk_vel_index() = 0;
+	wario_.walk_vel_index() = 0;
 	if (smashes_ground())
 		return;
 	if (held(PAD_DOWN)) {
@@ -168,7 +168,7 @@ void InAir::land_hard()
 		return;
 	}
 	play_sfx(SFX_LAND);
-	mem_.wario_state() = WST_LANDING;
+	wario_.state() = WST_LANDING;
 	set_oam(AIRBORNE_LOOK.oam_bank, AIRBORNE_LOOK.oam);
 	change_animation(LANDING);
 	anim(OAM1);
@@ -182,10 +182,10 @@ void InAir::update_landing()
 	}
 	if (!anim_and_ended(OAM1))
 		return;
-	if (pressed(PAD_A) || (held(PAD_A) && !mem_.jumping_upwards())) {
+	if (pressed(PAD_A) || (held(PAD_A) && !wario_.jumping_upwards())) {
 		jump();
 		if (has(HIGH_JUMP_BOOTS)) // high without up held
-			mem_.jump_vel_table() = JUMP_VEL_HIGH_JUMP;
+			wario_.jump_vel_table() = JUMP_VEL_HIGH_JUMP;
 		return;
 	}
 	if (held(PAD_DOWN))
@@ -198,7 +198,7 @@ void InAir::update_landing()
 
 bool InAir::smashes_ground()
 {
-	if (!mem_.is_smash_attacking())
+	if (!wario_.is_smash_attacking())
 		return false;
 	if (has(SUPER_JUMP_SLAM_OVERALLS))
 		shake_the_ground();
@@ -223,8 +223,8 @@ void InAir::enter_smashing(Animation animation)
 {
 	change_look(AIRBORNE_LOOK);
 	animate(animation);
-	mem_.is_smash_attacking() = 0x81;
-	mem_.wario_state() = WST_SMASH_ATTACKING;
+	wario_.is_smash_attacking() = 0x81;
+	wario_.state() = WST_SMASH_ATTACKING;
 	reset_state_counters();
 	reset_jump();
 	stand_collision_box();
@@ -235,7 +235,7 @@ void InAir::update_smashing()
 	anim(OAM1);
 	if (inc_counter() < SMASH_FRAMES)
 		return;
-	mem_.is_smash_attacking() = FALSE;
+	wario_.is_smash_attacking() = FALSE;
 	OnFoot(gb_).enter_standing();
 }
 

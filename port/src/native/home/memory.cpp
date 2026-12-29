@@ -21,7 +21,7 @@ void vram_dma(GB *gb, RomPtr src, uint16_t dest, uint8_t len)
 
 void vram_dma(GB *gb, const uint8_t *state, uint16_t dest, uint8_t len)
 {
-	set_vram_dma(gb, GameState(gb).address(state), dest);
+	set_vram_dma(gb, state::Storage(gb).address(state), dest);
 	gb_vram_dma_ram(gb, static_cast<int>((state - gb->wram[0]) / 0x1000), len);
 }
 
@@ -37,7 +37,7 @@ void vram_dma_from(GB *gb, uint8_t bank, const HdmaConfig &dma)
 
 void use_sram(GB *gb, uint8_t bank)
 {
-	GameState(gb).sram_bank() = bank;
+	state::Game(gb).sram_bank() = bank;
 	Machine(gb).use_saved_bank(bank);
 }
 
@@ -63,8 +63,8 @@ uint8_t copy(GB *gb, Source src, Place dest, uint32_t count)
 
 void far_copy(GB *gb, uint16_t src, Place dest, uint32_t count)
 {
-	Memory mem(gb);
-	copy(gb, RomPtr(gb, mem.temp_bank(), src), dest, count);
+	const state::Game game(gb);
+	copy(gb, RomPtr(gb, game.temp_bank(), src), dest, count);
 }
 
 DecompressEnd decompress(GB *gb, RomPtr src, Place dest)
@@ -103,37 +103,36 @@ DecompressEnd decompress(GB *gb, RomPtr src, Place dest)
 
 DecompressEnd far_decompress(GB *gb, uint16_t src, Place dest)
 {
-	Memory mem(gb);
-	return decompress(gb, RomPtr(gb, mem.temp_bank(), src), dest);
+	const state::Game game(gb);
+	return decompress(gb, RomPtr(gb, game.temp_bank(), src), dest);
 }
 
 void clear_virtual_oam(GB *gb)
 {
-	Memory mem(gb);
-	fill(gb, &mem.virtual_oam(), 0, OAM_SIZE);
-	mem.virtual_oam_byte_size() = 0;
+	const state::Sprites sprites(gb);
+	fill(gb, &sprites.virtual_oam(), 0, OAM_SIZE);
+	sprites.virtual_oam_byte_size() = 0;
 }
 
 // A sprite at a time. As in the asm, a remainder under 4 would clear 256
 // sprites; it never happens, sprites being added 4 bytes at a time.
 int clear_unused_virtual_oam(GB *gb)
 {
-	Memory mem(gb);
-	uint8_t used = mem.virtual_oam_byte_size();
+	const state::Sprites sprites_state(gb);
+	uint8_t used = sprites_state.virtual_oam_byte_size();
 	int sprites = 0;
 	if (used < OAM_SIZE) {
 		sprites = (OAM_SIZE - used) >> 2;
 		if (!sprites)
 			sprites = 256;
-		fill(gb, &mem.virtual_oam() + used, 0, static_cast<uint32_t>(sprites * 4));
+		fill(gb, &sprites_state.virtual_oam() + used, 0, static_cast<uint32_t>(sprites * 4));
 	}
-	mem.virtual_oam_byte_size() = 0;
+	sprites_state.virtual_oam_byte_size() = 0;
 	return sprites;
 }
 
 void fill_bg_map0(GB *gb, uint8_t value)
 {
-	Memory mem(gb);
 	Display(gb).use_vram(BANK_v1BGMap0);
 	fill(gb, v1BGMap0, 0, v1BGMap1 - v1BGMap0);
 	Display(gb).use_vram(0);
@@ -147,8 +146,8 @@ void clear_bg_map1(GB *gb)
 
 void clear_vram(GB *gb)
 {
-	Memory mem(gb);
-	if (!mem.cgb())
+	const state::Game game(gb);
+	if (!game.cgb())
 		return;
 	Display(gb).use_vram(BANK_v1Tiles0);
 	fill(gb, 0x8000, 0, 0x2000);
@@ -158,29 +157,26 @@ void clear_vram(GB *gb)
 
 void clear_wram(GB *gb)
 {
-	Memory mem(gb);
 	for (uint8_t bank = 1; bank < 8; bank++) {
-		map_wram(gb, bank);
 		fill(gb, gb->wram[bank], 0, 0x1000);
 	}
-	map_wram(gb, 0);
 }
 
 // The hardware only lets the LCD off during V-Blank.
 bool disable_lcd(GB *gb)
 {
-	Memory mem(gb);
+	const state::Game game(gb);
 	if (!(Display(gb).layers() & LCDC_ON))
 		return false;
 	const Machine machine(gb);
 	const uint8_t allowed = machine.allowed();
-	mem.temp_ie() = allowed;
+	game.temp_ie() = allowed;
 	machine.allow(static_cast<uint8_t>(allowed & ~IE_VBLANK));
 	while (Display(gb).line() != LY_VBLANK + 1)
 		idle(gb, 32);
 	Display(gb).show(static_cast<uint8_t>(Display(gb).layers() & ~LCDC_ON));
 	machine.forget_waiting();
-	machine.allow(mem.temp_ie());
+	machine.allow(game.temp_ie());
 	return true;
 }
 

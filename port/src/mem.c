@@ -1,6 +1,7 @@
 // Memory map: MBC5 cartridge, banked WRAM/VRAM, I/O registers.
 #include "assets.h"
 #include "gb.h"
+#include "difftest.h"
 #include "syms.h"
 
 #include <stdio.h>
@@ -53,6 +54,10 @@ static void test_access(GB *gb, uint16_t addr, bool read)
 	if (gb->test.budget && --gb->test.budget == 0)
 		gb->test.out_of_budget(gb);
 	const uint16_t a = addr >= 0xe000 && addr < 0xfe00 ? (uint16_t)(addr - 0x2000) : addr; // echo RAM
+	if (!gb->test.native && a >= 0xd000 && a < 0xe000)
+		gb_used_wram(gb, wram_bank(gb));
+	if (gb->test.native && a >= 0xd000 && a < 0xe000)
+		gb->test.mapped_wram = true;
 	if (!gb->test.in_stack_op && gb->test.stack_hi) {
 		if (a >= gb->test.stack_lo && a < gb->test.stack_hi)
 			gb->test.unrealistic = true;
@@ -86,6 +91,17 @@ static void test_access(GB *gb, uint16_t addr, bool read)
 	// An HBlank DMA progresses with time, by different amounts in each run.
 	if (!read && gb->test.timed && addr == 0xff55)
 		gb->test.unrealistic = true;
+#if WL3_INTERPRETER
+	if (read && aim_hi && !gb->test.native && gb->cpu.pc >= aim_lo && gb->cpu.pc <= aim_hi) {
+		uint8_t *p = gb_ram_byte(gb, addr);
+		const uint32_t off = p ? (uint32_t)(p - (uint8_t *)gb) : 0;
+		int k = 0;
+		while (p && k < aim_nreads && aim_reads[k] != off)
+			k++;
+		if (p && k == aim_nreads && k < 256)
+			aim_reads[aim_nreads++] = off;
+	}
+#endif
 	if (read && gb->test.read_log_len < gb->test.read_log_cap) {
 		uint8_t *p = gb_ram_byte(gb, addr);
 		if (p)

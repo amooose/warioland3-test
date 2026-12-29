@@ -16,7 +16,7 @@ enum DoorStep : uint8_t { TURNING_TO_IT, GOING_IN, IN_NEW_ROOM, COMING_OUT };
 // The room transition set up before he went in
 void Entering::change_room()
 {
-	mem_.room_transition_param() = static_cast<uint8_t>(mem_.room_transition_param() & ~ROOMTRANSITIONF_DELAY);
+	room_.transition_param() = static_cast<uint8_t>(room_.transition_param() & ~ROOMTRANSITIONF_DELAY);
 	home::trigger_room_transition(gb_);
 }
 
@@ -24,7 +24,7 @@ void Entering::update_door()
 {
 	sfx_loop(36, SFX_WALK);
 	anim(OAM1);
-	switch (mem_.wario_state_counter()) {
+	switch (wario_.state_counter()) {
 	case GOING_IN:
 		if (anim_ended()) {
 			inc_counter();
@@ -50,7 +50,7 @@ void Entering::update_door()
 // Half of it in this room, half in the next
 void Entering::go_through_pipe(bool down)
 {
-	mem_.is_intangible() = TRUE;
+	wario_.is_intangible() = TRUE;
 	anim(OAM1);
 	move_y(down ? 1 : -1);
 	const uint8_t frame = inc_counter();
@@ -65,8 +65,8 @@ void Entering::go_through_pipe(bool down)
 	}
 	if (frame < 0x40)
 		return;
-	mem_.wario_x().lo() = static_cast<uint8_t>(mem_.wario_x().lo() - 8);
-	mem_.is_intangible() = FALSE;
+	wario_.x().lo() = static_cast<uint8_t>(wario_.x().lo() - 8);
+	wario_.is_intangible() = FALSE;
 	if (!down)
 		home::update_floor(gb_);
 	OnFoot(gb_).enter_standing();

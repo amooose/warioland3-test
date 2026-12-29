@@ -1,4 +1,5 @@
 #include "ball_of_string.hpp"
+#include "../../data/named.hpp"
 
 namespace wl3::level::wario {
 
@@ -18,11 +19,11 @@ void BallOfString::enter_wrapping()
 {
 	play_sfx(SFX_039);
 	home::update_level_music(gb_);
-	mem_.wario_state() = WST_GETTING_WRAPPED_IN_STRING;
+	wario_.state() = WST_GETTING_WRAPPED_IN_STRING;
 	stop_moves();
 	reset_jump();
 	stand_collision_box();
-	set_pal(ADDR_WarioStringPal);
+	set_pal(rom::WARIO_STRING_PAL);
 	animate(LOOK, WRAP);
 }
 
@@ -38,10 +39,10 @@ void BallOfString::update_wrapping()
 
 void BallOfString::enter_rolling()
 {
-	mem_.wario_state() = WST_BALL_O_STRING;
-	mem_.transformation_progress() = 1;
-	zero(mem_.sfx_loop_counter(), mem_.walk_vel_index(), mem_.wario_state_cycles(), mem_.jump_vel_table(),
-		mem_.jump_vel_index());
+	wario_.state() = WST_BALL_O_STRING;
+	wario_.transformation_progress() = 1;
+	zero(sound_.sfx_loop_counter(), wario_.walk_vel_index(), wario_.state_cycles(), wario_.jump_vel_table(),
+		wario_.jump_vel_index());
 	collision_box(-1, -24, -9, 9);
 	animate(ROLL);
 }
@@ -81,7 +82,7 @@ void BallOfString::bounce_off()
 void BallOfString::fall()
 {
 	start_falling(JUMP_VEL_HIGH_JUMP);
-	mem_.wario_state() = WST_BALL_O_STRING_AIRBORNE;
+	wario_.state() = WST_BALL_O_STRING_AIRBORNE;
 }
 
 void BallOfString::update_airborne()
@@ -102,11 +103,11 @@ void BallOfString::update_airborne()
 
 void BallOfString::enter_knocked_back()
 {
-	mem_.transformation_progress() = 0;
+	wario_.transformation_progress() = 0;
 	play_sfx(SFX_BUMP);
-	mem_.wario_state() = WST_BALL_O_STRING_KNOCK_BACK;
-	mem_.jump_vel_index() = 0x0a;
-	mem_.jump_vel_table() = JUMP_VEL_KNOCK_BACK;
+	wario_.state() = WST_BALL_O_STRING_KNOCK_BACK;
+	wario_.jump_vel_index() = 0x0a;
+	wario_.jump_vel_table() = JUMP_VEL_KNOCK_BACK;
 	stand_collision_box();
 	reset_state_counters();
 	animate(KNOCKED_BACK);
@@ -135,7 +136,7 @@ void BallOfString::update_knocked_back()
 void BallOfString::enter_unwrapping()
 {
 	play_sfx(SFX_03C);
-	mem_.wario_state() = WST_GETTING_UNWRAPPED_IN_STRING;
+	wario_.state() = WST_GETTING_UNWRAPPED_IN_STRING;
 	stand_collision_box();
 	reset_state_counters();
 	reset_jump();
@@ -151,11 +152,11 @@ void BallOfString::update_unwrapping()
 void BallOfString::enter_dizzy()
 {
 	play_sfx(SFX_03D);
-	mem_.wario_state() = WST_BALL_O_STRING_DIZZY;
+	wario_.state() = WST_BALL_O_STRING_DIZZY;
 	stand_collision_box();
 	reset_state_counters();
 	reset_jump();
-	mem_.is_intangible() = TRUE;
+	wario_.is_intangible() = TRUE;
 	animate(DIZZY_LOOK, DIZZY);
 }
 

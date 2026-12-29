@@ -2,12 +2,13 @@
 #pragma once
 
 #include "map_part.hpp"
+#include "../data/overworld/scenes.hpp"
 
 namespace wl3::overworld {
 
 class Scenes : public MapPart {
 public:
-	explicit Scenes(GB *gb) : MapPart(gb, BANK_Func_81dce) {}
+	explicit Scenes(GB *gb) : MapPart(gb, code::SCENES) {}
 
 	void init(); // Func_81dce
 	bool get_params(uint8_t event); // GetOWSceneParams

@@ -1,15 +1,11 @@
 // The owl (owl.asm): sleeps by day until Wario disturbs it, then flies up
 // and back and forth, carrying him if he grabs on. See object.hpp.
 #include "../object.hpp"
+#include "../../data/level/objects/owl.hpp"
 
 namespace wl3::level {
 
 namespace {
-
-constexpr uint16_t SLEEP = ADDR_OwlFunc__Sleep;
-constexpr uint16_t WAKE_UP = ADDR_OwlFunc__WakeUp;
-constexpr uint16_t FLY_UPWARDS = ADDR_OwlFunc__FlyUpwards;
-constexpr uint16_t FLYING = ADDR_OwlFunc__Func_492b4;
 
 constexpr uint8_t GRABBED = 0x18; // the state once Wario's let go of it
 
@@ -45,9 +41,9 @@ void Owl::init()
 	substate() &= ~OBJSUBFLAG_UNINITIALISED;
 	set_sides(-7, 6);
 	set_bottom(-2);
-	if (!(mem_.day_night() & 1)) {
+	if (!(progress_.day_night() & 1)) {
 		set_update(SLEEP);
-		set_frameset(ADDR_Frameset_692e7);
+		set_frameset(frames::INIT);
 		return;
 	}
 	play_sfx(SFX_OWL_HOOT);
@@ -58,7 +54,7 @@ void Owl::init()
 void Owl::start_flying_upwards()
 {
 	set_update(FLY_UPWARDS);
-	set_frameset(ADDR_Frameset_69335);
+	set_frameset(frames::START_FLYING_UPWARDS);
 	state_duration() = 54;
 }
 
@@ -69,7 +65,7 @@ void Owl::sleep()
 		return;
 	state() = 0;
 	set_update(WAKE_UP);
-	set_frameset(ADDR_Frameset_69318);
+	set_frameset(frames::SLEEP);
 	state_duration() = 40;
 	set_interaction(OBJ_INTERACTION_0B);
 	play_sfx(SFX_OWL_HOOT);
@@ -99,7 +95,7 @@ void Owl::fly_upwards()
 void Owl::turn_to(bool right)
 {
 	face(right ? RIGHT : LEFT);
-	set_frameset(right ? ADDR_Frameset_69377 : ADDR_Frameset_6936c);
+	set_frameset(right ? frames::TURN_TO_RIGHT : frames::TURN_TO_LEFT);
 }
 
 // back and forth, turning every 60 frames; gone once Wario's let go
@@ -113,7 +109,7 @@ void Owl::fly()
 	if (count_down()) {
 		state_duration() = 60;
 		turn_round();
-		set_frameset(facing_right() ? ADDR_Frameset_69377 : ADDR_Frameset_6936c);
+		set_frameset(facing_right() ? frames::TURN_TO_RIGHT : frames::TURN_TO_LEFT);
 		return;
 	}
 	if (facing_right()) {

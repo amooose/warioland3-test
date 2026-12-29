@@ -39,7 +39,7 @@ private:
 	bool restart_pressed() const
 	{
 		constexpr uint8_t ALL_FOUR = PAD_A | PAD_B | PAD_SELECT | PAD_START;
-		return !mem_.reset_disabled() && (mem_.joypad_down() & PAD_BUTTONS) == ALL_FOUR;
+		return !game_.reset_disabled() && (input_.down() & PAD_BUTTONS) == ALL_FOUR;
 	}
 
 	void clear_memory();
@@ -48,6 +48,12 @@ private:
 
 	GB *gb_;
 	Memory mem_;
+	state::ActionHelp action_help_{gb_};
+	state::Animation animation_{gb_};
+	state::Game game_{gb_};
+	state::Input input_{gb_};
+	state::Sound sound_{gb_};
+	state::VBlank vblank_{gb_};
 	Machine machine_{gb_};
 	Display display_{gb_};
 	Routines routines_;
@@ -99,7 +105,7 @@ void Game::run()
 			}
 		} catch (const Restart &restart) {
 			if (!restart.next_demo)
-				mem_.demo_power_up() = 0;
+				action_help_.demo_power_up() = 0;
 			waiting = false;
 			boot();
 		}
@@ -124,18 +130,18 @@ bool Game::frame()
 	// as it would have.
 	machine_.wait_for_vblank_end();
 
-	if (mem_.room_animated_tiles_enabled())
+	if (animation_.animated_tiles_enabled())
 		level::update_room_animated_tiles(gb_);
-	if (mem_.room_animated_pals_enabled())
+	if (animation_.animated_pals_enabled())
 		update_room_animated_pals(gb_);
 
-	mem_.enable_vblank_func() = TRUE;
+	vblank_.enable_vblank_func() = TRUE;
 	return true;
 }
 
 void Game::wait_for_vblank()
 {
-	while (!mem_.vblank_func_executed()) {
+	while (!vblank_.vblank_func_executed()) {
 		const uint8_t pending = gb_->ie & gb_->io[0x0f] & 0x1f;
 		if (pending && gb_->cpu.ime)
 			take_interrupt(__builtin_ctz(pending));
@@ -156,9 +162,9 @@ void Game::take_interrupt(int which)
 
 void Game::end_of_frame()
 {
-	++mem_.global_counter();
-	mem_.enable_vblank_func() = FALSE;
-	mem_.vblank_func_executed() = FALSE;
+	++game_.global_counter();
+	vblank_.enable_vblank_func() = FALSE;
+	vblank_.vblank_func_executed() = FALSE;
 	play_requested_sounds();
 }
 
@@ -166,7 +172,7 @@ void Game::end_of_frame()
 // the audio engine's step
 void Game::play_requested_sounds()
 {
-	if (mem_.sound_muted())
+	if (sound_.sound_muted())
 		return;
 	auto take = [](Big16 &requested) {
 		const uint16_t id = requested;
@@ -174,12 +180,12 @@ void Game::play_requested_sounds()
 			requested = 0;
 		return id;
 	};
-	const uint16_t sfx = take(mem_.sfx());
+	const uint16_t sfx = take(sound_.sfx());
 	if (sfx >> 8 == 0xff)
 		audio::play_sfx(gb_, SOUND_OFF);
 	else if (sfx)
 		audio::play_sfx(gb_, sfx);
-	const uint16_t music = take(mem_.music());
+	const uint16_t music = take(sound_.music());
 	if (music >> 8 == 0xff)
 		audio::play_new_music(gb_, SOUND_OFF);
 	else if (music)
@@ -192,9 +198,9 @@ void Game::play_requested_sounds()
 // a: what the boot ROM left, BOOTUP_A_CGB on a Game Boy Color
 void Game::power_on()
 {
-	mem_.cgb() = gb_->cpu.a == BOOTUP_A_CGB ? TRUE : FALSE;
-	mem_.unused_fffd() = 0;
-	mem_.demo_power_up() = 0;
+	game_.cgb() = gb_->cpu.a == BOOTUP_A_CGB ? TRUE : FALSE;
+	game_.unused_fffd() = 0;
+	action_help_.demo_power_up() = 0;
 	boot();
 	gb_->cpu.pc = TOP_OF_LOOP;
 }
@@ -209,13 +215,13 @@ void Game::boot()
 	pause::validate_save_data(gb_);
 	gb_->cpu.ime = true; // ei
 
-	if (!mem_.cgb()) {
-		mem_.state() = ST_GB_INCOMPATIBLE;
-		mem_.sub_state() = 0;
+	if (!game_.cgb()) {
+		game_.state() = ST_GB_INCOMPATIBLE;
+		game_.sub_state() = 0;
 	} else {
 		init_game_state(gb_);
 	}
-	mem_.joypad_pressed() = 0;
+	input_.pressed() = 0;
 	apply_bg_pals(gb_, ADDR_PalsWhite);
 	display_.show(LCDC_ON);
 
@@ -230,7 +236,6 @@ void Game::clear_memory()
 	for (int i = 0; i < 0x100; i++)
 		mem_[static_cast<uint16_t>(wStackTop - 1 - i)] = 0;
 	display_.use_vram(0);
-	map_wram(gb_, 0);
 	machine_.infrared_off();
 
 	display_.show(LCDC_ON);
@@ -239,9 +244,8 @@ void Game::clear_memory()
 	display_.show(LCDC_BG_ON | LCDC_OBJ_ON);
 	clear_vram(gb_);
 	enable_double_speed(gb_);
-	if (mem_.cgb()) {
+	if (game_.cgb()) {
 		display_.use_vram(0);
-		map_wram(gb_, 0);
 		machine_.infrared_off();
 	}
 

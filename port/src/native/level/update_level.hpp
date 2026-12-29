@@ -4,12 +4,13 @@
 #pragma once
 
 #include "level_part.hpp"
+#include "../data/named.hpp"
 
 namespace wl3::level {
 
 class LevelFrame : public LevelPart {
 public:
-	explicit LevelFrame(GB *gb) : LevelPart(gb, BANK_UpdateLevel) {}
+	explicit LevelFrame(GB *gb) : LevelPart(gb, rom::UPDATE_LEVEL_BANK) {}
 
 	void update();
 	// a frame of a group of blocks that change together. `last` is what the
@@ -19,11 +20,11 @@ public:
 private:
 	enum : uint8_t { FLOOR_SPEED = 4 }; // pixels a frame, from floor to floor
 
-	uint8_t scrolling() const { return mem_.camera_config_flags() & CAM_SCROLLING_MASK; }
-	bool against_hidden_figure() const { return mem_.camera_config_flags() == HIDDEN_FIGURE_CAMCONFIG; }
+	uint8_t scrolling() const { return camera_.config_flags() & CAM_SCROLLING_MASK; }
+	bool against_hidden_figure() const { return camera_.config_flags() == HIDDEN_FIGURE_CAMCONFIG; }
 	bool changing_floors() const;
 	// Whose collisions the blocks see
-	void for_wario(bool on) { mem_.block_func_wario_flag() = on ? TRUE : FALSE; }
+	void for_wario(bool on) { blocks_state_.block_func_wario_flag() = on ? TRUE : FALSE; }
 
 	void update_following();
 	void update_by_floor();

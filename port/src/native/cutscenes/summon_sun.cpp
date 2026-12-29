@@ -3,6 +3,7 @@
 #include "../home/ow.hpp"
 #include "../overworld/palettes.hpp"
 #include "loaders.hpp"
+#include "../data/cutscenes/summon_sun.hpp"
 
 namespace wl3::cutscenes {
 
@@ -25,21 +26,21 @@ private:
 void SummonSun::load()
 {
 	load_cutscenes4_gfx(gb_);
-	decompress(BANK_OwlGfx, ADDR_OwlGfx, v1Tiles0, true);
+	decompress(rom::OWL_GFX.bank, rom::OWL_GFX.addr, v1Tiles0, true);
 	display_.use_vram(1);
-	home::load_far_tiles(gb_, BANK_LevelMainTiles28, ADDR_LevelMainTiles28);
+	home::load_far_tiles(gb_, rom::LEVEL_MAIN_TILES28.bank, rom::LEVEL_MAIN_TILES28.addr);
 	display_.use_vram(0);
 	load_cutscene_bg_maps(gb_, 3);
-	decompress(BANK_Cutscene33Attrmap, ADDR_Cutscene33Attrmap, v1BGMap1, true);
-	decompress(BANK_Cutscene33Tilemap, ADDR_Cutscene33Tilemap, v0BGMap1);
-	load_pals1(BANK_Pals_b8040, ADDR_Pals_b8040);
-	load_pals2(BANK_Pals_b8c80, ADDR_Pals_b8c80);
+	decompress(rom::CUTSCENE33_ATTRMAP.bank, rom::CUTSCENE33_ATTRMAP.addr, v1BGMap1, true);
+	decompress(rom::CUTSCENE33_TILEMAP.bank, rom::CUTSCENE33_TILEMAP.addr, v0BGMap1);
+	load_pals1(pals::LOAD.bank, pals::LOAD.addr);
+	load_pals2(pals::LOAD_2.bank, pals::LOAD_2.addr);
 	set_bg_priority_on_top_rows_bg_map1(gb_);
 }
 
 void SummonSun::play()
 {
-	switch (mem_.scene_step()) {
+	switch (map_.scene_step()) {
 	case 0:
 		wait(30);
 		break;
@@ -55,7 +56,7 @@ void SummonSun::play()
 		--object(3).y();
 		if (y != 0x5a)
 			break;
-		play_sfx(mem_, SFX_CLICK);
+		play_sfx(gb_, SFX_CLICK);
 		advance();
 		break;
 	}
@@ -77,11 +78,11 @@ void SummonSun::play()
 	case 8: // .Func_9d4bd: the new palettes, BG and OB
 		object(2).state() = 0;
 		object(3).state() = 0;
-		copy_far(BANK_Pals_b8340, ADDR_Pals_b8340, mem_.bg_pals(), 8 * PAL_SIZE);
+		copy_far(pals::PLAY.bank, pals::PLAY.addr, screen_.bg_pals(), 8 * PAL_SIZE);
 		set_bg_pals_to_load();
-		copy_far(BANK_Pals_b8340, ADDR_Pals_b8340, mem_.ob_pals(), 8 * PAL_SIZE);
+		copy_far(pals::PLAY.bank, pals::PLAY.addr, screen_.ob_pals(), 8 * PAL_SIZE);
 		set_ob_pals_to_load();
-		mem_.collection_row() = 0x08;
+		collection_.row() = 0x08;
 		advance();
 		break;
 	case 9: // .Func_9d4ec
@@ -94,7 +95,7 @@ void SummonSun::play()
 	case 11: { // .Func_9d504: the owl down, every 4 frames, then every 8
 		uint8_t &y = object(5).y();
 		uint8_t mask = y < 0x44 ? 0x03 : 0x07;
-		if (mem_.scene_frames() & mask)
+		if (map_.scene_frames() & mask)
 			break;
 		++y;
 		if (y == 0x4e)
@@ -118,7 +119,7 @@ void SummonSun::play()
 		impossible(gb_);
 		return;
 	}
-	animate_all({object(2), object(3)}, ADDR_Func_9f225__framesets, ADDR_OAM_bd911); // Func_9f225
+	animate_all({object(2), object(3)}, frames::PLAY, sprites::PLAY); // Func_9f225
 	draw_scene();
 }
 
@@ -129,11 +130,11 @@ void SummonSun::draw_scene()
 	uint8_t state = object(5).state();
 	if (!state)
 		return;
-	const SceneObject obj = animate(object(5), frameset(ADDR_Func_9f244__framesets, state), 0x1a); // Func_9f0b5
+	const SceneObject obj = animate(object(5), frameset(frames::DRAW_SCENE, state), 0x1a); // Func_9f0b5
 	uint8_t now = object(5).state();
 	if (now == 0x02) { // .Func_9f26b
-		if (mem_.ow_animation_finished() == 0xff)
-			play_sfx(mem_, SFX_FLAP);
+		if (map_.animation_finished() == 0xff)
+			play_sfx(gb_, SFX_FLAP);
 	} else if (now == 0x01) { // .Func_9f27f: script_var tracks frame 1
 		uint8_t frame = obj.frame();
 		uint8_t &seen = obj.script_var();
@@ -142,10 +143,10 @@ void SummonSun::draw_scene()
 				seen = 1;
 		} else if (frame == 1) {
 			seen = 0;
-			play_sfx(mem_, SFX_011);
+			play_sfx(gb_, SFX_011);
 		}
 	}
-	draw(obj, ADDR_OAM_188e16, 0x62); // Func_9f0c1
+	draw(obj, sprites::DRAW_SCENE, 0x62); // Func_9f0c1
 }
 
 } // namespace

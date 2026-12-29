@@ -2,6 +2,7 @@
 
 #include "../home/ow.hpp"
 #include "loaders.hpp"
+#include "../data/cutscenes/place_propeller.hpp"
 
 namespace wl3::cutscenes {
 
@@ -19,15 +20,15 @@ public:
 // InitCutscene43
 void PlacePropeller::load()
 {
-	load_pals1(BANK_Pals_b8440, ADDR_Pals_b8440);
-	load_pals2(BANK_Pals_b8440, ADDR_Pals_b8440);
-	home::load_far_tiles(gb_, BANK_LevelMainTiles36, ADDR_LevelMainTiles36);
+	load_pals1(pals::LOAD.bank, pals::LOAD.addr);
+	load_pals2(pals::LOAD.bank, pals::LOAD.addr);
+	home::load_far_tiles(gb_, rom::LEVEL_MAIN_TILES36.bank, rom::LEVEL_MAIN_TILES36.addr);
 	load_cutscene_bg_maps(gb_, 20);
 }
 
 void PlacePropeller::play()
 {
-	switch (mem_.scene_step()) {
+	switch (map_.scene_step()) {
 	case 0:
 		wait(30);
 		break;
@@ -40,7 +41,7 @@ void PlacePropeller::play()
 			break;
 		if (++object(2).y() != 0x50)
 			break;
-		play_sfx(mem_, SFX_CLICK);
+		play_sfx(gb_, SFX_CLICK);
 		advance();
 		break;
 	case 3: // .Func_9e297
@@ -67,10 +68,10 @@ void PlacePropeller::play()
 		uint8_t s = obj.state();
 		if (!s)
 			continue;
-		animate(obj, frameset(ADDR_Func_9f6f8__framesets, s));
+		animate(obj, frameset(frames::PLAY, s));
 		if (obj.state() == 0x02)
 			loop_sound(object(2).script_var(), 0x0c, SFX_07D); // .Func_9f722
-		draw(obj, ADDR_OAM_bebef);
+		draw(obj, sprites::PLAY);
 	}
 }
 

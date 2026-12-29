@@ -24,7 +24,7 @@ private:
 		{ADDR_Frameset_689b3, ADDR_Frameset_689be}, {ADDR_Frameset_68969, ADDR_Frameset_68976},
 		{ADDR_Frameset_689db, ADDR_Frameset_689e2}, 23, 61, OBJ_INTERACTION_FIRE_BOT};
 
-	bool ignores_wario() const override { return mem_.transformation() == TRANSFORMATION_HOT_WARIO; }
+	bool ignores_wario() const override { return wario_.transformation() == TRANSFORMATION_HOT_WARIO; }
 	void draw_weapon() override
 	{
 		if (flags() & OBJFLAG_ON_SCREEN)

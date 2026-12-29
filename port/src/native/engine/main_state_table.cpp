@@ -7,7 +7,7 @@ namespace wl3::engine {
 
 void run_main_state(GB *gb)
 {
-	const uint8_t state = Memory(gb).state();
+	const uint8_t state = state::Game(gb).state();
 	switch (state & 0x7f) { // (the table's index is doubled in a byte)
 	case ST_TITLE: title::run_title(gb); break;
 	case ST_OVERWORLD: overworld::run_overworld(gb); break;

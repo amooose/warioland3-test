@@ -9,12 +9,13 @@
 
 #include "../menu_object.hpp"
 #include "../routines.hpp"
+#include "../data/named.hpp"
 
 namespace wl3::action_help {
 
 class ActionHelp {
 public:
-	explicit ActionHelp(GB *gb) : gb_(gb), mem_(gb, BANK_ActionHelp_Init), routines_(gb, BANK_ActionHelp_Init) {}
+	explicit ActionHelp(GB *gb) : gb_(gb), mem_(gb, rom::ACTION_HELP_INIT_BANK), routines_(gb, rom::ACTION_HELP_INIT_BANK) {}
 
 	void run_state(); // _ActionHelpStateTable
 
@@ -46,6 +47,13 @@ private:
 
 	GB *gb_;
 	Memory mem_;
+	state::ActionHelp action_help_{gb_};
+	state::Animation animation_{gb_};
+	state::Game game_{gb_};
+	state::Input input_{gb_};
+	state::Progress progress_{gb_};
+	state::Screen screen_{gb_};
+	state::Wario wario_{gb_};
 	Display display_{gb_};
 	Routines routines_;
 };

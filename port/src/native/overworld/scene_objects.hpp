@@ -2,12 +2,13 @@
 #pragma once
 
 #include "map_part.hpp"
+#include "../data/overworld/scene_objects.hpp"
 
 namespace wl3::overworld {
 
 class SceneObjects : public MapPart {
 public:
-	explicit SceneObjects(GB *gb) : MapPart(gb, BANK_Func_b4a37) {}
+	explicit SceneObjects(GB *gb) : MapPart(gb, code::SCENE_OBJECTS) {}
 
 	void update() // Func_b4a37
 	{

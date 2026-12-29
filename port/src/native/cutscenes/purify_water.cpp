@@ -1,11 +1,10 @@
 #include "cutscene.hpp"
 #include "loaders.hpp"
+#include "../data/cutscenes/purify_water.hpp"
 
 namespace wl3::cutscenes {
 
 namespace {
-
-constexpr uint16_t FUNC_9F1F3_FRAMESETS = ADDR_Func_9f1f3__framesets;
 
 // Cutscene18Func: the item rises
 class PurifyWater final : public Cutscene {
@@ -19,8 +18,8 @@ public:
 // InitCutscene18
 void PurifyWater::load()
 {
-	load_pals1(BANK_Pals_b8200, ADDR_Pals_b8200);
-	load_pals2(BANK_Pals_b8d80, ADDR_Pals_b8d80);
+	load_pals1(pals::LOAD.bank, pals::LOAD.addr);
+	load_pals2(pals::LOAD_2.bank, pals::LOAD_2.addr);
 	load_cutscenes1_gfx_vram0(gb_);
 	load_cutscene_bg_maps(gb_, 1);
 	load_cutscene_bg_maps(gb_, 2);
@@ -28,7 +27,7 @@ void PurifyWater::load()
 
 void PurifyWater::play()
 {
-	switch (mem_.scene_step()) {
+	switch (map_.scene_step()) {
 	case 0:
 		wait(30);
 		break;
@@ -44,7 +43,7 @@ void PurifyWater::play()
 		wait(20);
 		break;
 	case 4: // .Func_9d8ad
-		mem_.collection_row() = 0x08;
+		collection_.row() = 0x08;
 		advance();
 		break;
 	case 5:

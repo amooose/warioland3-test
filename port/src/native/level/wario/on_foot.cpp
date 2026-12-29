@@ -18,9 +18,9 @@ constexpr Animation TURNING{ADDR_Frameset_14cbe, ADDR_Frameset_14cc5};
 
 void OnFoot::enter_standing()
 {
-	mem_.wario_state() = WST_IDLING;
-	zero(mem_.walk_vel_index(), mem_.frame_duration(), mem_.animation_frame(), mem_.is_smash_attacking(),
-		mem_.is_crouching(), mem_.attack_counter(), mem_.grab_state());
+	wario_.state() = WST_IDLING;
+	zero(wario_.walk_vel_index(), wario_.frame_duration(), wario_.animation_frame(), wario_.is_smash_attacking(),
+		wario_.is_crouching(), wario_.attack_counter(), wario_.grab_state());
 	reset_jump();
 	reset_state_counters();
 	stand_collision_box();
@@ -56,7 +56,7 @@ void OnFoot::update_standing()
 		look_at_feet();
 		if (!still_in(WST_IDLING))
 			return;
-		if (mem_.ladder_interaction() == LADDER_UNDERNEATH)
+		if (wario_.ladder_interaction() == LADDER_UNDERNEATH)
 			go(CLIMB_LADDER);
 		else
 			Crouching(gb_).enter();
@@ -67,11 +67,11 @@ void OnFoot::update_standing()
 	if (room_transition_check())
 		return;
 	if (held(PAD_UP)) {
-		if (mem_.ladder_interaction()) {
+		if (wario_.ladder_interaction()) {
 			go(CLIMB_LADDER);
 			return;
 		}
-		if (mem_.is_near_fence()) {
+		if (wario_.is_near_fence()) {
 			go(CLIMB_FENCE);
 			return;
 		}
@@ -79,7 +79,7 @@ void OnFoot::update_standing()
 	if (!still_in(WST_IDLING))
 		return;
 	handle_standing_input();
-	if (!still_in(WST_IDLING) || mem_.is_on_steppable_object())
+	if (!still_in(WST_IDLING) || wario_.is_on_steppable_object())
 		return;
 	if (inc_long_counter() >= NUM_SLEEPING_IDLE_CYCLES)
 		go(FALL_ASLEEP);
@@ -103,16 +103,16 @@ void OnFoot::handle_standing_input()
 
 void OnFoot::start_walking()
 {
-	mem_.walk_vel_index() = 0;
+	wario_.walk_vel_index() = 0;
 	enter_walking();
 }
 
 void OnFoot::enter_walking()
 {
-	mem_.wario_state() = WST_WALKING;
+	wario_.state() = WST_WALKING;
 	if (held(PAD_RIGHT | PAD_LEFT))
 		face(held(PAD_RIGHT));
-	zero(mem_.sfx_loop_counter(), mem_.is_smash_attacking());
+	zero(sound_.sfx_loop_counter(), wario_.is_smash_attacking());
 	reset_jump();
 	reset_state_counters();
 	animate_walking();
@@ -140,7 +140,7 @@ void OnFoot::update_walking()
 void OnFoot::handle_walking_input()
 {
 	// A still held from before counts if he hasn't jumped with it
-	if (held(PAD_A) && !mem_.jumping_upwards()) {
+	if (held(PAD_A) && !wario_.jumping_upwards()) {
 		InAir(gb_).jump();
 		return;
 	}
@@ -182,8 +182,8 @@ void OnFoot::handle_walking_input()
 
 void OnFoot::enter_turning()
 {
-	mem_.wario_state() = WST_TURNING;
-	mem_.attack_counter() = 0;
+	wario_.state() = WST_TURNING;
+	wario_.attack_counter() = 0;
 	reset_jump();
 	reset_state_counters();
 	flip_dir();

@@ -1,15 +1,16 @@
 // The Super Jump Slam Overalls demonstration; see demo.hpp.
 #include "demo.hpp"
+#include "../data/action_help/super_jump_slam_overalls.hpp"
 
 namespace wl3::action_help {
 
 void SuperJumpSlamOverallsDemo::run()
 {
 	run_state();
-	if (mem_.action_help_blacked_out())
+	if (action_help_.blacked_out())
 		return;
 	MenuObject block = object(5);
-	if (!mem_.action_help_frozen()) {
+	if (!action_help_.frozen()) {
 		animate_object(block);
 		animate_object(enemy());
 		animate_wario(0x05);
@@ -21,7 +22,7 @@ void SuperJumpSlamOverallsDemo::run()
 
 void SuperJumpSlamOverallsDemo::run_state()
 {
-	switch (mem_.action_help_state()) {
+	switch (action_help_.state()) {
 	case 0: init_demo(); break;
 	case 1:
 		if (timer_done())
@@ -74,7 +75,7 @@ void SuperJumpSlamOverallsDemo::start()
 	show_initial_wario_walk();
 	show_dright();
 	show_paragoom_walk();
-	init_object(object(5), 0x40, 0xe8, ADDR_Frameset_1e6f4d, ADDR_OAM_1e6bab, BANK_OAM_1e6bab);
+	init_object(object(5), 0x40, 0xe8, frames::START, sprites::START.addr, sprites::START.bank);
 	load_pals_without_water();
 	next_state();
 }

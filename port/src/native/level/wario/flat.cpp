@@ -1,4 +1,5 @@
 #include "flat.hpp"
+#include "../../data/level/wario/flat.hpp"
 
 namespace wl3::level::wario {
 
@@ -27,30 +28,27 @@ constexpr uint8_t LIFT_FRAMES = 50;
 
 void Flat::enter_squashed_down()
 {
-	if (mem_.transformation() & TRANSFORMATIONF_PERSISTENT)
+	if (wario_.transformation() & TRANSFORMATIONF_PERSISTENT)
 		return;
-	if (mem_.transformation() == TRANSFORMATION_OWL_WARIO)
+	if (wario_.transformation() == TRANSFORMATION_OWL_WARIO)
 		home::release_owl(gb_);
 
 	// Under the object: right under Richtertoffen, who then holds him
 	// down, else 8 pixels to its left
-	{
-		WramBank mapped(gb_, BANK_wObjects);
-		const uint16_t object_x = mem_.object(mem_.obj_ptr()).x();
-		const bool richtertoffen = (mem_.obj_interaction_type() & INTERACTION_MASK) == OBJ_INTERACTION_RICHTERTOFFEN;
-		mem_.wario_state_counter() = richtertoffen ? 0 : 1;
-		mem_.wario_x() = static_cast<uint16_t>(object_x - (richtertoffen ? 0 : 8));
-	}
+	const uint16_t object_x = object_.at(object_.ptr()).x();
+	const bool richtertoffen = (interaction_.interaction_type() & INTERACTION_MASK) == OBJ_INTERACTION_RICHTERTOFFEN;
+	wario_.state_counter() = richtertoffen ? 0 : 1;
+	wario_.x() = static_cast<uint16_t>(object_x - (richtertoffen ? 0 : 8));
 
-	mem_.transformation() = TRANSFORMATION_FLAT_WARIO;
+	wario_.transformation() = TRANSFORMATION_FLAT_WARIO;
 	play_sfx(SFX_01B);
 	home::update_level_music(gb_);
 	touch_states(TOUCH_BUMP, 0x02);
-	zero(mem_.wario_state_cycles(), mem_.grab_state(), mem_.attack_counter(), mem_.jump_vel_index(),
-		mem_.is_crouching(), mem_.is_rolling(), mem_.is_smash_attacking());
-	mem_.auto_move_state() = 1;
-	mem_.jump_vel_table() = JUMP_VEL_KNOCK_BACK;
-	mem_.wario_state() = WST_GETTING_FLAT_AIRBORNE;
+	zero(wario_.state_cycles(), wario_.grab_state(), wario_.attack_counter(), wario_.jump_vel_index(),
+		wario_.is_crouching(), wario_.is_rolling(), wario_.is_smash_attacking());
+	wario_.auto_move_state() = 1;
+	wario_.jump_vel_table() = JUMP_VEL_KNOCK_BACK;
+	wario_.state() = WST_GETTING_FLAT_AIRBORNE;
 	flat_collision_box();
 	animate(LOOK, SQUASHED);
 }
@@ -59,7 +57,7 @@ void Flat::update_squashed_down()
 {
 	if (room_transition_check())
 		return;
-	if (mem_.water_interaction()) {
+	if (blocks_state_.water_interaction()) {
 		enter_sinking();
 		return;
 	}
@@ -70,10 +68,10 @@ void Flat::update_squashed_down()
 
 void Flat::enter_flattening()
 {
-	mem_.wario_state() = WST_GETTING_FLAT;
-	zero(mem_.walk_vel_index(), mem_.wario_state_cycles(), mem_.jump_vel_index(), mem_.jump_vel_table(),
-		mem_.auto_move_state());
-	mem_.is_intangible() = TRUE;
+	wario_.state() = WST_GETTING_FLAT;
+	zero(wario_.walk_vel_index(), wario_.state_cycles(), wario_.jump_vel_index(), wario_.jump_vel_table(),
+		wario_.auto_move_state());
+	wario_.is_intangible() = TRUE;
 	flat_collision_box();
 	animate(FLATTEN);
 }
@@ -82,8 +80,8 @@ void Flat::update_flattening()
 {
 	if (!anim_and_ended(OAM1))
 		return;
-	mem_.is_intangible() = FALSE;
-	if (mem_.wario_state_counter())
+	wario_.is_intangible() = FALSE;
+	if (wario_.state_counter())
 		enter_held_down();
 	else
 		enter_standing();
@@ -91,15 +89,15 @@ void Flat::update_flattening()
 
 void Flat::enter_held_down()
 {
-	mem_.wario_state() = WST_FLAT_SQUISHED;
-	mem_.wario_state_counter() = 0;
+	wario_.state() = WST_FLAT_SQUISHED;
+	wario_.state_counter() = 0;
 }
 
 void Flat::enter_lifted()
 {
-	mem_.is_intangible() = TRUE;
-	mem_.wario_state() = WST_FLAT_SQUISHED_LIFTING;
-	mem_.wario_state_counter() = 0;
+	wario_.is_intangible() = TRUE;
+	wario_.state() = WST_FLAT_SQUISHED_LIFTING;
+	wario_.state_counter() = 0;
 	animate(LIFTED);
 }
 
@@ -109,7 +107,7 @@ void Flat::update_lifted()
 	move_y(-1);
 	if (inc_counter() < LIFT_FRAMES)
 		return;
-	mem_.is_intangible() = FALSE;
+	wario_.is_intangible() = FALSE;
 	fall();
 }
 
@@ -118,8 +116,8 @@ void Flat::update_lifted()
 
 void Flat::enter_standing()
 {
-	mem_.wario_state() = WST_FLAT_IDLING;
-	mem_.walk_vel_index() = 0;
+	wario_.state() = WST_FLAT_IDLING;
+	wario_.walk_vel_index() = 0;
 	reset_state_counters();
 	reset_jump();
 	flat_collision_box();
@@ -139,13 +137,13 @@ void Flat::update_standing()
 
 void Flat::enter_walking()
 {
-	mem_.wario_state() = WST_FLAT_WALKING;
-	mem_.sfx_loop_counter() = 0;
-	mem_.walk_vel_index() = 0;
+	wario_.state() = WST_FLAT_WALKING;
+	sound_.sfx_loop_counter() = 0;
+	wario_.walk_vel_index() = 0;
 	reset_state_counters();
 	reset_jump();
 	animate(WALK);
-	mem_.direction() = held(PAD_RIGHT) ? DIRECTION_RIGHT : DIRECTION_LEFT;
+	wario_.direction() = held(PAD_RIGHT) ? DIRECTION_RIGHT : DIRECTION_LEFT;
 }
 
 void Flat::update_walking()
@@ -171,7 +169,7 @@ void Flat::walk_by_input()
 		enter_standing();
 		return;
 	}
-	mem_.direction() = held(PAD_LEFT) ? DIRECTION_LEFT : DIRECTION_RIGHT;
+	wario_.direction() = held(PAD_LEFT) ? DIRECTION_LEFT : DIRECTION_RIGHT;
 	if (front_collision())
 		return;
 	walk_with_velocity(facing_right());
@@ -181,13 +179,13 @@ void Flat::walk_by_input()
 void Flat::enter_jumping()
 {
 	play_sfx(SFX_01D);
-	mem_.wario_state() = WST_FLAT_JUMPING;
-	mem_.walk_vel_index() = 0;
+	wario_.state() = WST_FLAT_JUMPING;
+	wario_.walk_vel_index() = 0;
 	reset_state_counters();
-	mem_.jump_vel_index() = 0;
-	mem_.jump_vel_table() = held(PAD_UP) ? JUMP_VEL_NORMAL : JUMP_VEL_KNOCK_BACK;
+	wario_.jump_vel_index() = 0;
+	wario_.jump_vel_table() = held(PAD_UP) ? JUMP_VEL_NORMAL : JUMP_VEL_KNOCK_BACK;
 	animate(FLOAT);
-	if (mem_.is_on_steppable_object())
+	if (wario_.is_on_steppable_object())
 		update_jumping();
 }
 
@@ -204,12 +202,12 @@ void Flat::update_jumping()
 
 void Flat::fall()
 {
-	mem_.wario_state() = WST_FLAT_FALLING;
-	mem_.walk_vel_index() = 0;
+	wario_.state() = WST_FLAT_FALLING;
+	wario_.walk_vel_index() = 0;
 	reset_state_counters();
-	mem_.wario_slope_interaction() = 0;
-	mem_.jump_vel_index() = 1;
-	mem_.jump_vel_table() = JUMP_VEL_KNOCK_BACK;
+	wario_.slope_interaction() = 0;
+	wario_.jump_vel_index() = 1;
+	wario_.jump_vel_table() = JUMP_VEL_KNOCK_BACK;
 	animate(GLIDE);
 }
 
@@ -217,13 +215,13 @@ void Flat::update_falling()
 {
 	if (room_transition_check())
 		return;
-	if (mem_.water_interaction()) {
+	if (blocks_state_.water_interaction()) {
 		enter_sinking();
 		return;
 	}
 	if (!anim_ended() && anim_and_ended(OAM1)) {
 		animate(FLOAT);
-		mem_.wario_animation_ended() = TRUE;
+		wario_.animation_ended() = TRUE;
 	}
 	glide();
 }
@@ -231,13 +229,13 @@ void Flat::update_falling()
 // From side to side, by two tables of how far he goes each frame
 void Flat::glide()
 {
-	const uint8_t frame = mem_.walk_vel_index();
-	mem_.walk_vel_index() = frame + 1;
-	move_by_dir(ROM(gb_, Data_2b68c)[frame]);
+	const uint8_t frame = wario_.walk_vel_index();
+	wario_.walk_vel_index() = frame + 1;
+	move_by_dir(moves::GLIDE.at(gb_)[frame]);
 
-	if (mem_.walk_vel_index() < GLIDE_FRAMES) {
+	if (wario_.walk_vel_index() < GLIDE_FRAMES) {
 		if (!front_collision()) {
-			move_y(ROM(gb_, Data_2b664)[frame]);
+			move_y(moves::GLIDE_2.at(gb_)[frame]);
 			if (!airborne_collision()) {
 				down_floor_transition();
 				return;
@@ -252,18 +250,18 @@ void Flat::glide()
 		move_by_dir(3);
 	} else if (!held_ahead()) {
 		flip_dir();
-		mem_.wario_animation_ended() = FALSE;
+		wario_.animation_ended() = FALSE;
 		animate(GLIDE);
 	}
-	mem_.walk_vel_index() = 0;
+	wario_.walk_vel_index() = 0;
 }
 
 void Flat::enter_stretching()
 {
-	mem_.auto_move_state() = 1;
-	mem_.wario_state() = WST_FLAT_STRETCHING;
+	wario_.auto_move_state() = 1;
+	wario_.state() = WST_FLAT_STRETCHING;
 	flat_collision_box();
-	mem_.picked_up_wiggle_counter() = NUM_WIGGLES_TO_ESCAPE;
+	wario_.picked_up_wiggle_counter() = NUM_WIGGLES_TO_ESCAPE;
 	reset_state_counters();
 	animate(STRETCH);
 }
@@ -272,7 +270,7 @@ void Flat::update_stretching()
 {
 	if (!anim_and_ended(OAM1))
 		return;
-	mem_.auto_move_state() = 0;
+	wario_.auto_move_state() = 0;
 	recover();
 }
 
@@ -281,11 +279,11 @@ void Flat::update_stretching()
 
 void Flat::enter_sinking()
 {
-	mem_.wario_state() = WST_FLAT_SINKING;
-	mem_.walk_vel_index() = 0;
+	wario_.state() = WST_FLAT_SINKING;
+	wario_.walk_vel_index() = 0;
 	reset_state_counters();
 	reset_jump();
-	mem_.is_intangible() = TRUE;
+	wario_.is_intangible() = TRUE;
 	flat_collision_box();
 	animate(SINK);
 }
@@ -295,9 +293,9 @@ void Flat::update_sinking()
 	anim(OAM1);
 	if (room_transition_check())
 		return;
-	if (mem_.global_counter() % 16 == 0)
+	if (game_.global_counter() % 16 == 0)
 		bubbles();
-	if (mem_.global_counter() % 2)
+	if (game_.global_counter() % 2)
 		return;
 	move_y(1);
 	if (centre_collision())
@@ -307,8 +305,8 @@ void Flat::update_sinking()
 void Flat::enter_stretching_underwater()
 {
 	bubbles();
-	mem_.wario_state() = WST_FLAT_STRETCHING_UNDERWATER;
-	mem_.walk_vel_index() = 0;
+	wario_.state() = WST_FLAT_STRETCHING_UNDERWATER;
+	wario_.walk_vel_index() = 0;
 	reset_state_counters();
 	reset_jump();
 	flat_collision_box();

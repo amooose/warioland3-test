@@ -12,10 +12,10 @@ namespace flags = wl3::flags;
 PORT_EX(PanIntroBackgroundLayers, 0, ALL_REGISTERS & ~(R_A | R_F))
 {
 	if (pan_intro_background_layers(gb)) {
-		gb->cpu.a = wl3::Memory(gb).scx();
+		gb->cpu.a = wl3::state::Screen(gb).scx();
 		gb->cpu.f = FLAG_Z | FLAG_H;
 	} else {
-		gb->cpu.a = wl3::Memory(gb).restored_save_copies();
+		gb->cpu.a = wl3::state::Save(gb).restored_save_copies();
 		gb->cpu.f = flags::and_(gb->cpu.a);
 	}
 }
@@ -27,7 +27,7 @@ PORT_EX(AdjustJapaneseTimeAttackDescriptionWindow, 0, ALL_REGISTERS & ~(R_A | R_
 		gb->cpu.a = static_cast<uint8_t>(last + 0x07);
 		gb->cpu.f = flags::add(last, 0x07);
 	} else {
-		gb->cpu.a = wl3::Memory(gb).language();
+		gb->cpu.a = wl3::state::Progress(gb).language();
 		gb->cpu.f = flags::and_(gb->cpu.a);
 	}
 }

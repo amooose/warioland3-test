@@ -5,18 +5,13 @@
 #include "pause.hpp"
 #include "../home/vblank_routines.hpp"
 #include "../engine/states.hpp"
+#include "../data/pause/pause.hpp"
 
 namespace wl3::pause {
 
-namespace {
-
-constexpr uint8_t VRAM1 = BANK_v1Tiles0;
-
-} // namespace
-
 void PauseMenu::run_state()
 {
-	uint8_t state = mem_.sub_state();
+	uint8_t state = game_.sub_state();
 	switch (state) {
 	case 0: home::fade_bg_to_white(gb_, FADE_SPEED_FAST); return;
 	case 1: init(); return;
@@ -71,7 +66,7 @@ void PauseMenu::run_state()
 
 void PauseMenu::draw(MenuObject obj)
 {
-	obj.load_sprite(ROM(gb_, OAM_1f156c), false);
+	obj.load_sprite(sprites::DRAW.at(gb_), false);
 }
 
 // ---------------------------------------------------------------------------
@@ -81,30 +76,30 @@ void PauseMenu::init()
 {
 	routines_.disable_lcd();
 	routines_.save_backup_vram();
-	mem_.temp_animated_tiles_frame_duration() = mem_.animated_tiles_frame_duration();
-	mem_.temp_animated_tiles_group() = mem_.animated_tiles_gfx();
+	animation_.temp_animated_tiles_frame_duration() = animation_.tiles_frame_duration();
+	animation_.temp_animated_tiles_group() = animation_.tiles_gfx();
 	init_menu();
 }
 
 void PauseMenu::return_from_action_help()
 {
 	routines_.disable_lcd();
-	mem_.state() = ST_PAUSE_MENU;
-	mem_.sub_state() = SST_PAUSE_INIT_MENU;
+	game_.state() = ST_PAUSE_MENU;
+	game_.sub_state() = SST_PAUSE_INIT_MENU;
 	init_menu();
 }
 
 void PauseMenu::init_menu()
 {
-	mem_.sfx().hi() = 0xff; // stop_sfx
-	mem_.sfx().lo() = 0x00;
-	play_music(mem_, MUSIC_PAUSE_MENU);
-	mem_.pause_menu_selection() = PAUSEMENU_RETURN;
-	mem_.room_animated_tiles_enabled() = 0;
+	sound_.sfx().hi() = 0xff; // stop_sfx
+	sound_.sfx().lo() = 0x00;
+	play_music(gb_, MUSIC_PAUSE_MENU);
+	game_.pause_menu_selection() = PAUSEMENU_RETURN;
+	animation_.animated_tiles_enabled() = 0;
 	home::fill_bg_map0(gb_, 0xff);
 	routines_.clear_virtual_oam();
-	routines_.load_bg_pals(ROM(gb_, Pals_1f4182));
-	routines_.load_ob_pals(ROM(gb_, Pals_1f41c2));
+	routines_.load_bg_pals(pals::MENU.at(gb_));
+	routines_.load_ob_pals(pals::MENU_2.at(gb_));
 	load_gfx();
 	draw_maps();
 	print_music_coins();
@@ -112,36 +107,36 @@ void PauseMenu::init_menu()
 	home::VBLANK_SCREEN.install(gb_);
 	display_.scroll_to(0, 0);
 
-	show(cursor(), 0x38, 0x20, 0, ADDR_Frameset_1f1cb8);
-	show(object(3), 0x8c, 0x20, 0, ADDR_Frameset_1f1cd4);
+	show(cursor(), 0x38, 0x20, 0, frames::MENU);
+	show(object(3), 0x8c, 0x20, 0, frames::MENU_2);
 	// the level's keys, and its treasures (found or not)
 	static constexpr struct { int key, treasure; int key_obj, treasure_obj; uint8_t x, attributes;
 		uint16_t key_frameset, got, not_got; } COLOURS[4] = {
 		{GREY_KEY_F, GREY_TREASURE_F, 4, 8, 0x38, 0x03,
-			ADDR_Frameset_1f1c4a, ADDR_Frameset_1f1cf0, ADDR_Frameset_1f1ced},
+			frames::MENU_3, frames::MENU_4, frames::MENU_5},
 		{RED_KEY_F, RED_TREASURE_F, 5, 9, 0x48, 0x03,
-			ADDR_Frameset_1f1c4d, ADDR_Frameset_1f1cf6, ADDR_Frameset_1f1cf3},
+			frames::MENU_6, frames::MENU_7, frames::MENU_8},
 		{GREEN_KEY_F, GREEN_TREASURE_F, 6, 10, 0x58, 0x04,
-			ADDR_Frameset_1f1c4a, ADDR_Frameset_1f1cf0, ADDR_Frameset_1f1ced},
+			frames::MENU_3, frames::MENU_4, frames::MENU_5},
 		{BLUE_KEY_F, BLUE_TREASURE_F, 7, 11, 0x68, 0x04,
-			ADDR_Frameset_1f1c4d, ADDR_Frameset_1f1cf6, ADDR_Frameset_1f1cf3},
+			frames::MENU_6, frames::MENU_7, frames::MENU_8},
 	};
 	for (const auto &c : COLOURS)
-		if (has_bit(mem_.key_and_treasure_flags(), c.key))
+		if (has_bit(progress_.key_and_treasure_flags(), c.key))
 			show(object(c.key_obj), 0x54, c.x, c.attributes, c.key_frameset);
 	for (const auto &c : COLOURS)
 		show(object(c.treasure_obj), 0x64, c.x, c.attributes,
-			has_bit(mem_.key_and_treasure_flags(), c.treasure) ? c.got : c.not_got);
+			has_bit(progress_.key_and_treasure_flags(), c.treasure) ? c.got : c.not_got);
 
 	display_.show(LCDC_ON | LCDC_BG_9C00 | LCDC_OBJ_16 | LCDC_OBJ_ON | LCDC_BG_ON);
-	++mem_.sub_state();
+	++game_.sub_state();
 }
 
 void PauseMenu::show(MenuObject obj, uint8_t y, uint8_t x, uint8_t attributes, uint16_t frameset)
 {
 	obj.init(y, x, frameset);
 	obj.attributes() = attributes;
-	obj.animate(BANK_UpdatePauseMenu);
+	obj.animate(rom::UPDATE_PAUSE_MENU_BANK);
 	draw(obj);
 }
 
@@ -149,39 +144,39 @@ void PauseMenu::update()
 {
 	handle_input();
 	MenuObject box = object(3);
-	box.animate(BANK_UpdatePauseMenu);
+	box.animate(rom::UPDATE_PAUSE_MENU_BANK);
 	draw(box);
 	static constexpr struct { int flag; int obj; } KEYS[4] = {
 		{GREY_KEY_F, 4}, {RED_KEY_F, 5}, {GREEN_KEY_F, 6}, {BLUE_KEY_F, 7},
 	};
 	for (const auto &k : KEYS)
-		if (has_bit(mem_.key_and_treasure_flags(), k.flag))
+		if (has_bit(progress_.key_and_treasure_flags(), k.flag))
 			draw(object(k.obj));
 	draw(object(8));
 	draw(object(9));
 	draw(object(10));
 	draw(object(11));
-	cursor().animate(BANK_UpdatePauseMenu);
+	cursor().animate(rom::UPDATE_PAUSE_MENU_BANK);
 	draw(cursor());
 	routines_.clear_unused_virtual_oam();
 
 	// once the chosen option's animation is over
-	uint8_t &selection = mem_.pause_menu_selection();
-	if (!has_bit(selection, PAUSEMENUF_B_PAD_SELECT) || !mem_.obj_anim_was_reset())
+	uint8_t &selection = game_.pause_menu_selection();
+	if (!has_bit(selection, PAUSEMENUF_B_PAD_SELECT) || !action_help_.obj_anim_was_reset())
 		return;
 	switch (selection & 0x0f) {
 	case PAUSEMENU_TO_MAP:
 		home::return_to_map_from_level(gb_);
 		break;
 	case PAUSEMENU_SAVE:
-		mem_.reset_disabled() = TRUE;
-		mem_.sub_state() = SST_PAUSE_MENU_SAVE;
+		game_.reset_disabled() = TRUE;
+		game_.sub_state() = SST_PAUSE_MENU_SAVE;
 		break;
 	case PAUSEMENU_ACTION_HELP:
 		home::open_action_help(gb_);
 		break;
 	default: // back to the level
-		++mem_.sub_state();
+		++game_.sub_state();
 		break;
 	}
 }
@@ -192,15 +187,15 @@ void PauseMenu::exit()
 	routines_.clear_virtual_oam();
 	draw_level(gb_);
 	routines_.load_backup_vram();
-	mem_.unused_is_paused() = 0;
-	mem_.animated_tiles_frame_duration() = mem_.temp_animated_tiles_frame_duration();
-	mem_.animated_tiles_gfx() = mem_.temp_animated_tiles_group();
-	mem_.animated_tiles_frame_count() = 0;
-	mem_.animated_tiles_frame() = 0;
-	mem_.room_animated_tiles_enabled() = TRUE;
+	room_.unused_is_paused() = 0;
+	animation_.tiles_frame_duration() = animation_.temp_animated_tiles_frame_duration();
+	animation_.tiles_gfx() = animation_.temp_animated_tiles_group();
+	animation_.tiles_frame_count() = 0;
+	animation_.tiles_frame() = 0;
+	animation_.animated_tiles_enabled() = TRUE;
 	home::update_level_music(gb_);
 	display_.show(LCDC_DEFAULT);
-	++mem_.sub_state();
+	++game_.sub_state();
 }
 
 // ---------------------------------------------------------------------------
@@ -208,14 +203,14 @@ void PauseMenu::exit()
 
 void PauseMenu::print_music_coins()
 {
-	uint8_t tile = static_cast<uint8_t>(mem_.num_musical_coins() * 2 + 0xa0);
+	uint8_t tile = static_cast<uint8_t>(progress_.num_musical_coins() * 2 + 0xa0);
 	mem_[v0BGMap1 + 15 * TILEMAP_WIDTH + 7] = tile;
 	mem_[v0BGMap1 + 16 * TILEMAP_WIDTH + 7] = static_cast<uint8_t>(tile + 1);
 }
 
 uint16_t PauseMenu::transformation_frameset(uint16_t owl, uint16_t rail, uint16_t vampire, uint16_t other) const
 {
-	switch (mem_.transformation()) {
+	switch (wario_.transformation()) {
 	case TRANSFORMATION_OWL_WARIO: return owl;
 	case TRANSFORMATION_RAIL: return rail;
 	case TRANSFORMATION_VAMPIRE_WARIO: return vampire;
@@ -225,54 +220,54 @@ uint16_t PauseMenu::transformation_frameset(uint16_t owl, uint16_t rail, uint16_
 
 void PauseMenu::highlight(uint8_t selection, uint8_t y, uint8_t x, uint16_t frameset)
 {
-	mem_.pause_menu_selection() = selection;
+	game_.pause_menu_selection() = selection;
 	cursor().init(y, x, frameset);
 }
 
 void PauseMenu::highlight_save()
 {
-	highlight(PAUSEMENU_SAVE, 0x40, 0x40, ADDR_Frameset_1f1c9c);
-	play_sfx(mem_, SFX_0E2);
+	highlight(PAUSEMENU_SAVE, 0x40, 0x40, frames::HIGHLIGHT_SAVE);
+	play_sfx(gb_, SFX_0E2);
 }
 
 void PauseMenu::highlight_action_help()
 {
-	highlight(PAUSEMENU_ACTION_HELP, 0x38, 0x60, transformation_frameset(ADDR_Frameset_1f1cf9,
-		ADDR_Frameset_1f1d1b, ADDR_Frameset_1f1d41, ADDR_Frameset_1f1c50));
-	play_sfx(mem_, SFX_0E2);
+	highlight(PAUSEMENU_ACTION_HELP, 0x38, 0x60, transformation_frameset(frames::HIGHLIGHT_ACTION_HELP,
+		frames::HIGHLIGHT_ACTION_HELP_2, frames::HIGHLIGHT_ACTION_HELP_3, frames::HIGHLIGHT_ACTION_HELP_4));
+	play_sfx(gb_, SFX_0E2);
 }
 
 void PauseMenu::highlight_to_map()
 {
-	highlight(PAUSEMENU_TO_MAP, 0x40, 0x80, ADDR_Frameset_1f1c74);
-	play_sfx(mem_, SFX_0E2);
+	highlight(PAUSEMENU_TO_MAP, 0x40, 0x80, frames::HIGHLIGHT_TO_MAP);
+	play_sfx(gb_, SFX_0E2);
 }
 
 void PauseMenu::highlight_return()
 {
-	highlight(PAUSEMENU_RETURN, 0x38, 0x20, ADDR_Frameset_1f1cb8);
-	play_sfx(mem_, SFX_0E2);
+	highlight(PAUSEMENU_RETURN, 0x38, 0x20, frames::MENU);
+	play_sfx(gb_, SFX_0E2);
 }
 
 void PauseMenu::choose(uint16_t frameset, uint16_t sfx)
 {
 	cursor().set_frameset(frameset);
-	set_bit(mem_.pause_menu_selection(), PAUSEMENUF_B_PAD_SELECT);
-	play_sfx(mem_, sfx);
+	set_bit(game_.pause_menu_selection(), PAUSEMENUF_B_PAD_SELECT);
+	play_sfx(gb_, sfx);
 }
 
 // Left and right move between the options (save is skipped in time
 // attack); A picks one, B goes back to the level.
 void PauseMenu::handle_input()
 {
-	uint8_t &selection = mem_.pause_menu_selection();
+	uint8_t &selection = game_.pause_menu_selection();
 	if (has_bit(selection, PAUSEMENUF_B_PAD_SELECT))
 		return;
-	uint8_t &pressed = mem_.joypad_pressed();
+	uint8_t &pressed = input_.pressed();
 	if (has_bit(pressed, B_PAD_B)) {
-		highlight(PAUSEMENU_RETURN, 0x38, 0x20, ADDR_Frameset_1f1cbb);
-		set_bit(mem_.pause_menu_selection(), PAUSEMENUF_B_PAD_SELECT);
-		play_sfx(mem_, SFX_0E7);
+		highlight(PAUSEMENU_RETURN, 0x38, 0x20, frames::HANDLE_INPUT);
+		set_bit(game_.pause_menu_selection(), PAUSEMENUF_B_PAD_SELECT);
+		play_sfx(gb_, SFX_0E7);
 		return;
 	}
 	switch (selection) {
@@ -282,7 +277,7 @@ void PauseMenu::handle_input()
 		else if (has_bit(pressed, B_PAD_RIGHT))
 			highlight_action_help();
 		else if (has_bit(pressed, B_PAD_A))
-			choose(ADDR_Frameset_1f1c9f, SFX_SELECTION);
+			choose(frames::HANDLE_INPUT_PAUSEMENU_SAVE, SFX_SELECTION);
 		return;
 	case PAUSEMENU_ACTION_HELP:
 		if (has_bit(pressed, B_PAD_LEFT)) {
@@ -293,15 +288,15 @@ void PauseMenu::handle_input()
 		} else if (has_bit(pressed, B_PAD_RIGHT)) {
 			highlight_to_map();
 		} else if (has_bit(pressed, B_PAD_A)) {
-			choose(transformation_frameset(ADDR_Frameset_1f1d0a, ADDR_Frameset_1f1d20,
-				ADDR_Frameset_1f1d4c, ADDR_Frameset_1f1c69), SFX_SELECTION);
+			choose(transformation_frameset(frames::HANDLE_INPUT_PAUSEMENU_ACTION_HELP, frames::HANDLE_INPUT_PAUSEMENU_ACTION_HELP_2,
+				frames::HANDLE_INPUT_PAUSEMENU_ACTION_HELP_3, frames::HANDLE_INPUT_PAUSEMENU_ACTION_HELP_4), SFX_SELECTION);
 		}
 		return;
 	case PAUSEMENU_TO_MAP:
 		if (has_bit(pressed, B_PAD_LEFT))
 			highlight_action_help();
 		else if (has_bit(pressed, B_PAD_A))
-			choose(ADDR_Frameset_1f1c77, SFX_SELECTION);
+			choose(frames::HANDLE_INPUT_PAUSEMENU_TO_MAP, SFX_SELECTION);
 		return;
 	default: // return
 		if (has_bit(pressed, B_PAD_RIGHT)) {
@@ -310,9 +305,9 @@ void PauseMenu::handle_input()
 			else
 				highlight_save();
 		} else if (has_bit(pressed, B_PAD_A)) {
-			highlight(PAUSEMENU_RETURN, 0x38, 0x20, ADDR_Frameset_1f1cbb);
-			set_bit(mem_.pause_menu_selection(), PAUSEMENUF_B_PAD_SELECT);
-			play_sfx(mem_, SFX_0E7);
+			highlight(PAUSEMENU_RETURN, 0x38, 0x20, frames::HANDLE_INPUT);
+			set_bit(game_.pause_menu_selection(), PAUSEMENUF_B_PAD_SELECT);
+			play_sfx(gb_, SFX_0E7);
 		}
 		return;
 	}
@@ -323,11 +318,11 @@ void PauseMenu::handle_input()
 
 void PauseMenu::load_gfx()
 {
-	routines_.decompress(ROM(gb_, PauseMenuGfx), v0Tiles0);
-	uint16_t gfx = transformation_frameset(ADDR_ActionHelpOwlGfx, ADDR_ActionHelpRailGfx,
-		ADDR_ActionHelpVampireGfx, 0);
+	routines_.decompress(rom::PAUSE_MENU_GFX.at(gb_), v0Tiles0);
+	uint16_t gfx = transformation_frameset(rom::ACTION_HELP_OWL_GFX.addr, rom::ACTION_HELP_RAIL_GFX,
+		rom::ACTION_HELP_VAMPIRE_GFX, 0);
 	if (gfx)
-		routines_.copy_bc(RomPtr(gb_, BANK_ActionHelpOwlGfx, gfx), v0Tiles0, 0x20 * TILE_SIZE); // the three in one bank
+		routines_.copy_bc(RomPtr(gb_, rom::ACTION_HELP_OWL_GFX.bank, gfx), v0Tiles0, 0x20 * TILE_SIZE); // the three in one bank
 }
 
 // the menu, or in time attack, with the best and current times
@@ -336,15 +331,15 @@ void PauseMenu::draw_maps()
 	bool ta = time_attack();
 	uint16_t dest = ta ? v0BGMap1 : v1BGMap1;
 	display_.use_vram(VRAM1);
-	routines_.decompress(ta ? ROM(gb_, TimeAttackPauseMenuAttrmap) : ROM(gb_, PauseMenuAttrmap), dest);
+	routines_.decompress(ta ? rom::TIME_ATTACK_PAUSE_MENU_ATTRMAP.at(gb_) : rom::PAUSE_MENU_ATTRMAP.at(gb_), dest);
 	display_.use_vram(0);
-	routines_.decompress(ta ? ROM(gb_, TimeAttackPauseMenuTilemap) : ROM(gb_, PauseMenuTilemap), dest);
+	routines_.decompress(ta ? rom::TIME_ATTACK_PAUSE_MENU_TILEMAP.at(gb_) : rom::PAUSE_MENU_TILEMAP.at(gb_), dest);
 	if (!ta)
 		return;
-	const Big16 &best = mem_.best_time(mem_.level() >> 3);
-	mem_.shown_best_time() = best;
+	const Big16 &best = progress_.best_time(progress_.level() >> 3);
+	progress_.shown_best_time() = best;
 	draw_time(v1BGMap1 + 2 * TILEMAP_WIDTH + 4, best);
-	draw_time(v1BGMap1 + 2 * TILEMAP_WIDTH + 11, mem_.level_time_word());
+	draw_time(v1BGMap1 + 2 * TILEMAP_WIDTH + 11, progress_.level_time_word());
 }
 
 // four BCD digits, each two tiles high, a gap after the second
@@ -363,12 +358,12 @@ void PauseMenu::draw_time(uint16_t coord, const Big16 &time)
 
 void return_from_action_help(GB *gb)
 {
-	run_state(gb, 0x03, [&] { PauseMenu(gb).return_from_action_help(); });
+	PauseMenu(gb).return_from_action_help();
 }
 
 void run_pause_menu(GB *gb)
 {
-	run_state(gb, 0x03, [&] { PauseMenu(gb).run_state(); });
+	PauseMenu(gb).run_state();
 }
 
 } // namespace wl3::pause

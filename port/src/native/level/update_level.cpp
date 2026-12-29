@@ -23,7 +23,7 @@ void LevelFrame::run_wario()
 void LevelFrame::run_objects_and_place_wario()
 {
 	for_wario(false);
-	in_objects_wram([&] { run_objects(); });
+	update_objects(gb_);
 	set_wario_screen_pos(gb_);
 }
 
@@ -36,23 +36,23 @@ void LevelFrame::run_interactions()
 
 void LevelFrame::show_camera()
 {
-	mem_.scy() = mem_.camera_scy().lo();
-	mem_.scx() = mem_.camera_scx().lo();
+	screen_.scy() = camera_.scy().lo();
+	screen_.scx() = camera_.scx().lo();
 }
 
 // Its window shakes with the ground
 void LevelFrame::show_hidden_figure()
 {
-	const uint8_t shake = mem_.scy_shake();
-	mem_.scy() = static_cast<uint8_t>(mem_.hidden_figure_scy_shake() + shake);
-	mem_.scx() = mem_.hidden_figure_shown_scx();
-	display_.set_window_y(static_cast<uint8_t>(mem_.hidden_figure_wy() + shake));
+	const uint8_t shake = camera_.scy_shake();
+	screen_.scy() = static_cast<uint8_t>(battle_.scy_shake() + shake);
+	screen_.scx() = battle_.shown_scx();
+	display_.set_window_y(static_cast<uint8_t>(battle_.wy() + shake));
 }
 
 void LevelFrame::scroll_vertically()
 {
-	mem_.scroll_up_edge() = 0;
-	mem_.scroll_down_edge() = 0;
+	camera_.scroll_up_edge() = 0;
+	camera_.scroll_down_edge() = 0;
 	Camera(gb_).follow_vertically();
 }
 
@@ -70,7 +70,7 @@ void LevelFrame::draw_changes()
 
 void LevelFrame::update()
 {
-	mem_.room_animated_pals_enabled() = TRUE;
+	animation_.animated_pals_enabled() = TRUE;
 	run_particles();
 	if (scrolling() == CAM_FREE || scrolling() == CAM_YSCROLL)
 		update_following();
@@ -98,16 +98,16 @@ void LevelFrame::update_following()
 // The camera stays on his floor, and the level waits while it changes
 void LevelFrame::update_by_floor()
 {
-	if (!mem_.floor_transition_dir())
+	if (!room_.floor_transition_dir())
 		run_wario();
 	if (against_hidden_figure())
 		show_hidden_figure();
 	else
 		show_camera();
 	run_objects_and_place_wario();
-	if (mem_.level() == THE_TEMPLE && mem_.auto_move_state() == 2) // shaken off the fence
+	if (progress_.level() == THE_TEMPLE && wario_.auto_move_state() == 2) // shaken off the fence
 		wario::go(gb_, wario::SHAKEN_OFF_FENCE);
-	in_objects_wram([&] { run_interactions(); });
+	run_interactions();
 	draw_sprites();
 	routines_.clear_unused_virtual_oam();
 
@@ -126,48 +126,48 @@ void LevelFrame::update_by_floor()
 
 bool LevelFrame::changing_floors() const
 {
-	return (mem_.floor_transition_dir() & (FLOOR_TRANSITION_DOWN | FLOOR_TRANSITION_UP)) && !mem_.is_dma_transfer_pending();
+	return (room_.floor_transition_dir() & (FLOOR_TRANSITION_DOWN | FLOOR_TRANSITION_UP)) && !vblank_.is_dma_transfer_pending();
 }
 
 // (FLOOR_TRANSITION_UP scrolls the camera down, and the other up)
 void LevelFrame::change_floors()
 {
-	const bool scrolls_down = mem_.floor_transition_dir() & FLOOR_TRANSITION_UP;
-	mem_.prev_wario_screen_y_pos() = mem_.wario_screen_y_pos();
-	mem_.camera_y_delta() = static_cast<uint8_t>(scrolls_down ? FLOOR_SPEED : -FLOOR_SPEED);
-	mem_.floor_transition_timer() -= FLOOR_SPEED;
-	if (scrolls_down && mem_.floor_transition_timer() && mem_.scroll_down_edge() == 1)
-		mem_.floor_transition_timer() = 0; // the room's bottom
-	if (!mem_.floor_transition_timer())
+	const bool scrolls_down = room_.floor_transition_dir() & FLOOR_TRANSITION_UP;
+	wario_.prev_wario_screen_y_pos() = wario_.screen_y_pos();
+	camera_.y_delta() = static_cast<uint8_t>(scrolls_down ? FLOOR_SPEED : -FLOOR_SPEED);
+	room_.floor_transition_timer() -= FLOOR_SPEED;
+	if (scrolls_down && room_.floor_transition_timer() && camera_.scroll_down_edge() == 1)
+		room_.floor_transition_timer() = 0; // the room's bottom
+	if (!room_.floor_transition_timer())
 		end_floor_change(scrolls_down ? FLOOR_TRANSITION_UP : FLOOR_TRANSITION_DOWN);
 }
 
 void LevelFrame::end_floor_change(uint8_t dir)
 {
-	mem_.floor_transition_dir() &= ~dir;
-	mem_.is_floor_transition() = FALSE;
+	room_.floor_transition_dir() &= ~dir;
+	room_.is_floor_transition() = FALSE;
 }
 
 // ---- What comes next ----
 
 void LevelFrame::finish()
 {
-	if (mem_.state() != ST_LEVEL)
+	if (game_.state() != ST_LEVEL)
 		return;
-	if (const uint8_t end = mem_.level_end_screen()) {
+	if (const uint8_t end = progress_.level_end_screen()) {
 		if (!(end & 0x80))
 			end_level();
 		return;
 	}
-	if (mem_.multi_block_param()) {
-		mem_.pending_sub_state() = mem_.sub_state();
-		mem_.sub_state() = SST_LEVEL_MULTI_BLOCK;
+	if (blocks_state_.multi_block_param()) {
+		game_.pending_sub_state() = game_.sub_state();
+		game_.sub_state() = SST_LEVEL_MULTI_BLOCK;
 		return;
 	}
 	tick_level_time(gb_);
-	if (mem_.floor_transition_dir() || mem_.room_transition_param())
+	if (room_.floor_transition_dir() || room_.transition_param())
 		return;
-	if (mem_.joypad_pressed() & (PAD_SELECT | PAD_START))
+	if (input_.pressed() & (PAD_SELECT | PAD_START))
 		press_pause();
 }
 
@@ -175,47 +175,47 @@ void LevelFrame::finish()
 // also has the game over)
 void LevelFrame::end_level()
 {
-	mem_.reset_disabled() = TRUE;
-	zero(mem_.ground_shake_counter(), mem_.scy_shake(), mem_.animated_tiles_frame_duration(),
-		mem_.room_pal_cycle_duration(), mem_.room_animated_tiles_enabled(), mem_.room_animated_pals_enabled(),
-		mem_.water_current(), mem_.last_water_current(), mem_.cur_water_current(), mem_.swimming_direction_input());
+	game_.reset_disabled() = TRUE;
+	zero(camera_.ground_shake_counter(), camera_.scy_shake(), animation_.tiles_frame_duration(),
+		animation_.pal_cycle_duration(), animation_.animated_tiles_enabled(), animation_.animated_pals_enabled(),
+		blocks_state_.water_current(), blocks_state_.last_water_current(), blocks_state_.cur_water_current(), wario_.swimming_direction_input());
 
-	uint8_t &modes = mem_.game_mode_flags();
-	const uint8_t end = mem_.level_end_screen();
+	uint8_t &modes = progress_.game_mode_flags();
+	const uint8_t end = progress_.level_end_screen();
 	if (end != LVLEND_GAME_OVER && end != LVLEND_EPILOGUE) {
-		++mem_.state(); // ST_CLEAR
-		mem_.sub_state() = modes & (1 << MODE_TIME_ATTACK_F) ? SST_CLEAR_TIME_ATTACK : 0;
+		++game_.state(); // ST_CLEAR
+		game_.sub_state() = modes & (1 << MODE_TIME_ATTACK_F) ? SST_CLEAR_TIME_ATTACK : 0;
 		return;
 	}
 
 	if (end == LVLEND_GAME_OVER) {
-		mem_.transition_param() = TRANSITION_GAME_OVER;
+		game_.transition_param() = TRANSITION_GAME_OVER;
 	} else {
-		const bool all_treasures = mem_.num_collected_treasures().hi() == 1; // 100, in BCD
-		mem_.transition_param() = all_treasures ? TRANSITION_EPILOGUE_PERFECT : TRANSITION_EPILOGUE_NOT_PERFECT;
+		const bool all_treasures = progress_.num_collected_treasures().hi() == 1; // 100, in BCD
+		game_.transition_param() = all_treasures ? TRANSITION_EPILOGUE_PERFECT : TRANSITION_EPILOGUE_NOT_PERFECT;
 		if (all_treasures)
 			modes |= 1 << MODE_TIME_ATTACK_F;
 		modes |= 1 << MODE_GAME_CLEARED_F;
 	}
 	modes |= 1 << MODE_FOUGHT_A_HIDDEN_FIGURE_F;
-	mem_.state() = ST_EPILOGUE;
-	mem_.sub_state() = 0;
+	game_.state() = ST_EPILOGUE;
+	game_.sub_state() = 0;
 }
 
 // (not while he can't see, or against a boss)
 void LevelFrame::press_pause()
 {
-	if (mem_.transformation() == TRANSFORMATION_BLIND || mem_.is_boss_battle()) {
-		play_sfx(mem_, SFX_0E5);
+	if (wario_.transformation() == TRANSFORMATION_BLIND || room_.is_boss_battle()) {
+		play_sfx(gb_, SFX_0E5);
 		return;
 	}
-	play_sfx(mem_, SFX_0E4);
-	stop_music(mem_);
-	mem_.room_animated_pals_enabled() = FALSE;
-	mem_.unused_is_paused() = TRUE;
-	mem_.pending_sub_state() = mem_.sub_state();
-	mem_.state() = ST_PAUSE_MENU;
-	mem_.sub_state() = 0;
+	play_sfx(gb_, SFX_0E4);
+	stop_music(gb_);
+	animation_.animated_pals_enabled() = FALSE;
+	room_.unused_is_paused() = TRUE;
+	game_.pending_sub_state() = game_.sub_state();
+	game_.state() = ST_PAUSE_MENU;
+	game_.sub_state() = 0;
 }
 
 // ---- Blocks that change together ----
@@ -235,8 +235,8 @@ void LevelFrame::change_blocks(uint8_t last)
 void LevelFrame::step_to_next_block()
 {
 	enum : uint8_t { RIGHT = 1, LEFT = 2, ABOVE = 3 }; // else below
-	uint8_t bank = mem_.multi_block_sram_bank(), row = mem_.multi_block().hi(), column = mem_.multi_block().lo();
-	switch (mem_.multi_block_param() & 7) {
+	uint8_t bank = blocks_state_.multi_block_sram_bank(), row = blocks_state_.multi_block().hi(), column = blocks_state_.multi_block().lo();
+	switch (blocks_state_.multi_block_param() & 7) {
 	case RIGHT:
 		column++;
 		break;
@@ -256,27 +256,27 @@ void LevelFrame::step_to_next_block()
 		}
 		break;
 	}
-	mem_.block_ptr_bank() = bank;
-	mem_.block_pointer().hi() = row;
-	mem_.block_pointer().lo() = column;
+	blocks_state_.block_ptr_bank() = bank;
+	blocks_state_.block_pointer().hi() = row;
+	blocks_state_.block_pointer().lo() = column;
 }
 
 // Until one doesn't lead to another
 void LevelFrame::change_connected_blocks(uint8_t last)
 {
-	mem_.multi_block_param() = static_cast<uint8_t>((mem_.multi_block_param() & 0x0f) + 0x10);
-	mem_.multi_block_flag() = mem_.multi_block_param() & 0x08;
+	blocks_state_.multi_block_param() = static_cast<uint8_t>((blocks_state_.multi_block_param() & 0x0f) + 0x10);
+	blocks_state_.multi_block_flag() = blocks_state_.multi_block_param() & 0x08;
 	for (;;) {
 		step_to_next_block();
-		mem_.multi_block_param() &= ~7;
+		blocks_state_.multi_block_param() &= ~7;
 		last = process_block(gb_, last);
-		if (!(mem_.multi_block_param() & 7))
+		if (!(blocks_state_.multi_block_param() & 7))
 			break;
 		last = queue_changed_block(gb_, last);
 	}
-	mem_.multi_block_param() = 0;
-	mem_.is_floor_transition() = FALSE;
-	mem_.sub_state() = mem_.pending_sub_state();
+	blocks_state_.multi_block_param() = 0;
+	room_.is_floor_transition() = FALSE;
+	game_.sub_state() = game_.pending_sub_state();
 }
 
 } // namespace wl3::level

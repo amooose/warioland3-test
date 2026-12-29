@@ -88,7 +88,7 @@ public:
 		dest() = to;
 		mode() = len;
 	}
-	void set(const uint8_t *state, uint16_t to, uint8_t len) const { set(GameState(gb_).address(state), to, len); }
+	void set(const uint8_t *state, uint16_t to, uint8_t len) const { set(state::Storage(gb_).address(state), to, len); }
 };
 
 // pal_config_struct: palettes for V-Blank to load, or to fade
@@ -108,7 +108,7 @@ public:
 		number() = count;
 		source() = src;
 	}
-	void set(uint8_t first, uint8_t count, const uint8_t *pals) const { set(first, count, GameState(gb_).address(pals)); }
+	void set(uint8_t first, uint8_t count, const uint8_t *pals) const { set(first, count, state::Storage(gb_).address(pals)); }
 };
 
 // obj_struct: a level object, in one of wObj1 to wObj8 or the current one's
@@ -166,38 +166,38 @@ public:
 	}
 };
 
-inline ObjectSlot Memory::object(uint16_t base) const { return ObjectSlot(gb_, base); }
-inline ObjectSlot Memory::object_slot(int n) const { return object(static_cast<uint16_t>(wObj1 + n * OBJ_STRUCT_LENGTH)); }
+inline ObjectSlot state::Object::at(uint16_t base) const { return ObjectSlot(gb_, base); }
+inline ObjectSlot state::Object::slot(int n) const { return at(static_cast<uint16_t>(wObj1 + n * OBJ_STRUCT_LENGTH)); }
 template <class F>
-ObjectSlot Memory::find_object(F wanted) const
+ObjectSlot state::Object::find(F wanted) const
 {
 	for (int n = 0; n < NUM_OBJECTS; n++)
-		if (wanted(object_slot(n)))
-			return object_slot(n);
-	return object(0);
+		if (wanted(slot(n)))
+			return slot(n);
+	return at(0);
 }
-inline ObjectSlot Memory::active_object(uint8_t id) const
+inline ObjectSlot state::Object::active(uint8_t id) const
 {
-	return find_object([id](ObjectSlot o) { return o.id() == id && o.active(); });
+	return find([id](ObjectSlot o) { return o.id() == id && o.active(); });
 }
-inline ObjectSlot Memory::current_object() const { return object(wCurObj); }
+inline ObjectSlot state::Object::current() const { return at(wCurObj); }
 inline SpriteOam Memory::sprite(uint16_t base) const { return SpriteOam(gb_, base); }
-inline SceneObject Memory::scene_object_at(uint16_t base) const { return SceneObject(gb_, base); }
-inline SceneObject Memory::scene_object(int n) const { return scene_object_at(static_cast<uint16_t>(wCurSceneObj + n * SceneObject::LENGTH)); }
-inline SceneObject Memory::ui_object(int n) const { return scene_object_at(static_cast<uint16_t>(wOWUIObj1 + (n - 1) * SceneObject::LENGTH)); }
-inline ShadowSprite Memory::shadow(int n) const { return ShadowSprite(gb_, static_cast<uint16_t>(wCurSceneObj + n * 4)); }
-inline SceneObject Memory::scene_wario() const { return scene_object_at(wSceneWario); }
-inline SceneObject Memory::map_wario() const { return scene_object_at(w2d100); }
-inline SceneObject Memory::compass() const { return scene_object_at(wCompassObj); }
-inline SceneObject Memory::bar_coin() const { return scene_object_at(wCompassObjFrame); }
-inline SceneObject Memory::preview_arrow() const { return scene_object_at(w2d880); }
-inline SceneObject Memory::preview_arrow(int n) const { return scene_object_at(static_cast<uint16_t>(w2d800 + n * 0x20)); }
-inline PalConfig Memory::bg_pal_config() const { return pal_config(wPalConfig1); }
-inline PalConfig Memory::ob_pal_config() const { return pal_config(wPalConfig2); }
-inline HdmaConfig Memory::scene_hdma() const { return hdma_config(wHDMA); }
-inline HdmaConfig Memory::name_hdma() const { return hdma_config(w2d0b5); }
-inline HdmaConfig Memory::hdma_config(uint16_t base) const { return HdmaConfig(gb_, base); }
-inline PalConfig Memory::pal_config(uint16_t base) const { return PalConfig(gb_, base); }
+inline SceneObject state::SceneObjects::at(uint16_t base) const { return SceneObject(gb_, base); }
+inline SceneObject state::SceneObjects::object(int n) const { return at(static_cast<uint16_t>(wCurSceneObj + n * SceneObject::LENGTH)); }
+inline SceneObject state::SceneObjects::ui(int n) const { return at(static_cast<uint16_t>(wOWUIObj1 + (n - 1) * SceneObject::LENGTH)); }
+inline ShadowSprite state::SceneObjects::shadow(int n) const { return ShadowSprite(gb_, static_cast<uint16_t>(wCurSceneObj + n * 4)); }
+inline SceneObject state::SceneWario::object() const { return SceneObject(gb_, wSceneWario); }
+inline SceneObject state::MapWario::object() const { return SceneObject(gb_, w2d100); }
+inline SceneObject state::SceneObjects::compass() const { return at(wCompassObj); }
+inline SceneObject state::SceneObjects::bar_coin() const { return at(wCompassObjFrame); }
+inline SceneObject state::MapPath::preview_arrow() const { return SceneObject(gb_, w2d880); }
+inline SceneObject state::MapPath::preview_arrow(int n) const { return SceneObject(gb_, static_cast<uint16_t>(w2d800 + n * 0x20)); }
+inline PalConfig state::MapPals::bg() const { return at(wPalConfig1); }
+inline PalConfig state::MapPals::objects() const { return at(wPalConfig2); }
+inline HdmaConfig state::VBlank::scene_tiles() const { return hdma_at(wHDMA); }
+inline HdmaConfig state::VBlank::name_tiles() const { return hdma_at(w2d0b5); }
+inline HdmaConfig state::VBlank::hdma_at(uint16_t base) const { return HdmaConfig(gb_, base); }
+inline PalConfig state::MapPals::at(uint16_t base) const { return PalConfig(gb_, base); }
 
 // particle_struct: a small effect in the level
 class Particle : public Struct<0, PARTICLE_STRUCT_LENGTH> {
@@ -211,6 +211,6 @@ public:
 	uint8_t &frameset_offset() const { return byte(PARTICLE_STRUCT_FRAMESET_OFFSET); }
 	uint8_t &frame() const { return byte(PARTICLE_STRUCT_FRAME); }
 };
-inline Particle Memory::particle(int n) const { return Particle(gb_, static_cast<uint16_t>(wParticles + n * PARTICLE_STRUCT_LENGTH)); }
+inline Particle state::Particles::particle(int n) const { return Particle(gb_, static_cast<uint16_t>(wParticles + n * PARTICLE_STRUCT_LENGTH)); }
 
 } // namespace wl3

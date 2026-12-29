@@ -1,5 +1,6 @@
 #include "cutscene.hpp"
 #include "loaders.hpp"
+#include "../data/cutscenes/fix_elevator.hpp"
 
 namespace wl3::cutscenes {
 
@@ -21,10 +22,10 @@ private:
 void FixElevator::load()
 {
 	load_cutscenes1_gfx_vram0(gb_);
-	decompress(BANK_Cutscene06Attrmap, ADDR_Cutscene06Attrmap, v1BGMap0, true);
-	decompress(BANK_Cutscene06Tilemap, ADDR_Cutscene06Tilemap, v0BGMap0);
-	load_pals1(BANK_Pals_b8000, ADDR_Pals_b8000);
-	load_pals2(BANK_Pals_b89c0, ADDR_Pals_b89c0);
+	decompress(rom::CUTSCENE06_ATTRMAP.bank, rom::CUTSCENE06_ATTRMAP.addr, v1BGMap0, true);
+	decompress(rom::CUTSCENE06_TILEMAP.bank, rom::CUTSCENE06_TILEMAP.addr, v0BGMap0);
+	load_pals1(pals::LOAD.bank, pals::LOAD.addr);
+	load_pals2(pals::LOAD_2.bank, pals::LOAD_2.addr);
 	place(object(2), 88, 84, 0x09);
 	place(object(3), 67, 64, 0x03);
 	place(object(4), 88, 84, 0x0a);
@@ -33,7 +34,7 @@ void FixElevator::load()
 
 void FixElevator::play()
 {
-	uint8_t step = mem_.scene_step();
+	uint8_t step = map_.scene_step();
 	switch (step) {
 	case 0:
 		wait(30);
@@ -42,7 +43,7 @@ void FixElevator::play()
 		if (frame() < 0x14)
 			break;
 		place(object(5), 90, 56, 0x01);
-		play_sfx(mem_, SFX_CLICK);
+		play_sfx(gb_, SFX_CLICK);
 		advance();
 		break;
 	case 2: // .Func_9d1e4
@@ -52,7 +53,7 @@ void FixElevator::play()
 		break;
 	case 3: // .Func_9d1e9
 		set_state(object(5), 0x02);
-		play_sfx(mem_, SFX_CLICK);
+		play_sfx(gb_, SFX_CLICK);
 		advance();
 		break;
 	case 4: // .Func_9d1fc
@@ -76,7 +77,7 @@ void FixElevator::play()
 	case 14:
 		if (object(2).frame())
 			break;
-		play_sfx(mem_, SFX_109);
+		play_sfx(gb_, SFX_109);
 		advance();
 		break;
 	case 9: // .Func_9d22c: and away from it
@@ -91,7 +92,7 @@ void FixElevator::play()
 		break;
 	case 18: // .Func_9d249
 		set_state(object(4), 0x08);
-		play_sfx(mem_, SFX_035);
+		play_sfx(gb_, SFX_035);
 		advance();
 		break;
 	case 19: // .Func_9d25c
@@ -99,7 +100,7 @@ void FixElevator::play()
 			advance();
 		break;
 	case 21: // .Func_9d269
-		play_sfx(mem_, SFX_10B);
+		play_sfx(gb_, SFX_10B);
 		advance();
 		break;
 	case 22: { // .Func_9d274: up to y $18
@@ -128,13 +129,13 @@ void FixElevator::draw_scene()
 			uint8_t s = obj.state();
 			if (!s)
 				break;
-			animate(obj, frameset(ADDR_Func_9f174__framesets, s));
+			animate(obj, frameset(frames::DRAW_SCENE, s));
 			uint8_t now = obj.state();
 			if ((now == 0x06 || now == 0x08) && next_state_when_done(obj, now == 0x06 ? 0x07 : 0x00))
 				continue;
-			if (now == 0x05 && mem_.ow_animation_finished() == 0xff) // .Func_9f1b5
-				play_sfx(mem_, SFX_10A);
-			draw(obj, ADDR_OAM_bd46f);
+			if (now == 0x05 && map_.animation_finished() == 0xff) // .Func_9f1b5
+				play_sfx(gb_, SFX_10A);
+			draw(obj, sprites::DRAW_SCENE);
 			break;
 		}
 	}

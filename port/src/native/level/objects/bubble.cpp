@@ -2,14 +2,11 @@
 // are about), which rises swaying from side to side until it leaves the
 // water or bumps the ceiling, and bursts. See object.hpp.
 #include "../object.hpp"
+#include "../../data/level/objects/bubble.hpp"
 
 namespace wl3::level {
 
 namespace {
-
-constexpr uint16_t HOLE_UPDATE = ADDR_BubbleHoleFunc__Update;
-constexpr uint16_t RISING = ADDR_BubbleFunc__Update;
-constexpr uint16_t BURST = ADDR_BubbleFunc__Burst;
 
 // the sway's speeds, one a frame until a $80 ends the list, read from
 // wherever's mapped at $4020 + var2 (left) or $4050 + var2 (right)
@@ -59,14 +56,14 @@ void Bubble::hole_update()
 // Wario in a bubble); else tries again next frame
 void Bubble::spawn()
 {
-	uint8_t limit = mem_.transformation() == TRANSFORMATION_BUBBLE ? 1 : 2;
+	uint8_t limit = wario_.transformation() == TRANSFORMATION_BUBBLE ? 1 : 2;
 	if (active_transient_objects() >= limit) {
 		state_duration() = 1;
 		return;
 	}
 	state_duration() = 208;
 	play_sfx(SFX_069);
-	create_object_here(ADDR_ObjParams_Bubble);
+	create_object_here(rom::OBJ_PARAMS_BUBBLE);
 }
 
 void Bubble::bubble()
@@ -77,7 +74,7 @@ void Bubble::bubble()
 		rise();
 		return;
 	}
-	set_frameset(ADDR_Frameset_690f4);
+	set_frameset(frames::BUBBLE_2);
 	set_update(RISING);
 }
 
@@ -92,7 +89,7 @@ void Bubble::rising()
 
 void Bubble::set_burst()
 {
-	set_frameset(ADDR_Frameset_6910c);
+	set_frameset(frames::SET_BURST);
 	state_duration() = 16;
 	set_update(BURST);
 	play_sfx(SFX_072);
@@ -114,7 +111,7 @@ bool Bubble::in_water_at(uint8_t dy)
 // up a pixel (on screen, every other frame; the others sway)
 void Bubble::rise()
 {
-	if ((flags() & OBJFLAG_ON_SCREEN) && (mem_.global_counter() & 1)) {
+	if ((flags() & OBJFLAG_ON_SCREEN) && (game_.global_counter() & 1)) {
 		sway();
 		return;
 	}
@@ -123,9 +120,9 @@ void Bubble::rise()
 		set_burst();
 		return;
 	}
-	mem_.is_in_water_or_sand_backup() = mem_.is_in_water_or_sand();
+	blocks_state_.is_in_water_or_sand_backup() = wario_.is_in_water_or_sand();
 	in_water_at(0x0c);
-	if (mem_.is_in_water_or_sand() || mem_.is_in_water_or_sand_backup())
+	if (wario_.is_in_water_or_sand() || blocks_state_.is_in_water_or_sand_backup())
 		return; // still underwater
 	set_burst();
 }
@@ -142,7 +139,7 @@ bool Bubble::blocked(bool right)
 	look_at(y() - 0x18, right ? x() + 0x0b : x() - 0x0c);
 	if (wall())
 		return true;
-	mem_.pos_y() = static_cast<uint16_t>(y() - 7);
+	blocks_state_.pos_y() = static_cast<uint16_t>(y() - 7);
 	return wall();
 }
 
@@ -169,13 +166,13 @@ void Bubble::sway()
 		++var2();
 	if (!speed)
 		return;
-	unsigned sum = mem_.cur_obj_x().lo() + speed;
-	mem_.cur_obj_x().lo() = static_cast<uint8_t>(sum);
+	unsigned sum = object_.x().lo() + speed;
+	object_.x().lo() = static_cast<uint8_t>(sum);
 	if (right) {
 		if (sum > 0xff)
-			++mem_.cur_obj_x().hi();
+			++object_.x().hi();
 	} else if (sum <= 0xff) {
-		--mem_.cur_obj_x().hi();
+		--object_.x().hi();
 	}
 }
 

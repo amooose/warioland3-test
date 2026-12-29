@@ -2,14 +2,11 @@
 // curls up and rolls when Wario's near ahead of it; knocked into water
 // it floats up and drifts about. See object.hpp.
 #include "../object.hpp"
+#include "../../data/level/objects/haridama.hpp"
 
 namespace wl3::level {
 
 namespace {
-
-constexpr uint16_t INIT = ADDR_HaridamaFunc__Init;
-constexpr uint16_t UPDATE = ADDR_HaridamaFunc__Update;
-constexpr uint16_t IN_WATER = ADDR_HaridamaFunc__Func_490e8;
 
 constexpr uint8_t TURNING = 0x5a;
 constexpr uint8_t CURLING = 0x5b;
@@ -50,10 +47,10 @@ void Haridama::init()
 	substate() &= ~OBJSUBFLAG_UNINITIALISED;
 	if (left_of_wario()) {
 		face(RIGHT);
-		set_frameset(ADDR_Frameset_69290);
+		set_frameset(frames::INIT);
 	} else {
 		face(LEFT);
-		set_frameset(ADDR_Frameset_6927f);
+		set_frameset(frames::INIT_2);
 	}
 }
 
@@ -88,7 +85,7 @@ void Haridama::crawl()
 	if (dy < 0x08 || dy >= 0xe8) {
 		uint8_t dx = dx_from_wario();
 		if (right ? dx >= 0xc0 : dx < 0x40) {
-			curl(right ? ADDR_Frameset_692ce : ADDR_Frameset_692c7);
+			curl(right ? frames::CRAWL_RIGHT : frames::CRAWL_LEFT);
 			return;
 		}
 	}
@@ -96,7 +93,7 @@ void Haridama::crawl()
 		move_slowly(right ? RIGHT : LEFT);
 		return;
 	}
-	turn(right ? ADDR_Frameset_692aa : ADDR_Frameset_692a1);
+	turn(right ? frames::CRAWL_RIGHT_2 : frames::CRAWL_LEFT_2);
 }
 
 void Haridama::uncurl()
@@ -105,18 +102,18 @@ void Haridama::uncurl()
 		return;
 	set_interaction(OBJ_INTERACTION_HARIDAMA);
 	state() = ROLLING;
-	set_frameset(facing_right() ? ADDR_Frameset_692c2 : ADDR_Frameset_692bd);
+	set_frameset(facing_right() ? frames::UNCURL_RIGHT : frames::UNCURL_LEFT);
 }
 
 void Haridama::reset()
 {
 	state() = 0;
-	set_frameset(facing_right() ? ADDR_Frameset_69290 : ADDR_Frameset_6927f);
+	set_frameset(facing_right() ? frames::INIT : frames::INIT_2);
 }
 
 void Haridama::roll_on(bool right)
 {
-	turn(right ? ADDR_Frameset_692aa : ADDR_Frameset_692a1);
+	turn(right ? frames::CRAWL_RIGHT_2 : frames::CRAWL_LEFT_2);
 }
 
 // hit from the right (state 2) or left (3): rolls away, or turns if it
@@ -129,7 +126,7 @@ void Haridama::hit_from(bool right_side)
 		roll_on(right);
 		return;
 	}
-	set_frameset(right_side ? ADDR_Frameset_692b8 : ADDR_Frameset_692b3);
+	set_frameset(right_side ? frames::HIT_FROM_RIGHT : frames::HIT_FROM_LEFT);
 }
 
 void Haridama::update()
@@ -163,13 +160,13 @@ void Haridama::update()
 	}
 	switch (s & 0xfe) {
 	case 0x08: // pounded
-		if (!(mem_.cur_obj_touched_side() & 0x80)) {
+		if (!(object_.touched_side() & 0x80)) {
 			hit_from(facing_right());
 			return;
 		}
 		set_interaction(OBJ_INTERACTION_06);
 		state() = FLOATING;
-		set_frameset(facing_right() ? ADDR_Frameset_692de : ADDR_Frameset_692d5);
+		set_frameset(facing_right() ? frames::UPDATE_RIGHT : frames::UPDATE_LEFT);
 		return;
 	case ROLLING: {
 		bool right = facing_right();
@@ -177,7 +174,7 @@ void Haridama::update()
 			move_fast(right ? RIGHT : LEFT);
 			return;
 		}
-		turn(right ? ADDR_Frameset_692aa : ADDR_Frameset_692a1);
+		turn(right ? frames::CRAWL_RIGHT_2 : frames::CRAWL_LEFT_2);
 		return;
 	}
 	case FLOATING:
@@ -193,13 +190,13 @@ void Haridama::update()
 void Haridama::floating()
 {
 	uint16_t y_pos = static_cast<uint16_t>(y() - 0x11);
-	mem_.pos_y() = y_pos;
+	blocks_state_.pos_y() = y_pos;
 	uint16_t x_pos = static_cast<uint16_t>(x() - 8);
-	mem_.pos_x() = x_pos;
-	if (!ceiling() && mem_.is_in_water_or_sand()) {
-		mem_.pos_y() = y_pos;
+	blocks_state_.pos_x() = x_pos;
+	if (!ceiling() && wario_.is_in_water_or_sand()) {
+		blocks_state_.pos_y() = y_pos;
 		x_pos = static_cast<uint16_t>(x() + 7);
-		mem_.pos_x() = x_pos;
+		blocks_state_.pos_x() = x_pos;
 		if (!ceiling()) {
 			move_up_slowly();
 			return;
@@ -224,10 +221,10 @@ void Haridama::in_water()
 				return;
 			}
 			face(right ? LEFT : RIGHT);
-			turn(right ? ADDR_Frameset_692a1 : ADDR_Frameset_692aa);
+			turn(right ? frames::CRAWL_LEFT_2 : frames::CRAWL_RIGHT_2);
 			return;
 		}
-		if (mem_.global_counter() & 0b11)
+		if (game_.global_counter() & 0b11)
 			return;
 		bool right = facing_right();
 		if (!wall(right)) {

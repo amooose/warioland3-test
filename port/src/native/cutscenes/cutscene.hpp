@@ -4,6 +4,7 @@
 #pragma once
 
 #include "../routines.hpp"
+#include "../data/named.hpp"
 
 #include <initializer_list>
 
@@ -11,7 +12,7 @@ namespace wl3::cutscenes {
 
 class Cutscene {
 public:
-	explicit Cutscene(GB *gb) : gb_(gb), mem_(gb, BANK_DoCutsceneFunc), routines_(gb, BANK_DoCutsceneFunc) {}
+	explicit Cutscene(GB *gb) : gb_(gb), mem_(gb, rom::DO_CUTSCENE_FUNC_BANK), routines_(gb, rom::DO_CUTSCENE_FUNC_BANK) {}
 	virtual ~Cutscene() = default;
 
 	virtual void load() = 0; // its graphics, palettes and first objects
@@ -20,10 +21,10 @@ public:
 protected:
 
 	// its objects, 1 to 15
-	SceneObject object(int n) const { return mem_.scene_object(n); }
+	SceneObject object(int n) const { return scene_objects_.object(n); }
 
 	// the steps' helpers
-	uint8_t frame() { return mem_.scene_frames(); } // [bc] in the asm
+	uint8_t frame() { return map_.scene_frames(); } // [bc] in the asm
 	void advance(); // AdvanceCutsceneFunc
 	void wait(uint8_t frames); // WaitCutsceneFunc
 	void end(uint8_t frames); // EndCutscene
@@ -78,6 +79,14 @@ protected:
 
 	GB *gb_;
 	Memory mem_;
+	state::SceneObjects scene_objects_{gb_};
+	state::Collection collection_{gb_};
+	state::Game game_{gb_};
+	state::Map map_{gb_};
+	state::MapPals map_pals_{gb_};
+	state::Screen screen_{gb_};
+	state::Sound sound_{gb_};
+	state::VBlank vblank_{gb_};
 	Display display_{gb_};
 	Routines routines_;
 };

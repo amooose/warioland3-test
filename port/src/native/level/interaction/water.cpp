@@ -9,7 +9,7 @@ namespace wl3::level {
 // Transformed: nothing happens to him, maybe to it
 bool Interactions::untouchable_in_water()
 {
-	const uint8_t touch = mem_.sting_touch_state();
+	const uint8_t touch = wario_.sting_touch_state();
 	if (touch == TOUCH_VANISH)
 		set_action(OBJACTION_VANISH_TOUCH);
 	return touch != TOUCH_NONE && touch != TOUCH_BUMP;
@@ -17,29 +17,29 @@ bool Interactions::untouchable_in_water()
 
 void Interactions::bump_in_water()
 {
-	if (untouchable_in_water() || !mem_.water_interaction())
+	if (untouchable_in_water() || !blocks_state_.water_interaction())
 		return;
 	set_action(OBJACTION_BUMP);
-	if (!being_stung() && !mem_.transformation())
+	if (!being_stung() && !wario_.transformation())
 		go(SINK);
 }
 
 void Interactions::step_on_in_water()
 {
-	if (untouchable_in_water() || !mem_.water_interaction())
+	if (untouchable_in_water() || !blocks_state_.water_interaction())
 		return;
 	add_side();
 	play_sfx(SFX_014);
 	set_action(OBJACTION_WOBBLE);
-	if (!mem_.transformation() && !from_above())
+	if (!wario_.transformation() && !from_above())
 		go(SINK);
 }
 
 void Interactions::sting_in_water()
 {
-	if (mem_.invincible_counter() || !mem_.water_interaction())
+	if (wario_.invincible_counter() || !blocks_state_.water_interaction())
 		return;
-	if (mem_.sting_touch_state() == TOUCH_BUMP) {
+	if (wario_.sting_touch_state() == TOUCH_BUMP) {
 		bump_in_water();
 		return;
 	}
@@ -115,13 +115,13 @@ void Interactions::touch_launcher_in_water()
 // Stinging on top, and off its sides he goes far
 void Interactions::knock_back_in_water()
 {
-	if (!mem_.water_interaction())
+	if (!blocks_state_.water_interaction())
 		return;
 	if (from_above()) {
 		sting_in_water();
 		return;
 	}
-	if (mem_.transformation())
+	if (wario_.transformation())
 		return;
 	if (from_below()) {
 		go(SINK);
@@ -138,8 +138,8 @@ void Interactions::knock_back_in_water_from_above()
 		knock_back_in_water();
 		return;
 	}
-	mem_.interaction_side() = mem_.interaction_side() | INTERACTION_LEFT;
-	mem_.direction() = DIRECTION_RIGHT;
+	interaction_.interaction_side() = interaction_.interaction_side() | INTERACTION_LEFT;
+	wario_.direction() = DIRECTION_RIGHT;
 	go(KNOCK_SWIMMER_BACK);
 }
 
@@ -147,9 +147,9 @@ void Interactions::touch_turtle()
 {
 	if (from_above())
 		stand_on();
-	else if (mem_.transformation())
+	else if (wario_.transformation())
 		return;
-	else if (mem_.water_interaction())
+	else if (blocks_state_.water_interaction())
 		go(SINK);
 	else
 		bump_off_unnoticed();
@@ -173,15 +173,15 @@ void Interactions::teleport_on_land()
 
 void Interactions::plan_teleport()
 {
-	mem_.room_transition_param() =
+	room_.transition_param() =
 		ROOMTRANSITION_TELEPORT | ROOMTRANSITIONF_DOOR | ROOMTRANSITIONF_RELOAD_OBJECTS | ROOMTRANSITIONF_DELAY;
 }
 
 void Interactions::teleport(uint8_t state)
 {
-	mem_.sfx().hi() = 0xff; // no sting to be heard
-	mem_.sfx().lo() = 0;
-	mem_.wario_state() = state;
+	sound_.sfx().hi() = 0xff; // no sting to be heard
+	sound_.sfx().lo() = 0;
+	wario_.state() = state;
 	set_action(OBJACTION_TELEPORT);
 }
 

@@ -39,7 +39,7 @@ private:
 	}
 	void walk() override
 	{
-		if (mem_.transformation() != TRANSFORMATION_BALL_O_STRING_WARIO && wario_level(15)) {
+		if (wario_.transformation() != TRANSFORMATION_BALL_O_STRING_WARIO && wario_level(15)) {
 			if (wario_side() == facing())
 				enter(SPITTING, SPIT, 35);
 			else

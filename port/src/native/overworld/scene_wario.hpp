@@ -4,12 +4,13 @@
 #pragma once
 
 #include "map_part.hpp"
+#include "../data/named.hpp"
 
 namespace wl3::overworld {
 
 class SceneWario : public MapPart {
 public:
-	explicit SceneWario(GB *gb) : MapPart(gb, BANK_UpdateSceneWario) {}
+	explicit SceneWario(GB *gb) : MapPart(gb, rom::UPDATE_SCENE_WARIO_BANK) {}
 
 	void update(); // UpdateSceneWario
 	void set_state(uint8_t state); // SetSceneWarioState

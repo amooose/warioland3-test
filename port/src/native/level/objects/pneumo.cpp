@@ -3,12 +3,11 @@
 // already puffy) inflates it, and it carries him up. Its mode is the
 // substate's low nibble. See object.hpp.
 #include "../object_engine/shared_states.hpp"
+#include "../../data/level/objects/pneumo.hpp"
 
 namespace wl3::level {
 
 namespace {
-
-constexpr uint16_t UPDATE = ADDR_PneumoFunc__Update;
 
 enum : uint8_t {
 	HOPPING = 1, // .Func_4570f (0 too)
@@ -37,7 +36,7 @@ public:
 	void rising(); // .Func_45934
 
 private:
-	bool puffy() const { return mem_.transformation() == TRANSFORMATION_PUFFY_WARIO; }
+	bool puffy() const { return wario_.transformation() == TRANSFORMATION_PUFFY_WARIO; }
 	void set_mode(uint8_t m) { substate() = (substate() & OBJSUBFLAGS_MASK) | m; }
 	void hpos(int dy, int dx);
 	void knocked(uint16_t routine); // .asm_456e8
@@ -51,7 +50,7 @@ void Pneumo::init()
 {
 	flags() &= ~OBJFLAG_INVISIBLE;
 	set_update(UPDATE);
-	set_frameset(ADDR_Frameset_68c5c);
+	set_frameset(frames::INIT);
 	substate() &= ~OBJSUBFLAG_UNINITIALISED;
 	var3() = 0;
 	var1() = 0;
@@ -69,7 +68,7 @@ void Pneumo::knocked(uint16_t routine)
 	set_update(routine);
 	var3() = 0;
 	var2() = 2;
-	set_frameset(ADDR_Frameset_68c89);
+	set_frameset(frames::KNOCKED);
 	no_actions();
 }
 
@@ -124,7 +123,7 @@ void Pneumo::run(uint8_t m)
 
 void Pneumo::reset()
 {
-	set_frameset(ADDR_Frameset_68c5c);
+	set_frameset(frames::INIT);
 	set_mode(HOPPING);
 	var3() = 0;
 }
@@ -134,14 +133,14 @@ void Pneumo::reset()
 // below it, it rises
 void Pneumo::hopping()
 {
-	uint8_t below = static_cast<uint8_t>(mem_.wario_screen_y_pos() + 0x2a);
+	uint8_t below = static_cast<uint8_t>(wario_.screen_y_pos() + 0x2a);
 	if (below >= static_cast<uint8_t>(screen_y() + 0x2a) && below < 0x61 && !puffy()
-		&& !(mem_.global_counter() & 0x3f)) {
+		&& !(game_.global_counter() & 0x3f)) {
 		set_mode(RISING);
 		return;
 	}
 	for (;;) {
-		uint16_t step = static_cast<uint16_t>((ADDR_Data_44000 & 0xff00) | static_cast<uint8_t>((ADDR_Data_44000 & 0xff) + var3()));
+		uint16_t step = static_cast<uint16_t>((tables::HOPPING & 0xff00) | static_cast<uint8_t>((tables::HOPPING & 0xff) + var3()));
 		uint8_t v = mem_[step];
 		if (v != 0x80) {
 			++var3();
@@ -156,7 +155,7 @@ void Pneumo::hopping()
 					var2() = dx >= 0x10 ? 1 : 0;
 					face(LEFT);
 					set_mode(WALKING);
-					set_frameset(ADDR_Frameset_68c7f);
+					set_frameset(frames::HOPPING);
 					state_duration() = 1;
 					return;
 				}
@@ -164,7 +163,7 @@ void Pneumo::hopping()
 					var2() = dx < 0xf0 ? 1 : 0;
 					face(RIGHT);
 					set_mode(WALKING);
-					set_frameset(ADDR_Frameset_68c84);
+					set_frameset(frames::HOPPING_2);
 					state_duration() = 1;
 					return;
 				}
@@ -187,14 +186,14 @@ void Pneumo::walking()
 		--state_duration();
 		return;
 	}
-	mem_.touched_floor() = 0;
+	wario_.touched_floor() = 0;
 	hpos(0, 0);
-	bool on_floor = landing_floor() ? mem_.touched_floor() : !mem_.is_in_water_or_sand();
+	bool on_floor = landing_floor() ? wario_.touched_floor() : !wario_.is_in_water_or_sand();
 	if (!on_floor) {
 		set_floating();
 		return;
 	}
-	uint8_t below = static_cast<uint8_t>(static_cast<uint8_t>(mem_.wario_screen_y_pos() + 0x2a) - static_cast<uint8_t>(screen_y() + 0x2a));
+	uint8_t below = static_cast<uint8_t>(static_cast<uint8_t>(wario_.screen_y_pos() + 0x2a) - static_cast<uint8_t>(screen_y() + 0x2a));
 	if (below < 0x14 || below >= 0x80) {
 		set_floating();
 		return;
@@ -249,7 +248,7 @@ void Pneumo::inflate()
 	set_mode(INFLATED);
 	face(left_of_wario() ? LEFT : RIGHT);
 	var3() = 0;
-	set_frameset(ADDR_Frameset_68c8e);
+	set_frameset(frames::INFLATE);
 	state_duration() = 27;
 }
 
@@ -262,7 +261,7 @@ void Pneumo::inflated()
 	}
 	hpos(-16, 0);
 	if (!ceiling()) {
-		apply_y_movement(ADDR_Data_60600);
+		apply_y_movement(moves::INFLATED);
 	}
 	bool right = facing_right();
 	hpos(-4, right ? 7 : -8);
@@ -287,13 +286,13 @@ void Pneumo::rising()
 		reset();
 		return;
 	}
-	uint16_t wario_y = static_cast<uint16_t>(mem_.wario_y().hi() << 8 | (mem_.wario_y().lo() & 0xfc));
+	uint16_t wario_y = static_cast<uint16_t>(wario_.y().hi() << 8 | (wario_.y().lo() & 0xfc));
 	constexpr uint16_t LABEL = hXPosLoBackup;
 	uint16_t target = static_cast<uint16_t>(wario_y + LABEL);
-	uint8_t hi = mem_.cur_obj_y().hi();
+	uint8_t hi = object_.y().hi();
 	bool up;
 	if (hi == (target >> 8)) {
-		uint8_t lo = mem_.cur_obj_y().lo() & 0xfc;
+		uint8_t lo = object_.y().lo() & 0xfc;
 		if (lo == (target & 0xff)) {
 			reset();
 			return;
@@ -310,16 +309,16 @@ void Pneumo::rising()
 			move_up();
 		return;
 	}
-	mem_.touched_floor() = 0;
+	wario_.touched_floor() = 0;
 	hpos(0, 0);
 	if (landing_floor()) {
-		if (mem_.touched_floor())
+		if (wario_.touched_floor())
 			move_down_slowly();
 		else
 			reset();
 		return;
 	}
-	if (mem_.is_in_water_or_sand())
+	if (wario_.is_in_water_or_sand())
 		reset();
 	else
 		move_down();

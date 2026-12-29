@@ -2,14 +2,14 @@
 #include "particles.hpp"
 #include "object.hpp"
 #include "../home/sprites.hpp"
+#include "../data/named.hpp"
+#include "../data/level/particles.hpp"
 
 #include <iterator>
 
 namespace wl3::level {
 
 namespace {
-
-constexpr uint16_t COMMON = ADDR_OAM_d20e;
 
 constexpr Particles::Look BUBBLES{ADDR_Frameset_d502, ADDR_Frameset_d50b, COMMON};
 constexpr Particles::Look MAGIC_1{ADDR_Frameset_d8e7, ADDR_Frameset_d8e7, ADDR_OAM_d80d};
@@ -63,23 +63,23 @@ const Particles::Kind *Particles::kind(uint8_t id) { return id && id < std::size
 
 void Particles::create(uint8_t id)
 {
-	const uint8_t index = mem_.cur_particle_index();
-	mem_.cur_particle_index() = (index + 1) & (MAX_NUM_PARTICLES - 1);
-	const Particle particle = mem_.particle(index & 0x0f);
+	const uint8_t index = particles_.index();
+	particles_.index() = (index + 1) & (MAX_NUM_PARTICLES - 1);
+	const Particle particle = particles_.particle(index & 0x0f);
 	if (!particle.id())
-		++mem_.num_particles();
+		++particles_.num_particles();
 	particle.id() = id;
 	particle.initialised() = FALSE;
-	particle.y() = mem_.pos_y();
-	particle.x() = mem_.pos_x();
+	particle.y() = blocks_state_.pos_y();
+	particle.x() = blocks_state_.pos_x();
 }
 
 void Particles::look_in_block(uint16_t block)
 {
 	const uint8_t row = static_cast<uint8_t>((block >> 8) - MAP_TOP), column = static_cast<uint8_t>(block);
-	const uint8_t rows_above = static_cast<uint8_t>((mem_.block_ptr_bank() - 1) * 2);
-	mem_.pos_y() = static_cast<uint16_t>((rows_above << 8) + row * 16 + 16);
-	mem_.pos_x() = static_cast<uint16_t>(column * 16 + 8);
+	const uint8_t rows_above = static_cast<uint8_t>((blocks_state_.block_ptr_bank() - 1) * 2);
+	blocks_state_.pos_y() = static_cast<uint16_t>((rows_above << 8) + row * 16 + 16);
+	blocks_state_.pos_x() = static_cast<uint16_t>(column * 16 + 8);
 }
 
 void Particles::create_in_block(uint8_t id, uint16_t block)
@@ -92,10 +92,10 @@ void Particles::create_in_block(uint8_t id, uint16_t block)
 
 void Particles::update()
 {
-	if (!mem_.num_particles())
+	if (!particles_.num_particles())
 		return;
 	for (int n = 0; n < MAX_NUM_PARTICLES; n++) {
-		const Particle particle = mem_.particle(n);
+		const Particle particle = particles_.particle(n);
 		const uint8_t id = particle.id();
 		if (id >= NUM_PARTICLES) { // never: the asm would jump past its table
 			impossible(gb_);
@@ -123,7 +123,7 @@ void Particles::update_one(uint8_t id, Particle particle)
 		particle.duration() = 0;
 		particle.frameset_offset() = 0;
 		if (kind.sfx)
-			play_sfx(mem_, kind.sfx);
+			play_sfx(gb_, kind.sfx);
 	}
 	draw(kind.look, particle);
 	if (finished(kind))
@@ -133,8 +133,8 @@ void Particles::update_one(uint8_t id, Particle particle)
 bool Particles::goes_on(const Kind &kind) const
 {
 	switch (kind.needs) {
-	case Needs::BOUNCING: return mem_.wario_state() == WST_BOUNCY_AIRBORNE;
-	case Needs::MAGIC: return mem_.wario_state() != WST_MAGIC_STOPPING;
+	case Needs::BOUNCING: return wario_.state() == WST_BOUNCY_AIRBORNE;
+	case Needs::MAGIC: return wario_.state() != WST_MAGIC_STOPPING;
 	case Needs::NOTHING: break;
 	}
 	return true;
@@ -150,18 +150,18 @@ void Particles::move(const Kind &kind, Particle particle)
 	case Moves::BEHIND_ON_LEFT: up = 12, right = -12; break;
 	case Moves::BEHIND_ON_RIGHT: up = 12, right = 12; break;
 	}
-	mem_.pos_y() = static_cast<uint16_t>(mem_.wario_y() - up);
-	mem_.pos_x() = static_cast<uint16_t>(mem_.wario_x() + right);
-	particle.y() = mem_.pos_y();
-	particle.x() = mem_.pos_x();
+	blocks_state_.pos_y() = static_cast<uint16_t>(wario_.y() - up);
+	blocks_state_.pos_x() = static_cast<uint16_t>(wario_.x() + right);
+	particle.y() = blocks_state_.pos_y();
+	particle.x() = blocks_state_.pos_x();
 }
 
 bool Particles::finished(const Kind &kind) const
 {
 	switch (kind.lasts) {
-	case Lasts::ONE_ANIMATION: return mem_.cur_particle_anim_ended();
-	case Lasts::WHILE_SLIDING: return mem_.wario_state() != WST_SLIDING;
-	case Lasts::ON_SCREEN: return mem_.cur_sprite_y_coord() >= 0xc0; // past its top
+	case Lasts::ONE_ANIMATION: return particles_.anim_ended();
+	case Lasts::WHILE_SLIDING: return wario_.state() != WST_SLIDING;
+	case Lasts::ON_SCREEN: return sprites_state_.cur_sprite_y_coord() >= 0xc0; // past its top
 	case Lasts::FOR_EVER: break;
 	}
 	return false;
@@ -170,7 +170,7 @@ bool Particles::finished(const Kind &kind) const
 void Particles::remove(Particle particle)
 {
 	particle.id() = PARTICLE_NONE;
-	--mem_.num_particles();
+	--particles_.num_particles();
 }
 
 // ---- Drawing ----
@@ -179,14 +179,14 @@ void Particles::remove(Particle particle)
 void Particles::animate(uint16_t frameset, Particle particle)
 {
 	uint8_t &duration = particle.duration(), &offset = particle.frameset_offset();
-	mem_.cur_particle_anim_ended() = FALSE;
+	particles_.anim_ended() = FALSE;
 	if (duration--)
 		return;
-	const RomPtr next = RomPtr(gb_, BANK_UpdateParticles, frameset) + offset;
+	const RomPtr next = RomPtr(gb_, rom::UPDATE_PARTICLES_BANK, frameset) + offset;
 	if (next[0] == 0xff) {
 		offset = 0;
 		duration = 0;
-		mem_.cur_particle_anim_ended() = TRUE;
+		particles_.anim_ended() = TRUE;
 		return;
 	}
 	particle.frame() = next[0];
@@ -196,25 +196,25 @@ void Particles::animate(uint16_t frameset, Particle particle)
 
 void Particles::draw(const Look &look, Particle particle)
 {
-	animate(mem_.direction() ? look.right : look.left, particle);
-	mem_.cur_particle_frame() = particle.frame();
-	mem_.cur_particle_x_coord() = particle.x().lo();
-	mem_.cur_particle_y_coord() = particle.y().lo();
-	mem_.cur_particle_attributes() = 0;
+	animate(wario_.direction() ? look.right : look.left, particle);
+	particles_.frame() = particle.frame();
+	particles_.x_coord() = particle.x().lo();
+	particles_.y_coord() = particle.y().lo();
+	particles_.attributes() = 0;
 	draw_sprite(look.sprites);
 }
 
 // (against the Hidden Figure, wSCX and wSCY are the window's)
 void Particles::draw_sprite(uint16_t sprites)
 {
-	const bool hidden_figure = mem_.camera_config_flags() == HIDDEN_FIGURE_CAMCONFIG;
-	const uint8_t scy = hidden_figure ? mem_.camera_scy().lo() : mem_.scy();
-	const uint8_t scx = hidden_figure ? mem_.camera_scx().lo() : mem_.scx();
-	mem_.cur_sprite_y_coord() = static_cast<uint8_t>(mem_.cur_particle_y_coord() + OAM_Y_OFS - scy);
-	mem_.cur_sprite_x_coord() = static_cast<uint8_t>(mem_.cur_particle_x_coord() + OAM_X_OFS - scx);
-	mem_.cur_sprite_frame() = mem_.cur_particle_frame();
-	mem_.cur_sprite_attributes() = mem_.cur_particle_attributes();
-	home::load_sprite(gb_, RomPtr(gb_, BANK_UpdateParticles, sprites));
+	const bool hidden_figure = camera_.config_flags() == HIDDEN_FIGURE_CAMCONFIG;
+	const uint8_t scy = hidden_figure ? camera_.scy().lo() : screen_.scy();
+	const uint8_t scx = hidden_figure ? camera_.scx().lo() : screen_.scx();
+	sprites_state_.cur_sprite_y_coord() = static_cast<uint8_t>(particles_.y_coord() + OAM_Y_OFS - scy);
+	sprites_state_.cur_sprite_x_coord() = static_cast<uint8_t>(particles_.x_coord() + OAM_X_OFS - scx);
+	sprites_state_.cur_sprite_frame() = particles_.frame();
+	sprites_state_.cur_sprite_attributes() = particles_.attributes();
+	home::load_sprite(gb_, RomPtr(gb_, rom::UPDATE_PARTICLES_BANK, sprites));
 }
 
 void update_particles(GB *gb) { Particles(gb).update(); }

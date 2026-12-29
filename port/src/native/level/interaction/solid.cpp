@@ -8,16 +8,16 @@ namespace wl3::level {
 
 void Interactions::stand_on()
 {
-	if (mem_.wario_state() == WST_ATTACKING_AIRBORNE)
-		mem_.attack_counter() = 0;
-	if (mem_.water_interaction() || mem_.wario_state() == WST_DIVING)
+	if (wario_.state() == WST_ATTACKING_AIRBORNE)
+		wario_.attack_counter() = 0;
+	if (blocks_state_.water_interaction() || wario_.state() == WST_DIVING)
 		return;
-	mem_.is_on_steppable_object() = TRUE;
+	wario_.is_on_steppable_object() = TRUE;
 	const uint8_t depth = depth_above();
 	if (depth)
 		move_y(-(depth >= 3 ? 2 : depth));
 	set_action(OBJACTION_STEP_ON);
-	if (!mem_.jump_vel_table() || mem_.attack_counter() || mem_.is_rolling()) {
+	if (!wario_.jump_vel_table() || wario_.attack_counter() || wario_.is_rolling()) {
 		keep_looking();
 		return;
 	}
@@ -27,20 +27,20 @@ void Interactions::stand_on()
 		keep_looking();
 		return;
 	}
-	if (mem_.transformation())
+	if (wario_.transformation())
 		return;
-	if (mem_.grab_state()) {
+	if (wario_.grab_state()) {
 		go(wario::HOLD_IDLE);
 	} else {
-		mem_.water_interaction() = 0;
-		go(mem_.is_crouching() ? wario::CROUCH_OR_SLIDE : wario::STAND);
+		blocks_state_.water_interaction() = 0;
+		go(wario_.is_crouching() ? wario::CROUCH_OR_SLIDE : wario::STAND);
 	}
 	keep_looking();
 }
 
 void Interactions::stand_on_or_smash()
 {
-	if (mem_.is_smash_attacking() != TRUE) {
+	if (wario_.is_smash_attacking() != TRUE) {
 		stand_on();
 		return;
 	}
@@ -58,7 +58,7 @@ void Interactions::push_out()
 			keep_looking();
 			return;
 		}
-		mem_.interaction_side() = left ? INTERACTION_LEFT : INTERACTION_RIGHT;
+		interaction_.interaction_side() = left ? INTERACTION_LEFT : INTERACTION_RIGHT;
 		if (side_collision(left))
 			break;
 		const uint8_t depth = left ? depth_on_left() : depth_on_right();
@@ -72,22 +72,22 @@ void Interactions::push_out()
 
 void Interactions::run_into()
 {
-	switch (mem_.transformation()) {
+	switch (wario_.transformation()) {
 	case TRANSFORMATION_BALL_O_STRING_WARIO:
-		if (mem_.transformation_progress() == 1)
+		if (wario_.transformation_progress() == 1)
 			go(BUMP_BALL_OF_STRING);
 		return;
 	case TRANSFORMATION_HOT_WARIO:
-		if (mem_.transformation_progress() == 1)
+		if (wario_.transformation_progress() == 1)
 			go(BUMP_BURNING);
 		return;
 	case TRANSFORMATION_ICE_SKATIN:
-		if (mem_.wario_state() != WST_ICE_SKATIN_CRASH)
+		if (wario_.state() != WST_ICE_SKATIN_CRASH)
 			go(BUMP_SKATER);
 		return;
 	}
-	mem_.walk_vel_index() = 0;
-	if (mem_.is_rolling() || mem_.attack_counter())
+	wario_.walk_vel_index() = 0;
+	if (wario_.is_rolling() || wario_.attack_counter())
 		go(BUMP_UP);
 	else
 		keep_looking();
@@ -98,14 +98,14 @@ void Interactions::run_into()
 // It pushes him down, as far as the ground
 void Interactions::push_down()
 {
-	if (mem_.wario_state() == WST_FLAT_SQUISHED) {
+	if (wario_.state() == WST_FLAT_SQUISHED) {
 		go(LIFT_FLAT);
 		return;
 	}
 	const uint8_t depth = depth_below();
 	move_y(depth >= 16 ? 12 : depth);
 	look_at_ankles();
-	if (mem_.water_interaction()) {
+	if (blocks_state_.water_interaction()) {
 		go(wario::DIVE);
 		return;
 	}
@@ -114,20 +114,20 @@ void Interactions::push_down()
 		update_pos_y();
 	if (being_stung())
 		return;
-	if (mem_.transformation() == TRANSFORMATION_FLAT_WARIO) {
+	if (wario_.transformation() == TRANSFORMATION_FLAT_WARIO) {
 		if (!on_ground)
 			go(FALL_FLAT);
-		else if (mem_.wario_state() != WST_FLAT_SQUISHED)
+		else if (wario_.state() != WST_FLAT_SQUISHED)
 			go(STAND_FLAT);
 		return;
 	}
-	if (mem_.transformation())
+	if (wario_.transformation())
 		return;
-	if (!on_ground && mem_.is_crouching()) {
+	if (!on_ground && wario_.is_crouching()) {
 		go(wario::CROUCH_FALL);
 		return;
 	}
-	mem_.grab_state() = 0;
+	wario_.grab_state() = 0;
 	go(on_ground ? wario::STAND : wario::FALL);
 }
 
@@ -140,7 +140,7 @@ bool Interactions::touch_top_or_sides()
 		stand_on();
 	else if (from_below())
 		return false;
-	else if (mem_.attack_counter())
+	else if (wario_.attack_counter())
 		go(BUMP_UP);
 	else
 		push_out();
@@ -174,7 +174,7 @@ void Interactions::touch_stove()
 	} else if (from_below()) {
 		push_down();
 	} else {
-		if (mem_.attack_counter())
+		if (wario_.attack_counter())
 			set_action(OBJACTION_ATTACK);
 		push_out();
 	}
@@ -200,7 +200,7 @@ void Interactions::touch_froggy()
 
 void Interactions::touch_froggy_side()
 {
-	switch (mem_.touch_state()) {
+	switch (wario_.touch_state()) {
 	case TOUCH_NONE:
 		bump_off();
 		set_action(OBJACTION_12);
@@ -215,9 +215,9 @@ void Interactions::touch_froggy_side()
 void Interactions::hit_by_rock()
 {
 	set_action(OBJACTION_06);
-	if (mem_.is_rolling())
+	if (wario_.is_rolling())
 		return;
-	mem_.direction() = mem_.obj_direction();
+	wario_.direction() = interaction_.direction();
 	go(wario::FALL_ROLLING);
 }
 

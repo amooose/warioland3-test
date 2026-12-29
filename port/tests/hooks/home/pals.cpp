@@ -131,7 +131,7 @@ PORT_EX(Func_1ae2, 0, 0)
 PORT_EX(SetWarioPal, 0, 0)
 {
 	uint16_t pals = REG_HL(gb);
-	uint8_t bank = wl3::Memory(gb).rom_bank();
+	uint8_t bank = wl3::state::Game(gb).rom_bank();
 	set_wario_pal(gb, pals);
 	copied_short(gb, pals, wTempPals2, 2 * PAL_SIZE);
 	gb->cpu.c = static_cast<uint8_t>(rOBPD);
@@ -146,9 +146,8 @@ static void treasure_pal_regs(GB *gb, uint16_t dest, uint8_t c)
 	const uint8_t wram_bank = mem[rWBK];
 	uint8_t index, colour;
 	{
-		wl3::WramBank mapped(gb, BANK_wLevelTreasurePals);
-		index = static_cast<uint8_t>((mem.level_end_screen() & 0x7f) - 1);
-		colour = (&mem.level_treasure_pals())[index];
+		index = static_cast<uint8_t>((wl3::state::Progress(gb).level_end_screen() & 0x7f) - 1);
+		colour = (&wl3::state::Collection(gb).level_treasure_pals())[index];
 	}
 	uint16_t pals = static_cast<uint16_t>(ADDR_TreasurePals + static_cast<uint8_t>((colour - OBPAL_TREASURE_YELLOW) * 8));
 	if (c == 0xff) // the level: the index's palette, c the data register

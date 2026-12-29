@@ -3,37 +3,37 @@
 
 #include "../home/memory.hpp"
 #include "../home/pals.hpp"
+#include "../data/engine/font_counts.hpp"
 
 namespace wl3::engine {
 
 void load_font_tiles(GB *gb)
 {
-	home::decompress(gb, ROM(gb, FontGfx), v0Tiles0);
+	home::decompress(gb, rom::FONT_GFX.at(gb), v0Tiles0);
 }
 
 void load_font_pals(GB *gb)
 {
-	home::load_bg_pals(gb, ROM(gb, Pals_1f3610));
-	home::load_ob_pals(gb, ROM(gb, Pals_1f3610));
+	home::load_bg_pals(gb, pals::LOAD_FONT.at(gb));
+	home::load_ob_pals(gb, pals::LOAD_FONT.at(gb));
 }
 
 void load_language_selection_text(GB *gb)
 {
-	Memory mem(gb);
 	Display(gb).use_vram(BANK_v1BGMap0); // BANK("VRAM1")
-	home::decompress(gb, ROM(gb, LanguageSelection2TextMap), v1BGMap0);
+	home::decompress(gb, rom::LANGUAGE_SELECTION2_TEXT_MAP.at(gb), v1BGMap0);
 	Display(gb).use_vram(0);
-	home::decompress(gb, ROM(gb, LanguageSelection1TextMap), v0BGMap0);
+	home::decompress(gb, rom::LANGUAGE_SELECTION1_TEXT_MAP.at(gb), v0BGMap0);
 }
 
 void load_gb_incompatible_screen_gfx(GB *gb)
 {
-	home::decompress(gb, ROM(gb, GBIncompatibleGfx), v0Tiles0);
+	home::decompress(gb, rom::GB_INCOMPATIBLE_GFX.at(gb), v0Tiles0);
 }
 
 void load_gb_incompatible_screen_map(GB *gb)
 {
-	home::decompress(gb, ROM(gb, GBIncompatibleTilemap), v0BGMap0);
+	home::decompress(gb, rom::GB_INCOMPATIBLE_TILEMAP.at(gb), v0BGMap0);
 	Display(gb).set_grey_shades(0xe4); // %11100100
 }
 
@@ -57,12 +57,12 @@ void print_bcd3(GB *gb, uint16_t dest, const Big16 &number)
 
 void print_number_coins(GB *gb, uint16_t dest)
 {
-	print_bcd3(gb, dest, GameState(gb).num_coins());
+	print_bcd3(gb, dest, state::Progress(gb).num_coins());
 }
 
 void print_num_collected_treasures(GB *gb, uint16_t dest)
 {
-	print_bcd3(gb, dest, GameState(gb).num_collected_treasures());
+	print_bcd3(gb, dest, state::Progress(gb).num_collected_treasures());
 }
 
 } // namespace wl3::engine

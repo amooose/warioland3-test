@@ -4,12 +4,13 @@
 #pragma once
 
 #include "map_part.hpp"
+#include "../data/named.hpp"
 
 namespace wl3::overworld {
 
 class SceneInit : public MapPart {
 public:
-	explicit SceneInit(GB *gb) : MapPart(gb, BANK__InitOWObjects) {}
+	explicit SceneInit(GB *gb) : MapPart(gb, rom::INIT_OW_OBJECTS_BANK) {}
 
 	void run(); // _InitOWObjects
 

@@ -9,7 +9,8 @@ using namespace wl3::level;
 // page, so it does too)
 static wl3::Particle particle_at(GB *gb, int address)
 {
-	if (gb->test.active && (address & 0xff) > 0x100 - PARTICLE_STRUCT_LENGTH)
+	const bool banked = (address & 0xf000) == 0xd000; // they're all in bank 0
+	if (gb->test.active && (banked || (address & 0xff) > 0x100 - PARTICLE_STRUCT_LENGTH))
 		gb->test.unrealistic = true;
 	return wl3::Particle(gb, static_cast<uint16_t>(address));
 }

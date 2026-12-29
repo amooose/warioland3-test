@@ -10,26 +10,31 @@ namespace wl3::home {
 
 void trigger_room_transition(GB *gb)
 {
-	Memory mem(gb);
-	zero(mem.grab_state(), mem.room_pal_cycle_duration(), mem.room_animated_pals_enabled(), mem.water_current(),
-		mem.last_water_current(), mem.cur_water_current(), mem.boss_state(), mem.is_boss_battle());
-	mem.is_intangible() = TRUE;
+	const state::Wario wario(gb);
+	const state::Animation animation(gb);
+	const state::Blocks blocks(gb);
+	const state::Bosses bosses(gb);
+	const state::Room room(gb);
+	const state::Game game(gb);
+	const state::Sound sound(gb);
+	zero(wario.grab_state(), animation.pal_cycle_duration(), animation.animated_pals_enabled(), blocks.water_current(),
+		blocks.last_water_current(), blocks.cur_water_current(), bosses.boss_state(), room.is_boss_battle());
+	wario.is_intangible() = TRUE;
 
-	uint8_t param = mem.room_transition_param();
+	uint8_t param = room.transition_param();
 	if (param >> ROOMTRANSITIONF_DELAY_F & 1)
 		return; // delayed, don't transition for now
 	if (param >> ROOMTRANSITIONF_DOOR_F & 1) {
-		mem.sub_state() = static_cast<uint8_t>(mem.sub_state() + 1);
+		game.sub_state() = static_cast<uint8_t>(game.sub_state() + 1);
 		const uint16_t ptr = level::wario_bg_ptr(gb);
-		WramBank mapped(gb, 0x03);
-		mem.wario_tile_bg_ptr() = ptr;
+		wario.tile_bg_ptr() = ptr;
 		return;
 	}
-	mem.sub_state() = static_cast<uint8_t>(mem.sub_state() + 2);
-	mem.music().hi() = 0xff; // stop_music
-	mem.music().lo() = 0x00;
-	mem.sfx().hi() = 0xff; // stop_sfx
-	mem.sfx().lo() = 0x00;
+	game.sub_state() = static_cast<uint8_t>(game.sub_state() + 2);
+	sound.music().hi() = 0xff; // stop_music
+	sound.music().lo() = 0x00;
+	sound.sfx().hi() = 0xff; // stop_sfx
+	sound.sfx().lo() = 0x00;
 }
 
 } // namespace wl3::home

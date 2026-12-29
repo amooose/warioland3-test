@@ -15,7 +15,7 @@ using namespace wario;
 
 void update_wario_states_group2(GB *gb)
 {
-	const uint8_t state = Memory(gb).wario_state();
+	const uint8_t state = state::Wario(gb).state();
 	switch (state) {
 	case WST_SLIPPING: Slipping(gb).update(); return;
 	case WST_CROUCH_SLIPPING: Slipping(gb).update_crouched(); return;

@@ -23,29 +23,29 @@ public:
 	uint8_t standing();
 	uint8_t landing();
 	uint8_t side(bool right);
-	uint8_t front() { return side(mem_.direction()); }
+	uint8_t front() { return side(wario_.direction()); }
 	uint8_t head();
 	uint8_t both_sides();
 
 	template <class F>
 	uint8_t for_wario(F check)
 	{
-		mem_.block_func_wario_flag() = TRUE;
+		blocks_state_.block_func_wario_flag() = TRUE;
 		const uint8_t result = check();
-		mem_.block_func_wario_flag() = FALSE;
+		blocks_state_.block_func_wario_flag() = FALSE;
 		return result;
 	}
 
 private:
-	void can_break() { mem_.block_func_break_flag() = TRUE; }
+	void can_break() { blocks_state_.block_func_break_flag() = TRUE; }
 	void can_break_with_head()
 	{
-		if (mem_.transformation() != TRANSFORMATION_PUFFY_WARIO)
+		if (wario_.transformation() != TRANSFORMATION_PUFFY_WARIO)
 			can_break();
 	}
 	void can_break_landing()
 	{
-		if (mem_.is_smash_attacking())
+		if (wario_.is_smash_attacking())
 			can_break();
 	}
 
@@ -53,7 +53,7 @@ private:
 	// and the box's offsets are bytes.
 	void look(int up, int right = 0);
 	int side_of_box(bool right, uint8_t in) const;
-	int above_box(uint8_t by) const { return static_cast<uint8_t>(by - mem_.collision_box_top()); }
+	int above_box(uint8_t by) const { return static_cast<uint8_t>(by - wario_.collision_box_top()); }
 
 	uint8_t touch_above();
 	uint8_t under_gap();
@@ -65,14 +65,14 @@ private:
 
 void Collisions::look(int up, int right)
 {
-	mem_.pos_y() = static_cast<uint16_t>(mem_.wario_y() - up);
-	mem_.pos_x() = static_cast<uint16_t>(mem_.wario_x() + right);
+	blocks_state_.pos_y() = static_cast<uint16_t>(wario_.y() - up);
+	blocks_state_.pos_x() = static_cast<uint16_t>(wario_.x() + right);
 }
 
 int Collisions::side_of_box(bool right, uint8_t in) const
 {
-	return right ? static_cast<uint8_t>(mem_.collision_box_right() - in)
-		     : -static_cast<uint8_t>(-mem_.collision_box_left() - in);
+	return right ? static_cast<uint8_t>(wario_.collision_box_right() - in)
+		     : -static_cast<uint8_t>(-wario_.collision_box_left() - in);
 }
 
 uint8_t Collisions::touch()
@@ -82,14 +82,14 @@ uint8_t Collisions::touch()
 
 uint8_t Collisions::at_hpos(uint8_t point)
 {
-	last_ = home::block_ptr(gb_, mem_.point()).bank;
-	mem_.collision_points() = point;
+	last_ = home::block_ptr(gb_, blocks_state_.point()).bank;
+	blocks_state_.collision_points() = point;
 	return touch();
 }
 
 uint8_t Collisions::beside(bool right)
 {
-	uint8_t &column = mem_.block_pointer().lo();
+	uint8_t &column = blocks_state_.block_pointer().lo();
 	column += right ? 1 : -1;
 	return column == (right ? 0x00 : 0xff) ? last_ : touch();
 }
@@ -97,11 +97,11 @@ uint8_t Collisions::beside(bool right)
 // The block a row up from the last one
 uint8_t Collisions::touch_above()
 {
-	uint8_t &row = mem_.block_pointer().hi();
+	uint8_t &row = blocks_state_.block_pointer().hi();
 	--row;
 	if (row == MAP_TOP - 1) {
 		row = MAP_END - 1;
-		--mem_.block_ptr_bank();
+		--blocks_state_.block_ptr_bank();
 	}
 	return touch();
 }
@@ -111,19 +111,19 @@ uint8_t Collisions::touch_above()
 uint8_t Collisions::body(int height, int right)
 {
 	look(height, right);
-	zero(mem_.water_interaction(), mem_.ladder_interaction(), mem_.room_transition_param(), mem_.is_in_sand(),
-		mem_.is_near_fence(), mem_.is_in_air_current());
+	zero(blocks_state_.water_interaction(), wario_.ladder_interaction(), room_.transition_param(), wario_.is_in_sand(),
+		wario_.is_near_fence(), wario_.is_in_air_current());
 	return at_hpos(BODY);
 }
 
 uint8_t Collisions::both_sides()
 {
-	mem_.touched_floor() = FALSE;
-	if (body(0, side_of_box(false, 3)) && !mem_.touched_floor())
+	wario_.touched_floor() = FALSE;
+	if (body(0, side_of_box(false, 3)) && !wario_.touched_floor())
 		return last_;
-	mem_.touched_floor() = FALSE;
+	wario_.touched_floor() = FALSE;
 	if (!body(0, side_of_box(true, 3)))
-		mem_.touched_floor() = TRUE;
+		wario_.touched_floor() = TRUE;
 	return last_;
 }
 
@@ -131,31 +131,31 @@ uint8_t Collisions::both_sides()
 
 uint8_t Collisions::ground()
 {
-	mem_.wario_slope_interaction() = 0;
+	wario_.slope_interaction() = 0;
 	look(0);
 	return at_hpos(FEET);
 }
 
 uint8_t Collisions::standing()
 {
-	mem_.unused_ced3() = 1;
+	blocks_state_.unused_ced3() = 1;
 	if (ground())
 		return last_;
-	mem_.unused_ced3() = 0;
+	blocks_state_.unused_ced3() = 0;
 	for (bool right : {false, true}) {
 		look(0, side_of_box(right, 3));
 		if (at_hpos(FEET_SIDE))
 			return last_;
 	}
-	const uint8_t object = mem_.is_on_steppable_object();
+	const uint8_t object = wario_.is_on_steppable_object();
 	if (object)
-		mem_.pos_y() = static_cast<uint16_t>(mem_.wario_y());
+		blocks_state_.pos_y() = static_cast<uint16_t>(wario_.y());
 	return object;
 }
 
 uint8_t Collisions::landing()
 {
-	mem_.wario_slope_interaction() = 0;
+	wario_.slope_interaction() = 0;
 	can_break_landing();
 	look(0);
 	if (at_hpos(LANDING))
@@ -165,7 +165,7 @@ uint8_t Collisions::landing()
 		look(0, side_of_box(right, 3));
 		if (at_hpos(LANDING_SIDE))
 			return last_;
-		if (const uint8_t object = mem_.is_on_steppable_object())
+		if (const uint8_t object = wario_.is_on_steppable_object())
 			return object;
 	}
 	return 0;
@@ -177,17 +177,17 @@ uint8_t Collisions::landing()
 uint8_t Collisions::side(bool right)
 {
 	can_break();
-	const bool flat = mem_.transformation() == TRANSFORMATION_FLAT_WARIO;
-	look(static_cast<uint8_t>((flat ? 1 : 7) - mem_.collision_box_bottom()), side_of_box(right, 1));
-	mem_.feet_block_row() = mem_.pos_y().lo() & 0xf0;
+	const bool flat = wario_.transformation() == TRANSFORMATION_FLAT_WARIO;
+	look(static_cast<uint8_t>((flat ? 1 : 7) - wario_.collision_box_bottom()), side_of_box(right, 1));
+	blocks_state_.feet_block_row() = blocks_state_.pos_y().lo() & 0xf0;
 	const uint8_t wall = at_hpos(FRONT);
 	if (!(wall & 0x0f))
 		return under_gap();
-	if (!mem_.attack_counter())
+	if (!wario_.attack_counter())
 		return wall;
 	can_break();
 	touch_above();
-	mem_.unused_c18d() = 1;
+	blocks_state_.unused_c18d() = 1;
 	return 1;
 }
 
@@ -195,22 +195,22 @@ uint8_t Collisions::side(bool right)
 // stops him, he crouches (or slides) under it.
 uint8_t Collisions::under_gap()
 {
-	const uint8_t head_row = static_cast<uint8_t>(mem_.wario_y().lo() + mem_.collision_box_top() + 2) & 0xf0;
-	if (!mem_.is_crouching() && mem_.feet_block_row() != head_row) {
+	const uint8_t head_row = static_cast<uint8_t>(wario_.y().lo() + wario_.collision_box_top() + 2) & 0xf0;
+	if (!wario_.is_crouching() && blocks_state_.feet_block_row() != head_row) {
 		can_break();
 		last_ = head_row;
 		const uint8_t wall = touch_above();
 		if (!(wall & 0x0f))
 			return wall;
-		if (mem_.jump_vel_table() || mem_.attack_counter() || mem_.water_interaction() ||
-			mem_.is_crouching() || mem_.is_on_steppable_object() || mem_.transformation() || mem_.is_in_sand())
+		if (wario_.jump_vel_table() || wario_.attack_counter() || blocks_state_.water_interaction() ||
+			wario_.is_crouching() || wario_.is_on_steppable_object() || wario_.transformation() || wario_.is_in_sand())
 			return wall;
-		const uint8_t pad = mem_.joypad_down();
-		const bool right = (pad & PAD_RIGHT) || (!(pad & PAD_LEFT) && mem_.direction());
+		const uint8_t pad = input_.down();
+		const bool right = (pad & PAD_RIGHT) || (!(pad & PAD_LEFT) && wario_.direction());
 		home::move_wario_x(gb_, right ? 2 : -2);
 		wario::go(gb_, wario::CROUCH_OR_SLIDE);
 	}
-	mem_.unused_c18d() = 0;
+	blocks_state_.unused_c18d() = 0;
 	return 0;
 }
 
@@ -218,12 +218,12 @@ uint8_t Collisions::under_gap()
 
 uint8_t Collisions::head()
 {
-	mem_.jump_collision() = TRUE;
+	blocks_state_.jump_collision() = TRUE;
 	can_break_with_head();
 	look(above_box(2));
 	if (at_hpos(HEAD))
 		return last_;
-	mem_.jump_collision() = FALSE;
+	blocks_state_.jump_collision() = FALSE;
 	for (bool right : {false, true}) {
 		can_break_with_head();
 		look(above_box(2), side_of_box(right, 3));

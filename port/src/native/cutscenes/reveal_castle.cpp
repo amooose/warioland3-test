@@ -1,5 +1,6 @@
 #include "cutscene.hpp"
 #include "loaders.hpp"
+#include "../data/cutscenes/reveal_castle.hpp"
 
 namespace wl3::cutscenes {
 
@@ -18,8 +19,8 @@ public:
 // InitCutscene19
 void RevealCastle::load()
 {
-	load_pals1(BANK_Pals_b8140, ADDR_Pals_b8140);
-	load_pals2(BANK_Pals_b8940, ADDR_Pals_b8940);
+	load_pals1(pals::LOAD.bank, pals::LOAD.addr);
+	load_pals2(pals::LOAD_2.bank, pals::LOAD_2.addr);
 	load_cutscenes4_gfx(gb_);
 	load_cutscene_bg_maps(gb_, 12);
 }
@@ -28,12 +29,12 @@ void RevealCastle::play()
 {
 	// .asm_9d302: BG palette 2 from pals
 	auto set_pal2 = [&](uint16_t pals) {
-		routines_.copy(RomPtr(gb_, BANK_Pals_9fc8b, pals), mem_.bg_pals(2), PAL_SIZE); // all three in one bank
-		mem_.bg_pal_config().set(BGPI_AUTOINC | 2 * PAL_SIZE, 1, mem_.bg_pals(2));
-		mem_.bg_pal_config().which() = PalConfig::BACKGROUND;
+		routines_.copy(RomPtr(gb_, pals::PLAY.bank, pals), screen_.bg_pals(2), PAL_SIZE); // all three in one bank
+		map_pals_.bg().set(BGPI_AUTOINC | 2 * PAL_SIZE, 1, screen_.bg_pals(2));
+		map_pals_.bg().which() = PalConfig::BACKGROUND;
 		advance();
 	};
-	switch (mem_.scene_step()) {
+	switch (map_.scene_step()) {
 	case 0:
 		wait(30);
 		break;
@@ -49,7 +50,7 @@ void RevealCastle::play()
 		break;
 	case 4: // .Func_9d2d1
 		set_state(object(2), 0x02);
-		play_sfx(mem_, SFX_073);
+		play_sfx(gb_, SFX_073);
 		advance();
 		break;
 	case 5: // .Func_9d2e4
@@ -65,7 +66,7 @@ void RevealCastle::play()
 		wait(60);
 		break;
 	case 8: // .Func_9d2ff
-		set_pal2(ADDR_Pals_9fc8b);
+		set_pal2(pals::PLAY.addr);
 		break;
 	case 9: // .Func_9d326
 	case 11:
@@ -73,13 +74,13 @@ void RevealCastle::play()
 		wait(8);
 		break;
 	case 10: // .Func_9d32b
-		set_pal2(ADDR_Pals_9fc93);
+		set_pal2(pals::PLAY_2);
 		break;
 	case 12: // .Func_9d330
-		set_pal2(ADDR_Pals_9fc9b);
+		set_pal2(pals::PLAY_3);
 		break;
 	case 14: // .Func_9d335
-		set_pal2(ADDR_Pals_9fca3);
+		set_pal2(pals::PLAY_4);
 		break;
 	case 15:
 		end(60);
@@ -89,7 +90,7 @@ void RevealCastle::play()
 		return;
 	}
 	// Func_9f1d8
-	animate_all({object(2)}, ADDR_Func_9f1d8__framesets, ADDR_OAM_bd615);
+	animate_all({object(2)}, frames::PLAY, sprites::PLAY);
 }
 
 } // namespace

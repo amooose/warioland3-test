@@ -1,4 +1,5 @@
 #include "split.hpp"
+#include "../../data/named.hpp"
 
 namespace wl3::level::wario {
 
@@ -13,14 +14,14 @@ constexpr Animation FALL_APART{ADDR_Frameset_1ffccf, ADDR_Frameset_1ffc8e};
 
 void Split::enter_hit()
 {
-	mem_.wario_state() = WST_SPLIT_HIT;
+	wario_.state() = WST_SPLIT_HIT;
 	stand_collision_box();
 	stop_everything();
-	mem_.jump_vel_table() = JUMP_VEL_KNOCK_BACK;
-	mem_.jump_vel_index() = 0x0e;
+	wario_.jump_vel_table() = JUMP_VEL_KNOCK_BACK;
+	wario_.jump_vel_index() = 0x0e;
 	home::update_level_music(gb_);
-	set_pal(ADDR_WarioSplitPal);
-	mem_.direction() = mem_.obj_direction();
+	set_pal(rom::WARIO_SPLIT_PAL);
+	wario_.direction() = interaction_.direction();
 	animate(LOOK, HIT);
 }
 
@@ -28,7 +29,7 @@ void Split::update_hit()
 {
 	if (!anim_and_ended(OAM2))
 		return;
-	mem_.wario_state() = WST_SPLIT_KNOCKED_BACK;
+	wario_.state() = WST_SPLIT_KNOCKED_BACK;
 	animate(KNOCKED_BACK, OAM2);
 }
 
@@ -51,7 +52,7 @@ void Split::update_knocked_back()
 void Split::land_apart()
 {
 	home::trigger_floor_transition(gb_);
-	mem_.wario_state() = WST_SPLITTING;
+	wario_.state() = WST_SPLITTING;
 	reset_jump();
 }
 
@@ -63,7 +64,7 @@ void Split::update_falling_apart()
 	}
 	if (centre_collision())
 		return;
-	mem_.wario_state() = WST_SPLITTING_AIRBORNE;
+	wario_.state() = WST_SPLITTING_AIRBORNE;
 	start_falling(JUMP_VEL_NORMAL);
 }
 

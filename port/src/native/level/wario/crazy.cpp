@@ -16,13 +16,13 @@ constexpr uint8_t SPIN_FRAMES = 128;
 void Crazy::enter_spinning()
 {
 	play_sfx(SFX_042);
-	mem_.wario_state() = WST_CRAZY_SPINNING;
+	wario_.state() = WST_CRAZY_SPINNING;
 	stand_collision_box();
 	stop_everything();
-	if (mem_.jump_vel_table())
-		mem_.jump_vel_index() = FALLING_JUMP_VEL_INDEX;
+	if (wario_.jump_vel_table())
+		wario_.jump_vel_index() = FALLING_JUMP_VEL_INDEX;
 	home::update_level_music(gb_);
-	mem_.direction() = mem_.obj_direction();
+	wario_.direction() = interaction_.direction();
 	animate(TURNING_LOOK, SPIN);
 }
 
@@ -38,7 +38,7 @@ void Crazy::update_spinning()
 void Crazy::enter_dizzy()
 {
 	play_sfx(SFX_043);
-	mem_.wario_state() = WST_CRAZY_DIZZY;
+	wario_.state() = WST_CRAZY_DIZZY;
 	reset_state_counters();
 	reset_jump();
 	animate(DIZZY_LOOK, DIZZY);
@@ -53,11 +53,11 @@ void Crazy::update_dizzy()
 void Crazy::enter_staggering()
 {
 	play_sfx(SFX_043);
-	mem_.wario_state() = WST_CRAZY;
-	mem_.touch_state() = TOUCH_BUMP;
-	mem_.sting_touch_state() = TOUCH_VULNERABLE;
-	mem_.spike_reaction() = 0x01;
-	mem_.walk_vel_index() = 0;
+	wario_.state() = WST_CRAZY;
+	wario_.touch_state() = TOUCH_BUMP;
+	wario_.sting_touch_state() = TOUCH_VULNERABLE;
+	wario_.spike_reaction() = 0x01;
+	wario_.walk_vel_index() = 0;
 	reset_state_counters();
 	reset_jump();
 	animate(LOOK, STAGGER);
@@ -74,13 +74,13 @@ void Crazy::update_staggering()
 		stagger();
 		if (still_in(WST_CRAZY) && anim_ended()) {
 			if (held_ahead())
-				mem_.walk_vel_index() = 0; // on the same way
+				wario_.walk_vel_index() = 0; // on the same way
 			else
 				enter_turning();
 		}
 	}
 	if (still_in(WST_CRAZY) && !centre_collision()) {
-		mem_.jump_vel_index() = FALLING_JUMP_VEL_INDEX;
+		wario_.jump_vel_index() = FALLING_JUMP_VEL_INDEX;
 		enter_airborne();
 	}
 }
@@ -88,15 +88,15 @@ void Crazy::update_staggering()
 // Three steps, by the frame (wWalkVelIndex)
 void Crazy::stagger()
 {
-	const uint8_t frame = mem_.walk_vel_index() + 1;
-	mem_.walk_vel_index() = frame;
+	const uint8_t frame = wario_.walk_vel_index() + 1;
+	wario_.walk_vel_index() = frame;
 	if (frame == 6 || frame == 18 || frame == 34)
 		dust();
 	else if (frame < 6 || (frame >= 9 && frame < 18) || (frame >= 21 && frame < 24))
 		stagger_on(2);
 	else if (frame >= 24 && frame < 34)
 		stagger_on(1);
-	else if (frame >= 37 && frame < 44 && mem_.global_counter() % 2)
+	else if (frame >= 37 && frame < 44 && game_.global_counter() % 2)
 		stagger_on(1);
 }
 
@@ -110,7 +110,7 @@ void Crazy::stagger_on(int distance)
 
 void Crazy::enter_turning()
 {
-	mem_.wario_state() = WST_CRAZY_TURNING;
+	wario_.state() = WST_CRAZY_TURNING;
 	flip_dir();
 	animate(TURN, OAM2);
 }
@@ -126,15 +126,15 @@ void Crazy::update_turning()
 
 void Crazy::jump()
 {
-	mem_.jump_vel_index() = 0;
+	wario_.jump_vel_index() = 0;
 	enter_airborne();
 }
 
 void Crazy::enter_airborne()
 {
-	mem_.wario_state() = WST_CRAZY_AIRBORNE;
-	mem_.jump_vel_table() = JUMP_VEL_NORMAL;
-	mem_.walk_vel_index() = 0;
+	wario_.state() = WST_CRAZY_AIRBORNE;
+	wario_.jump_vel_table() = JUMP_VEL_NORMAL;
+	wario_.walk_vel_index() = 0;
 	animate(STAGGER, OAM2);
 }
 
@@ -148,7 +148,7 @@ void Crazy::update_airborne()
 	cap_walk(0x10, 0x0c);
 	if (rising()) {
 		if (up_collision())
-			mem_.jump_vel_index() = FALLING_JUMP_VEL_INDEX;
+			wario_.jump_vel_index() = FALLING_JUMP_VEL_INDEX;
 	} else if (landed()) {
 		enter_staggering();
 	}

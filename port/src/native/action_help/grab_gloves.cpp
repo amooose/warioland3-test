@@ -1,20 +1,21 @@
 // The Grab Gloves demonstration; see demo.hpp.
 #include "demo.hpp"
+#include "../data/action_help/grab_gloves.hpp"
 
 namespace wl3::action_help {
 
 void GrabGlovesDemo::run()
 {
 	run_state();
-	if (mem_.action_help_blacked_out())
+	if (action_help_.blacked_out())
 		return;
 	MenuObject debris = object(5);
 	animate_object(debris);
 	load_object_sprite(debris);
-	if (!mem_.action_help_frozen()) {
+	if (!action_help_.frozen()) {
 		animate_object(enemy());
 		animate_wario(0x05);
-		wario().animation_ended() = mem_.obj_anim_was_reset();
+		wario().animation_ended() = action_help_.obj_anim_was_reset();
 	}
 	load_object_sprite(enemy());
 	load_wario_sprite();
@@ -25,7 +26,7 @@ void GrabGlovesDemo::run()
 
 void GrabGlovesDemo::run_state()
 {
-	switch (mem_.action_help_state()) {
+	switch (action_help_.state()) {
 	case 0: init_demo(); break;
 	case 1:
 		if (timer_done())
@@ -108,7 +109,7 @@ void GrabGlovesDemo::start()
 	show_dright();
 	show_paragoom_walk();
 	hide_obj5_debris();
-	init_object(object(6), 0x40, 0xe8, ADDR_Frameset_1e6b6a, ADDR_OAM_1e697c, BANK_OAM_1e697c, false);
+	init_object(object(6), 0x40, 0xe8, frames::START, sprites::START.addr, sprites::START.bank, false);
 	load_pals_without_water();
 	next_state();
 }
@@ -122,7 +123,7 @@ void GrabGlovesDemo::stomp()
 		return;
 	clear_dpad();
 	clear_buttons();
-	play_sfx(mem_, SFX_014);
+	play_sfx(gb_, SFX_014);
 	wario_var() = 0x0a;
 	show_paragoom_stun();
 	next_state();
@@ -133,7 +134,7 @@ void GrabGlovesDemo::bounce_off()
 {
 	MenuObject paragoom = enemy();
 	++paragoom.x();
-	if (mem_.action_help_counter() & 0x01)
+	if (action_help_.counter() & 0x01)
 		++paragoom.x();
 	uint8_t velocity = jump_velocity(wario_var());
 	uint8_t paragoom_y = static_cast<uint8_t>(paragoom.y() + velocity);

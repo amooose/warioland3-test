@@ -1,4 +1,5 @@
 #include "ice_skating.hpp"
+#include "../../data/named.hpp"
 
 namespace wl3::level::wario {
 
@@ -13,14 +14,14 @@ constexpr Animation CRASH{ADDR_Frameset_1fdda7, ADDR_Frameset_1fdd9a};
 
 void IceSkating::enter_start()
 {
-	mem_.wario_state() = WST_ICE_SKATIN_START;
+	wario_.state() = WST_ICE_SKATIN_START;
 	stand_collision_box();
 	stop_everything();
-	mem_.invisible_frame() = 0;
+	wario_.invisible_frame() = 0;
 	reset_jump();
 	home::update_level_music(gb_);
-	set_pal(ADDR_WarioIceSkatinPal);
-	mem_.direction() = mem_.obj_direction();
+	set_pal(rom::WARIO_ICE_SKATIN_PAL);
+	wario_.direction() = interaction_.direction();
 	animate(LOOK, FREEZE);
 }
 
@@ -28,14 +29,14 @@ void IceSkating::update_start()
 {
 	if (!anim_and_ended(OAM2))
 		return;
-	mem_.walk_vel_index() = 0;
+	wario_.walk_vel_index() = 0;
 	enter_skating();
 }
 
 void IceSkating::enter_skating()
 {
-	mem_.wario_state() = WST_ICE_SKATIN;
-	mem_.sfx_loop_counter() = 0;
+	wario_.state() = WST_ICE_SKATIN;
+	sound_.sfx_loop_counter() = 0;
 	animate(SKATE, OAM2);
 }
 
@@ -55,7 +56,7 @@ void IceSkating::update_skating()
 		update_pos_y();
 		return;
 	}
-	mem_.wario_state() = WST_ICE_SKATIN_AIRBORNE;
+	wario_.state() = WST_ICE_SKATIN_AIRBORNE;
 	start_falling(JUMP_VEL_NORMAL);
 }
 
@@ -63,7 +64,7 @@ void IceSkating::update_airborne()
 {
 	if (room_transition_check())
 		return;
-	if (mem_.water_interaction()) {
+	if (blocks_state_.water_interaction()) {
 		enter_crash();
 		return;
 	}
@@ -77,7 +78,7 @@ void IceSkating::update_airborne()
 	limit_speed();
 	if (!still_in(WST_ICE_SKATIN_AIRBORNE) || !landed(WST_ICE_SKATIN_AIRBORNE))
 		return;
-	mem_.walk_vel_index() = 0x10;
+	wario_.walk_vel_index() = 0x10;
 	enter_skating();
 }
 
@@ -90,7 +91,7 @@ void IceSkating::bounce_off()
 void IceSkating::enter_crash()
 {
 	play_sfx(SFX_02E);
-	mem_.wario_state() = WST_ICE_SKATIN_CRASH;
+	wario_.state() = WST_ICE_SKATIN_CRASH;
 	flip_dir();
 	animate(CRASH, OAM2);
 }

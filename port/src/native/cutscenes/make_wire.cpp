@@ -2,6 +2,7 @@
 
 #include "../home/ow.hpp"
 #include "loaders.hpp"
+#include "../data/cutscenes/make_wire.hpp"
 
 namespace wl3::cutscenes {
 
@@ -23,10 +24,10 @@ private:
 // InitCutscene21
 void MakeWire::load()
 {
-	load_pals1(BANK_Pals_b8300, ADDR_Pals_b8300);
-	load_pals2(BANK_Pals_b8300, ADDR_Pals_b8300);
+	load_pals1(pals::LOAD.bank, pals::LOAD.addr);
+	load_pals2(pals::LOAD.bank, pals::LOAD.addr);
 	load_cutscenes8_5_gfx_vram1(gb_);
-	home::load_far_tiles(gb_, BANK_LevelMainTiles22, ADDR_LevelMainTiles22);
+	home::load_far_tiles(gb_, rom::LEVEL_MAIN_TILES22.bank, rom::LEVEL_MAIN_TILES22.addr);
 	load_cutscene_bg_maps(gb_, 31);
 }
 
@@ -50,7 +51,7 @@ void MakeWire::play()
 		if (at == want)
 			advance();
 	};
-	switch (mem_.scene_step()) {
+	switch (map_.scene_step()) {
 	case 0:
 		wait(30);
 		break;
@@ -153,13 +154,13 @@ void MakeWire::draw_scene()
 		uint8_t s = obj.state();
 		if (!s)
 			continue;
-		animate(obj, frameset(ADDR_Func_9f49c__framesets, s));
+		animate(obj, frameset(frames::DRAW_SCENE, s));
 		uint8_t now = obj.state();
 		if (now == 0x01 || now == 0x02)
 			periodic_sound(object(2).script_var(), 0x0c, SFX_133); // .Func_9f4d8
 		if (now == 0x02)
 			periodic_sound(object(3).script_var(), 0x10, SFX_132); // .Func_9f4f4
-		draw(obj, ADDR_OAM_be206);
+		draw(obj, sprites::DRAW_SCENE);
 	}
 }
 

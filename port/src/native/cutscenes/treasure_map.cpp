@@ -1,5 +1,6 @@
 #include "cutscene.hpp"
 #include "loaders.hpp"
+#include "../data/cutscenes/treasure_map.hpp"
 
 namespace wl3::cutscenes {
 
@@ -18,20 +19,20 @@ public:
 void TreasureMap::load()
 {
 	load_cutscenes3_gfx(gb_);
-	decompress(BANK_Cutscene10Attrmap, ADDR_Cutscene10Attrmap, v1BGMap0, true);
-	decompress(BANK_Cutscene10Tilemap, ADDR_Cutscene10Tilemap, v0BGMap0);
+	decompress(rom::CUTSCENE10_ATTRMAP.bank, rom::CUTSCENE10_ATTRMAP.addr, v1BGMap0, true);
+	decompress(rom::CUTSCENE10_TILEMAP.bank, rom::CUTSCENE10_TILEMAP.addr, v0BGMap0);
 	clear_temp_pals(gb_);
 }
 
 void TreasureMap::play()
 {
-	switch (mem_.scene_step()) {
+	switch (map_.scene_step()) {
 	case 0:
 		wait(30);
 		break;
 	case 1: // .Func_9d5f1: the palettes to fade to, from black
-		copy_far(BANK_Pals_b8100, ADDR_Pals_b8100, mem_.bg_pals(), 8 * PAL_SIZE);
-		copy_far(BANK_Pals_b8d00, ADDR_Pals_b8d00, mem_.ob_pals(), 8 * PAL_SIZE);
+		copy_far(pals::PLAY.bank, pals::PLAY.addr, screen_.bg_pals(), 8 * PAL_SIZE);
+		copy_far(pals::PLAY_2.bank, pals::PLAY_2.addr, screen_.ob_pals(), 8 * PAL_SIZE);
 		clear_temp_bg_ob_pals(gb_);
 		advance();
 		break;
@@ -43,13 +44,13 @@ void TreasureMap::play()
 		break;
 	case 4: // .Func_9d616
 		place(object(2), 76, 83, 0x01);
-		play_sfx(mem_, SFX_103);
+		play_sfx(gb_, SFX_103);
 		advance();
 		break;
 	case 5: // .Func_9d631
 		if (object(2).frame() != 0x05)
 			break;
-		play_sfx(mem_, SFX_107);
+		play_sfx(gb_, SFX_107);
 		advance();
 		break;
 	case 6: // .Func_9d642
@@ -64,7 +65,7 @@ void TreasureMap::play()
 		return;
 	}
 	// Func_9f2cd
-	animate_all({object(2)}, ADDR_Func_9f2cd__framesets, ADDR_OAM_bda01, {{0x01, 0x02}});
+	animate_all({object(2)}, frames::PLAY, sprites::PLAY, {{0x01, 0x02}});
 }
 
 } // namespace

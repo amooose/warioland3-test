@@ -3,12 +3,13 @@
 #pragma once
 
 #include "map_part.hpp"
+#include "../data/named.hpp"
 
 namespace wl3::overworld {
 
 class LevelTreasures : public MapPart {
 public:
-	explicit LevelTreasures(GB *gb) : MapPart(gb, BANK_ClearTreasureData) {}
+	explicit LevelTreasures(GB *gb) : MapPart(gb, rom::CLEAR_TREASURE_DATA_BANK) {}
 
 	void load_for_level(); // tiles to VRAM too
 	void load_for_bottom_bar(); // those not collected yet hidden
@@ -26,9 +27,9 @@ public:
 	void load_time_attack_score();
 
 private:
-	uint8_t *treasure_ids() const { return &mem_.level_treasure_i_ds(); } // the level's 4
+	uint8_t *treasure_ids() const { return &collection_.level_treasure_i_ds(); } // the level's 4
 	uint8_t load_tiles_of(uint8_t treasure, uint8_t *&dest);
-	bool on_level() { return mem_.ow_level() && mem_.ow_level() != 0x80; }
+	bool on_level() { return progress_.ow_level() && progress_.ow_level() != 0x80; }
 };
 
 } // namespace wl3::overworld

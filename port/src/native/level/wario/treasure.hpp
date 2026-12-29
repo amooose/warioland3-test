@@ -3,12 +3,13 @@
 #pragma once
 
 #include "state.hpp"
+#include "../../data/named.hpp"
 
 namespace wl3::level::wario {
 
 class TakingTreasure : WarioState {
 public:
-	explicit TakingTreasure(GB *gb) : WarioState(gb, BANK_UpdateWarioStates_Group2) {}
+	explicit TakingTreasure(GB *gb) : WarioState(gb, rom::UPDATE_WARIO_STATES_GROUP2_BANK) {}
 
 	void enter_start(bool facing_right, uint8_t distance); // back out of the chest
 	void update_start();
@@ -25,6 +26,7 @@ private:
 	void enter(uint8_t state, const Look &look, Animation animation);
 	void walk_next(); // the state after this one is a walk
 	bool animation_over() { return anim_and_ended(OAM2); }
+	state::Particles particles_{gb_};
 };
 
 } // namespace wl3::level::wario

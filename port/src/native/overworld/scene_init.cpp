@@ -3,6 +3,7 @@
 #include "animations.hpp"
 #include "palettes.hpp"
 #include "overworld.hpp"
+#include "../data/overworld/scene_init.hpp"
 
 namespace wl3::overworld {
 
@@ -44,14 +45,14 @@ void SceneInit::gfx(uint8_t bank, uint16_t src, uint8_t tile)
 // Whether the connection unlocking is this scene's
 bool SceneInit::unlockable() const
 {
-	return mem_.temp_unlockable_connection_id() == mem_.ow_scene_action_param();
+	return map_path_.temp_unlockable_connection_id() == map_.scene_action_param();
 }
 
 void SceneInit::run()
 {
-	uint8_t c = mem_.event_status();
-	uint8_t param = mem_.ow_scene_action_param();
-	switch (mem_.ow_scene_map_side()) {
+	uint8_t c = progress_.event_status();
+	uint8_t param = map_.scene_action_param();
+	switch (map_.scene_map_side()) {
 	case NORTH: north(param, c); return;
 	case WEST: west(param, c); return;
 	case SOUTH: south(param, c); return;
@@ -72,10 +73,10 @@ void SceneInit::north(uint8_t param, uint8_t c)
 	case NOWFUNC_CUT_TREE: // Func_b403e
 		if (c != DONE)
 			place(object(8), {0x44, 0x30, 0x01});
-		if (!mem_.cur_event()) { // .Func_b4055
+		if (!progress_.cur_event()) { // .Func_b4055
 			place(object(15), {0x56, 0x1c, 0x19});
 			place(object(14), {0x36, 0x50, 0x1b});
-			if (mem_.is_night()) {
+			if (progress_.is_night()) {
 				object(15).state() = 0x18;
 				object(14).state() = 0x1a;
 			}
@@ -89,8 +90,8 @@ void SceneInit::north(uint8_t param, uint8_t c)
 	case NOWFUNC_GARLIC: // Func_b409c
 		if (home::is_treasure_collected(gb_, GREEN_MUSIC_BOX))
 			return;
-		if (!mem_.cur_event() && !mem_.next_map_side()
-			&& mem_.map_side_level_id() == OWNORTH_SEA_TURTLE_ROCKS)
+		if (!progress_.cur_event() && !map_path_.next_map_side()
+			&& map_path_.map_side_level_id() == OWNORTH_SEA_TURTLE_ROCKS)
 			return;
 		place(object(3), {0x66, 0x74, 0x05});
 		return;
@@ -115,9 +116,9 @@ void SceneInit::north(uint8_t param, uint8_t c)
 			place(object(6), {0x38, 0x15, 0x14});
 			place(object(7), {0x41, 0x19, 0x14});
 		} else {
-			mem_.object_timer(6).step = 0x01;
+			scene_objects_.object_timer(6).step = 0x01;
 			place(object(6), {0x48, 0x14, 0x11});
-			mem_.object_timer(7).step = 0x04;
+			scene_objects_.object_timer(7).step = 0x04;
 			place(object(7), {0x38, 0x0f, 0x10});
 		}
 		return;
@@ -144,7 +145,7 @@ void SceneInit::north(uint8_t param, uint8_t c)
 			top_bar();
 		return;
 	case NOWFUNC_PROLOGUE: { // Func_b42e7: only in the epilogues
-		uint8_t transition = mem_.transition_param();
+		uint8_t transition = game_.transition_param();
 		if (transition != TRANSITION_EPILOGUE_NOT_PERFECT && transition != TRANSITION_EPILOGUE_PERFECT)
 			return;
 		for (int n = 1; n <= 15; n++)
@@ -171,30 +172,30 @@ void SceneInit::bottom_bar()
 		object(n).attributes() |= 1 << 2;
 	clear_bottom_left_bg_priority(gb_);
 	set_vblank_overworld(gb_);
-	decompress(BANK_OverworldBottomBarTreasuresTilemap, ADDR_OverworldBottomBarTreasuresTilemap, v0BGMap1, false);
-	decompress(BANK_OverworldBottomBarTreasuresAttrmap, ADDR_OverworldBottomBarTreasuresAttrmap, v1BGMap1, true);
-	mem_.wx() = 0;
+	decompress(rom::OVERWORLD_BOTTOM_BAR_TREASURES_TILEMAP.bank, rom::OVERWORLD_BOTTOM_BAR_TREASURES_TILEMAP.addr, v0BGMap1, false);
+	decompress(rom::OVERWORLD_BOTTOM_BAR_TREASURES_ATTRMAP.bank, rom::OVERWORLD_BOTTOM_BAR_TREASURES_ATTRMAP.addr, v1BGMap1, true);
+	screen_.wx() = 0;
 	display_.set_window_x(0);
-	mem_.wy() = SCREEN_HEIGHT_PX;
+	screen_.wy() = SCREEN_HEIGHT_PX;
 	display_.set_window_y(SCREEN_HEIGHT_PX);
-	mem_.bottom_bar_action() = BOTBAR_CLOSED;
+	map_bars_.bottom_bar_action() = BOTBAR_CLOSED;
 	// the empty treasure's tiles
-	home::copy_far_bytes(gb_, BANK_TreasureGfx, ADDR_TreasureGfx, v0Tiles1 + 0x10 * TILE_SIZE, 4 * TILE_SIZE);
+	home::copy_far_bytes(gb_, rom::TREASURE_GFX.bank, rom::TREASURE_GFX.addr, v0Tiles1 + 0x10 * TILE_SIZE, 4 * TILE_SIZE);
 }
 
 // Func_b4247: the top bar's day and night button, below the screen
 // (rows 19 to 22 of wAttrmap keep its tiles and attributes for the spell)
 void SceneInit::top_bar()
 {
-	decompress(BANK_OverworldTopBarDayNightAttrmap, ADDR_OverworldTopBarDayNightAttrmap,
+	decompress(rom::OVERWORLD_TOP_BAR_DAY_NIGHT_ATTRMAP.bank, rom::OVERWORLD_TOP_BAR_DAY_NIGHT_ATTRMAP.addr,
 		v1BGMap0 + 29 * TILEMAP_WIDTH, true);
-	decompress(BANK_OverworldTopBarDayNightTilemap, ADDR_OverworldTopBarDayNightTilemap,
+	decompress(rom::OVERWORLD_TOP_BAR_DAY_NIGHT_TILEMAP.bank, rom::OVERWORLD_TOP_BAR_DAY_NIGHT_TILEMAP.addr,
 		v0BGMap0 + 29 * TILEMAP_WIDTH, false);
-	routines_.copy(v0BGMap0 + 30 * TILEMAP_WIDTH, mem_.map_attributes(21), 2 * TILEMAP_WIDTH);
+	routines_.copy(v0BGMap0 + 30 * TILEMAP_WIDTH, map_.attributes(21), 2 * TILEMAP_WIDTH);
 	display_.use_vram(1);
-	routines_.copy(v0BGMap0 + 30 * TILEMAP_WIDTH, mem_.map_attributes(19), 2 * TILEMAP_WIDTH);
+	routines_.copy(v0BGMap0 + 30 * TILEMAP_WIDTH, map_.attributes(19), 2 * TILEMAP_WIDTH);
 	display_.use_vram(0);
-	home::copy_far_bytes(gb_, BANK_Pals_84a20, ADDR_Pals_84a20, mem_.ob_pals(4), 4 * PAL_SIZE);
+	home::copy_far_bytes(gb_, pals::TOP_BAR.bank, pals::TOP_BAR.addr, screen_.ob_pals(4), 4 * PAL_SIZE);
 	place(object(5), {0x00, 0x60, 0x00});
 	set_vblank_overworld(gb_);
 	draw_coin_count(gb_);
@@ -220,7 +221,7 @@ void SceneInit::west(uint8_t param, uint8_t c)
 			place(object(15), {0x56, 0x5c, 0x00});
 			place(object(14), {0x3a, 0x5c, 0x03});
 		} else if (c) {
-			tiles(ADDR_Data_8550b);
+			tiles(tables::WEST_2);
 		}
 		return;
 	case WOWFUNC_CLEAR_TORNADO: // Func_b4351
@@ -229,10 +230,10 @@ void SceneInit::west(uint8_t param, uint8_t c)
 		return;
 	case WOWFUNC_ELEVATOR_WORKING: // Func_b435f
 		place(object(8), {0x3b, 0x80, 0x09});
-		if (!static_cast<uint8_t>(c * 2) || mem_.cur_event())
+		if (!static_cast<uint8_t>(c * 2) || progress_.cur_event())
 			return;
 		place(object(7), {0x3b, 0x80, 0x00});
-		object(8).state() = mem_.is_night() ? 0x08 : 0x06;
+		object(8).state() = progress_.is_night() ? 0x08 : 0x06;
 		return;
 	case WOWFUNC_MAGIC_SEED: // Func_b438f
 		if (!c)
@@ -247,16 +248,16 @@ void SceneInit::west(uint8_t param, uint8_t c)
 		place(object(5), {0x3a, 0x2e, 0x13});
 		if (c != DONE) {
 			object(5).state() = 0;
-			*mem_.map_attributes(5, 16) &= ~(1 << B_BG_PRIO);
-			*mem_.map_attributes(6, 16) &= ~(1 << B_BG_PRIO);
-			*mem_.map_attributes(7, 0) &= ~(1 << B_BG_PRIO);
+			*map_.attributes(5, 16) &= ~(1 << B_BG_PRIO);
+			*map_.attributes(6, 16) &= ~(1 << B_BG_PRIO);
+			*map_.attributes(7, 0) &= ~(1 << B_BG_PRIO);
 		}
 		return;
 	case WOWFUNC_EARTHQUAKE: // Func_b43dd
 		if (!c)
 			return;
 		if (c == DONE) {
-			tiles(ADDR_Data_85549);
+			tiles(tables::WEST_3);
 			return;
 		}
 		place(object(11), VOLCANO_SMOKE);
@@ -265,8 +266,8 @@ void SceneInit::west(uint8_t param, uint8_t c)
 		place(object(14), {0x3c, 0x57, 0x00});
 		place(object(15), {0x3c, 0x5d, 0x00});
 		place(object(10), VOLCANO);
-		routines_.copy(ROM(gb_, Func_b43dd) + 0x63, mem_.ob_pals(2), PAL_SIZE); // .pal
-		gfx(BANK_OverworldRocksGfx, ADDR_OverworldRocksGfx, 0x58); // LoadOverworldRocksGfx
+		routines_.copy(code::WEST_2.at(gb_) + 0x63, screen_.ob_pals(2), PAL_SIZE); // .pal
+		gfx(rom::OVERWORLD_ROCKS_GFX.bank, rom::OVERWORLD_ROCKS_GFX.addr, 0x58); // LoadOverworldRocksGfx
 		return;
 	case WOWFUNC_VULCANO_ERUPTION: // Func_b4448
 		if (!c)
@@ -274,18 +275,18 @@ void SceneInit::west(uint8_t param, uint8_t c)
 		if ((c & 0x80) && unlockable()) {
 			place(object(11), VOLCANO_SMOKE);
 			place(object(10), VOLCANO);
-			gfx(BANK_Overworld4Gfx, ADDR_Overworld4Gfx, 0x00); // LoadOverworld4Gfx
+			gfx(rom::OVERWORLD4_GFX.bank, rom::OVERWORLD4_GFX.addr, 0x00); // LoadOverworld4Gfx
 			return;
 		}
-		tiles(ADDR_Data_85536);
+		tiles(tables::WEST_4);
 		return;
 	case WOWFUNC_RED_MUSIC_BOX: // Func_b4474
 		if (!c)
 			return;
-		gfx(BANK_Overworld3Gfx, ADDR_Overworld3Gfx, 0x00); // LoadOverworld3Gfx
+		gfx(rom::OVERWORLD3_GFX.bank, rom::OVERWORLD3_GFX.addr, 0x00); // LoadOverworld3Gfx
 		place(object(6), {0x78, 0x3c, 0x23});
 		if (static_cast<uint8_t>(c * 2)) {
-			tiles(ADDR_Data_8556e);
+			tiles(tables::WEST_5);
 			return;
 		}
 		object(6).state() = 0;
@@ -338,19 +339,19 @@ void SceneInit::south(uint8_t param, uint8_t c)
 			place(object(10), {0x3d, 0x2f, 0x00});
 			place(object(5), THUNDER_CLOUD);
 			object(5).state() = 0;
-			gfx(BANK_OverworldThunderGfx, ADDR_OverworldThunderGfx, 0x00); // LoadOverworldThunderGfx
+			gfx(rom::OVERWORLD_THUNDER_GFX.bank, rom::OVERWORLD_THUNDER_GFX.addr, 0x00); // LoadOverworldThunderGfx
 		} else if (c == DONE) {
-			tiles(ADDR_Data_855b2);
+			tiles(tables::SOUTH_2);
 			place(object(5), THUNDER_CLOUD);
 		}
 		return;
 	case SOWFUNC_RAISE_TOWER: // Func_b4567
 		if (c == DONE) {
-			tiles(ADDR_Data_85579);
-			if (mem_.cur_event())
+			tiles(tables::SOUTH_3);
+			if (progress_.cur_event())
 				return;
 			place(object(15), {0x29, 0x78, 0x1f});
-			if (mem_.is_night())
+			if (progress_.is_night())
 				object(15).state() = 0x1e;
 			return;
 		}
@@ -359,8 +360,8 @@ void SceneInit::south(uint8_t param, uint8_t c)
 		place(object(2), {0x49, 0x78, 0x00});
 		place(object(3), {0x50, 0x78, 0x0c});
 		for (int row = 9; row < 9 + 3; row++)
-			priority(mem_.map_attributes(row, 14), 2);
-		gfx(BANK_OverworldTowerGfx, ADDR_OverworldTowerGfx, 0x60); // LoadOverworldTowerGfx
+			priority(map_.attributes(row, 14), 2);
+		gfx(rom::OVERWORLD_TOWER_GFX.bank, rom::OVERWORLD_TOWER_GFX.addr, 0x60); // LoadOverworldTowerGfx
 		return;
 	case SOWFUNC_FAN: // Func_b45c8
 		if (c == DONE)
@@ -368,7 +369,7 @@ void SceneInit::south(uint8_t param, uint8_t c)
 		if (c) {
 			place(object(1), {0x5c, 0x82, 0x00});
 			place(object(8), {0x64, 0x78, 0x19});
-			gfx(BANK_OverworldFanGfx, ADDR_OverworldFanGfx, 0x60); // LoadOverworldFanGfx
+			gfx(rom::OVERWORLD_FAN_GFX.bank, rom::OVERWORLD_FAN_GFX.addr, 0x60); // LoadOverworldFanGfx
 		}
 		place(object(9), FAN_STONE);
 		return;
@@ -388,23 +389,23 @@ void SceneInit::south(uint8_t param, uint8_t c)
 			return;
 		if (c & 0x80) {
 			place(object(2), quake ? Place{0x5f, 0x3d, 0x00} : Place{0x20, 0x48, 0x00});
-			gfx(BANK_OverworldThunderGfx, ADDR_OverworldThunderGfx, 0x00); // LoadOverworldThunderGfx
+			gfx(rom::OVERWORLD_THUNDER_GFX.bank, rom::OVERWORLD_THUNDER_GFX.addr, 0x00); // LoadOverworldThunderGfx
 			return;
 		}
-		tiles(quake ? ADDR_Data_855f9 : ADDR_Data_8560e);
+		tiles(quake ? tables::SOUTH_QUAKE : tables::SOUTH_NOT_QUAKE);
 		return;
 	}
 	case SOWFUNC_EXPLOSIVES: // Func_b4653
 		if (!(c & 0x80))
 			return;
 		place(object(2), {0x20, 0x44, 0x00});
-		gfx(BANK_OverworldExplosion1Gfx, ADDR_OverworldExplosion1Gfx, 0x00); // LoadOverworldExplosion1Gfx
+		gfx(rom::OVERWORLD_EXPLOSION1_GFX.bank, rom::OVERWORLD_EXPLOSION1_GFX.addr, 0x00); // LoadOverworldExplosion1Gfx
 		return;
 	case SOWFUNC_FULL_MOON: // Func_b4665
 		if (!c)
 			return;
 		place(object(14), {0x25, 0x70, 0x20});
-		if (c == PLAY || !mem_.is_night())
+		if (c == PLAY || !progress_.is_night())
 			return;
 		object(14).x() = 0x80;
 		object(14).y() = 0x15;
@@ -430,14 +431,14 @@ void SceneInit::east(uint8_t param, uint8_t c)
 		return;
 	case EOWFUNC_FREEZE_SEA: // Func_b46a0
 		if (!static_cast<uint8_t>(c * 2))
-			routines_.copy(ROM(gb_, Func_b4874) + 0xb, mem_.bg_pals(4), PAL_SIZE); // Func_b4874: the sea's palette
+			routines_.copy(code::EAST_2.at(gb_) + 0xb, screen_.bg_pals(4), PAL_SIZE); // Func_b4874: the sea's palette
 		if (c == PLAY) {
 			place(object(1), {0x64, 0xe8, 0x01});
 		} else if (c == DONE) { // the frozen sea
 			sea(gb_).period() = 0;
 			cliffs(gb_).period() = 0;
-			home::copy_far_bytes(gb_, BANK_OWSceneFreezeSeaTilemap, ADDR_OWSceneFreezeSeaTilemap + 10 * TILEMAP_WIDTH + 15, mem_.map_tiles(10, 15), 0x91);
-			home::copy_far_bytes(gb_, BANK_OWSceneFreezeSeaAttrmap, ADDR_OWSceneFreezeSeaAttrmap + 15, mem_.map_attributes(10, 15), 0x91);
+			home::copy_far_bytes(gb_, rom::OW_SCENE_FREEZE_SEA_TILEMAP.bank, rom::OW_SCENE_FREEZE_SEA_TILEMAP.addr + 10 * TILEMAP_WIDTH + 15, map_.tiles(10, 15), 0x91);
+			home::copy_far_bytes(gb_, rom::OW_SCENE_FREEZE_SEA_ATTRMAP.bank, rom::OW_SCENE_FREEZE_SEA_ATTRMAP.addr + 15, map_.attributes(10, 15), 0x91);
 		}
 		return;
 	case EOWFUNC_EARTHQUAKE: // Func_b46d9
@@ -446,28 +447,28 @@ void SceneInit::east(uint8_t param, uint8_t c)
 		} else if (c == PLAY) {
 			place(object(6), TOWER);
 			place(object(15), {0x10, 0x5c, 0x07});
-			priority(mem_.map_attributes(10, 3), 4);
-			priority(mem_.map_attributes(11, 3), 4);
+			priority(map_.attributes(10, 3), 4);
+			priority(map_.attributes(11, 3), 4);
 		} else {
-			tiles(ADDR_Data_8563e);
+			tiles(tables::EAST_2);
 		}
 		return;
 	case EOWFUNC_FORM_CASTLE: // Func_b4712
 		if (!c)
 			return;
-		if (mem_.temp_ow_scene_action() != UNLOCK_LEVEL) { // .Func_b4757: the castle
+		if (map_.temp_ow_scene_action() != UNLOCK_LEVEL) { // .Func_b4757: the castle
 			place(object(7), {0x28, 0x28, 0x12});
-			if (!mem_.is_night())
+			if (!progress_.is_night())
 				object(7).state() = 0x13;
 		}
 		if (c == PLAY) {
 			place(object(1), {0x3f, 0x1c, 0x00});
 			object(7).state() = 0;
-			gfx(BANK_OverworldExplosion2Gfx, ADDR_OverworldExplosion2Gfx, 0x00); // LoadOverworldExplosion2Gfx
+			gfx(rom::OVERWORLD_EXPLOSION2_GFX.bank, rom::OVERWORLD_EXPLOSION2_GFX.addr, 0x00); // LoadOverworldExplosion2Gfx
 			return;
 		}
-		for (uint16_t data : {ADDR_Data_85af4, ADDR_Data_85afd, ADDR_Data_85b0a,
-			ADDR_Data_85b1b, ADDR_Data_85b2c, ADDR_Data_85b3d})
+		for (uint16_t data : {tables::EAST_3, tables::EAST_4, tables::EAST_5,
+			tables::EAST_6, tables::EAST_7, tables::EAST_8})
 			tiles(data);
 		return;
 	case EOWFUNC_EXPLOSIVES: // Func_b4771
@@ -475,8 +476,8 @@ void SceneInit::east(uint8_t param, uint8_t c)
 			return;
 		place(object(2), {0x54, 0x22, 0x00});
 		place(object(1), {0x4c, 0x48, 0x00});
-		gfx(BANK_OverworldExplosion3Gfx, ADDR_OverworldExplosion3Gfx, 0x00); // LoadOverworldExplosion3Gfx
-		gfx(BANK_OverworldSmokeGfx, ADDR_OverworldSmokeGfx, 0x32); // LoadOverworldSmokeGfx
+		gfx(rom::OVERWORLD_EXPLOSION3_GFX.bank, rom::OVERWORLD_EXPLOSION3_GFX.addr, 0x00); // LoadOverworldExplosion3Gfx
+		gfx(rom::OVERWORLD_SMOKE_GFX.bank, rom::OVERWORLD_SMOKE_GFX.addr, 0x32); // LoadOverworldSmokeGfx
 		return;
 	case EOWFUNC_VULCANO_ERUPTION: // Func_b4792
 		if (!c)
@@ -488,9 +489,9 @@ void SceneInit::east(uint8_t param, uint8_t c)
 			place(object(14), {0x3d, 0x45, 0x0f});
 			place(object(15), {0x3e, 0x74, 0x0f});
 			place(object(11), {0x10, 0x5c, 0x1e});
-			gfx(BANK_OverworldFireGfx, ADDR_OverworldFireGfx, 0x00); // LoadOverworldFireGfx
+			gfx(rom::OVERWORLD_FIRE_GFX.bank, rom::OVERWORLD_FIRE_GFX.addr, 0x00); // LoadOverworldFireGfx
 		}
-		tiles(ADDR_Data_85b48);
+		tiles(tables::EAST_9);
 		return;
 	case EOWFUNC_BURN_VINES: // Func_b47f7
 		if (c == DONE)
@@ -498,7 +499,7 @@ void SceneInit::east(uint8_t param, uint8_t c)
 		place(object(9), VINES);
 		if (c) {
 			place(object(1), {0x45, 0x87, 0x00});
-			gfx(BANK_OverworldTorchGfx, ADDR_OverworldTorchGfx, 0x40); // LoadOverworldTorchGfx
+			gfx(rom::OVERWORLD_TORCH_GFX.bank, rom::OVERWORLD_TORCH_GFX.addr, 0x40); // LoadOverworldTorchGfx
 		}
 		return;
 	case EOWFUNC_SHOW_WARPED_VOID: // Func_b481b
@@ -516,9 +517,9 @@ void SceneInit::east(uint8_t param, uint8_t c)
 			return;
 		object(8).y() += 0x08;
 		place(object(2), {0x40, 0x7c, 0x21});
-		priority(mem_.map_attributes(7, 14), 3);
-		priority(mem_.map_attributes(8, 14), 3);
-		priority(mem_.map_attributes(9, 14), 2);
+		priority(map_.attributes(7, 14), 3);
+		priority(map_.attributes(8, 14), 3);
+		priority(map_.attributes(9, 14), 2);
 		return;
 	case EOWFUNC_DAYTIME: // Func_b4873
 		return;

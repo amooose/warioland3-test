@@ -3,18 +3,11 @@
 // back. Its mode on the surface is the substate's low nibble. See
 // object.hpp.
 #include "../object_engine/shared_states.hpp"
+#include "../../data/level/objects/zombie.hpp"
 
 namespace wl3::level {
 
 namespace {
-
-constexpr uint16_t INIT = ADDR_ZombieFunc__Init;
-constexpr uint16_t UNDERGROUND = ADDR_ZombieFunc__OnUnderground;
-constexpr uint16_t START_RISE = ADDR_ZombieFunc__StartRise;
-constexpr uint16_t RISING = ADDR_ZombieFunc__Rising;
-constexpr uint16_t ON_SURFACE = ADDR_ZombieFunc__OnSurface;
-constexpr uint16_t HEADLESS = ADDR_ZombieFunc__Headless;
-constexpr uint16_t HEAD_FLICKER = ADDR_ZombieHeadFunc__Flicker;
 
 enum : uint8_t {
 	WALKING = 1, // .Func_45ce2 (0 too)
@@ -85,7 +78,7 @@ void Zombie::init()
 // the edge of its block with nothing beyond (ProcessBlockOn*), or a wall
 bool Zombie::blocked(bool right)
 {
-	uint8_t in_block = mem_.cur_obj_x().lo() & 0x0f;
+	uint8_t in_block = object_.x().lo() & 0x0f;
 	if (right ? in_block + 3 >= 16 : in_block < 4) {
 		if (!(block_beside(right) & 0x0f))
 			return true;
@@ -135,10 +128,10 @@ void Zombie::start_rise()
 		return;
 	if (wario_to_right()) {
 		face(RIGHT);
-		set_frameset(ADDR_Frameset_68d9c);
+		set_frameset(frames::START_RISE);
 	} else {
 		face(LEFT);
-		set_frameset(ADDR_Frameset_68d93);
+		set_frameset(frames::START_RISE_2);
 	}
 	state_duration() = 20;
 	flags() &= ~(OBJFLAG_INVISIBLE | OBJFLAG_NO_COLLISION);
@@ -149,7 +142,7 @@ void Zombie::start_rise()
 // its collision box grows as it rises
 void Zombie::rising()
 {
-	if (mem_.transformation() == TRANSFORMATION_ZOMBIE_WARIO)
+	if (wario_.transformation() == TRANSFORMATION_ZOMBIE_WARIO)
 		no_actions();
 	uint8_t time = --state_duration();
 	if (time == 12) {
@@ -171,7 +164,7 @@ void Zombie::rising()
 void Zombie::set_walking()
 {
 	set_mode(WALKING);
-	set_frameset(facing_right() ? ADDR_Frameset_68d8a : ADDR_Frameset_68d81);
+	set_frameset(facing_right() ? frames::SET_WALKING_RIGHT : frames::SET_WALKING_LEFT);
 }
 
 // hit: knocked away (unless Wario's a zombie himself, it vanishes when
@@ -180,13 +173,13 @@ void Zombie::on_surface()
 {
 	uint8_t s = state();
 	if (s) {
-		bool zombie = mem_.transformation() == TRANSFORMATION_ZOMBIE_WARIO;
+		bool zombie = wario_.transformation() == TRANSFORMATION_ZOMBIE_WARIO;
 		if (!zombie && s == OBJSTATE_VANISH_TOUCH) {
 			vanish_for_good();
 			return;
 		}
 		if (!zombie || s == OBJSTATE_VANISH_TOUCH) {
-			set_frameset((substate() & 0x0f) == THROWING ? ADDR_Frameset_68d1f : ADDR_Frameset_68d1a);
+			set_frameset((substate() & 0x0f) == THROWING ? frames::ON_SURFACE_THROWING : frames::ON_SURFACE_NOT_THROWING);
 			knocked();
 			return;
 		}
@@ -232,16 +225,16 @@ void Zombie::walking()
 		uint16_t frameset = 0;
 		if (dx >= static_cast<uint8_t>(-48)) { // Wario's close to its right
 			if (!right) {
-				set_turn(ADDR_Frameset_68d24);
+				set_turn(frames::WALKING);
 				return;
 			}
-			frameset = ADDR_Frameset_68dac;
+			frameset = frames::WALKING_2;
 		} else if (dx < 48) { // to its left
 			if (right) {
-				set_turn(ADDR_Frameset_68d2b);
+				set_turn(frames::WALKING_3);
 				return;
 			}
-			frameset = ADDR_Frameset_68da5;
+			frameset = frames::WALKING_4;
 		}
 		if (frameset) {
 			set_mode(THROWING);
@@ -266,7 +259,7 @@ void Zombie::walk_on()
 	stand_on_floor();
 	bool right = facing_right();
 	if (blocked(right)) {
-		set_turn(right ? ADDR_Frameset_68d2b : ADDR_Frameset_68d24);
+		set_turn(right ? frames::WALKING_3 : frames::WALKING);
 		return;
 	}
 	move_fast(right ? RIGHT : LEFT);
@@ -289,7 +282,7 @@ void Zombie::throwing()
 {
 	uint8_t time = --state_duration();
 	if (time == 16) {
-		create_object_at_offset(facing_right() ? ADDR_ObjParams_ZombieHeadRight : ADDR_ObjParams_ZombieHeadLeft);
+		create_object_at_offset(facing_right() ? rom::OBJ_PARAMS_ZOMBIE_HEAD_RIGHT : rom::OBJ_PARAMS_ZOMBIE_HEAD_LEFT);
 		return;
 	}
 	if (time)
@@ -301,7 +294,7 @@ void Zombie::throwing()
 
 void Zombie::flicker()
 {
-	if (!(mem_.global_counter() & 1))
+	if (!(game_.global_counter() & 1))
 		flags() ^= OBJFLAG_INVISIBLE;
 }
 
@@ -328,9 +321,9 @@ void Zombie::head(bool right)
 		}
 	} else if (count_down()) {
 		turn_round();
-		set_frameset(right ? ADDR_Frameset_68dd5 : ADDR_Frameset_68dda);
+		set_frameset(right ? frames::HEAD_RIGHT : frames::HEAD_LEFT);
 	}
-	head_fly(right ? ADDR_Data_60560 : ADDR_Data_605a0);
+	head_fly(right ? tables::HEAD_RIGHT : tables::HEAD_LEFT);
 }
 
 void Zombie::head_fly(uint16_t movement)
@@ -343,7 +336,7 @@ void Zombie::head_fly(uint16_t movement)
 		knocked();
 		return;
 	}
-	set_frameset(facing_right() ? ADDR_Frameset_68dda : ADDR_Frameset_68dd5);
+	set_frameset(facing_right() ? frames::HEAD_LEFT : frames::HEAD_RIGHT);
 	state_duration() = 40;
 	set_update(HEAD_FLICKER);
 }

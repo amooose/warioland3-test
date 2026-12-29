@@ -27,12 +27,12 @@ void ObjectMap::put_object_at(home::ObjMapBlock block, uint8_t object)
 // The object map's block at hPos, its SRAM bank mapped (and in object_map_bank)
 home::ObjMapBlock ObjectMap::map_block_at_hpos()
 {
-	home::ObjMapBlock block = home::obj_map_block(gb_, mem_.point());
+	home::ObjMapBlock block = home::obj_map_block(gb_, blocks_state_.point());
 	uint8_t bank = BANK_sLevelBlockObjectMap;
-	block.row = mem_.object_spawn_block_y();
+	block.row = object_.spawn_block_y();
 	for (; bank < BANK_sLevelBlockObjectMap + 2 && block.row >= MAP_END; bank++)
 		block.row = static_cast<uint8_t>(block.row - (MAP_END - MAP_TOP));
-	mem_.object_map_bank() = bank;
+	object_.map_bank() = bank;
 	map_sram(bank);
 	if (block.row < MAP_TOP)
 		impossible(gb_); // below the level: the ROM, by any bank
@@ -53,15 +53,13 @@ void ObjectMap::next_row_of_view(home::ObjMapBlock &block)
 	if (++block.row != MAP_END)
 		return;
 	block.row = MAP_TOP;
-	mem_.object_map_bank() = static_cast<uint8_t>(mem_.object_map_bank() + 1);
-	map_sram(mem_.object_map_bank());
+	object_.map_bank() = static_cast<uint8_t>(object_.map_bank() + 1);
+	map_sram(object_.map_bank());
 }
 
 void ObjectMap::spawn(uint8_t object, uint16_t block)
 {
-	in_objects_wram([&] {
-		spawn_object(gb_, object, block);
-	});
+	spawn_object(gb_, object, block);
 }
 
 // ---- A room's start ----
@@ -69,20 +67,20 @@ void ObjectMap::spawn(uint8_t object, uint16_t block)
 // Within the room's limits (room_top_edge and so on)
 bool ObjectMap::in_room(home::ObjMapBlock block) const
 {
-	const uint8_t left = mem_.room_left_edge(), right = mem_.room_right_edge();
+	const uint8_t left = room_.left_edge(), right = room_.right_edge();
 	if (static_cast<uint8_t>(right - 1) < block.col || left > block.col)
 		return false;
-	const uint8_t above = mem_.object_map_bank() == BANK_sLevelBlockObjectMap ? 0 : MAP_END - MAP_TOP;
-	const uint8_t top = static_cast<uint8_t>(mem_.room_top_edge() - above), bottom = static_cast<uint8_t>(mem_.room_bottom_edge() - above - 1);
+	const uint8_t above = object_.map_bank() == BANK_sLevelBlockObjectMap ? 0 : MAP_END - MAP_TOP;
+	const uint8_t top = static_cast<uint8_t>(room_.top_edge() - above), bottom = static_cast<uint8_t>(room_.bottom_edge() - above - 1);
 	return bottom >= block.row && top <= block.row;
 }
 
 void ObjectMap::spawn_in_view()
 {
-	mem_.pos_y() = mem_.block_y();
-	mem_.pos_x() = mem_.block_x();
+	blocks_state_.pos_y() = blocks_state_.block_y();
+	blocks_state_.pos_x() = blocks_state_.block_x();
 	home::ObjMapBlock block = map_block_at_hpos();
-	mem_.unused_object_parity() = 1;
+	object_.unused_object_parity() = 1;
 	block.parity = 1;
 	for (int down = 0; down < BLOCKS_IN_VIEW; down++) {
 		for (int across = 0; across < BLOCKS_IN_VIEW; across++) {
@@ -99,9 +97,9 @@ void ObjectMap::spawn_in_view()
 
 void ObjectMap::find_wario_spawn()
 {
-	const uint8_t screen = mem_.wario_spawn_pos();
-	mem_.pos_x() = static_cast<uint16_t>((screen & 0x0f) << 8);
-	mem_.pos_y() = static_cast<uint16_t>((screen >> 4) << 8);
+	const uint8_t screen = room_.wario_spawn_pos();
+	blocks_state_.pos_x() = static_cast<uint16_t>((screen & 0x0f) << 8);
+	blocks_state_.pos_y() = static_cast<uint16_t>((screen >> 4) << 8);
 	home::ObjMapBlock block = map_block_at_hpos();
 	for (int across = 0; object_at(block) != WARIO_SPAWN;) {
 		next_across(block);
@@ -119,10 +117,10 @@ void ObjectMap::find_wario_spawn()
 // over
 bool ObjectMap::find_edge(uint16_t &block)
 {
-	if (mem_.level_end_screen())
+	if (progress_.level_end_screen())
 		return false;
-	block = home::block_ptr(gb_, mem_.block_point()).ptr;
-	map_sram(mem_.block_ptr_bank());
+	block = home::block_ptr(gb_, blocks_state_.block_point()).ptr;
+	map_sram(blocks_state_.block_ptr_bank());
 	return true;
 }
 
@@ -148,8 +146,8 @@ void ObjectMap::spawn_column()
 		block = static_cast<uint16_t>(block + 0x100);
 		if (block >> 8 == MAP_END) {
 			block = static_cast<uint16_t>(MAP_TOP << 8 | (block & 0xff));
-			mem_.block_ptr_bank() = static_cast<uint8_t>(mem_.block_ptr_bank() + 1);
-			map_sram(mem_.block_ptr_bank());
+			blocks_state_.block_ptr_bank() = static_cast<uint8_t>(blocks_state_.block_ptr_bank() + 1);
+			map_sram(blocks_state_.block_ptr_bank());
 		}
 	}
 }
@@ -178,9 +176,9 @@ ObjectMap::Place ObjectMap::place_of(ObjectSlot object) const
 home::ObjMapBlock ObjectMap::map_block_of(ObjectSlot object)
 {
 	const Place place = place_of(object);
-	mem_.block_ptr_bank() = place.bank;
+	blocks_state_.block_ptr_bank() = place.bank;
 	const home::ObjMapBlock block = home::obj_map_col(gb_, static_cast<uint8_t>(place.ptr >> 8), static_cast<uint8_t>(place.ptr));
-	map_sram(mem_.object_map_bank());
+	map_sram(object_.map_bank());
 	return block;
 }
 
@@ -191,40 +189,34 @@ void ObjectMap::mark_unspawned(Place place)
 
 void ObjectMap::despawn(uint16_t at)
 {
-	in_objects_wram([&] {
-		const ObjectSlot object = mem_.object(at);
-		in_sram(BANK_sLevelBlockObjectMap, [&] {
-			const Place place = place_of(object);
-			object.flags() = 0;
-			mark_unspawned(place);
-		});
+	const ObjectSlot object = object_.at(at);
+	in_sram(BANK_sLevelBlockObjectMap, [&] {
+		const Place place = place_of(object);
+		object.flags() = 0;
+		mark_unspawned(place);
 	});
 }
 
 void ObjectMap::set(uint16_t at, uint8_t id)
 {
-	in_objects_wram([&] {
-		const ObjectSlot object = mem_.object(at);
+	const ObjectSlot object = object_.at(at);
+	in_sram(BANK_sLevelBlockObjectMap, [&] {
+		put_object_at(map_block_of(object), id);
+		Place place;
 		in_sram(BANK_sLevelBlockObjectMap, [&] {
-			put_object_at(map_block_of(object), id);
-			Place place;
-			in_sram(BANK_sLevelBlockObjectMap, [&] {
-				place = place_of(object);
-				mark_unspawned(place);
-			});
-			mem_.block_ptr_bank() = place.bank;
-			home::level_block_to_hpos(gb_, static_cast<uint8_t>(place.ptr >> 8), static_cast<uint8_t>(place.ptr));
-			spawn_object(gb_, id, place.ptr);
+			place = place_of(object);
+			mark_unspawned(place);
 		});
+		blocks_state_.block_ptr_bank() = place.bank;
+		home::level_block_to_hpos(gb_, static_cast<uint8_t>(place.ptr >> 8), static_cast<uint8_t>(place.ptr));
+		spawn_object(gb_, id, place.ptr);
 	});
 }
 
 void ObjectMap::clear(uint16_t at)
 {
-	in_objects_wram([&] {
-		const ObjectSlot object = mem_.object(at);
-		in_sram(BANK_sLevelBlockObjectMap, [&] { put_object_at(map_block_of(object), 0); });
-	});
+	const ObjectSlot object = object_.at(at);
+	in_sram(BANK_sLevelBlockObjectMap, [&] { put_object_at(map_block_of(object), 0); });
 }
 
 void despawn_object(GB *gb, ObjectSlot object) { ObjectMap(gb).despawn(object.addr()); }

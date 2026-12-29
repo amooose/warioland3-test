@@ -5,15 +5,11 @@
 // object.hpp.
 #include "../../platform/machine.hpp"
 #include "../object_engine/shared_states.hpp"
+#include "../../data/level/objects/octohon.hpp"
 
 namespace wl3::level {
 
 namespace {
-
-constexpr uint16_t SMALL_START = ADDR_SmallOctohonFunc__Func_4a4d4;
-constexpr uint16_t SMALL_SWIM = ADDR_SmallOctohonFunc__Func_4a50f;
-constexpr uint16_t BIG_START = ADDR_BigOctohonFunc__Func_4a6b9;
-constexpr uint16_t BIG_SWIM = ADDR_BigOctohonFunc__Func_4a729;
 
 constexpr uint8_t LAP = 0xee; // var2 at the end of a lap
 
@@ -54,9 +50,9 @@ void Octohon::set_up(uint16_t update, uint8_t right, uint8_t left, uint8_t botto
 	flags() = (flags() & ~OBJFLAG_INVISIBLE) | OBJFLAG_NO_COLLISION;
 	set_update(update);
 	substate() &= ~OBJSUBFLAG_UNINITIALISED;
-	mem_.cur_obj_coll_box_right() = right;
-	mem_.cur_obj_coll_box_left() = left;
-	mem_.cur_obj_coll_box_bottom() = bottom;
+	object_.coll_box_right() = right;
+	object_.coll_box_left() = left;
+	object_.coll_box_bottom() = bottom;
 }
 
 void Octohon::small() { set_up(SMALL_START, 0x00, 0x00, 0x00); }
@@ -66,10 +62,10 @@ void Octohon::big() { set_up(BIG_START, 0x08, 0xf7, 0x08); }
 void Octohon::step(bool right)
 {
 	uint8_t &index = var2();
-	uint8_t speed = ROM(gb_, Data_4a5a9)[index];
+	uint8_t speed = tables::STEP_SPEED.at(gb_)[index];
 	if (speed == 0x80) {
 		index = 0;
-		speed = ROM(gb_, Data_4a5a9)[0];
+		speed = tables::STEP_SPEED.at(gb_)[0];
 	}
 	++index;
 	x() = static_cast<uint16_t>(right ? x() + speed : x() - speed);
@@ -77,9 +73,9 @@ void Octohon::step(bool right)
 
 bool Octohon::wall_at(int dx)
 {
-	mem_.pos_y() = y();
+	blocks_state_.pos_y() = y();
 	uint16_t x_pos = static_cast<uint16_t>(x() + dx);
-	mem_.pos_x() = x_pos;
+	blocks_state_.pos_x() = x_pos;
 	return solid();
 }
 
@@ -88,21 +84,21 @@ bool Octohon::wall_at(int dx)
 // for Wario could leave another hl, and an object's never is.)
 uint16_t Octohon::last_block_function()
 {
-	if (mem_.block_func_wario_flag())
+	if (blocks_state_.block_func_wario_flag())
 		impossible(gb_);
-	Machine(gb_).use_saved_bank(mem_.block_ptr_bank());
-	uint8_t block = mem_[mem_.block_pointer()];
-	Machine(gb_).use_saved_bank(mem_.sram_bank());
-	return mem_.block_function(static_cast<uint8_t>(block & 0x7f));
+	Machine(gb_).use_saved_bank(blocks_state_.block_ptr_bank());
+	uint8_t block = mem_[blocks_state_.block_pointer()];
+	Machine(gb_).use_saved_bank(game_.sram_bank());
+	return blocks_state_.block_function(static_cast<uint8_t>(block & 0x7f));
 }
 
 // facing away from Wario (var1 the way it swims), at random flipped
 void Octohon::small_start()
 {
 	if (wario_to_right())
-		small_lap(ADDR_Frameset_69b38, 1);
+		small_lap(frames::SMALL_START, 1);
 	else
-		small_lap(ADDR_Frameset_69b2f, 0);
+		small_lap(frames::SMALL_START_2, 0);
 	set_update(SMALL_SWIM);
 }
 
@@ -125,9 +121,9 @@ void Octohon::small_swim()
 	bool right = var1();
 	if (state_duration()) {
 		if (count_down())
-			set_frameset(right ? ADDR_Frameset_69b4c : ADDR_Frameset_69b41);
+			set_frameset(right ? frames::SMALL_SWIM_RIGHT : frames::SMALL_SWIM_LEFT);
 	} else if (var2() == LAP) {
-		small_lap(right ? ADDR_Frameset_69b2f : ADDR_Frameset_69b38, !right);
+		small_lap(right ? frames::SMALL_START_2 : frames::SMALL_START, !right);
 		return;
 	}
 	if (var2() && wall_at(0)) { // stuck: skips a step
@@ -143,11 +139,11 @@ void Octohon::big_start()
 	if (wario_to_right()) {
 		face(RIGHT);
 		set_update(BIG_SWIM);
-		big_lap(ADDR_Frameset_69b60);
+		big_lap(frames::BIG_START);
 	} else {
 		face(LEFT);
 		set_update(BIG_SWIM);
-		big_lap(ADDR_Frameset_69b57);
+		big_lap(frames::BIG_START_2);
 	}
 }
 
@@ -173,7 +169,7 @@ void Octohon::knocked_back(uint16_t frameset)
 void Octohon::big_turn()
 {
 	substate() ^= 0x80;
-	big_lap(facing_right() ? ADDR_Frameset_69b60 : ADDR_Frameset_69b57);
+	big_lap(facing_right() ? frames::BIG_START : frames::BIG_START_2);
 }
 
 // a step of its lap, unless at a wall
@@ -195,19 +191,19 @@ void Octohon::big_charge()
 		return;
 	}
 	mem_[last_block_function()] = 0; // where the asm's hl is left
-	knocked_back(right ? ADDR_Frameset_69b74 : ADDR_Frameset_69b69);
+	knocked_back(right ? frames::BIG_CHARGE_RIGHT : frames::BIG_CHARGE_LEFT);
 }
 
 void Octohon::big_swim()
 {
 	switch (state()) {
 	case 0: break;
-	case 0x0b: state() = 0; knocked_back(ADDR_Frameset_69b69); return;
-	case 0x0c: state() = 0; knocked_back(ADDR_Frameset_69b74); return;
+	case 0x0b: state() = 0; knocked_back(frames::BIG_CHARGE_LEFT); return;
+	case 0x0c: state() = 0; knocked_back(frames::BIG_CHARGE_RIGHT); return;
 	case 0x0a: vanish_for_good(); return;
 	default: // .asm_4a711: stunned
 		state() = 0;
-		set_frameset(facing_right() ? ADDR_Frameset_69b88 : ADDR_Frameset_69b7f);
+		set_frameset(facing_right() ? frames::BIG_SWIM_RIGHT : frames::BIG_SWIM_LEFT);
 		state_duration() = 60;
 		var1() = 3;
 		return;
@@ -222,7 +218,7 @@ void Octohon::big_swim()
 			return;
 		}
 		if (count_down()) {
-			set_frameset(facing_right() ? ADDR_Frameset_69b74 : ADDR_Frameset_69b69);
+			set_frameset(facing_right() ? frames::BIG_CHARGE_RIGHT : frames::BIG_CHARGE_LEFT);
 			big_swim_on();
 			return;
 		}
@@ -232,7 +228,7 @@ void Octohon::big_swim()
 				uint8_t dx = dx_from_wario();
 				bool right = facing_right();
 				if (right ? dx >= 0xc0 : dx < 0x40) {
-					set_frameset(right ? ADDR_Frameset_69bce : ADDR_Frameset_69bc3);
+					set_frameset(right ? frames::BIG_SWIM_RIGHT_2 : frames::BIG_SWIM_LEFT_2);
 					state_duration() = 36;
 					var1() = 1;
 					set_interaction(OBJ_INTERACTION_49);
@@ -255,10 +251,10 @@ void Octohon::big_swim()
 			big_charge();
 			return;
 		}
-		big_lap(facing_right() ? ADDR_Frameset_69b60 : ADDR_Frameset_69b57);
+		big_lap(facing_right() ? frames::BIG_START : frames::BIG_START_2);
 		return;
 	case 4: // knocked back
-		apply_x_movement(ADDR_Data_60d50);
+		apply_x_movement(moves::BIG_SWIM);
 		[[fallthrough]];
 	case 2:
 		no_actions();

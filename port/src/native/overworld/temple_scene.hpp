@@ -4,12 +4,13 @@
 #pragma once
 
 #include "stepped_scene.hpp"
+#include "../data/named.hpp"
 
 namespace wl3::overworld {
 
 class TempleScene : public SteppedScene {
 public:
-	explicit TempleScene(GB *gb) : SteppedScene(gb, BANK_HandleEnterTempleWithAllMusicBoxesScene) {}
+	explicit TempleScene(GB *gb) : SteppedScene(gb, rom::HANDLE_ENTER_TEMPLE_WITH_ALL_MUSIC_BOXES_SCENE_BANK) {}
 
 	void init(); // _InitTempleScene
 	void update(); // _UpdateTempleScene

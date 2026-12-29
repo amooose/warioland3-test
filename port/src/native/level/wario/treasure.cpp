@@ -1,4 +1,5 @@
 #include "treasure.hpp"
+#include "../../data/named.hpp"
 
 namespace wl3::level::wario {
 
@@ -21,31 +22,31 @@ constexpr uint8_t SHOW_FRAMES = 180;
 
 void TakingTreasure::enter(uint8_t state, const Look &look, Animation animation)
 {
-	mem_.wario_state() = state;
+	wario_.state() = state;
 	reset_state_counters();
 	animate(look, animation);
 }
 
 void TakingTreasure::enter_start(bool facing_right, uint8_t distance)
 {
-	mem_.wario_state() = WST_GET_TREASURE_START;
-	zero(mem_.walk_vel_index(), mem_.jump_vel_index(), mem_.is_smash_attacking(), mem_.is_crouching(),
-		mem_.attack_counter());
+	wario_.state() = WST_GET_TREASURE_START;
+	zero(wario_.walk_vel_index(), wario_.jump_vel_index(), wario_.is_smash_attacking(), wario_.is_crouching(),
+		wario_.attack_counter());
 	reset_state_counters();
-	mem_.is_intangible() = TRUE;
-	mem_.auto_move_state() = 1;
-	if (mem_.jump_vel_table())
-		mem_.jump_vel_index() = FALLING_JUMP_VEL_INDEX;
+	wario_.is_intangible() = TRUE;
+	wario_.auto_move_state() = 1;
+	if (wario_.jump_vel_table())
+		wario_.jump_vel_index() = FALLING_JUMP_VEL_INDEX;
 	move_x(facing_right ? -distance : distance);
-	mem_.direction() = facing_right ? DIRECTION_RIGHT : DIRECTION_LEFT;
-	set_pal(ADDR_WarioDefaultPal);
+	wario_.direction() = facing_right ? DIRECTION_RIGHT : DIRECTION_LEFT;
+	set_pal(rom::WARIO_DEFAULT_PAL.addr);
 	animate(IDLE_LOOK, STAND_STILL);
 }
 
 void TakingTreasure::update_start()
 {
 	anim(OAM1);
-	if (mem_.jump_vel_table()) { // still in the air
+	if (wario_.jump_vel_table()) { // still in the air
 		home::apply_jump_velocity(gb_);
 		if (!airborne_collision())
 			return;
@@ -54,14 +55,14 @@ void TakingTreasure::update_start()
 	}
 	if (inc_counter() < START_FRAMES)
 		return;
-	mem_.wario_state_counter() = WALK_TO_CHEST_FRAMES;
+	wario_.state_counter() = WALK_TO_CHEST_FRAMES;
 	walk_next();
 }
 
 void TakingTreasure::walk_next()
 {
-	++mem_.wario_state();
-	mem_.wario_state_cycles() = 0;
+	++wario_.state();
+	wario_.state_cycles() = 0;
 	animate_walking();
 }
 
@@ -69,11 +70,11 @@ void TakingTreasure::update_walk()
 {
 	anim(OAM1);
 	move_by_dir(1);
-	--mem_.wario_state_counter();
-	if (mem_.wario_state_counter())
+	--wario_.state_counter();
+	if (wario_.state_counter())
 		return;
 	// WST_GET_TREASURE_TURN_FRONT_1 or _2
-	enter(static_cast<uint8_t>(mem_.wario_state() + 1), TREASURE_TURNING_LOOK, TURN_FRONT);
+	enter(static_cast<uint8_t>(wario_.state() + 1), TREASURE_TURNING_LOOK, TURN_FRONT);
 }
 
 void TakingTreasure::update_turn_front()
@@ -97,7 +98,7 @@ void TakingTreasure::update_turn_back()
 	if (!animation_over())
 		return;
 	play_sfx(SFX_03E);
-	mem_.sfx_loop_counter() = 0;
+	sound_.sfx_loop_counter() = 0;
 	enter(WST_GET_TREASURE_OPEN, TREASURE_LOOK, OPEN_CHEST);
 }
 
@@ -114,8 +115,8 @@ void TakingTreasure::update_turn_away()
 {
 	if (!animation_over())
 		return;
-	mem_.wario_state_counter() = WALK_AWAY_FRAMES;
-	mem_.auto_move_state() = 0;
+	wario_.state_counter() = WALK_AWAY_FRAMES;
+	wario_.auto_move_state() = 0;
 	walk_next();
 }
 
@@ -123,7 +124,7 @@ void TakingTreasure::update_look_front()
 {
 	if (!animation_over())
 		return;
-	mem_.wario_state() = WST_GET_TREASURE_CLEAR;
+	wario_.state() = WST_GET_TREASURE_CLEAR;
 	particle_at_wario(PARTICLE_TREASURE_GLOW);
 	reset_state_counters();
 }
@@ -132,10 +133,10 @@ void TakingTreasure::update_show()
 {
 	if (!held(PAD_A) && inc_counter() < SHOW_FRAMES)
 		return;
-	if (!mem_.cur_particle_anim_ended())
+	if (!particles_.anim_ended())
 		return;
-	mem_.wario_state_counter() = 0;
-	mem_.level_end_screen() &= 0x7f; // the clear screen may start
+	wario_.state_counter() = 0;
+	progress_.level_end_screen() &= 0x7f; // the clear screen may start
 }
 
 } // namespace wl3::level::wario

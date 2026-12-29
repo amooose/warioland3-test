@@ -39,12 +39,12 @@ private:
 	};
 	static constexpr uint8_t HITS = 8, FLIGHT = 100; // (frames from side to side)
 
-	bool blind() const { return mem_.transformation() == TRANSFORMATION_BLIND; }
+	bool blind() const { return wario_.transformation() == TRANSFORMATION_BLIND; }
 	void restore_hits() { substate() = (substate() & OBJSUBFLAGS_MASK) | HITS; }
 	void set_height(int8_t top, int8_t bottom)
 	{
-		mem_.cur_obj_coll_box_top() = static_cast<uint8_t>(top);
-		mem_.cur_obj_coll_box_bottom() = static_cast<uint8_t>(bottom);
+		object_.coll_box_top() = static_cast<uint8_t>(top);
+		object_.coll_box_bottom() = static_cast<uint8_t>(bottom);
 	}
 	void set_hit_box() override { set_height(-7, -1); }
 	void set_flying_box() { set_height(-20, -15); }
@@ -71,7 +71,7 @@ private:
 	}
 	bool wario_below() const
 	{
-		const uint8_t below = static_cast<uint8_t>(mem_.wario_screen_y_pos() - screen_y());
+		const uint8_t below = static_cast<uint8_t>(wario_.screen_y_pos() - screen_y());
 		return below >= 24 && below < 0x80 && wario_near(24);
 	}
 	void walk() override
@@ -135,12 +135,12 @@ private:
 	{
 		no_actions();
 		if (!blind()) {
-			start_wobble(mem_.direction() ? RIGHT : LEFT);
+			start_wobble(wario_.direction() ? RIGHT : LEFT);
 			return;
 		}
 		flags() &= ~OBJFLAG_INVISIBLE;
-		y() = static_cast<uint16_t>(mem_.wario_y() - 12);
-		x() = mem_.wario_x();
+		y() = static_cast<uint16_t>(wario_.y() - 12);
+		x() = wario_.x();
 	}
 
 	// -- What's done to it --

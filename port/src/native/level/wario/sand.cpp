@@ -1,4 +1,5 @@
 #include "sand.hpp"
+#include "../../data/level/wario/sand.hpp"
 
 namespace wl3::level::wario {
 
@@ -11,13 +12,13 @@ constexpr Animation STANDING{ADDR_Frameset_14252, ADDR_Frameset_1425f};
 
 void InSand::enter_sinking()
 {
-	mem_.grab_state() = 0;
-	mem_.wario_state() = WST_SAND_FALLING;
+	wario_.grab_state() = 0;
+	wario_.state() = WST_SAND_FALLING;
 	stand_collision_box();
-	zero(mem_.jump_vel_index(), mem_.jump_vel_table(), mem_.wario_state_counter(), mem_.wario_state_cycles(),
-		mem_.is_smash_attacking(), mem_.attack_counter(), mem_.is_rolling(), mem_.swim_vel_index(),
-		mem_.is_crouching(), mem_.unused_c0e0());
-	set_pal(ADDR_WarioDefaultPal);
+	zero(wario_.jump_vel_index(), wario_.jump_vel_table(), wario_.state_counter(), wario_.state_cycles(),
+		wario_.is_smash_attacking(), wario_.attack_counter(), wario_.is_rolling(), wario_.swim_vel_index(),
+		wario_.is_crouching(), wario_.unused_c0e0());
+	set_pal(rom::WARIO_DEFAULT_PAL.addr);
 	animate(AIRBORNE_LOOK, AFLOAT);
 }
 
@@ -45,22 +46,22 @@ void InSand::sink_or_jump()
 void InSand::enter_jumping()
 {
 	play_sfx(SFX_JUMP);
-	mem_.wario_state() = WST_SAND_JUMPING;
-	zero(mem_.jump_vel_index(), mem_.wario_state_counter(), mem_.wario_state_cycles());
-	mem_.jump_vel_table() = 1;
+	wario_.state() = WST_SAND_JUMPING;
+	zero(wario_.jump_vel_index(), wario_.state_counter(), wario_.state_cycles());
+	wario_.jump_vel_table() = 1;
 	animate(AIRBORNE_LOOK, AFLOAT);
 }
 
 void InSand::update_jumping()
 {
 	look_at_ankles();
-	if (!mem_.is_in_sand()) {
+	if (!wario_.is_in_sand()) {
 		go(JUMP_OUT_OF_SAND);
 		return;
 	}
 	home::apply_jump_velocity(gb_);
 	drift();
-	if (!held(PAD_A) || mem_.jump_vel_index() >= FALLING_JUMP_VEL_INDEX || up_collision())
+	if (!held(PAD_A) || wario_.jump_vel_index() >= FALLING_JUMP_VEL_INDEX || up_collision())
 		enter_sinking();
 }
 
@@ -68,7 +69,7 @@ void InSand::drift()
 {
 	steer();
 	limit_speed();
-	if (mem_.is_turning())
+	if (wario_.is_turning())
 		animate_afloat();
 }
 
@@ -76,13 +77,13 @@ void InSand::animate_afloat() { animate(AFLOAT); }
 
 void InSand::limit_speed()
 {
-	if (mem_.walk_vel_index() >= TOP_SPEED)
-		mem_.walk_vel_index() = 0;
+	if (wario_.walk_vel_index() >= TOP_SPEED)
+		wario_.walk_vel_index() = 0;
 }
 
 void InSand::enter_standing()
 {
-	mem_.wario_state() = WST_SAND_IDLING;
+	wario_.state() = WST_SAND_IDLING;
 	reset_jump();
 	animate(IDLE_LOOK, STANDING);
 }
@@ -97,13 +98,13 @@ void InSand::update_standing()
 
 void InSand::enter_walking()
 {
-	mem_.walk_vel_index() = 0;
-	mem_.wario_state() = WST_SAND_WALKING;
+	wario_.walk_vel_index() = 0;
+	wario_.state() = WST_SAND_WALKING;
 	if (held(PAD_RIGHT))
-		mem_.direction() = DIRECTION_RIGHT;
+		wario_.direction() = DIRECTION_RIGHT;
 	else if (held(PAD_LEFT))
-		mem_.direction() = DIRECTION_LEFT;
-	zero(mem_.sfx_loop_counter(), mem_.jump_vel_index(), mem_.jump_vel_table());
+		wario_.direction() = DIRECTION_LEFT;
+	zero(sound_.sfx_loop_counter(), wario_.jump_vel_index(), wario_.jump_vel_table());
 	animate_walking();
 }
 
@@ -135,7 +136,7 @@ void InSand::walk_by_input()
 		enter_turning();
 		return;
 	}
-	mem_.direction() = right ? DIRECTION_RIGHT : DIRECTION_LEFT;
+	wario_.direction() = right ? DIRECTION_RIGHT : DIRECTION_LEFT;
 	if (front_collision())
 		return;
 	walk_with_velocity(right);
@@ -144,10 +145,10 @@ void InSand::walk_by_input()
 
 void InSand::enter_turning()
 {
-	mem_.wario_state() = WST_SAND_TURNING;
+	wario_.state() = WST_SAND_TURNING;
 	reset_state_counters();
 	flip_dir();
-	animate(TURNING_LOOK, Animation(ADDR_Frameset_14cbe, ADDR_Frameset_14cc5));
+	animate(TURNING_LOOK, Animation(frames::TURNING, frames::TURNING_2));
 }
 
 void InSand::update_turning()

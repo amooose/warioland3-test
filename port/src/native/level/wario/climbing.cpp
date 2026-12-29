@@ -27,13 +27,13 @@ void Climbing::climb_animation()
 
 void Climbing::enter_sliding(uint8_t state)
 {
-	mem_.wario_state() = state;
+	wario_.state() = state;
 	play_sfx(SFX_SLIDE);
-	zero(mem_.sfx_loop_counter(), mem_.wario_state_counter(), mem_.wario_state_cycles(),
-		mem_.is_getting_off_ladder());
-	mem_.jump_vel_table() = 1;
-	if (mem_.power_up_level() >= LEAD_OVERALLS)
-		mem_.is_smash_attacking() = TRUE;
+	zero(sound_.sfx_loop_counter(), wario_.state_counter(), wario_.state_cycles(),
+		wario_.is_getting_off_ladder());
+	wario_.jump_vel_table() = 1;
+	if (progress_.power_up_level() >= LEAD_OVERALLS)
+		wario_.is_smash_attacking() = TRUE;
 	animate(SLIDE);
 }
 
@@ -42,7 +42,7 @@ void Climbing::update_sliding()
 	if (room_transition_check())
 		return;
 	if (!within_reach()) {
-		mem_.is_smash_attacking() = FALSE;
+		wario_.is_smash_attacking() = FALSE;
 		go(FALL);
 		return;
 	}
@@ -60,9 +60,9 @@ void Climbing::update_sliding()
 void Climbing::land()
 {
 	update_pos_y();
-	if (!mem_.is_smash_attacking())
+	if (!wario_.is_smash_attacking())
 		go(STAND);
-	else if (mem_.power_up_level() < SUPER_JUMP_SLAM_OVERALLS)
+	else if (progress_.power_up_level() < SUPER_JUMP_SLAM_OVERALLS)
 		go(GROUND_POUND);
 	else
 		go(GROUND_SHAKE);
@@ -73,10 +73,10 @@ void Climbing::land()
 
 void OnLadder::enter_climbing()
 {
-	mem_.wario_state() = WST_LADDER_CLIMBING;
+	wario_.state() = WST_LADDER_CLIMBING;
 	center_on_ladder();
-	zero(mem_.sfx_loop_counter(), mem_.wario_state_counter(), mem_.wario_state_cycles(), mem_.is_smash_attacking(),
-		mem_.jump_vel_index(), mem_.jump_vel_table(), mem_.is_getting_off_ladder());
+	zero(sound_.sfx_loop_counter(), wario_.state_counter(), wario_.state_cycles(), wario_.is_smash_attacking(),
+		wario_.jump_vel_index(), wario_.jump_vel_table(), wario_.is_getting_off_ladder());
 	stand_collision_box();
 	animate(CLIMBING_LOOK, CLIMB);
 }
@@ -99,7 +99,7 @@ void OnLadder::update_climbing()
 void OnLadder::climb_up()
 {
 	up_collision();
-	if (mem_.jump_collision())
+	if (blocks_state_.jump_collision())
 		return;
 	move_y(-1);
 	if (up_floor_transition() || within_reach())
@@ -112,9 +112,9 @@ void OnLadder::climb_up()
 void OnLadder::climb_down()
 {
 	move_y(1);
-	if ((mem_.camera_config_flags() & CAM_SCROLLING_MASK) >= CAM_TRANSITIONS) {
+	if ((camera_.config_flags() & CAM_SCROLLING_MASK) >= CAM_TRANSITIONS) {
 		const uint8_t floor = floor_for_y_pos();
-		if (mem_.floor() > floor) {
+		if (blocks_state_.floor() > floor) {
 			home::start_floor_transition(gb_, floor, false);
 			return;
 		}
@@ -132,9 +132,9 @@ void OnLadder::climb_down()
 
 void OnLadder::enter_holding()
 {
-	mem_.wario_state() = WST_LADDER_IDLING;
-	zero(mem_.jump_vel_index(), mem_.jump_vel_table(), mem_.wario_state_counter(), mem_.wario_state_cycles(),
-		mem_.is_smash_attacking(), mem_.is_getting_off_ladder());
+	wario_.state() = WST_LADDER_IDLING;
+	zero(wario_.jump_vel_index(), wario_.jump_vel_table(), wario_.state_counter(), wario_.state_cycles(),
+		wario_.is_smash_attacking(), wario_.is_getting_off_ladder());
 	stand_collision_box();
 	animate(CLIMBING_LOOK, HOLD);
 }
@@ -162,12 +162,12 @@ void OnLadder::update_holding()
 bool OnLadder::blocked_beside(bool right)
 {
 	if (right)
-		mem_.collision_box_right() = 16;
+		wario_.collision_box_right() = 16;
 	else
-		mem_.collision_box_left() = static_cast<uint8_t>(-16);
+		wario_.collision_box_left() = static_cast<uint8_t>(-16);
 	const bool blocked = side_collision(right);
-	mem_.collision_box_left() = static_cast<uint8_t>(-9);
-	mem_.collision_box_right() = 9;
+	wario_.collision_box_left() = static_cast<uint8_t>(-9);
+	wario_.collision_box_right() = 9;
 	return blocked;
 }
 
@@ -175,8 +175,8 @@ bool OnLadder::blocked_beside(bool right)
 bool OnLadder::bored()
 {
 	if (!inc_counter())
-		++mem_.wario_state_cycles();
-	return mem_.wario_state_cycles() >= 2;
+		++wario_.state_cycles();
+	return wario_.state_cycles() >= 2;
 }
 
 void OnLadder::update_shaken()
@@ -202,11 +202,11 @@ void OnLadder::update_shaken()
 
 void OnLadder::enter_getting_off()
 {
-	mem_.wario_state() = WST_GETTING_OFF_LADDER;
-	zero(mem_.sfx_loop_counter(), mem_.wario_state_counter(), mem_.wario_state_cycles());
-	mem_.is_getting_off_ladder() = TRUE;
-	mem_.is_intangible() = TRUE;
-	mem_.direction() = held(PAD_RIGHT) ? DIRECTION_RIGHT : DIRECTION_LEFT;
+	wario_.state() = WST_GETTING_OFF_LADDER;
+	zero(sound_.sfx_loop_counter(), wario_.state_counter(), wario_.state_cycles());
+	wario_.is_getting_off_ladder() = TRUE;
+	wario_.is_intangible() = TRUE;
+	wario_.direction() = held(PAD_RIGHT) ? DIRECTION_RIGHT : DIRECTION_LEFT;
 }
 
 void OnLadder::update_getting_off()
@@ -216,24 +216,24 @@ void OnLadder::update_getting_off()
 	look_at_ankles();
 	if (within_reach())
 		return;
-	mem_.is_getting_off_ladder() = FALSE;
-	mem_.is_intangible() = FALSE;
+	wario_.is_getting_off_ladder() = FALSE;
+	wario_.is_intangible() = FALSE;
 	go(FALL);
 }
 
 void OnLadder::enter_scratching()
 {
-	mem_.wario_state() = WST_LADDER_SCRATCHING;
+	wario_.state() = WST_LADDER_SCRATCHING;
 	stand_collision_box();
-	zero(mem_.jump_vel_index(), mem_.jump_vel_table(), mem_.wario_state_counter(), mem_.wario_state_cycles(),
-		mem_.is_getting_off_ladder());
+	zero(wario_.jump_vel_index(), wario_.jump_vel_table(), wario_.state_counter(), wario_.state_cycles(),
+		wario_.is_getting_off_ladder());
 	animate(SCRATCH);
 }
 
 void OnLadder::update_scratching()
 {
 	anim(OAM1);
-	if (mem_.joypad_down() || anim_ended())
+	if (input_.down() || anim_ended())
 		enter_holding();
 }
 
@@ -242,8 +242,8 @@ void OnLadder::update_scratching()
 
 void OnFence::enter_climbing()
 {
-	mem_.wario_state() = WST_FENCE_MOVING_VERTICAL;
-	zero(mem_.sfx_loop_counter(), mem_.wario_state_counter(), mem_.wario_state_cycles(), mem_.is_smash_attacking());
+	wario_.state() = WST_FENCE_MOVING_VERTICAL;
+	zero(sound_.sfx_loop_counter(), wario_.state_counter(), wario_.state_cycles(), wario_.is_smash_attacking());
 	stand_collision_box();
 	animate(CLIMBING_LOOK, CLIMB);
 }
@@ -286,7 +286,7 @@ void OnFence::climb_down()
 // A jumps off, held or (having jumped on with it) pressed again
 bool OnFence::jumped()
 {
-	if (!pressed(PAD_A) && (mem_.jumping_upwards() || !held(PAD_A)))
+	if (!pressed(PAD_A) && (wario_.jumping_upwards() || !held(PAD_A)))
 		return false;
 	go(JUMP);
 	return true;
@@ -294,8 +294,8 @@ bool OnFence::jumped()
 
 void OnFence::enter_holding()
 {
-	mem_.wario_state() = WST_FENCE_IDLING;
-	zero(mem_.wario_state_counter(), mem_.wario_state_cycles(), mem_.is_smash_attacking());
+	wario_.state() = WST_FENCE_IDLING;
+	zero(wario_.state_counter(), wario_.state_cycles(), wario_.is_smash_attacking());
 	stand_collision_box();
 	animate(CLIMBING_LOOK, HOLD);
 }
@@ -313,8 +313,8 @@ void OnFence::update_holding()
 
 void OnFence::enter_crossing()
 {
-	mem_.wario_state() = WST_FENCE_MOVING_HORIZONTAL;
-	zero(mem_.sfx_loop_counter(), mem_.wario_state_counter(), mem_.wario_state_cycles(), mem_.is_smash_attacking());
+	wario_.state() = WST_FENCE_MOVING_HORIZONTAL;
+	zero(sound_.sfx_loop_counter(), wario_.state_counter(), wario_.state_cycles(), wario_.is_smash_attacking());
 	stand_collision_box();
 	const bool right = held(PAD_RIGHT) || (!held(PAD_LEFT) && facing_right());
 	animate(Animation(right ? CROSS_FENCE.right : CROSS_FENCE.left));
@@ -333,7 +333,7 @@ void OnFence::update_crossing()
 		return;
 	if (held(PAD_RIGHT | PAD_LEFT)) {
 		const bool right = held(PAD_RIGHT);
-		mem_.direction() = right ? DIRECTION_RIGHT : DIRECTION_LEFT;
+		wario_.direction() = right ? DIRECTION_RIGHT : DIRECTION_LEFT;
 		if (!front_collision())
 			move_x(right ? 1 : -1);
 	} else if (held(PAD_UP | PAD_DOWN)) {
@@ -345,20 +345,20 @@ void OnFence::update_crossing()
 
 void OnFence::enter_shaken_off()
 {
-	mem_.wario_state() = WST_FENCE_SHAKE_SLIDING;
-	mem_.wario_state_counter() = 0;
-	mem_.auto_move_state() = 0x03;
+	wario_.state() = WST_FENCE_SHAKE_SLIDING;
+	wario_.state_counter() = 0;
+	wario_.auto_move_state() = 0x03;
 	animate(TURNING_LOOK, SHAKEN_OFF);
 }
 
 void OnFence::update_shaken_off()
 {
 	anim(OAM1);
-	if (!mem_.wario_state_counter() && anim_ended()) {
+	if (!wario_.state_counter() && anim_ended()) {
 		animate(FALLING_OFF);
 		inc_counter();
 	}
-	if (!mem_.jump_vel_table())
+	if (!wario_.jump_vel_table())
 		return;
 	home::apply_jump_velocity(gb_);
 	if (!airborne_collision())

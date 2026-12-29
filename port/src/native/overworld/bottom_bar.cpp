@@ -4,6 +4,7 @@
 // it shows the level's best time instead. See overworld.hpp.
 #include "bottom_bar.hpp"
 #include "overworld.hpp"
+#include "../data/overworld/bottom_bar.hpp"
 
 namespace wl3::overworld {
 
@@ -40,10 +41,10 @@ constexpr int PICK_CYCLES = 80;
 
 void BottomBar::handle()
 {
-	if (mem_.wario_map_level() != mem_.map_side_level_id()) {
+	if (map_wario_.map_level() != map_path_.map_side_level_id()) {
 		// Wario left the level: close the bar
-		mem_.unused_2d096() = 0;
-		uint8_t action = mem_.bottom_bar_action();
+		scene_objects_.unused_2d096() = 0;
+		uint8_t action = map_bars_.bottom_bar_action();
 		if (action == BOTBAR_CLOSED)
 			return;
 		if (action == BOTBAR_CLOSING) {
@@ -51,17 +52,17 @@ void BottomBar::handle()
 			return;
 		}
 		start_closing(false);
-		mem_.magnifying_glass_counter() = 0;
+		map_bars_.magnifying_glass_counter() = 0;
 		return;
 	}
-	switch (mem_.bottom_bar_action()) {
+	switch (map_bars_.bottom_bar_action()) {
 	case BOTBAR_CLOSING: close(); return;
 	case BOTBAR_OPENING: open(); return;
 	default: break;
 	}
 	if (!possible())
 		return;
-	switch (mem_.bottom_bar_action()) {
+	switch (map_bars_.bottom_bar_action()) {
 	case BOTBAR_OPENED: handle_opened(); return;
 	case BOTBAR_CLOSED: handle_closed(); return;
 	default: return;
@@ -72,32 +73,32 @@ void BottomBar::handle()
 // a junction), with Wario standing on the map
 bool BottomBar::possible()
 {
-	if (!static_cast<uint8_t>(mem_.ow_level() << 1))
+	if (!static_cast<uint8_t>(progress_.ow_level() << 1))
 		return false;
-	return mem_.scene_step() == 0x05;
+	return map_.scene_step() == 0x05;
 }
 
 // Holding B for 10 frames, with the magnifying glass, opens the bar.
 void BottomBar::handle_closed()
 {
-	if (!mem_.has_magnifying_glass())
+	if (!game_.has_magnifying_glass())
 		return;
-	uint8_t &counter = mem_.magnifying_glass_counter();
-	if (!has_bit(mem_.joypad_down(), B_PAD_B)) {
+	uint8_t &counter = map_bars_.magnifying_glass_counter();
+	if (!has_bit(input_.down(), B_PAD_B)) {
 		counter = 0;
 		return;
 	}
 	++counter;
 	if (counter < 10)
 		return;
-	mem_.bottom_bar_action() = BOTBAR_OPENING;
-	mem_.bottom_bar_state() = 0;
+	map_bars_.bottom_bar_action() = BOTBAR_OPENING;
+	map_bars_.bottom_bar_state() = 0;
 }
 
 // Letting go of B closes it.
 void BottomBar::handle_opened()
 {
-	if (has_bit(mem_.joypad_down(), B_PAD_B))
+	if (has_bit(input_.down(), B_PAD_B))
 		return;
 	start_closing(true);
 }
@@ -105,34 +106,34 @@ void BottomBar::handle_opened()
 void BottomBar::start_closing(bool clear_open_flag)
 {
 	if (clear_open_flag)
-		clear_bit(mem_.bottom_bar_flags(), FLAG_OPEN);
-	mem_.bottom_bar_action() = BOTBAR_CLOSING;
-	mem_.bottom_bar_state() = 0;
+		clear_bit(map_bars_.bottom_bar_flags(), FLAG_OPEN);
+	map_bars_.bottom_bar_action() = BOTBAR_CLOSING;
+	map_bars_.bottom_bar_state() = 0;
 }
 
 // HandleBottomBar.OpenBottomBar
 void BottomBar::open()
 {
-	if (!has_bit(mem_.joypad_down(), B_PAD_B)) {
+	if (!has_bit(input_.down(), B_PAD_B)) {
 		start_closing(true);
 		return;
 	}
-	uint8_t &state = mem_.bottom_bar_state();
+	uint8_t &state = map_bars_.bottom_bar_state();
 	switch (state) {
 	case 0: // .InitBar
-		set_bit(mem_.bottom_bar_flags(), FLAG_OPEN);
-		mem_.hdma() = 0;
-		mem_.queued_vdma() = 0;
+		set_bit(map_bars_.bottom_bar_flags(), FLAG_OPEN);
+		vblank_.hdma() = 0;
+		vblank_.queued_vdma() = 0;
 		++state;
 		return;
 	case 1: { // .OpenWindow
-		uint8_t &wy = mem_.wy();
+		uint8_t &wy = screen_.wy();
 		if (wy > OPEN_WY) {
 			wy -= WINDOW_STEP;
 			return;
 		}
 		wy = OPEN_WY;
-		mem_.magnifying_glass_counter() = 0;
+		map_bars_.magnifying_glass_counter() = 0;
 		++state;
 		return;
 	}
@@ -140,9 +141,9 @@ void BottomBar::open()
 		show_next_treasure();
 		return;
 	case 3: { // .SetBottomBarAsOpen
-		mem_.bottom_bar_action() = BOTBAR_OPENED;
+		map_bars_.bottom_bar_action() = BOTBAR_OPENED;
 		state = 0;
-		uint8_t &flags = mem_.bottom_bar_flags();
+		uint8_t &flags = map_bars_.bottom_bar_flags();
 		if (has_bit(flags, FLAG_ALL_TREASURES))
 			set_bit(flags, FLAG_8_COIN);
 		return;
@@ -157,13 +158,13 @@ void BottomBar::open()
 // level's treasures, picked at random among those not shown
 void BottomBar::show_next_treasure()
 {
-	uint8_t &counter = mem_.magnifying_glass_counter();
+	uint8_t &counter = map_bars_.magnifying_glass_counter();
 	++counter;
 	if (counter < 3)
 		return;
 	counter = 0;
 
-	uint8_t &flags = mem_.bottom_bar_flags();
+	uint8_t &flags = map_bars_.bottom_bar_flags();
 	uint8_t bit;
 	for (;;) {
 		// rl c, (DIV & $0f) + 1 times from a set carry: the bit goes round
@@ -178,16 +179,16 @@ void BottomBar::show_next_treasure()
 	}
 	flags |= bit;
 	if ((flags & ALL_SHOWN) == ALL_SHOWN)
-		++mem_.bottom_bar_state();
+		++map_bars_.bottom_bar_state();
 }
 
 // HandleBottomBar.CloseBottomBar
 void BottomBar::close()
 {
-	uint8_t &state = mem_.bottom_bar_state();
+	uint8_t &state = map_bars_.bottom_bar_state();
 	switch (state) {
 	case 0: { // .CloseWindow
-		uint8_t &wy = mem_.wy();
+		uint8_t &wy = screen_.wy();
 		if (wy < CLOSED_WY) {
 			wy += WINDOW_STEP;
 			return;
@@ -197,13 +198,13 @@ void BottomBar::close()
 		return;
 	}
 	case 1: { // .DeinitBar
-		uint8_t &flags = mem_.bottom_bar_flags();
+		uint8_t &flags = map_bars_.bottom_bar_flags();
 		flags &= 1 << FLAG_ALL_TREASURES;
-		mem_.compass_obj_state() = 0;
-		mem_.compass_obj_script_var() = 0;
-		mem_.bottom_bar_action() = BOTBAR_CLOSED;
+		scene_objects_.compass_obj_state() = 0;
+		scene_objects_.compass_obj_script_var() = 0;
+		map_bars_.bottom_bar_action() = BOTBAR_CLOSED;
 		state = 0;
-		mem_.magnifying_glass_counter() = 0;
+		map_bars_.magnifying_glass_counter() = 0;
 		return;
 	}
 	default:
@@ -217,16 +218,16 @@ void BottomBar::close()
 
 void BottomBar::draw()
 {
-	if (has_bit(mem_.game_mode_flags(), MODE_TIME_ATTACK_F)) {
+	if (has_bit(progress_.game_mode_flags(), MODE_TIME_ATTACK_F)) {
 		draw_best_time(); // Func_82997
 		return;
 	}
 	// the four treasures, as the grey, red, green and blue ones, or as a
 	// blank when not shown
-	const uint8_t pals[4] = {mem_.level_grey_treasure_pal(), mem_.level_red_treasure_pal(),
-		mem_.level_green_treasure_pal(), mem_.level_blue_treasure_pal()};
+	const uint8_t pals[4] = {collection_.level_grey_treasure_pal(), collection_.level_red_treasure_pal(),
+		collection_.level_green_treasure_pal(), collection_.level_blue_treasure_pal()};
 	for (int i = 0; i < 4; i++) {
-		bool shown = has_bit(mem_.bottom_bar_flags(), i);
+		bool shown = has_bit(map_bars_.bottom_bar_flags(), i);
 		uint8_t x = static_cast<uint8_t>(0x20 + i * 0x1c);
 		if (shown)
 			load_sprite(LOW_ROW, x, static_cast<uint8_t>(i), pals[i]);
@@ -241,8 +242,8 @@ void BottomBar::draw()
 // and the 8 coin as the treasures have them
 void BottomBar::draw_best_time()
 {
-	uint8_t hi = mem_.time_attack_score_hi();
-	uint8_t lo = mem_.time_attack_score_lo();
+	uint8_t hi = progress_.time_attack_score_hi();
+	uint8_t lo = progress_.time_attack_score_lo();
 	load_sprite(HIGH_ROW, 0x50, static_cast<uint8_t>((hi >> 4) + DIGIT_TILES), 0x00);
 	load_sprite(HIGH_ROW, 0x58, static_cast<uint8_t>((hi & 0x0f) + DIGIT_TILES), 0x00);
 	load_sprite(HIGH_ROW, 0x68, static_cast<uint8_t>((lo >> 4) + DIGIT_TILES), 0x00);
@@ -255,37 +256,37 @@ void BottomBar::draw_best_time()
 // while the bar is open, and crossed out off the levels
 void BottomBar::draw_button_prompt()
 {
-	if (!mem_.has_magnifying_glass())
+	if (!game_.has_magnifying_glass())
 		return;
 	uint8_t frame = 0x04;
-	if (!static_cast<uint8_t>(mem_.ow_level() << 1))
+	if (!static_cast<uint8_t>(progress_.ow_level() << 1))
 		frame = 0x06;
-	else if (has_bit(mem_.bottom_bar_flags(), FLAG_OPEN))
+	else if (has_bit(map_bars_.bottom_bar_flags(), FLAG_OPEN))
 		frame = 0x05;
-	mem_.cur_sprite_frame() = frame;
-	mem_.cur_sprite_y_coord() = static_cast<uint8_t>(mem_.wy() + 0x10);
-	mem_.cur_sprite_x_coord() = static_cast<uint8_t>(mem_.wx() + 0x10);
-	mem_.cur_sprite_attributes() = 0x00;
-	load_sprite_got_params(BANK_OAM_aa580, ADDR_OAM_aa580);
+	sprites_state_.cur_sprite_frame() = frame;
+	sprites_state_.cur_sprite_y_coord() = static_cast<uint8_t>(screen_.wy() + 0x10);
+	sprites_state_.cur_sprite_x_coord() = static_cast<uint8_t>(screen_.wx() + 0x10);
+	sprites_state_.cur_sprite_attributes() = 0x00;
+	load_sprite_got_params(sprites::DRAW_BUTTON_PROMPT.bank, sprites::DRAW_BUTTON_PROMPT.addr);
 }
 
 // DrawBottomBar8Coin: the spinning 8 coin, once every treasure is shown.
 void BottomBar::draw_8_coin()
 {
-	if (!has_bit(mem_.bottom_bar_flags(), FLAG_8_COIN))
+	if (!has_bit(map_bars_.bottom_bar_flags(), FLAG_8_COIN))
 		return;
-	home::update_ow_animation(gb_, BANK_Frameset_aa2fb, mem_.bar_coin(), ADDR_Frameset_aa2fb);
-	load_sprite(LOW_ROW, 0x90, mem_.bar_coin().frame(), 0x00);
+	home::update_ow_animation(gb_, frames::DRAW_8_COIN.bank, scene_objects_.bar_coin(), frames::DRAW_8_COIN.addr);
+	load_sprite(LOW_ROW, 0x90, scene_objects_.bar_coin().frame(), 0x00);
 }
 
 // LoadSpriteInsideWindow: a sprite at (x, y) in the window
 void BottomBar::load_sprite(uint8_t y, uint8_t x, uint8_t frame, uint8_t attributes)
 {
-	mem_.cur_sprite_y_coord() = static_cast<uint8_t>(mem_.wy() + y);
-	mem_.cur_sprite_x_coord() = static_cast<uint8_t>(mem_.wx() + x);
-	mem_.cur_sprite_frame() = frame;
-	mem_.cur_sprite_attributes() = attributes;
-	load_sprite_got_params(BANK_OAM_aa0cf, ADDR_OAM_aa0cf);
+	sprites_state_.cur_sprite_y_coord() = static_cast<uint8_t>(screen_.wy() + y);
+	sprites_state_.cur_sprite_x_coord() = static_cast<uint8_t>(screen_.wx() + x);
+	sprites_state_.cur_sprite_frame() = frame;
+	sprites_state_.cur_sprite_attributes() = attributes;
+	load_sprite_got_params(sprites::LOAD_SPRITE.bank, sprites::LOAD_SPRITE.addr);
 }
 
 void BottomBar::load_sprite_got_params(uint8_t bank, uint16_t oam)

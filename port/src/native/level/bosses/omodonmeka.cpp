@@ -4,32 +4,11 @@
 // swallows Wario and hands him to it, and the Omodon itself, which drops
 // onto the ground as a block. See object.hpp.
 #include "../object_engine/shared_states.hpp"
+#include "../../data/level/bosses/omodonmeka.hpp"
 
 namespace wl3::level {
 
 namespace {
-
-
-constexpr uint16_t GOT_ON = ADDR_OmodonmekaFunc__Func_42199;
-constexpr uint16_t UPDATE = ADDR_OmodonmekaFunc__Func_42218;
-constexpr uint16_t CARRY_WAIT = ADDR_OmodonmekaFunc__Func_42261;
-constexpr uint16_t CARRY_UP = ADDR_OmodonmekaFunc__Func_42291;
-constexpr uint16_t CARRY_HOVER = ADDR_OmodonmekaFunc__Func_422fc;
-constexpr uint16_t HOVER = ADDR_OmodonmekaFunc__Func_42321;
-constexpr uint16_t MOUTH_OPEN = ADDR_OmodonmekaFunc__Func_42369;
-constexpr uint16_t FALL_BACK = ADDR_OmodonmekaFunc__Func_423e1;
-constexpr uint16_t RISE_BACK = ADDR_OmodonmekaFunc__Func_42420;
-constexpr uint16_t START_HOVER = ADDR_OmodonmekaFunc__Func_42432;
-constexpr uint16_t KNOCKED = ADDR_OmodonmekaFunc__Func_4244c;
-
-constexpr uint16_t WAIT_STEP = ADDR_OmodonmekaWithOmodonFunc__Func_42535;
-constexpr uint16_t STEPPED = ADDR_OmodonmekaWithOmodonFunc__Func_42554;
-constexpr uint16_t SWALLOW = ADDR_OmodonmekaWithOmodonFunc__Func_42559;
-constexpr uint16_t HAND_OVER = ADDR_OmodonmekaWithOmodonFunc__Func_4256c;
-constexpr uint16_t RISE = ADDR_OmodonmekaWithOmodonFunc__Func_426ee;
-constexpr uint16_t OWO_KNOCKED = ADDR_OmodonmekaWithOmodonFunc__Func_42714;
-
-constexpr uint16_t OMODON_UPDATE = ADDR_Func_4279c__Func_427a9;
 
 // .asm_42249's jumptable, by the substate's low nybble
 constexpr uint16_t HANDLERS[] = {
@@ -87,8 +66,8 @@ void Omodonmeka::start()
 	substate() &= ~OBJSUBFLAG_UNINITIALISED;
 	set_sides(-13, -3);
 	set_bottom(-7);
-	var1() = mem_.cur_obj_y().lo();
-	var2() = mem_.cur_obj_y().hi();
+	var1() = object_.y().lo();
+	var2() = object_.y().hi();
 	run(START_HOVER);
 }
 
@@ -106,9 +85,9 @@ void Omodonmeka::dispatch()
 void Omodonmeka::got_on()
 {
 	state() = 0;
-	set_frameset(ADDR_Frameset_68f14);
+	set_frameset(frames::GOT_ON);
 	uint8_t e, d;
-	if (mem_.transformation() == TRANSFORMATION_FLAT_WARIO) {
+	if (wario_.transformation() == TRANSFORMATION_FLAT_WARIO) {
 		state_duration() = 24;
 		e = 0x07;
 		d = 0x07;
@@ -116,10 +95,10 @@ void Omodonmeka::got_on()
 		e = 0x05;
 		d = 0x1a;
 	}
-	uint16_t wario_y = mem_.wario_y();
+	uint16_t wario_y = wario_.y();
 	y() = static_cast<uint16_t>(wario_y - d);
 	uint16_t wario_x = static_cast<uint16_t>(x() - 8);
-	mem_.wario_x() = wario_x;
+	wario_.x() = wario_x;
 	set_substate(0xf0, e);
 	set_bottom(-7);
 	dispatch();
@@ -130,7 +109,7 @@ void Omodonmeka::knocked(uint16_t routine)
 	set_update(routine);
 	var3() = 0;
 	var2() = 2;
-	set_frameset(ADDR_Frameset_68f3d);
+	set_frameset(frames::KNOCKED);
 	no_actions();
 	state() = OBJSTATE_3A;
 }
@@ -163,7 +142,7 @@ bool Omodonmeka::hit(uint8_t s)
 bool Omodonmeka::auto_move_over()
 {
 	no_actions();
-	if (mem_.auto_move_state())
+	if (wario_.auto_move_state())
 		return false;
 	state() = OBJSTATE_LAND;
 	return true;
@@ -172,20 +151,20 @@ bool Omodonmeka::auto_move_over()
 // its y position at the given offset above Wario's
 void Omodonmeka::wario_above(uint8_t offset)
 {
-	uint16_t wario_y = mem_.wario_y();
+	uint16_t wario_y = wario_.y();
 	y() = static_cast<uint16_t>(wario_y - offset);
 }
 
 // back at its starting position (var1/var2)
 bool Omodonmeka::at_start() const
 {
-	return mem_.cur_obj_y().hi() == var2() && mem_.cur_obj_y().lo() == var1();
+	return object_.y().hi() == var2() && object_.y().lo() == var1();
 }
 
 // Wario's within $28 pixels across (dx: its distance)
 bool Omodonmeka::wario_near(uint8_t &dx)
 {
-	dx = static_cast<uint8_t>(static_cast<uint8_t>(screen_x() + 0x22) - static_cast<uint8_t>(mem_.wario_screen_x_pos() + 0x2a));
+	dx = static_cast<uint8_t>(static_cast<uint8_t>(screen_x() + 0x22) - static_cast<uint8_t>(wario_.screen_x_pos() + 0x2a));
 	return dx < 0x28 || dx >= 0xd8;
 }
 
@@ -208,7 +187,7 @@ void Omodonmeka::run(uint16_t handler)
 		set_substate(0xf0, 0x04);
 		var3() = 0;
 		var2() = 0;
-		set_frameset(ADDR_Frameset_68f34);
+		set_frameset(frames::RUN);
 		dispatch();
 		return;
 	}
@@ -232,10 +211,10 @@ void Omodonmeka::run(uint16_t handler)
 		if (stop) {
 			set_substate(0xf0, 0x06);
 			var3() = 0;
-			set_frameset(ADDR_Frameset_68f14);
+			set_frameset(frames::GOT_ON);
 			return;
 		}
-		if (!(mem_.global_counter() & 0x07))
+		if (!(game_.global_counter() & 0x07))
 			play_sfx(SFX_087);
 		move_wario_up(0x01);
 		home::handle_upwards_floor_transition(gb_);
@@ -245,38 +224,38 @@ void Omodonmeka::run(uint16_t handler)
 	case CARRY_HOVER: {
 		if (auto_move_over())
 			return;
-		apply_y_movement_loop(ADDR_Data_604c0);
+		apply_y_movement_loop(moves::RUN);
 		uint16_t wario_y = static_cast<uint16_t>(y() + 0x1a);
-		mem_.wario_y() = wario_y;
+		wario_.y() = wario_y;
 		return;
 	}
 	case HOVER: { // opens its mouth when Wario's close and above
-		apply_y_movement_loop(ADDR_Data_604c0);
+		apply_y_movement_loop(moves::RUN);
 		if (!(flags() & OBJFLAG_ON_SCREEN))
 			return;
-		if (mem_.transformation() == TRANSFORMATION_PUFFY_WARIO)
+		if (wario_.transformation() == TRANSFORMATION_PUFFY_WARIO)
 			return;
 		uint8_t dx;
 		if (!wario_near(dx))
 			return;
 		if (!above_wario())
 			return;
-		set_frameset(ADDR_Frameset_68f1d);
+		set_frameset(frames::RUN_HOVER);
 		set_substate(0xf0, 0x08);
 		play_sfx(SFX_08C);
 		return;
 	}
 	case MOUTH_OPEN: { // closes it when Wario moves away, or swallows him
-		if (!(mem_.global_counter() & 0x1f))
+		if (!(game_.global_counter() & 0x1f))
 			play_sfx(SFX_08C);
-		apply_y_movement_loop(ADDR_Data_604c0);
+		apply_y_movement_loop(moves::RUN);
 		uint8_t dx;
 		if (wario_near(dx)) {
 			bool above = above_wario();
 			if (dx < 0x10 || dx >= 0xf0) {
 				if (!above)
 					return;
-				set_frameset(ADDR_Frameset_68f2b);
+				set_frameset(frames::RUN_MOUTH_OPEN);
 				set_substate(0xf0, 0x02);
 				var3() = 0;
 				set_bottom(0);
@@ -287,18 +266,18 @@ void Omodonmeka::run(uint16_t handler)
 				return;
 		}
 		set_substate(0xf0, 0x01);
-		set_frameset(ADDR_Frameset_68f0b);
+		set_frameset(frames::RUN_MOUTH_OPEN_2);
 		return;
 	}
 	case FALL_BACK: // falls back to the ground
-		apply_y_movement(ADDR_Data_60500);
+		apply_y_movement(moves::RUN_FALL_BACK);
 		look_at(y(), x());
 		if (!landing_floor())
 			return;
 		stand_on_floor();
 		set_interaction(OBJ_INTERACTION_01);
 		set_bottom(-7);
-		set_frameset(ADDR_Frameset_68f14);
+		set_frameset(frames::GOT_ON);
 		set_substate(0xf0, 0x03);
 		return;
 	case RISE_BACK: // rises back to its starting position
@@ -311,14 +290,14 @@ void Omodonmeka::run(uint16_t handler)
 	case START_HOVER:
 		set_substate(OBJSUBFLAGS_MASK, 0x1);
 		var3() = 0;
-		set_frameset(ADDR_Frameset_68f0b);
+		set_frameset(frames::RUN_MOUTH_OPEN_2);
 		set_interaction(OBJ_INTERACTION_OMODONMEKA);
 		return;
 	case KNOCKED:
 		no_actions();
-		apply_y_movement(ADDR_Data_604e0);
-		apply_x_movement_loop(ADDR_Data_60650);
-		if (mem_.transformation() != TRANSFORMATION_FLAT_WARIO)
+		apply_y_movement(moves::RUN_KNOCKED);
+		apply_x_movement_loop(moves::RUN_KNOCKED_2);
+		if (wario_.transformation() != TRANSFORMATION_FLAT_WARIO)
 			return;
 		if (!at_start())
 			return;
@@ -335,7 +314,7 @@ void Omodonmeka::run(uint16_t handler)
 void Omodonmeka::with_omodon_start(uint16_t omodon)
 {
 	flags() &= ~OBJFLAG_INVISIBLE;
-	set_update(ADDR_OmodonmekaWithOmodonFunc);
+	set_update(rom::OMODONMEKA_WITH_OMODON_FUNC);
 	substate() &= ~OBJSUBFLAG_UNINITIALISED;
 	set_sides(-13, -3);
 	set_bottom(-7);
@@ -344,7 +323,7 @@ void Omodonmeka::with_omodon_start(uint16_t omodon)
 		return;
 	}
 	create_object_at_offset(omodon);
-	set_frameset(ADDR_Frameset_68f14);
+	set_frameset(frames::GOT_ON);
 	state_duration() = 0;
 	var3() = 0;
 	run_owo(WAIT_STEP);
@@ -367,7 +346,7 @@ void Omodonmeka::with_omodon()
 	state() = OBJSTATE_3A;
 	var3() = 0;
 	var2() = 0;
-	set_frameset(ADDR_Frameset_68f34);
+	set_frameset(frames::RUN);
 	state_duration() = 2;
 	set_update(OWO_KNOCKED);
 	run_owo(OWO_KNOCKED);
@@ -376,7 +355,7 @@ void Omodonmeka::with_omodon()
 void Omodonmeka::swallow()
 {
 	set_substate(OBJSUBFLAGS_MASK, 0x3);
-	set_frameset(ADDR_Frameset_68f2b);
+	set_frameset(frames::RUN_MOUTH_OPEN);
 	state_duration() = 40;
 }
 
@@ -384,20 +363,20 @@ void Omodonmeka::swallow()
 // own (the one that spawned it), if any
 ObjectSlot Omodonmeka::find(uint8_t mask, uint8_t want) const
 {
-	uint8_t lo = mem_.cur_obj_map_spot_lo(), hi = mem_.cur_obj_map_spot_hi();
-	return mem_.find_object([&](ObjectSlot o) { return (o.flags() & mask) == want && o.map_spot_lo() == lo && o.map_spot_hi() == hi; });
+	uint8_t lo = object_.map_spot_lo(), hi = object_.map_spot_hi();
+	return object_.find([&](ObjectSlot o) { return (o.flags() & mask) == want && o.map_spot_lo() == lo && o.map_spot_hi() == hi; });
 }
 
 void Omodonmeka::run_owo(uint16_t handler)
 {
 	switch (handler) {
 	case WAIT_STEP: // waits for Wario to step on it
-		if (mem_.transformation() == TRANSFORMATION_FLAT_WARIO) {
+		if (wario_.transformation() == TRANSFORMATION_FLAT_WARIO) {
 			bob();
 			return;
 		}
 		set_substate(OBJSUBFLAGS_MASK, 0x2);
-		set_frameset(ADDR_Frameset_68f26);
+		set_frameset(frames::OWO);
 		state_duration() = 60;
 		flags() &= ~OBJFLAG_STEPPED;
 		return;
@@ -423,7 +402,7 @@ void Omodonmeka::run_owo(uint16_t handler)
 		if (!count_down())
 			return;
 		set_substate(0xf0, 0x04);
-		set_frameset(ADDR_Frameset_68f14);
+		set_frameset(frames::GOT_ON);
 		state_duration() = 50;
 		ObjectSlot omodon = find(0x41, 0x41);
 		if (!omodon)
@@ -440,7 +419,7 @@ void Omodonmeka::run_owo(uint16_t handler)
 	}
 	case RISE: { // rises, carrying Wario if he's on it
 		if (flags() & OBJFLAG_STEPPED) {
-			if (mem_.global_counter() & 1)
+			if (game_.global_counter() & 1)
 				return;
 			move_wario_up(0x01);
 			home::handle_upwards_floor_transition(gb_);
@@ -455,8 +434,8 @@ void Omodonmeka::run_owo(uint16_t handler)
 	}
 	case OWO_KNOCKED:
 		no_actions();
-		apply_y_movement(ADDR_Data_604e0);
-		apply_x_movement_loop(ADDR_Data_60650);
+		apply_y_movement(moves::RUN_KNOCKED);
+		apply_x_movement_loop(moves::RUN_KNOCKED_2);
 		return;
 	default:
 		impossible(gb_);
@@ -468,10 +447,10 @@ void Omodonmeka::run_owo(uint16_t handler)
 void Omodonmeka::bob()
 {
 	uint8_t i = var3();
-	uint8_t a = mem_[static_cast<uint16_t>((ADDR_Data_40000 & 0xff00) | static_cast<uint8_t>(i + ADDR_Data_40000))];
+	uint8_t a = mem_[static_cast<uint16_t>((tables::BOB & 0xff00) | static_cast<uint8_t>(i + tables::BOB))];
 	if (a == 0x80) {
-		uint8_t c = static_cast<uint8_t>(static_cast<uint8_t>(i + ADDR_Data_40000) - 0x3f);
-		a = mem_[static_cast<uint16_t>((ADDR_Data_40000 & 0xff00) | c)];
+		uint8_t c = static_cast<uint8_t>(static_cast<uint8_t>(i + tables::BOB) - 0x3f);
+		a = mem_[static_cast<uint16_t>((tables::BOB & 0xff00) | c)];
 		var3() = 1;
 		--state_duration();
 	} else {
@@ -490,7 +469,7 @@ void Omodonmeka::block()
 		return;
 	if (!count_down())
 		return;
-	set_frameset(ADDR_Frameset_68f50);
+	set_frameset(frames::BLOCK);
 }
 
 void Omodonmeka::omodon_start()
@@ -526,26 +505,26 @@ void Omodonmeka::omodon()
 			--state_duration();
 			return;
 		}
-		if ((flags() & OBJFLAG_STEPPED) && (mem_.global_counter() & 1))
+		if ((flags() & OBJFLAG_STEPPED) && (game_.global_counter() & 1))
 			return;
 		if (!count_down()) {
 			move_up();
 			return;
 		}
-		set_frameset(ADDR_Frameset_68f50);
+		set_frameset(frames::BLOCK);
 		state() = 0;
 		var3() = 0;
 		set_bottom(11);
 		return;
 	case 0x2e: { // falls, and shakes the ground when it lands
-		apply_y_movement(ADDR_Data_605e0);
+		apply_y_movement(moves::OMODON);
 		look_at(y() + 0x0f, x());
 		if (!landing_floor())
 			return;
-		y() = static_cast<uint16_t>(mem_.pos_y() - 0x0f);
+		y() = static_cast<uint16_t>(blocks_state_.pos_y() - 0x0f);
 		play_sfx(SFX_063);
 		ground_shake(0x18);
-		set_frameset(ADDR_Frameset_68f45);
+		set_frameset(frames::OMODON);
 		omodon_land();
 		return;
 	}
@@ -553,14 +532,14 @@ void Omodonmeka::omodon()
 		block();
 		return;
 	case 0x2a: // .Func_4284d
-		set_frameset(ADDR_Frameset_68f45);
+		set_frameset(frames::OMODON);
 		state_duration() = 20;
 		state() = OBJSTATE_5A;
 		look_above_wario();
 		return;
 	case 0x5a: // .Func_4286b
 		if (state_duration() == 20) {
-			if (mem_.auto_move_state()) {
+			if (wario_.auto_move_state()) {
 				move_down_fast();
 				return;
 			}
@@ -581,7 +560,7 @@ void Omodonmeka::omodon()
 void Omodonmeka::omodon_idle()
 {
 	flags() |= OBJFLAG_NO_COLLISION;
-	if (mem_.transformation() == TRANSFORMATION_FLAT_WARIO) {
+	if (wario_.transformation() == TRANSFORMATION_FLAT_WARIO) {
 		bob();
 		owner_stepped();
 		flags() &= ~OBJFLAG_STEPPED;
@@ -594,10 +573,10 @@ void Omodonmeka::omodon_fall()
 {
 	state() = OBJSTATE_SPECIAL_2;
 	var3() = 0;
-	set_frameset(ADDR_Frameset_68f42);
+	set_frameset(frames::OMODON_FALL);
 	set_interaction(OBJ_INTERACTION_OMODON);
-	++mem_.cur_obj_coll_box_left();
-	--mem_.cur_obj_coll_box_right();
+	++object_.coll_box_left();
+	--object_.coll_box_right();
 }
 
 // passes being stepped on to the Omodonmeka it rides; falls if that's

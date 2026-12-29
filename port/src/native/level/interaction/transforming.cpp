@@ -18,7 +18,7 @@ namespace wl3::level {
 // If he resists it, the object is just an enemy to him
 bool Interactions::can_become(uint8_t transformation)
 {
-	if (mem_.invincible_counter())
+	if (wario_.invincible_counter())
 		return false;
 	if (resists(transformation)) {
 		touch_enemy();
@@ -29,7 +29,7 @@ bool Interactions::can_become(uint8_t transformation)
 
 void Interactions::transform(uint8_t transformation, uint8_t touch, uint8_t spike_reaction)
 {
-	mem_.transformation() = transformation;
+	wario_.transformation() = transformation;
 	touch_states(touch, spike_reaction);
 }
 
@@ -37,7 +37,7 @@ void Interactions::transform(uint8_t transformation, uint8_t touch, uint8_t spik
 void Interactions::transform_vulnerable(uint8_t transformation)
 {
 	transform(transformation, TOUCH_BUMP, 0x01);
-	mem_.sting_touch_state() = TOUCH_VULNERABLE;
+	wario_.sting_touch_state() = TOUCH_VULNERABLE;
 }
 
 // -- Fire and electricity ---------------------------------------------------
@@ -45,15 +45,15 @@ void Interactions::transform_vulnerable(uint8_t transformation)
 void Interactions::set_on_fire()
 {
 	set_action(OBJACTION_06);
-	if (mem_.invincible_counter())
+	if (wario_.invincible_counter())
 		return;
 	if (is_lasting()) {
 		touch_enemy();
 		return;
 	}
 	transform(TRANSFORMATION_HOT_WARIO, TOUCH_BUMP, 0x02);
-	mem_.transformation_progress() = 1;
-	mem_.transformation_duration() = HOT_WARIO_DURATION;
+	wario_.transformation_progress() = 1;
+	wario_.transformation_duration() = HOT_WARIO_DURATION;
 	home::update_level_music(gb_);
 	wario::OnFire(gb_).catch_fire();
 }
@@ -70,7 +70,7 @@ void Interactions::touch_fire_bot()
 
 void Interactions::light_torch()
 {
-	if (mem_.transformation() == TRANSFORMATION_HOT_WARIO)
+	if (wario_.transformation() == TRANSFORMATION_HOT_WARIO)
 		set_action(OBJACTION_0E);
 }
 
@@ -78,9 +78,9 @@ void Interactions::electrify()
 {
 	add_side();
 	set_action(OBJACTION_06);
-	if (mem_.invincible_counter() || resists(TRANSFORMATION_ELECTRIC))
+	if (wario_.invincible_counter() || resists(TRANSFORMATION_ELECTRIC))
 		return;
-	mem_.direction() = from(INTERACTION_RIGHT) ? DIRECTION_LEFT : DIRECTION_RIGHT;
+	wario_.direction() = from(INTERACTION_RIGHT) ? DIRECTION_LEFT : DIRECTION_RIGHT;
 	transform(TRANSFORMATION_ELECTRIC, TOUCH_VANISH, 0x01);
 	wario::Electric(gb_).enter_start();
 }
@@ -89,7 +89,7 @@ void Interactions::electrify()
 void Interactions::wash_off()
 {
 	set_action(OBJACTION_06);
-	if (mem_.transformation())
+	if (wario_.transformation())
 		home::recover_from_transformation(gb_);
 	else
 		keep_looking();
@@ -99,8 +99,8 @@ void Interactions::wash_off()
 
 void Interactions::make_fat()
 {
-	const bool crouching = mem_.is_crouching();
-	if (mem_.invincible_counter() && !crouching)
+	const bool crouching = wario_.is_crouching();
+	if (wario_.invincible_counter() && !crouching)
 		return;
 	if (crouching || resists(TRANSFORMATION_FAT_WARIO)) {
 		set_action(OBJACTION_0D);
@@ -108,14 +108,14 @@ void Interactions::make_fat()
 	}
 	set_action(OBJACTION_07);
 	transform(TRANSFORMATION_FAT_WARIO, TOUCH_BUMP, 0x02);
-	mem_.transformation_duration() = FAT_WARIO_DURATION;
+	wario_.transformation_duration() = FAT_WARIO_DURATION;
 	wario::Fat(gb_).enter_eating();
 }
 
 void Interactions::make_invisible()
 {
 	set_action(OBJACTION_07);
-	if (!mem_.invincible_counter() && !resists(TRANSFORMATION_INVISIBLE_WARIO))
+	if (!wario_.invincible_counter() && !resists(TRANSFORMATION_INVISIBLE_WARIO))
 		go(TURN_INVISIBLE);
 }
 
@@ -123,11 +123,11 @@ void Interactions::make_invisible()
 
 void Interactions::make_zombie()
 {
-	if (!mem_.invincible_counter() && mem_.transformation() == TRANSFORMATION_ZOMBIE_WARIO) {
+	if (!wario_.invincible_counter() && wario_.transformation() == TRANSFORMATION_ZOMBIE_WARIO) {
 		vanish_object();
 		return;
 	}
-	if (mem_.invincible_counter() || is_lasting()) {
+	if (wario_.invincible_counter() || is_lasting()) {
 		set_action(OBJACTION_0D);
 		return;
 	}
@@ -139,12 +139,12 @@ void Interactions::make_zombie()
 
 void Interactions::make_vampire()
 {
-	if (mem_.invincible_counter() || is_lasting())
+	if (wario_.invincible_counter() || is_lasting())
 		return;
 	set_action(OBJACTION_06);
-	mem_.transformation() = TRANSFORMATION_VAMPIRE_WARIO;
+	wario_.transformation() = TRANSFORMATION_VAMPIRE_WARIO;
 	look_at_ankles(); // light would end it at once
-	if (mem_.transformation() == TRANSFORMATION_VAMPIRE_WARIO)
+	if (wario_.transformation() == TRANSFORMATION_VAMPIRE_WARIO)
 		go(BECOME_VAMPIRE);
 }
 
@@ -152,7 +152,7 @@ void Interactions::make_vampire()
 
 void Interactions::put_in_bubble()
 {
-	if (mem_.invincible_counter() || is_lasting())
+	if (wario_.invincible_counter() || is_lasting())
 		return;
 	set_action(OBJACTION_07);
 	transform(TRANSFORMATION_BUBBLE, TOUCH_BUMP, 0x01);
@@ -161,7 +161,7 @@ void Interactions::put_in_bubble()
 
 void Interactions::freeze()
 {
-	if (mem_.invincible_counter() || is_lasting() || !room_to_stand())
+	if (wario_.invincible_counter() || is_lasting() || !room_to_stand())
 		return;
 	set_action(OBJACTION_07);
 	play_sfx(SFX_028);
@@ -171,13 +171,13 @@ void Interactions::freeze()
 
 void Interactions::make_snowman()
 {
-	if (mem_.invincible_counter() || is_lasting()) {
+	if (wario_.invincible_counter() || is_lasting()) {
 		set_action(OBJACTION_0D);
 		return;
 	}
 	set_action(OBJACTION_07);
 	transform(TRANSFORMATION_SNOWMAN_WARIO, TOUCH_ATTACK, 0x02);
-	mem_.transformation_progress() = 0;
+	wario_.transformation_progress() = 0;
 	go(BECOME_SNOWMAN);
 }
 
@@ -190,7 +190,7 @@ void Interactions::wrap_in_string()
 		return;
 	}
 	set_action(OBJACTION_06);
-	if (mem_.invincible_counter())
+	if (wario_.invincible_counter())
 		return;
 	if (is_lasting()) {
 		touch_side();
@@ -198,7 +198,7 @@ void Interactions::wrap_in_string()
 	}
 	face_away();
 	transform(TRANSFORMATION_BALL_O_STRING_WARIO, TOUCH_ATTACK, 0x01);
-	mem_.transformation_progress() = 0;
+	wario_.transformation_progress() = 0;
 	wario::BallOfString(gb_).enter_wrapping();
 }
 
@@ -226,7 +226,7 @@ void Interactions::blow_up()
 {
 	if (!can_become(TRANSFORMATION_PUFFY_WARIO))
 		return;
-	if (mem_.transformation() == TRANSFORMATION_OWL_WARIO)
+	if (wario_.transformation() == TRANSFORMATION_OWL_WARIO)
 		home::release_owl(gb_);
 	set_action(OBJACTION_06);
 	go(PUFF_UP);
@@ -242,13 +242,13 @@ void Interactions::touch_pneumo()
 
 void Interactions::make_bouncy()
 {
-	if (mem_.invincible_counter())
+	if (wario_.invincible_counter())
 		return;
 	set_action(OBJACTION_06);
 	if (!can_become(TRANSFORMATION_BOUNCY_WARIO))
 		return;
 	transform(TRANSFORMATION_BOUNCY_WARIO, TOUCH_BUMP, 0x01);
-	mem_.transformation_duration() = BOUNCY_WARIO_DURATION;
+	wario_.transformation_duration() = BOUNCY_WARIO_DURATION;
 	go(BECOME_BOUNCY);
 }
 
@@ -317,14 +317,14 @@ void Interactions::flatten()
 
 void Interactions::touch_omodon()
 {
-	if (!touch_top_or_sides() && !mem_.invincible_counter() && !is_lasting())
+	if (!touch_top_or_sides() && !wario_.invincible_counter() && !is_lasting())
 		flatten();
 }
 
 void Interactions::touch_richtertoffen()
 {
 	if (from_above()) {
-		if (mem_.is_smash_attacking() == TRUE)
+		if (wario_.is_smash_attacking() == TRUE)
 			smash();
 		else
 			step_on();
@@ -337,28 +337,28 @@ void Interactions::touch_richtertoffen()
 	if (!can_become(TRANSFORMATION_FLAT_WARIO))
 		return;
 	// flat, he's wider
-	mem_.collision_box_left() = static_cast<uint8_t>(-11);
-	mem_.collision_box_right() = 11;
-	if (mem_.ladder_interaction() != LADDER_UNDERNEATH && !side_collision(false) && !side_collision(true)) {
+	wario_.collision_box_left() = static_cast<uint8_t>(-11);
+	wario_.collision_box_right() = 11;
+	if (wario_.ladder_interaction() != LADDER_UNDERNEATH && !side_collision(false) && !side_collision(true)) {
 		flatten();
 		return;
 	}
-	mem_.collision_box_left() = static_cast<uint8_t>(-9);
-	mem_.collision_box_right() = 9;
+	wario_.collision_box_left() = static_cast<uint8_t>(-9);
+	wario_.collision_box_right() = 9;
 	step_on();
 }
 
 // An omodonmeka picks him up; flat, he's stretched
 void Interactions::hold_up()
 {
-	if (mem_.jump_vel_table()) {
+	if (wario_.jump_vel_table()) {
 		touch_enemy();
 		return;
 	}
 	set_action(OBJACTION_0C);
-	if (mem_.transformation() == TRANSFORMATION_FLAT_WARIO)
+	if (wario_.transformation() == TRANSFORMATION_FLAT_WARIO)
 		wario::Flat(gb_).enter_stretching();
-	else if (mem_.transformation())
+	else if (wario_.transformation())
 		touch_enemy();
 	else
 		wario::Hurt(gb_).enter_picked_up();
@@ -374,7 +374,7 @@ void Interactions::shoot_ball()
 
 void Interactions::touch_shooter()
 {
-	if (mem_.transformation() == TRANSFORMATION_BALL) {
+	if (wario_.transformation() == TRANSFORMATION_BALL) {
 		shoot_ball();
 	} else if (from_below()) {
 		if (!can_become(TRANSFORMATION_BALL))
@@ -391,7 +391,7 @@ void Interactions::touch_shooter()
 
 void Interactions::touch_tortoise()
 {
-	if (mem_.transformation() == TRANSFORMATION_BALL)
+	if (wario_.transformation() == TRANSFORMATION_BALL)
 		shoot_ball();
 	else
 		bump_off();
@@ -412,7 +412,7 @@ void Interactions::launch()
 {
 	if (!can_become(TRANSFORMATION_LAUNCHED))
 		return;
-	mem_.direction() = mem_.obj_direction();
+	wario_.direction() = interaction_.direction();
 	go(BE_LAUNCHED);
 	set_action(OBJACTION_06);
 }

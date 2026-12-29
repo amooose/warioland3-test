@@ -1,5 +1,6 @@
 #include "cutscene.hpp"
 #include "loaders.hpp"
+#include "../data/cutscenes/explode_bombs.hpp"
 
 namespace wl3::cutscenes {
 
@@ -17,20 +18,20 @@ public:
 // InitCutscene1e, Func_9d536
 void ExplodeBombs::load()
 {
-	load_pals1(BANK_Pals_b80c0, ADDR_Pals_b80c0);
-	load_pals2(BANK_Pals_b8cc0, ADDR_Pals_b8cc0);
+	load_pals1(pals::LOAD.bank, pals::LOAD.addr);
+	load_pals2(pals::LOAD_2.bank, pals::LOAD_2.addr);
 	load_cutscenes3_gfx(gb_);
-	decompress(BANK_Cutscene09Attrmap, ADDR_Cutscene09Attrmap, v1BGMap0, true);
-	decompress(BANK_Cutscene09Tilemap, ADDR_Cutscene09Tilemap, v0BGMap0);
+	decompress(rom::CUTSCENE09_ATTRMAP.bank, rom::CUTSCENE09_ATTRMAP.addr, v1BGMap0, true);
+	decompress(rom::CUTSCENE09_TILEMAP.bank, rom::CUTSCENE09_TILEMAP.addr, v0BGMap0);
 	place(object(2), 83, 80, 0x04);
 	place(object(3), 54, 80, 0x02);
 	place(object(4), 83, 80, 0x03);
-	animate_all({object(2), object(4), object(3)}, ADDR_Func_9f2a2__framesets, ADDR_OAM_bd971);
+	animate_all({object(2), object(4), object(3)}, frames::LOAD, sprites::LOAD);
 }
 
 void ExplodeBombs::play()
 {
-	switch (mem_.scene_step()) {
+	switch (map_.scene_step()) {
 	case 0:
 		wait(30);
 		break;
@@ -40,7 +41,7 @@ void ExplodeBombs::play()
 	case 2: // .Func_9d58e
 		if (++object(3).y() != 0x3b)
 			break;
-		play_sfx(mem_, SFX_SWITCH);
+		play_sfx(gb_, SFX_SWITCH);
 		advance();
 		break;
 	case 3: // .Func_9d5a1
@@ -48,7 +49,7 @@ void ExplodeBombs::play()
 		break;
 	case 4: // .Func_9d5a6
 		set_state(object(2), 0x01);
-		play_sfx(mem_, SFX_10E);
+		play_sfx(gb_, SFX_10E);
 		advance();
 		break;
 	case 5: // .Func_9d5b9
@@ -76,7 +77,7 @@ void ExplodeBombs::play()
 		return;
 	}
 	// Func_9f2a2
-	animate_all({object(2), object(4), object(3)}, ADDR_Func_9f2a2__framesets, ADDR_OAM_bd971);
+	animate_all({object(2), object(4), object(3)}, frames::LOAD, sprites::LOAD);
 }
 
 } // namespace

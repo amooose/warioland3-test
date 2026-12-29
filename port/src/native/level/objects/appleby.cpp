@@ -2,18 +2,11 @@
 // Wario's in range throws an apple at him, then hides again; the apple
 // rolls along and bounces off when hit. See object.hpp.
 #include "../object.hpp"
+#include "../../data/level/objects/appleby.hpp"
 
 namespace wl3::level {
 
 namespace {
-
-constexpr uint16_t UPDATE = ADDR_ApplebyFunc__Update;
-constexpr uint16_t ROLL_START_LEFT = ADDR_AppleFunc__Update1_Left;
-constexpr uint16_t ROLL_START_RIGHT = ADDR_AppleFunc__Update1_Right;
-constexpr uint16_t ROLL_LEFT = ADDR_AppleFunc__Update2_Left;
-constexpr uint16_t ROLL_RIGHT = ADDR_AppleFunc__Update2_Right;
-constexpr uint16_t BOUNCE_LEFT = ADDR_AppleFunc__Func_47bd3;
-constexpr uint16_t BOUNCE_RIGHT = ADDR_AppleFunc__Func_47bd8;
 
 class Appleby : public Object {
 public:
@@ -40,7 +33,7 @@ void Appleby::init()
 {
 	flags() = (flags() & ~OBJFLAG_INVISIBLE) | OBJFLAG_NO_COLLISION;
 	set_update(UPDATE);
-	set_frameset(ADDR_Frameset_689e9);
+	set_frameset(frames::INIT);
 	state_duration() = 5;
 	substate() &= ~OBJSUBFLAG_UNINITIALISED;
 	set_sides(-8, 7);
@@ -63,7 +56,7 @@ void Appleby::update()
 		no_actions();
 		if (!count_down())
 			return;
-		set_frameset(ADDR_Frameset_68a12);
+		set_frameset(frames::UPDATE);
 		state() = OBJSTATE_5B;
 		return;
 	case 0x5b:
@@ -71,7 +64,7 @@ void Appleby::update()
 		return;
 	case 0x5c: // throwing (the apple at $46 frames left)
 		if (state_duration() == 70) {
-			create_object_at_offset(facing_right() ? ADDR_ObjParams_AppleRight : ADDR_ObjParams_AppleLeft);
+			create_object_at_offset(facing_right() ? rom::OBJ_PARAMS_APPLE_RIGHT : rom::OBJ_PARAMS_APPLE_LEFT);
 		}
 		if (count_down())
 			hide();
@@ -80,7 +73,7 @@ void Appleby::update()
 		no_actions();
 		if (!count_down())
 			return;
-		set_frameset(ADDR_Frameset_689e9);
+		set_frameset(frames::INIT);
 		state_duration() = 60;
 		state() = 0;
 		return;
@@ -95,7 +88,7 @@ void Appleby::hidden()
 		return;
 	if (!count_down())
 		return;
-	set_frameset(ADDR_Frameset_68a00);
+	set_frameset(frames::HIDDEN);
 	state_duration() = 29;
 	state() = OBJSTATE_5A;
 	flags() &= ~OBJFLAG_NO_COLLISION;
@@ -108,16 +101,16 @@ void Appleby::aim()
 		--state_duration();
 		return;
 	}
-	uint8_t below = static_cast<uint8_t>(static_cast<uint8_t>(mem_.wario_screen_y_pos() + 0x2a) - static_cast<uint8_t>(screen_y() + 0x2a));
+	uint8_t below = static_cast<uint8_t>(static_cast<uint8_t>(wario_.screen_y_pos() + 0x2a) - static_cast<uint8_t>(screen_y() + 0x2a));
 	if (below < 0x04 || below >= 0x46)
 		return;
 	uint8_t dx = dx_from_wario();
 	if (dx < 0x40) {
 		face(LEFT);
-		set_frameset(ADDR_Frameset_68a1f);
+		set_frameset(frames::AIM);
 	} else if (dx >= 0xc0) {
 		face(RIGHT);
-		set_frameset(ADDR_Frameset_68a3a);
+		set_frameset(frames::AIM_2);
 	} else {
 		return;
 	}
@@ -140,7 +133,7 @@ void Appleby::hit(uint8_t s)
 void Appleby::hide()
 {
 	state() = 0x2d;
-	set_frameset(ADDR_Frameset_68a09);
+	set_frameset(frames::HIDE);
 	state_duration() = 29;
 	flags() |= OBJFLAG_NO_COLLISION;
 }
@@ -148,7 +141,7 @@ void Appleby::hide()
 void Appleby::knocked(uint16_t routine)
 {
 	set_update(routine);
-	set_frameset(ADDR_Frameset_68a63);
+	set_frameset(frames::KNOCKED);
 	substate() &= OBJSUBFLAGS_MASK;
 	var3() = 0;
 	var2() = 2;
@@ -168,7 +161,7 @@ void Appleby::roll_start(bool right)
 {
 	set_update(right ? ROLL_RIGHT : ROLL_LEFT);
 	uint8_t apple_x = static_cast<uint8_t>(screen_x() + 0x2a);
-	uint8_t wario_x = static_cast<uint8_t>(mem_.wario_screen_x_pos() + 0x2a);
+	uint8_t wario_x = static_cast<uint8_t>(wario_.screen_x_pos() + 0x2a);
 	uint8_t from = right ? wario_x : apple_x, to = right ? apple_x : wario_x;
 	if (from < to || static_cast<uint8_t>(from - to) < 0x10)
 		return;
@@ -180,7 +173,7 @@ void Appleby::roll_start(bool right)
 // collected, bounced off when hit
 void Appleby::roll(bool right, bool fast)
 {
-	bool odd = mem_.global_counter() & 1;
+	bool odd = game_.global_counter() & 1;
 	if (fast || (right ? odd : !odd)) {
 		uint16_t step = var2();
 		x() = static_cast<uint16_t>(right ? x() + step : x() - step);
@@ -191,7 +184,7 @@ void Appleby::roll(bool right, bool fast)
 		return;
 	}
 	if (s != OBJSTATE_19) {
-		apply_y_movement(ADDR_Data_60670);
+		apply_y_movement(moves::ROLL);
 		return;
 	}
 	set_update(left_of_wario() ? BOUNCE_LEFT : BOUNCE_RIGHT);
@@ -202,7 +195,7 @@ void Appleby::bounce(bool right)
 {
 	move(right ? RIGHT : LEFT);
 	no_actions();
-	apply_y_movement(ADDR_Data_60040);
+	apply_y_movement(moves::BOUNCE);
 }
 
 static const ObjectUpdates UPDATES{
@@ -213,7 +206,7 @@ static const ObjectUpdates UPDATES{
 	{OBJECT_UPDATE(AppleFunc__Update1_Left), [](GB *gb) { Appleby(gb).roll_start(false); }},
 	{OBJECT_UPDATE(AppleFunc__Update1_Right), [](GB *gb) { Appleby(gb).roll_start(true); }},
 	{OBJECT_UPDATE(AppleFunc__Update2_Left), [](GB *gb) { Appleby(gb).roll(false, true); }},
-	{OBJECT_UPDATE(AppleFunc__Update2_Right), [](GB *gb) { Appleby(gb).roll(true, Memory(gb).cur_obj_var1()); }},
+	{OBJECT_UPDATE(AppleFunc__Update2_Right), [](GB *gb) { Appleby(gb).roll(true, state::Object(gb).var1()); }},
 	{OBJECT_UPDATE(AppleFunc__Func_47bd3), [](GB *gb) { Appleby(gb).bounce(false); }},
 	{OBJECT_UPDATE(AppleFunc__Func_47bd8), [](GB *gb) { Appleby(gb).bounce(true); }},
 };

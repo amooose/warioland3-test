@@ -3,12 +3,13 @@
 #pragma once
 
 #include "transformed.hpp"
+#include "../../data/named.hpp"
 
 namespace wl3::level::wario {
 
 class Snowman : Transformed {
 public:
-	explicit Snowman(GB *gb) : Transformed(gb, BANK_UpdateWarioStates_Group4) {}
+	explicit Snowman(GB *gb) : Transformed(gb, rom::UPDATE_WARIO_STATES_GROUP4_BANK) {}
 
 	void enter_start();
 	void enter_bumped();

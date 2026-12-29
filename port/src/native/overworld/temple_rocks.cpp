@@ -4,6 +4,7 @@
 // counter, size, respawn time) and a scene object. See overworld.hpp.
 #include "temple_rocks.hpp"
 #include "overworld.hpp"
+#include "../data/overworld/temple_rocks.hpp"
 
 namespace wl3::overworld {
 
@@ -99,10 +100,10 @@ void TempleRocks::update()
 // other frame; temple_shake_step is the step (0 for none), temple_shake_frames its frames
 void TempleRocks::shake()
 {
-	uint8_t step = mem_.temple_shake_step();
+	uint8_t step = temple_.shake_step();
 	if (!step)
 		return;
-	uint8_t &frames = mem_.temple_shake_frames();
+	uint8_t &frames = temple_.shake_frames();
 	++frames;
 	step = static_cast<uint8_t>(step - 1);
 	if (step >= 20) {
@@ -111,9 +112,9 @@ void TempleRocks::shake()
 	}
 	if (step == SHAKE_INIT) {
 		frames = 0;
-		mem_.temple_shake_step() = 0;
-		mem_.scx() = 0;
-		mem_.scy() = 0;
+		temple_.shake_step() = 0;
+		screen_.scx() = 0;
+		screen_.scy() = 0;
 		return;
 	}
 	const ShakeStep &s = SHAKE_STEPS[step];
@@ -122,13 +123,13 @@ void TempleRocks::shake()
 		return;
 	}
 	if (s.sfx)
-		play_sfx(mem_, SFX_01F);
+		play_sfx(gb_, SFX_01F);
 	if (frames < 2)
 		return;
-	mem_.scx() += static_cast<uint8_t>(s.dx);
+	screen_.scx() += static_cast<uint8_t>(s.dx);
 	if (s.repeat) {
 		frames = 0;
-		mem_.temple_shake_step() -= 7;
+		temple_.shake_step() -= 7;
 		return;
 	}
 	next_shake_step();
@@ -137,8 +138,8 @@ void TempleRocks::shake()
 // HandleTempleScreenShake.Next
 void TempleRocks::next_shake_step()
 {
-	mem_.temple_shake_frames() = 0;
-	++mem_.temple_shake_step();
+	temple_.shake_frames() = 0;
+	++temple_.shake_step();
 }
 
 // temple_rock_fall
@@ -165,7 +166,7 @@ void TempleRocks::fall(TempleRock rock, SceneObject obj, bool can_be_large, uint
 		bool large = rock.size() == TEMPLE_ROCK_SIZE_LARGE;
 		uint8_t mask = large ? 0x1f : 0x3f;
 		rock.respawn_time() = static_cast<uint8_t>(random_byte(gb_) & mask);
-		play_sfx(mem_, SFX_TEMPLE_ROCK); // PlayFallingRockSFX
+		play_sfx(gb_, SFX_TEMPLE_ROCK); // PlayFallingRockSFX
 		next_action(rock);
 		return;
 	}
@@ -195,14 +196,14 @@ void TempleRocks::bounce(TempleRock rock, SceneObject obj, bool fast, bool left,
 		uint8_t seed = random_byte(gb_);
 		spawn(obj, BOUNCE_Y, seed, x1, x2);
 		set_size(rock, obj, seed, false);
-		play_sfx(mem_, SFX_TEMPLE_ROCK);
+		play_sfx(gb_, SFX_TEMPLE_ROCK);
 		next_action(rock);
 		return;
 	}
 	case UPDATE:
 		// fast: twice a frame, along Data_1588de; slow: Data_158897
 		for (int i = 0; i < (fast ? 2 : 1); i++) {
-			if (!move(obj, fast ? ADDR_Data_1588de : ADDR_Data_158897, !left)) {
+			if (!move(obj, fast ? moves::BOUNCE_FAST : moves::BOUNCE_NOT_FAST, !left)) {
 				next_action(rock);
 				return;
 			}

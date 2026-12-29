@@ -2,15 +2,11 @@
 // along its row, shut (and passable) only while it looks straight ahead;
 // it looks around for him when he's out of its sight. See object.hpp.
 #include "../object.hpp"
+#include "../../data/level/objects/seeing_eye_door.hpp"
 
 namespace wl3::level {
 
 namespace {
-
-constexpr uint16_t CHECK_DISTANCE = ADDR_SeeingEyeDoorFunc__CheckWarioDistance;
-constexpr uint16_t WAIT_FOR_WARIO = ADDR_SeeingEyeDoorFunc__WaitForWarioInRange;
-constexpr uint16_t LOOK_AROUND = ADDR_SeeingEyeDoorFunc__LookAround;
-constexpr uint16_t WATCHING = ADDR_SeeingEyeDoorFunc__Default;
 
 // where it looks (var1)
 constexpr uint8_t FAR_LEFT = 0x5a;
@@ -46,7 +42,7 @@ void SeeingEyeDoor::init()
 	substate() &= ~OBJSUBFLAG_UNINITIALISED;
 	var2() = 24;
 	move_down_by_var2();
-	set_frameset(ADDR_Frameset_68c47);
+	set_frameset(frames::INIT);
 	set_sides(-3, 2);
 	set_bottom(23);
 }
@@ -62,10 +58,10 @@ void SeeingEyeDoor::check_distance()
 	set_update(WATCHING);
 	if (wario_to_right()) {
 		var1() = FAR_RIGHT;
-		set_frameset(ADDR_Frameset_68c59);
+		set_frameset(frames::CHECK_DISTANCE);
 	} else {
 		var1() = FAR_LEFT;
-		set_frameset(ADDR_Frameset_68c47);
+		set_frameset(frames::INIT);
 	}
 	watching();
 }
@@ -73,10 +69,10 @@ void SeeingEyeDoor::check_distance()
 // visible and in the eye's rows
 bool SeeingEyeDoor::wario_in_sight()
 {
-	if (mem_.transformation() == TRANSFORMATION_INVISIBLE_WARIO)
+	if (wario_.transformation() == TRANSFORMATION_INVISIBLE_WARIO)
 		return false;
 	uint8_t top = static_cast<uint8_t>(screen_y() - 0x19);
-	return static_cast<uint8_t>(mem_.wario_screen_y_pos() - top) < 0x36;
+	return static_cast<uint8_t>(wario_.screen_y_pos() - top) < 0x36;
 }
 
 void SeeingEyeDoor::wait_for_wario()
@@ -93,7 +89,7 @@ void SeeingEyeDoor::set_look_around()
 		wait();
 		return;
 	}
-	set_frameset(wario_to_right() ? ADDR_Frameset_68c56 : ADDR_Frameset_68c4a);
+	set_frameset(wario_to_right() ? frames::SET_LOOK_AROUND_RIGHT : frames::SET_LOOK_AROUND_LEFT);
 	state_duration() = 8;
 	set_update(LOOK_AROUND);
 }
@@ -106,7 +102,7 @@ void SeeingEyeDoor::look_around()
 
 void SeeingEyeDoor::wait()
 {
-	set_frameset(ADDR_Frameset_68c36);
+	set_frameset(frames::WAIT);
 	set_update(WAIT_FOR_WARIO);
 }
 
@@ -125,7 +121,7 @@ void SeeingEyeDoor::watching()
 		set_look_around();
 		return;
 	}
-	uint8_t wario = mem_.wario_screen_x_pos();
+	uint8_t wario = wario_.screen_x_pos();
 	uint8_t eye = screen_x();
 	if (state()) {
 		state() = 0;
@@ -135,31 +131,31 @@ void SeeingEyeDoor::watching()
 	switch (var1()) {
 	case AHEAD:
 		if (left_of(0x17))
-			look(NEAR_RIGHT, ADDR_Frameset_68c56, SFX_07A);
+			look(NEAR_RIGHT, frames::SET_LOOK_AROUND_RIGHT, SFX_07A);
 		else if (!left_of(-0x18))
-			look(NEAR_LEFT, ADDR_Frameset_68c4a, SFX_07A);
+			look(NEAR_LEFT, frames::SET_LOOK_AROUND_LEFT, SFX_07A);
 		return;
 	case NEAR_RIGHT:
 		if (left_of(0x46))
-			look(FAR_RIGHT, ADDR_Frameset_68c59, SFX_07A);
+			look(FAR_RIGHT, frames::CHECK_DISTANCE, SFX_07A);
 		else if (!left_of(0x17))
-			look(AHEAD, ADDR_Frameset_68c50, SFX_07B);
+			look(AHEAD, frames::WATCHING, SFX_07B);
 		return;
 	case FAR_RIGHT:
 		no_actions();
 		if (!left_of(0x46))
-			look(NEAR_RIGHT, ADDR_Frameset_68c56, SFX_07A);
+			look(NEAR_RIGHT, frames::SET_LOOK_AROUND_RIGHT, SFX_07A);
 		return;
 	case NEAR_LEFT:
 		if (left_of(-0x18))
-			look(AHEAD, ADDR_Frameset_68c50, SFX_07B);
+			look(AHEAD, frames::WATCHING, SFX_07B);
 		else if (!left_of(-0x47))
-			look(FAR_LEFT, ADDR_Frameset_68c47, SFX_07A);
+			look(FAR_LEFT, frames::INIT, SFX_07A);
 		return;
 	case FAR_LEFT:
 		no_actions();
 		if (left_of(-0x47))
-			look(NEAR_LEFT, ADDR_Frameset_68c4a, SFX_07A);
+			look(NEAR_LEFT, frames::SET_LOOK_AROUND_LEFT, SFX_07A);
 		return;
 	}
 }

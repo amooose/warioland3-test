@@ -4,23 +4,11 @@
 // beaten. And the rolling rocks and the palm trees (with their spawner).
 // See object.hpp.
 #include "../object.hpp"
+#include "../../data/level/bosses/wormwould.hpp"
 
 namespace wl3::level {
 
 namespace {
-
-
-constexpr uint16_t INIT = ADDR_WormwouldFunc__Init;
-constexpr uint16_t DO_NOTHING = ADDR_WormwouldFunc__DoNothing;
-constexpr uint16_t MAIN = ADDR_WormwouldFunc__Main;
-constexpr uint16_t UNDERGROUND = ADDR_WormwouldFunc__Underground;
-constexpr uint16_t DEFEATED_RAISE = ADDR_WormwouldFunc__DefeatedRaise;
-constexpr uint16_t DEFEATED_WAIT = ADDR_WormwouldFunc__DefeatedWait;
-constexpr uint16_t DEFEATED_FALL = ADDR_WormwouldFunc__DefeatedFall;
-
-constexpr uint16_t ROLLING_ROCK_HIT = ADDR_RollingRockFunc__Hit;
-constexpr uint16_t PALM_TREE_SPAWN_TREES = ADDR_PalmTreeSpawnerFunc__SpawnTrees;
-constexpr uint16_t PALM_TREE_UPDATE = ADDR_PalmTreeFunc__Update;
 
 constexpr uint8_t WORMWOULD_IDLE_DURATION = 43;
 constexpr uint8_t WORMWOULD_SHOOT_ROCK_DURATION = 69;
@@ -71,27 +59,27 @@ void Wormwould::start()
 	substate() = (substate() & OBJSUBFLAGS_MASK) | (3 + 1) | OBJSUBFLAG_UNK_4 | OBJSUBFLAG_HDIR;
 	set_sides(-8, 7);
 	set_bottom(30);
-	set_frameset(ADDR_Frameset_696ce);
+	set_frameset(frames::START);
 }
 
 // once Wario's on its floor: down into the sand, and the battle starts
 void Wormwould::init()
 {
 	no_actions();
-	if (mem_.cur_obj_y().lo() != mem_.wario_y().lo())
+	if (object_.y().lo() != wario_.y().lo())
 		return;
 	var2() = 32;
 	move_down_by_var2();
-	mem_.boss_state() = BOSS_REGULAR;
+	bosses_.boss_state() = BOSS_REGULAR;
 	home::update_level_music(gb_);
-	mem_.is_boss_battle() = TRUE;
+	room_.is_boss_battle() = TRUE;
 	change_side();
 }
 
 void Wormwould::leave()
 {
 	set_update(DO_NOTHING);
-	mem_.boss_state() = NONE;
+	bosses_.boss_state() = NONE;
 	home::update_level_music(gb_);
 }
 
@@ -103,30 +91,30 @@ void Wormwould::change_side()
 	bool change = false;
 	if (flags() & OBJFLAG_ON_SCREEN) {
 		uint8_t own = static_cast<uint8_t>(screen_x() + 0x2a);
-		uint8_t wario = static_cast<uint8_t>(mem_.wario_screen_x_pos() + 0x2a);
+		uint8_t wario = static_cast<uint8_t>(wario_.screen_x_pos() + 0x2a);
 		uint8_t ahead = left_side ? static_cast<uint8_t>(wario - own) : static_cast<uint8_t>(own - wario);
 		change = (left_side ? wario < own : own < wario) || ahead < 0x38;
 	}
 	uint16_t frameset;
 	if (!change) {
-		frameset = left_side ? ADDR_Frameset_696ce : ADDR_Frameset_6970a;
+		frameset = left_side ? frames::START : frames::CHANGE_SIDE_RIGHT;
 	} else if (left_side) {
 		face(LEFT);
-		frameset = ADDR_Frameset_6970a;
+		frameset = frames::CHANGE_SIDE_RIGHT;
 		uint16_t x_pos = static_cast<uint16_t>(x() + 0x70);
-		mem_.cur_obj_x() = x_pos;
+		object_.x() = x_pos;
 	} else {
 		face(RIGHT);
-		frameset = ADDR_Frameset_696ce;
+		frameset = frames::START;
 		uint16_t x_pos = static_cast<uint16_t>(x() - 0x70);
-		mem_.cur_obj_x() = x_pos;
+		object_.x() = x_pos;
 	}
 	set_frameset(frameset);
 	set_update(MAIN);
 	flags() &= ~OBJFLAG_INVISIBLE;
 	state_duration() = 0;
-	var1() = mem_.cur_obj_y().lo();
-	var2() = mem_.cur_obj_y().hi();
+	var1() = object_.y().lo();
+	var2() = object_.y().hi();
 	var3() = 65;
 	state() = OBJSTATE_SPECIAL_1;
 	set_interaction(OBJ_INTERACTION_WORMWOULD);
@@ -136,12 +124,12 @@ void Wormwould::change_side()
 void Wormwould::set_burrowing()
 {
 	state() = OBJSTATE_5C;
-	set_frameset(frameset(ADDR_Frameset_69734, ADDR_Frameset_69701));
+	set_frameset(frameset(frames::SET_BURROWING, frames::SET_BURROWING_2));
 }
 
 void Wormwould::start_shoot()
 {
-	set_frameset(frameset(ADDR_Frameset_69713, ADDR_Frameset_696d7));
+	set_frameset(frameset(frames::START_SHOOT, frames::START_SHOOT_2));
 	state_duration() = WORMWOULD_SHOOT_ROCK_DURATION;
 	state() = OBJSTATE_5A;
 }
@@ -183,17 +171,17 @@ void Wormwould::main()
 	case 0x5a: // a rock high
 		--state_duration();
 		if (state_duration() == WORMWOULD_SHOOT_ROCK_DURATION - 48) {
-			spawn_rock(ADDR_ObjParams_HighRollingRockLeft, ADDR_ObjParams_HighRollingRockRight);
+			spawn_rock(rom::OBJ_PARAMS_HIGH_ROLLING_ROCK_LEFT, rom::OBJ_PARAMS_HIGH_ROLLING_ROCK_RIGHT);
 			return;
 		}
 		if (state_duration())
 			return;
-		set_frameset(frameset(ADDR_Frameset_6970a, ADDR_Frameset_696ce));
+		set_frameset(frameset(frames::CHANGE_SIDE_RIGHT, frames::START));
 		set_idle();
 		return;
 	case 0x2d: // rising; the low rock early in the fight
 		if ((substate() & 0x0f) < 3 && var3() == 30) {
-			set_frameset(frameset(ADDR_Frameset_696bc, ADDR_Frameset_696c5));
+			set_frameset(frameset(frames::MAIN, frames::MAIN_2));
 			state_duration() = 34;
 			state() = OBJSTATE_5B;
 			return;
@@ -210,7 +198,7 @@ void Wormwould::main()
 	case 0x5b: // a rock low
 		--state_duration();
 		if (state_duration() == 10) {
-			spawn_rock(ADDR_ObjParams_LowRollingRockLeft, ADDR_ObjParams_LowRollingRockRight);
+			spawn_rock(rom::OBJ_PARAMS_LOW_ROLLING_ROCK_LEFT, rom::OBJ_PARAMS_LOW_ROLLING_ROCK_RIGHT);
 			return;
 		}
 		if (state_duration())
@@ -219,9 +207,9 @@ void Wormwould::main()
 		set_burrowing();
 		return;
 	case 0x5c: // down to where it rose from (slowly at first)
-		if ((substate() & 0x0f) >= 3 + 1 && !state_duration() && !(mem_.global_counter() & 1))
+		if ((substate() & 0x0f) >= 3 + 1 && !state_duration() && !(game_.global_counter() & 1))
 			return;
-		if (mem_.cur_obj_y().lo() != var1() || mem_.cur_obj_y().hi() != var2()) {
+		if (object_.y().lo() != var1() || object_.y().hi() != var2()) {
 			move_down();
 			return;
 		}
@@ -242,7 +230,7 @@ void Wormwould::main()
 	s &= 0xfe;
 	if (s == OBJSTATE_ATTACKED_LEFT_START) {
 		state() = OBJSTATE_ATTACKED_LEFT;
-		set_frameset(frameset(ADDR_Frameset_6971c, ADDR_Frameset_696e0));
+		set_frameset(frameset(frames::MAIN_3, frames::MAIN_4));
 		state_duration() = WORMWOULD_BURROW_DELAY;
 		return;
 	}
@@ -253,7 +241,7 @@ void Wormwould::main()
 	}
 	if (s == OBJSTATE_VANISH_TOUCH) { // smashed
 		state() = OBJSTATE_3A;
-		set_frameset(frameset(ADDR_Frameset_69721, ADDR_Frameset_696e5));
+		set_frameset(frameset(frames::MAIN_5, frames::MAIN_6));
 		state_duration() = WORMWOULD_HURT_DURATION;
 		set_interaction(OBJ_INTERACTION_0B);
 		set_top(-16);
@@ -263,18 +251,18 @@ void Wormwould::main()
 		return;
 	}
 	if (s == OBJSTATE_3A) { // hurt
-		apply_y_movement(ADDR_Data_60dd0);
+		apply_y_movement(moves::MAIN);
 		if (state_duration() == 30)
 			play_sfx(SFX_0A7);
 		if (!count_down())
 			return;
 		state() = OBJSTATE_5C;
 		if ((substate() & 0x0f) == 1) {
-			stop_music2(mem_);
+			stop_music2(gb_);
 			return;
 		}
 		set_top(-26);
-		set_frameset(frameset(ADDR_Frameset_69726, ADDR_Frameset_696ea));
+		set_frameset(frameset(frames::MAIN_7, frames::MAIN_8));
 		return;
 	}
 	state() = 0;
@@ -300,7 +288,7 @@ void Wormwould::defeated_raise()
 		move_up_fast();
 		return;
 	}
-	set_frameset(frameset(ADDR_Frameset_6972f, ADDR_Frameset_696f3));
+	set_frameset(frameset(frames::DEFEATED_RAISE, frames::DEFEATED_RAISE_2));
 	state_duration() = 30;
 	set_update(DEFEATED_WAIT);
 }
@@ -321,15 +309,15 @@ void Wormwould::defeated_wait()
 	substate() &= 0x80;
 	var3() = 0;
 	flags() |= OBJFLAG_PRIORITY;
-	mem_.boss_state() = BOSS_DEFEATED;
+	bosses_.boss_state() = BOSS_DEFEATED;
 	home::update_level_music(gb_);
-	mem_.is_boss_battle() = 0;
+	room_.is_boss_battle() = 0;
 }
 
 void Wormwould::defeated_fall()
 {
 	no_actions();
-	apply_y_movement(ADDR_Data_60180);
+	apply_y_movement(moves::DEFEATED_FALL);
 	move(other(facing()));
 }
 
@@ -347,7 +335,7 @@ void WormwouldHelper::rock_rolling(uint16_t then, Side side)
 void WormwouldHelper::rock()
 {
 	if (!state()) {
-		apply_y_movement(var1() ? ADDR_Data_60900 : ADDR_Data_608b0);
+		apply_y_movement(var1() ? tables::ROCK_VAR1 : tables::ROCK_NOT_VAR1);
 		return;
 	}
 	var3() = 0;
@@ -367,7 +355,7 @@ void WormwouldHelper::palm_tree_spawner()
 void WormwouldHelper::palm_tree()
 {
 	set_update(PALM_TREE_UPDATE);
-	copy_and_apply_ob_pals(ADDR_PalmTreePals, mem_.ob_pals(7), 1, 7);
+	copy_and_apply_ob_pals(rom::PALM_TREE_PALS, screen_.ob_pals(7), 1, 7);
 }
 
 // rises while var1 counts down, then (var2) opens

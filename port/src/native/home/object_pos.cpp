@@ -11,36 +11,38 @@ constexpr uint8_t SRAM_HI = 0xa0; // HIGH(STARTOF(SRAM))
 
 ObjMapBlock obj_map_block(GB *gb, const Position &pos)
 {
-	Memory mem(gb);
+	const state::Object object(gb);
 	// the y position's block, a page per 16 rows
 	uint8_t row = static_cast<uint8_t>(((pos.y.hi() & 0x0f) << 4) + (pos.y.lo() >> 4) + SRAM_HI);
-	mem.object_spawn_block_y() = row;
+	object.spawn_block_y() = row;
 	// the x position's block, two to a byte
 	uint8_t x = static_cast<uint8_t>(((pos.x.hi() & 0x0f) << 4) + (pos.x.lo() >> 4));
 	uint8_t parity = (x & 1) ^ 1;
-	mem.unused_object_parity() = parity;
+	object.unused_object_parity() = parity;
 	uint8_t col = static_cast<uint8_t>((x >> 1) + 0xb0);
-	mem.object_spawn_block_x() = col;
+	object.spawn_block_x() = col;
 	return {row, col, parity};
 }
 
 void obj_map_block_to_hpos(GB *gb, ObjMapBlock block)
 {
-	Memory mem(gb);
+	const state::Blocks blocks(gb);
+	const state::Object object(gb);
 	uint8_t y = static_cast<uint8_t>(block.row - SRAM_HI);
-	mem.pos_y() = static_cast<uint16_t>(static_cast<uint8_t>((mem.object_map_bank() - 1) * 2 + (y >> 4)) * 0x100u + ((y & 0x0f) << 4) + 0x10);
+	blocks.pos_y() = static_cast<uint16_t>(static_cast<uint8_t>((object.map_bank() - 1) * 2 + (y >> 4)) * 0x100u + ((y & 0x0f) << 4) + 0x10);
 	uint8_t x = static_cast<uint8_t>((block.col - 0xb0) * 2);
-	mem.pos_x() = static_cast<uint16_t>((x >> 4) * 0x100u + ((x & 0x0f) << 4) + static_cast<uint8_t>((block.parity ^ 1) * 16 + 8));
+	blocks.pos_x() = static_cast<uint16_t>((x >> 4) * 0x100u + ((x & 0x0f) << 4) + static_cast<uint8_t>((block.parity ^ 1) * 16 + 8));
 }
 
 uint8_t level_block_to_hpos(GB *gb, uint8_t h, uint8_t l)
 {
-	Memory mem(gb);
+	const state::Blocks blocks(gb);
+	const state::Object object(gb);
 	uint8_t y = static_cast<uint8_t>(h - SRAM_HI);
-	mem.pos_y() = static_cast<uint16_t>(static_cast<uint8_t>((mem.block_ptr_bank() - 1) * 2 + (y >> 4)) * 0x100u + ((y & 0x0f) << 4) + 0x10);
-	mem.pos_x() = static_cast<uint16_t>((l >> 4) * 0x100u + ((l & 0x0f) << 4) + 0x08);
+	blocks.pos_y() = static_cast<uint16_t>(static_cast<uint8_t>((blocks.block_ptr_bank() - 1) * 2 + (y >> 4)) * 0x100u + ((y & 0x0f) << 4) + 0x10);
+	blocks.pos_x() = static_cast<uint16_t>((l >> 4) * 0x100u + ((l & 0x0f) << 4) + 0x08);
 	uint8_t parity = (l & 1) ^ 1;
-	mem.unused_object_parity() = parity;
+	object.unused_object_parity() = parity;
 	return parity;
 }
 
@@ -51,8 +53,9 @@ uint8_t level_col(uint8_t col, uint8_t parity)
 
 ObjMapBlock obj_map_col(GB *gb, uint8_t row, uint8_t l)
 {
-	Memory mem(gb);
-	mem.object_map_bank() = mem.block_ptr_bank();
+	const state::Object object(gb);
+	const state::Blocks blocks(gb);
+	object.map_bank() = blocks.block_ptr_bank();
 	return {row, static_cast<uint8_t>((l >> 1) + 0xb0), static_cast<uint8_t>((l & 1) ^ 1)};
 }
 

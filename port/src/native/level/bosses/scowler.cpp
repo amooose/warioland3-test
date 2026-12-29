@@ -4,31 +4,11 @@
 // the palettes flash (Func_54c07). And its tentacles, the ink, the
 // floating rings (with their spawner). See object.hpp.
 #include "../object.hpp"
+#include "../../data/level/bosses/scowler.hpp"
 
 namespace wl3::level {
 
 namespace {
-
-
-constexpr uint16_t START = ADDR_ScowlerFunc__Func_54520;
-constexpr uint16_t LEAVING = ADDR_ScowlerFunc__Func_54542;
-constexpr uint16_t WALKING = ADDR_ScowlerFunc__Func_5458a;
-constexpr uint16_t SINKING = ADDR_ScowlerFunc__Func_546e0;
-constexpr uint16_t UNDERWATER = ADDR_ScowlerFunc__Func_54770;
-constexpr uint16_t HURT = ADDR_ScowlerFunc__Func_54806;
-constexpr uint16_t HURT_SINKING = ADDR_ScowlerFunc__Func_54853;
-constexpr uint16_t RISING = ADDR_ScowlerFunc__Func_5487d;
-constexpr uint16_t DEFEATED_RISING = ADDR_ScowlerFunc__Func_548c5;
-constexpr uint16_t DEFEATED_SINKING = ADDR_ScowlerFunc__Func_5490b;
-constexpr uint16_t DEFEATED_GONE = ADDR_ScowlerFunc__Func_54931;
-
-constexpr uint16_t RING_SPAWN = ADDR_FloatingRingSpawnerFunc__Func_54997;
-constexpr uint16_t RING_RISING = ADDR_FloatingRingFunc__Func_549c7;
-constexpr uint16_t RING_WAITING = ADDR_FloatingRingFunc__Func_549ee;
-constexpr uint16_t RING_UP = ADDR_FloatingRingFunc__Func_54a02;
-constexpr uint16_t RING_DOWN = ADDR_FloatingRingFunc__Func_54a2d;
-constexpr uint16_t TENTACLE_UPDATE = ADDR_ScrowlerTentacleFunc__Func_54a97;
-constexpr uint16_t INK_VANISH = ADDR_InkFunc__Func_54bf8;
 
 class Scowler : public Object {
 public:
@@ -102,22 +82,22 @@ void Scowler::start()
 	reset_var3();
 	set_sides(-9, 8);
 	set_bottom(-8);
-	set_frameset(ADDR_Frameset_69a5f);
+	set_frameset(frames::START);
 	state_duration() = 0;
 	var1() = 0;
 	var2() = 0;
-	mem_.doll_boy_active_barrels() = 0;
-	mem_.scowler_flash_frames() = 0;
+	bosses_.doll_boy_active_barrels() = 0;
+	bosses_.scowler_flash_frames() = 0;
 }
 
 void Scowler::begin()
 {
-	mem_.is_boss_battle() = TRUE;
-	mem_.boss_state() = BOSS_REGULAR;
+	room_.is_boss_battle() = TRUE;
+	bosses_.boss_state() = BOSS_REGULAR;
 	home::update_level_music(gb_);
 	set_update(WALKING);
-	create_object_here(ADDR_ObjParams_ScrowlerTentacleRight);
-	create_object_here(ADDR_ObjParams_ScrowlerTentacleLeft);
+	create_object_here(rom::OBJ_PARAMS_SCROWLER_TENTACLE_RIGHT);
+	create_object_here(rom::OBJ_PARAMS_SCROWLER_TENTACLE_LEFT);
 }
 
 // the room left: Wario held where it is
@@ -127,9 +107,9 @@ void Scowler::leaving()
 		return;
 	if (!count_down())
 		return;
-	set_frameset(ADDR_Frameset_69b03);
-	mem_.wario_y() = mem_.cur_obj_y();
-	mem_.wario_x() = mem_.cur_obj_x();
+	set_frameset(frames::LEAVING);
+	wario_.y() = object_.y();
+	wario_.x() = object_.x();
 }
 
 bool Scowler::walk()
@@ -160,7 +140,7 @@ void Scowler::up(bool tail)
 	(void)tail;
 	hpos(-0x2c);
 	ceiling();
-	if (mem_.is_in_water_or_sand()) {
+	if (wario_.is_in_water_or_sand()) {
 		move_up();
 		return;
 	}
@@ -174,11 +154,11 @@ void Scowler::stand()
 	state() = 0;
 	if (left_of_wario()) {
 		substate() |= 1 << 7;
-		set_frameset(ADDR_Frameset_69a68);
+		set_frameset(frames::STAND);
 		return;
 	}
 	substate() &= ~(1 << 7);
-	set_frameset(ADDR_Frameset_69a5f);
+	set_frameset(frames::START);
 }
 
 // walks the floor (turning at walls); shoots ink when Wario's above at
@@ -190,10 +170,10 @@ void Scowler::walking()
 	if (s == OBJSTATE_ACTIVATE) {
 		state() = OBJSTATE_5A;
 		play_sfx(SFX_040);
-		stop_music2(mem_);
+		stop_music2(gb_);
 		return;
 	}
-	if (mem_.room_transition_param()) {
+	if (room_.transition_param()) {
 		set_update(LEAVING);
 		state_duration() = 30;
 		return;
@@ -201,7 +181,7 @@ void Scowler::walking()
 	if (!s) {
 		if (var1()) {
 			if (--var1()) { // to Wario's height
-				uint8_t wario = mem_.wario_screen_y_pos() & 0xfe;
+				uint8_t wario = wario_.screen_y_pos() & 0xfe;
 				uint8_t own = screen_y() & 0xfe;
 				if (own == wario)
 					return;
@@ -211,14 +191,14 @@ void Scowler::walking()
 					down(true);
 				return;
 			}
-			set_frameset(facing_right() ? ADDR_Frameset_69a68 : ADDR_Frameset_69a5f);
+			set_frameset(facing_right() ? frames::STAND : frames::START);
 			return;
 		}
-		if (!mem_.scowler_flash_frames() && !--var3()) {
+		if (!bosses_.scowler_flash_frames() && !--var3()) {
 			reset_var3();
-			if (screen_y() >= mem_.wario_screen_y_pos()) {
+			if (screen_y() >= wario_.screen_y_pos()) {
 				state() = OBJSTATE_SPECIAL_3;
-				set_frameset(ADDR_Frameset_69a7a);
+				set_frameset(frames::WALKING);
 				state_duration() = 72;
 				var1() = 254;
 				return;
@@ -226,7 +206,7 @@ void Scowler::walking()
 		}
 		if (!walk())
 			return;
-		set_frameset(ADDR_Frameset_69a71);
+		set_frameset(frames::WALKING_2);
 		var1() = 43;
 		turn_round();
 		return;
@@ -239,12 +219,12 @@ void Scowler::walking()
 		if (state_duration() != 32)
 			return;
 		play_sfx(SFX_07E);
-		create_object_at_offset(facing_right() ? ADDR_ObjParams_InkRight : ADDR_ObjParams_InkLeft);
+		create_object_at_offset(facing_right() ? rom::OBJ_PARAMS_INK_RIGHT : rom::OBJ_PARAMS_INK_LEFT);
 		return;
 	}
 	if ((s & ~1) != OBJSTATE_WOBBLE_LEFT_START)
 		return;
-	set_frameset(ADDR_Frameset_69a95);
+	set_frameset(frames::WALKING_3);
 	state_duration() = 68;
 	var1() = 253;
 	var3() = 0;
@@ -258,11 +238,11 @@ void Scowler::sinking()
 	flashes();
 	hpos(0x05);
 	if (!landing_floor()) {
-		apply_y_movement(ADDR_Data_60a60);
+		apply_y_movement(moves::SINKING);
 	}
 	if (!count_down())
 		return;
-	set_frameset(ADDR_Frameset_69ab3);
+	set_frameset(frames::SINKING);
 	state_duration() = 255;
 	var1() = 252;
 	var2() = 2;
@@ -275,7 +255,7 @@ void Scowler::sinking()
 
 void Scowler::surface()
 {
-	set_frameset(ADDR_Frameset_69aa8);
+	set_frameset(frames::SURFACE);
 	state_duration() = 40;
 	var1() = 254;
 	set_interaction(OBJ_INTERACTION_07);
@@ -289,9 +269,9 @@ void Scowler::underwater()
 	uint8_t s = state();
 	if (s) {
 		if ((s & ~1) == OBJSTATE_WOBBLE_LEFT_START) {
-			if (screen_y() < mem_.wario_screen_y_pos()) {
+			if (screen_y() < wario_.screen_y_pos()) {
 				play_sfx(SFX_0B4);
-				set_frameset(ADDR_Frameset_69abc);
+				set_frameset(frames::UNDERWATER);
 				state_duration() = 30;
 				set_update(HURT);
 				set_interaction(OBJ_INTERACTION_07);
@@ -305,7 +285,7 @@ void Scowler::underwater()
 			state() = 0;
 		}
 	}
-	if (!(mem_.global_counter() & 0x07))
+	if (!(game_.global_counter() & 0x07))
 		play_sfx(SFX_0AB);
 	if (!--state_duration() && !--var2()) {
 		surface();
@@ -330,15 +310,15 @@ void Scowler::hurt()
 	if ((substate() & 0x0f) == 1) {
 		substate() &= 0x80;
 		set_update(DEFEATED_RISING);
-		set_frameset(ADDR_Frameset_69ac3);
+		set_frameset(frames::HURT);
 		var1() = 255;
 		var2() = 20;
 		move_up_by_var2();
-		stop_music2(mem_);
+		stop_music2(gb_);
 		return;
 	}
 	set_update(HURT_SINKING);
-	set_frameset(ADDR_Frameset_69b08);
+	set_frameset(frames::HURT_2);
 	state_duration() = 120;
 }
 
@@ -351,9 +331,9 @@ void Scowler::hurt_sinking()
 	}
 	hpos(-0x2c);
 	ceiling();
-	if (!mem_.is_in_water_or_sand())
+	if (!wario_.is_in_water_or_sand())
 		return;
-	apply_y_movement(ADDR_Data_60a70);
+	apply_y_movement(moves::HURT_SINKING);
 }
 
 void Scowler::rising()
@@ -372,8 +352,8 @@ void Scowler::defeated_rising()
 	flashes();
 	hpos(-0x18);
 	ceiling();
-	if (mem_.is_in_water_or_sand()) {
-		apply_y_movement(ADDR_Data_60a70);
+	if (wario_.is_in_water_or_sand()) {
+		apply_y_movement(moves::HURT_SINKING);
 		return;
 	}
 	state_duration() = 15;
@@ -388,7 +368,7 @@ void Scowler::defeated_sinking()
 	no_actions();
 	flashes();
 	move_down_slowly();
-	apply_x_movement(ADDR_Data_60a80);
+	apply_x_movement(moves::DEFEATED_SINKING);
 	if (!count_down())
 		return;
 	state_duration() = 180;
@@ -402,40 +382,40 @@ void Scowler::defeated_gone()
 	flashes();
 	if (state_duration() && !--state_duration()) {
 		set_block_object(0x05);
-		mem_.boss_state() = BOSS_DEFEATED;
+		bosses_.boss_state() = BOSS_DEFEATED;
 		home::update_level_music(gb_);
-		mem_.is_boss_battle() = 0;
-		if (mem_.scowler_flash_frames()) {
-			mem_.scowler_flash_frames() = 0;
-			ob_pals(ADDR_Pals_54c87);
-			bg_pals(ADDR_Pals_54cb7);
+		room_.is_boss_battle() = 0;
+		if (bosses_.scowler_flash_frames()) {
+			bosses_.scowler_flash_frames() = 0;
+			ob_pals(pals::DEFEATED_GONE);
+			bg_pals(pals::DEFEATED_GONE_2);
 		}
 	}
 	move_down_slowly();
-	apply_x_movement_loop(ADDR_Data_60a90);
+	apply_x_movement_loop(moves::DEFEATED_GONE);
 }
 
 // the palettes' flashes after a hit, timed by scowler_flash_frames (paused while
 // wDollBoyActiveBarrels counts down)
 void Scowler::flashes()
 {
-	uint8_t t = mem_.scowler_flash_frames();
+	uint8_t t = bosses_.scowler_flash_frames();
 	if (!t)
 		return;
-	if (mem_.doll_boy_active_barrels()) {
-		--mem_.doll_boy_active_barrels();
+	if (bosses_.doll_boy_active_barrels()) {
+		--bosses_.doll_boy_active_barrels();
 		return;
 	}
-	++mem_.scowler_flash_frames();
+	++bosses_.scowler_flash_frames();
 	if (t == 0x02 || t == 0x3d) {
 		play_sfx(t == 0x02 ? SFX_0B5 : SFX_0B7);
-		ob_pals(ADDR_Pals_54c9f);
-		bg_pals(ADDR_Pals_54cf7);
+		ob_pals(pals::FLASHES);
+		bg_pals(pals::FLASHES_2);
 		return;
 	}
 	if (t == 0x3c) {
 		play_sfx(SFX_0B6);
-		mem_.doll_boy_active_barrels() = 0xff;
+		bosses_.doll_boy_active_barrels() = 0xff;
 		black_out_ob_pals(3, 5);
 		black_out_bg_pals(8, 0);
 		return;
@@ -443,9 +423,9 @@ void Scowler::flashes()
 	if (t != 0x78)
 		return;
 	play_sfx(SFX_0B8);
-	mem_.scowler_flash_frames() = 0;
-	ob_pals(ADDR_Pals_54c87);
-	bg_pals(ADDR_Pals_54cb7);
+	bosses_.scowler_flash_frames() = 0;
+	ob_pals(pals::DEFEATED_GONE);
+	bg_pals(pals::DEFEATED_GONE_2);
 }
 
 void Scowler::ob_pals(uint16_t pals)
@@ -479,7 +459,7 @@ void ScowlerHelper::ring()
 void ScowlerHelper::ring_rising()
 {
 	no_actions();
-	if (mem_.global_counter() & 1)
+	if (game_.global_counter() & 1)
 		return;
 	if (!count_down()) {
 		move_up();
@@ -487,8 +467,8 @@ void ScowlerHelper::ring_rising()
 	}
 	state_duration() = 60;
 	set_update(RING_WAITING);
-	var2() = mem_.cur_obj_y().lo();
-	var3() = mem_.cur_obj_y().hi();
+	var2() = object_.y().lo();
+	var3() = object_.y().hi();
 }
 
 void ScowlerHelper::ring_waiting()
@@ -504,7 +484,7 @@ void ScowlerHelper::ring_waiting()
 void ScowlerHelper::ring_up()
 {
 	one_way_platform();
-	if (!(mem_.global_counter() & 1))
+	if (!(game_.global_counter() & 1))
 		return;
 	if (count_down()) {
 		set_update(RING_DOWN);
@@ -523,7 +503,7 @@ void ScowlerHelper::ring_up()
 void ScowlerHelper::ring_down()
 {
 	one_way_platform();
-	if (mem_.cur_obj_y().lo() == var2() && mem_.cur_obj_y().hi() == var3()) {
+	if (object_.y().lo() == var2() && object_.y().hi() == var3()) {
 		if (!(flags() & OBJFLAG_STEPPED))
 			return;
 		flags() &= ~OBJFLAG_STEPPED;
@@ -536,7 +516,7 @@ void ScowlerHelper::ring_down()
 		return;
 	}
 	flags() &= ~(1 << 5);
-	if (!(mem_.global_counter() & 1))
+	if (!(game_.global_counter() & 1))
 		return;
 	move_wario_down(0x01);
 	home::handle_downwards_floor_transition(gb_);
@@ -552,7 +532,7 @@ void ScowlerHelper::tentacle()
 // beside the body: y = body y - dy, x = body x + dx
 void ScowlerHelper::tentacle_follow(uint16_t body_y, uint16_t body_x, bool other_side)
 {
-	bool right = mem_.cur_obj_id() == SCROWLER_TENTACLE_RIGHT;
+	bool right = object_.id() == SCROWLER_TENTACLE_RIGHT;
 	int dy, dx;
 	if (!other_side) {
 		dy = right ? 0x04 : 0x0b;
@@ -563,16 +543,16 @@ void ScowlerHelper::tentacle_follow(uint16_t body_y, uint16_t body_x, bool other
 	}
 	uint16_t y_pos = static_cast<uint16_t>(body_y - dy);
 	uint16_t x_pos = static_cast<uint16_t>(body_x + dx);
-	mem_.cur_obj_y() = y_pos;
-	mem_.cur_obj_x() = x_pos;
+	object_.y() = y_pos;
+	object_.x() = x_pos;
 }
 
 void ScowlerHelper::tentacle_interaction(uint8_t type, uint8_t top, uint8_t bottom)
 {
 	no_actions();
 	set_interaction(type);
-	mem_.cur_obj_coll_box_top() = top;
-	mem_.cur_obj_coll_box_bottom() = bottom;
+	object_.coll_box_top() = top;
+	object_.coll_box_bottom() = bottom;
 }
 
 // with the body (var1: its phase)
@@ -581,18 +561,18 @@ void ScowlerHelper::tentacle_update()
 	if (state() == OBJSTATE_ACTIVATE) {
 		state() = OBJSTATE_5A;
 		play_sfx(SFX_040);
-		stop_music2(mem_);
+		stop_music2(gb_);
 		return;
 	}
-	if (mem_.room_transition_param())
+	if (room_.transition_param())
 		return;
 	state() = 0;
-	ObjectSlot body = mem_.active_object(SCOWLER);
+	ObjectSlot body = object_.active(SCOWLER);
 	if (!body)
 		return;
 	uint16_t body_y = body.y();
 	uint16_t body_x = body.x();
-	bool right = mem_.cur_obj_id() == SCROWLER_TENTACLE_RIGHT;
+	bool right = object_.id() == SCROWLER_TENTACLE_RIGHT;
 	switch (static_cast<uint8_t>(body.var1())) {
 	case 0x00:
 		tentacle_follow(body_y, body_x, body.sub_state() & (1 << 7));
@@ -623,18 +603,18 @@ void ScowlerHelper::ink(bool right)
 		move_slowly(wario_side());
 	}
 	if (state()) {
-		mem_.scowler_flash_frames() = 0x01;
+		bosses_.scowler_flash_frames() = 0x01;
 	} else {
 		look_at(y() - 0x10, x());
 		ceiling();
-		if (mem_.is_in_water_or_sand()) {
-			if (mem_.global_counter() & 0x03)
+		if (wario_.is_in_water_or_sand()) {
+			if (game_.global_counter() & 0x03)
 				return;
 			move_up();
 			return;
 		}
 	}
-	set_frameset(ADDR_Frameset_69af5);
+	set_frameset(frames::INK);
 	state_duration() = 25;
 	set_update(INK_VANISH);
 }

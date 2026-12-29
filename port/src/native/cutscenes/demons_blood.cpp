@@ -2,6 +2,7 @@
 
 #include "../home/ow.hpp"
 #include "loaders.hpp"
+#include "../data/cutscenes/demons_blood.hpp"
 
 namespace wl3::cutscenes {
 
@@ -23,17 +24,17 @@ private:
 // InitCutscene3c
 void DemonsBlood::load()
 {
-	load_pals1(BANK_Pals_b84c0, ADDR_Pals_b84c0);
-	load_pals2(BANK_Pals_b84c0, ADDR_Pals_b84c0);
+	load_pals1(pals::LOAD.bank, pals::LOAD.addr);
+	load_pals2(pals::LOAD.bank, pals::LOAD.addr);
 	load_cutscenes8_5_gfx_vram1(gb_);
-	home::load_far_tiles(gb_, BANK_LevelMainTiles31, ADDR_LevelMainTiles31);
+	home::load_far_tiles(gb_, rom::LEVEL_MAIN_TILES31.bank, rom::LEVEL_MAIN_TILES31.addr);
 	load_cutscene_bg_maps(gb_, 23);
 	set_bg_priority_on_top_rows_vram1(gb_);
 }
 
 void DemonsBlood::play()
 {
-	switch (mem_.scene_step()) {
+	switch (map_.scene_step()) {
 	case 0:
 		wait(30);
 		break;
@@ -47,7 +48,7 @@ void DemonsBlood::play()
 			break;
 		uint8_t y = ++object(2).y();
 		if (y == 0x27) {
-			play_sfx(mem_, SFX_112); // Func_9ce1f
+			play_sfx(gb_, SFX_112); // Func_9ce1f
 			break;
 		}
 		if (y == 0x3a)
@@ -65,17 +66,17 @@ void DemonsBlood::play()
 			advance();
 		break;
 	case 5: { // .Func_9e1d4: the drop falls by .data_9e205's speeds, to y $58
-		uint8_t &f = mem_.scene_frames(); // .Func_9e1f4
+		uint8_t &f = map_.scene_frames(); // .Func_9e1f4
 		if (f >= 0x2c)
 			f = 0x28;
-		uint8_t dy = ROM(gb_, Cutscene3cFunc)[0x94 + f];
+		uint8_t dy = rom::CUTSCENE3C_FUNC.at(gb_)[0x94 + f];
 		uint8_t &y = object(3).y();
 		y += dy;
 		if (y < 0x58)
 			break;
 		y = 0x58;
 		set_state(object(3), 0x05);
-		play_sfx(mem_, SFX_0A1);
+		play_sfx(gb_, SFX_0A1);
 		advance();
 		break;
 	}
@@ -87,7 +88,7 @@ void DemonsBlood::play()
 		if (frame() < 0x3c)
 			break;
 		place(object(4), 0x58, 0x50, 0x06);
-		play_sfx(mem_, SFX_074);
+		play_sfx(gb_, SFX_074);
 		advance();
 		break;
 	case 8: // .Func_9e253
@@ -113,7 +114,7 @@ void DemonsBlood::draw_scene()
 			uint8_t s = obj.state();
 			if (!s)
 				break;
-			animate(obj, frameset(ADDR_Func_9f6a2__framesets, s));
+			animate(obj, frameset(frames::DRAW_SCENE, s));
 			uint8_t now = obj.state();
 			bool again = false;
 			if (now == 0x02) {
@@ -125,7 +126,7 @@ void DemonsBlood::draw_scene()
 			}
 			if (again)
 				continue;
-			draw(obj, ADDR_OAM_beafc);
+			draw(obj, sprites::DRAW_SCENE);
 			break;
 		}
 	}

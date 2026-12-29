@@ -1,4 +1,5 @@
 #include "magic.hpp"
+#include "../../data/named.hpp"
 
 namespace wl3::level::wario {
 
@@ -14,14 +15,14 @@ void Magic::enter_rising()
 {
 	particle_at_wario(PARTICLE_MAGIC_1);
 	particle_at_wario(PARTICLE_MAGIC_2);
-	mem_.wario_state() = WST_MAGIC_RISING;
+	wario_.state() = WST_MAGIC_RISING;
 	stand_collision_box();
 	stop_everything();
-	mem_.sfx_loop_counter() = 0;
-	mem_.jump_vel_index() = 0;
-	mem_.jump_vel_table() = JUMP_VEL_KNOCK_BACK;
+	sound_.sfx_loop_counter() = 0;
+	wario_.jump_vel_index() = 0;
+	wario_.jump_vel_table() = JUMP_VEL_KNOCK_BACK;
 	home::update_level_music(gb_);
-	set_pal(ADDR_WarioMagicPal);
+	set_pal(rom::WARIO_MAGIC_PAL);
 	animate(LOOK, RISE);
 }
 
@@ -30,8 +31,8 @@ void Magic::update_rising()
 	look_at_ankles();
 	if (up_collision()) {
 		particle_at_wario(PARTICLE_MAGIC_STOP);
-		mem_.wario_state() = WST_MAGIC_STOPPING;
-		mem_.wario_state_counter() = 0;
+		wario_.state() = WST_MAGIC_STOPPING;
+		wario_.state_counter() = 0;
 		reset_anim();
 		anim(OAM3);
 		return;

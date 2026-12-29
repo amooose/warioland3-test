@@ -1,5 +1,6 @@
 #include "cutscene.hpp"
 #include "loaders.hpp"
+#include "../data/cutscenes/foot_stone.hpp"
 
 namespace wl3::cutscenes {
 
@@ -18,16 +19,16 @@ public:
 // InitCutscene13
 void FootStone::load()
 {
-	load_pals1(BANK_Pals_b8040, ADDR_Pals_b8040);
-	load_pals2(BANK_Pals_b8e00, ADDR_Pals_b8e00);
-	mem_.lcdc_flags_to_flip() = LCDC_BG_MAP;
+	load_pals1(pals::LOAD.bank, pals::LOAD.addr);
+	load_pals2(pals::LOAD_2.bank, pals::LOAD_2.addr);
+	vblank_.lcdc_flags_to_flip() = LCDC_BG_MAP;
 	load_cutscenes4_gfx(gb_);
 	load_cutscene_bg_maps(gb_, 5);
 }
 
 void FootStone::play()
 {
-	switch (mem_.scene_step()) {
+	switch (map_.scene_step()) {
 	case 0:
 		wait(30);
 		break;
@@ -43,7 +44,7 @@ void FootStone::play()
 		--y;
 		object(3).y() = y;
 		if (y == 0x86) {
-			play_sfx(mem_, SFX_112); // Func_9ce1f
+			play_sfx(gb_, SFX_112); // Func_9ce1f
 			break;
 		}
 		if (y == 0x60)
@@ -73,7 +74,7 @@ void FootStone::play()
 		y += 3;
 		if (y < 0xb0)
 			break;
-		play_sfx(mem_, SFX_061);
+		play_sfx(gb_, SFX_061);
 		advance();
 		break;
 	}
@@ -89,7 +90,7 @@ void FootStone::play()
 	}
 	// Func_9f367
 	draw_shadow(object(3), SHADOW_1, 0x01, 0x00); // Func_9fb4c
-	animate_all({object(2)}, ADDR_Func_9f367__framesets, ADDR_OAM_bdc9c);
+	animate_all({object(2)}, frames::PLAY, sprites::PLAY);
 	draw_shadow(object(3), SHADOW_2, 0x01, 0x01); // Func_9fb6c
 }
 

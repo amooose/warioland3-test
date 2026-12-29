@@ -1,4 +1,5 @@
 #include "slipping.hpp"
+#include "../../data/level/wario/slipping.hpp"
 
 namespace wl3::level::wario {
 
@@ -11,9 +12,9 @@ constexpr Animation HOLDING_SLIP{ADDR_Frameset_14a20, ADDR_Frameset_14a23};
 
 void Slipping::enter()
 {
-	mem_.wario_state() = WST_SLIPPING;
-	zero(mem_.sfx_loop_counter(), mem_.wario_state_counter(), mem_.attack_counter());
-	mem_.wario_state_cycles() = mem_.direction();
+	wario_.state() = WST_SLIPPING;
+	zero(sound_.sfx_loop_counter(), wario_.state_counter(), wario_.attack_counter());
+	wario_.state_cycles() = wario_.direction();
 	animate(IDLE_LOOK, SLIP);
 }
 
@@ -40,43 +41,43 @@ void Slipping::update()
 // Held against the slide, he turns round and walks on the spot
 void Slipping::turn_against_slide()
 {
-	const uint8_t phase = mem_.wario_state_cycles();
+	const uint8_t phase = wario_.state_cycles();
 	if (phase >= WALKING)
 		return;
 	if (phase >= TURNING) {
 		if (!anim_ended())
 			return;
-		mem_.wario_state_cycles() = static_cast<uint8_t>(phase + (WALKING - TURNING));
+		wario_.state_cycles() = static_cast<uint8_t>(phase + (WALKING - TURNING));
 		load_gfx(WALKING_LOOK.gfx_bank, WALKING_LOOK.gfx);
 		set_oam(WALKING_LOOK.oam_bank, WALKING_LOOK.oam);
-		set_frameset(phase & 1 ? ADDR_Frameset_149c5 : ADDR_Frameset_149b4);
+		set_frameset(phase & 1 ? frames::TURN_AGAINST_SLIDE_PHASE : frames::TURN_AGAINST_SLIDE_NOT_PHASE);
 	} else {
 		// left wins if both are held
 		if (!held(PAD_LEFT | PAD_RIGHT) || held(PAD_LEFT) != (phase == DIRECTION_RIGHT))
 			return;
-		mem_.wario_state_cycles() = static_cast<uint8_t>((phase ^ 1) + TURNING);
+		wario_.state_cycles() = static_cast<uint8_t>((phase ^ 1) + TURNING);
 		load_gfx(TURNING_LOOK.gfx_bank, TURNING_LOOK.gfx);
 		set_oam(TURNING_LOOK.oam_bank, TURNING_LOOK.oam);
-		set_frameset(phase == DIRECTION_LEFT ? ADDR_Frameset_14cc5 : ADDR_Frameset_14cbe);
+		set_frameset(phase == DIRECTION_LEFT ? frames::TURN_AGAINST_SLIDE_DIRECTION_LEFT : frames::TURN_AGAINST_SLIDE_NOT_DIRECTION_LEFT);
 	}
 	reset_anim();
 }
 
 void Slipping::enter_crouched()
 {
-	mem_.wario_state_counter() = 0;
-	mem_.wario_state_cycles() = mem_.direction();
+	wario_.state_counter() = 0;
+	wario_.state_cycles() = wario_.direction();
 	crouch();
 }
 
 // Crouched, still slipping the way and as long as he was
 void Slipping::crouch()
 {
-	mem_.wario_state() = WST_CROUCH_SLIPPING;
-	zero(mem_.sfx_loop_counter(), mem_.attack_counter(), mem_.grab_state());
-	mem_.is_crouching() = TRUE;
+	wario_.state() = WST_CROUCH_SLIPPING;
+	zero(sound_.sfx_loop_counter(), wario_.attack_counter(), wario_.grab_state());
+	wario_.is_crouching() = TRUE;
 	animate(WALKING_LOOK,
-		Animation(mem_.wario_state_cycles() == DIRECTION_RIGHT ? ADDR_Frameset_14a3b : ADDR_Frameset_14a38));
+		Animation(wario_.state_cycles() == DIRECTION_RIGHT ? frames::CROUCH_DIRECTION_RIGHT : frames::CROUCH_NOT_DIRECTION_RIGHT));
 }
 
 void Slipping::update_crouched()
@@ -95,8 +96,8 @@ void Slipping::update_crouched()
 
 void Slipping::enter_holding()
 {
-	mem_.wario_state() = WST_GRAB_SLIPPING;
-	zero(mem_.sfx_loop_counter(), mem_.wario_state_counter(), mem_.attack_counter());
+	wario_.state() = WST_GRAB_SLIPPING;
+	zero(sound_.sfx_loop_counter(), wario_.state_counter(), wario_.attack_counter());
 	animate(WALKING_LOOK, HOLDING_SLIP);
 }
 
@@ -104,7 +105,7 @@ void Slipping::update_holding()
 {
 	if (room_transition_check())
 		return;
-	if (!mem_.grab_state()) {
+	if (!wario_.grab_state()) {
 		go(STAND);
 		return;
 	}
@@ -146,7 +147,7 @@ bool Slipping::slip(const Slide &slide)
 		move_by_dir(1);
 	else if (frame >= slide.crawling)
 		return frame != slide.crawling && !slide.stops_after;
-	else if (mem_.global_counter() & 1)
+	else if (game_.global_counter() & 1)
 		move_by_dir(1);
 	return true;
 }

@@ -11,10 +11,10 @@ class SteppedScene : public MapPart {
 protected:
 	using MapPart::MapPart;
 
-	uint8_t &scene_step() { return mem_.scene_step(); }
-	uint8_t &scene_frames() { return mem_.scene_frames(); }
-	uint8_t &sub_step() { return mem_.scene_sub_step(); }
-	uint8_t &sub_frames() { return mem_.scene_sub_frames(); }
+	uint8_t &scene_step() { return map_.scene_step(); }
+	uint8_t &scene_frames() { return map_.scene_frames(); }
+	uint8_t &sub_step() { return map_.scene_sub_step(); }
+	uint8_t &sub_frames() { return map_.scene_sub_frames(); }
 
 	void next_step()
 	{
@@ -40,7 +40,7 @@ protected:
 	// Until scene Wario's animation is over: it leads to that state
 	void wait_wario(uint8_t state)
 	{
-		if (mem_.scene_wario_state() == state)
+		if (scene_wario_.state() == state)
 			next_sub();
 	}
 	void end_sub() // and on to the next step

@@ -2,12 +2,13 @@
 #pragma once
 
 #include "map_part.hpp"
+#include "../data/named.hpp"
 
 namespace wl3::overworld {
 
 class BottomBar : public MapPart {
 public:
-	explicit BottomBar(GB *gb) : MapPart(gb, BANK_HandleBottomBar) {}
+	explicit BottomBar(GB *gb) : MapPart(gb, rom::HANDLE_BOTTOM_BAR_BANK) {}
 
 	void handle(); // HandleBottomBar
 	void draw(); // DrawBottomBar

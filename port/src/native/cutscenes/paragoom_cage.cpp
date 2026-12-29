@@ -2,6 +2,7 @@
 
 #include "../home/ow.hpp"
 #include "loaders.hpp"
+#include "../data/cutscenes/paragoom_cage.hpp"
 
 namespace wl3::cutscenes {
 
@@ -20,12 +21,12 @@ public:
 // InitCutscene3d
 void ParagoomCage::load()
 {
-	load_pals1(BANK_Pals_b8700, ADDR_Pals_b8700);
-	load_pals2(BANK_Pals_b9000, ADDR_Pals_b9000);
+	load_pals1(pals::LOAD.bank, pals::LOAD.addr);
+	load_pals2(pals::LOAD_2.bank, pals::LOAD_2.addr);
 	load_cutscenes9_gfx_vram0(gb_);
-	decompress(BANK_ParaGoomGfx, ADDR_ParaGoomGfx, v1Tiles0 + 0x40 * TILE_SIZE, true);
+	decompress(rom::PARA_GOOM_GFX.bank, rom::PARA_GOOM_GFX.addr, v1Tiles0 + 0x40 * TILE_SIZE, true);
 	display_.use_vram(1);
-	home::load_far_tiles(gb_, BANK_LevelMainTiles30, ADDR_LevelMainTiles30);
+	home::load_far_tiles(gb_, rom::LEVEL_MAIN_TILES30.bank, rom::LEVEL_MAIN_TILES30.addr);
 	display_.use_vram(0);
 	load_cutscene_bg_maps(gb_, 34);
 	load_cutscene_bg_maps(gb_, 35);
@@ -33,7 +34,7 @@ void ParagoomCage::load()
 
 void ParagoomCage::play()
 {
-	switch (mem_.scene_step()) {
+	switch (map_.scene_step()) {
 	case 0:
 		wait(30);
 		break;
@@ -52,7 +53,7 @@ void ParagoomCage::play()
 		if (frame() < 0x1e)
 			break;
 		set_state(object(2), static_cast<uint8_t>(object(2).state() + 1));
-		play_sfx(mem_, SFX_0C4);
+		play_sfx(gb_, SFX_0C4);
 		advance();
 		break;
 	case 4: // .Func_9e3a8
@@ -69,7 +70,7 @@ void ParagoomCage::play()
 	case 9: // .Func_9e3c2
 		if (frame() < 0x3c)
 			break;
-		mem_.collection_row() = 0x08;
+		collection_.row() = 0x08;
 		place(object(4), 0x50, 0x50, 0x05);
 		place(object(3), 0x40, 0x50, 0x01);
 		advance();
@@ -83,7 +84,7 @@ void ParagoomCage::play()
 	case 11: // .Func_9e3f3
 		if (frame() < 0x04)
 			break;
-		play_sfx(mem_, SFX_07A);
+		play_sfx(gb_, SFX_07A);
 		advance();
 		break;
 	case 12: // .Func_9e402
@@ -99,7 +100,7 @@ void ParagoomCage::play()
 	case 14: // .Func_9e41a
 		if (frame() < 0x14)
 			break;
-		play_sfx(mem_, SFX_0AC);
+		play_sfx(gb_, SFX_0AC);
 		advance();
 		break;
 	case 15: // .Func_9e429: down a pixel every 4 frames
@@ -118,9 +119,9 @@ void ParagoomCage::play()
 	// Func_9f7a2: the Paragoom (bank $1a's animations, bank $60's sprites)
 	uint8_t state = object(3).state();
 	if (state)
-		draw(animate(object(3), frameset(ADDR_Func_9f7a2__framesets, state), 0x1a), ADDR_OAM_180b43, 0x60);
+		draw(animate(object(3), frameset(frames::PLAY, state), 0x1a), sprites::PLAY, 0x60);
 	// Func_9f75c: states 2 and 4 end in 0, state 6 in 7
-	animate_all({object(2), object(4)}, ADDR_Func_9f75c__framesets, ADDR_OAM_bed42,
+	animate_all({object(2), object(4)}, frames::PLAY_2, sprites::PLAY_2,
 		{{0x02, 0x00}, {0x04, 0x00}, {0x06, 0x07}});
 }
 

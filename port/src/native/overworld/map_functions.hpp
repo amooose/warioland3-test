@@ -6,12 +6,13 @@
 
 #include "map_part.hpp"
 #include "palettes.hpp"
+#include "../data/named.hpp"
 
 namespace wl3::overworld {
 
 class MapFunctions : public MapPart {
 public:
-	explicit MapFunctions(GB *gb) : MapPart(gb, BANK_NOWFunc_CutTree) {}
+	explicit MapFunctions(GB *gb) : MapPart(gb, rom::NOW_FUNC_CUT_TREE_BANK) {}
 
 	void run(); // _DoOWFunction
 
@@ -62,7 +63,7 @@ public:
 	void update_tornado(); // UpdateOWTornado
 
 private:
-	uint8_t step() { return mem_.map_function_step(); }
+	uint8_t step() { return map_.function_step(); }
 	void next_step(); // AdvanceOWFunc
 	void wait(uint8_t frames); // WaitOWFunc
 	void wait_state(SceneObject obj, uint8_t state); // WaitOWObjState

@@ -2,16 +2,11 @@
 // the 256-frame cycle and spits a seed towards Wario, which falls, rolls
 // along the floor and hops off its edges. See object.hpp.
 #include "../object.hpp"
+#include "../../data/level/objects/unused_flower.hpp"
 
 namespace wl3::level {
 
 namespace {
-
-constexpr uint16_t GROW = ADDR_UnusedFlowerFunc__Grow;
-constexpr uint16_t IDLE = ADDR_UnusedFlowerFunc__Idle;
-constexpr uint16_t PREPARING = ADDR_UnusedFlowerFunc__PreparingAttack;
-constexpr uint16_t ATTACK = ADDR_UnusedFlowerFunc__Attack;
-constexpr uint16_t DESTROY = ADDR_UnusedFlowerProjectileCommonFunc__Destroy;
 
 class UnusedFlower : public Object {
 public:
@@ -39,9 +34,9 @@ void UnusedFlower::init()
 	flags() = (flags() & ~OBJFLAG_INVISIBLE) | OBJFLAG_NO_COLLISION;
 	substate() &= ~OBJSUBFLAG_UNINITIALISED;
 	set_update(GROW);
-	set_frameset(ADDR_Frameset_6837a);
+	set_frameset(frames::INIT);
 	state_duration() = 30;
-	var1() = mem_.global_counter();
+	var1() = game_.global_counter();
 }
 
 // once on screen
@@ -54,7 +49,7 @@ void UnusedFlower::grow()
 	if (!count_down())
 		return;
 	set_update(IDLE);
-	set_frameset(ADDR_Frameset_6837a);
+	set_frameset(frames::INIT);
 	state_duration() = 49;
 }
 
@@ -64,7 +59,7 @@ bool UnusedFlower::waited()
 	if (state_duration() && --state_duration())
 		return false;
 	frame_duration() = 2;
-	return var1() == mem_.global_counter();
+	return var1() == game_.global_counter();
 }
 
 void UnusedFlower::idle()
@@ -72,7 +67,7 @@ void UnusedFlower::idle()
 	if (!waited())
 		return;
 	set_update(PREPARING);
-	set_frameset(ADDR_Frameset_683ac);
+	set_frameset(frames::IDLE);
 	state_duration() = 68;
 }
 
@@ -82,22 +77,22 @@ void UnusedFlower::preparing()
 	if (!count_down())
 		return;
 	set_update(ATTACK);
-	set_frameset(ADDR_Frameset_683b1);
+	set_frameset(frames::PREPARING);
 	state_duration() = 35;
 	bool right = left_of_wario();
-	create_object_at_offset(right ? ADDR_ObjParams_UnusedFlowerProjectileRight : ADDR_ObjParams_UnusedFlowerProjectileLeft);
+	create_object_at_offset(right ? rom::OBJ_PARAMS_UNUSED_FLOWER_PROJECTILE_RIGHT : rom::OBJ_PARAMS_UNUSED_FLOWER_PROJECTILE_LEFT);
 }
 
 void UnusedFlower::attack()
 {
 	if (waited())
-		set_update(ADDR_UnusedFlowerFunc); // .Init
+		set_update(rom::UNUSED_FLOWER_FUNC); // .Init
 }
 
 void UnusedFlower::set_destroy()
 {
 	set_update(DESTROY);
-	set_frameset(ADDR_Frameset_68389);
+	set_frameset(frames::SET_DESTROY);
 	state_duration() = 8;
 }
 
@@ -126,7 +121,7 @@ void UnusedFlower::projectile()
 		set_destroy();
 		return;
 	}
-	apply_y_movement(s ? ADDR_Data_60320 + 8 : ADDR_Data_60320); // .Jump, .Thrown
+	apply_y_movement(s ? moves::PROJECTILE_APPLY_Y_MOVEMENT + 8 : moves::PROJECTILE_APPLY_Y_MOVEMENT); // .Jump, .Thrown
 	look_above(0);
 	if (!landing_floor())
 		return;

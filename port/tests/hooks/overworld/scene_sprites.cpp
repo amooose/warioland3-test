@@ -20,7 +20,7 @@ static void run_obj(GB *gb, void (SceneSprites::*run)(wl3::SceneObject))
 		gb->test.unrealistic = true;
 		return;
 	}
-	(SceneSprites(gb).*run)(wl3::Memory(gb).scene_object_at(static_cast<uint16_t>(state - 6)));
+	(SceneSprites(gb).*run)(wl3::state::SceneObjects(gb).at(static_cast<uint16_t>(state - 6)));
 }
 PORT_EX(Func_ac0b6, 0, ALL_REGISTERS) { run_obj(gb, &SceneSprites::epilogue_obj); }
 PORT_EX(UpdateTempleSceneObjAnimation, 0, ALL_REGISTERS) { run_obj(gb, &SceneSprites::temple_obj); }

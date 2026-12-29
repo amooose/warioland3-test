@@ -5,6 +5,7 @@
 #include "../home/system.hpp"
 #include "../overworld/palettes.hpp"
 #include "loaders.hpp"
+#include "../data/cutscenes/cutscene.hpp"
 
 namespace wl3::cutscenes {
 
@@ -13,8 +14,8 @@ static_assert(w2d013 + 1 == w2d014);
 // AdvanceCutsceneFunc: the next step, from its frame 0
 void Cutscene::advance()
 {
-	mem_.scene_frames() = 0;
-	++mem_.scene_step();
+	map_.scene_frames() = 0;
+	++map_.scene_step();
 }
 
 // WaitCutsceneFunc
@@ -35,14 +36,14 @@ void Cutscene::end(uint8_t frames)
 
 void Cutscene::finish()
 {
-	++mem_.sub_state();
+	++game_.sub_state();
 	stop_sfx();
 }
 
 void Cutscene::stop_sfx()
 {
-	mem_.sfx().hi() = 0xff;
-	mem_.sfx().lo() = 0x00;
+	sound_.sfx().hi() = 0xff;
+	sound_.sfx().lo() = 0x00;
 }
 
 // Func_9ccf9 (and the steps' own copies): the object at (x, y) in state
@@ -56,15 +57,15 @@ void Cutscene::place(SceneObject obj, uint8_t y, uint8_t x, uint8_t state)
 // Func_9cd40
 void Cutscene::set_bg_pals_to_load()
 {
-	mem_.bg_pal_config().set(BGPI_AUTOINC | 0, 8, mem_.bg_pals());
-	mem_.bg_pal_config().which() = PalConfig::BACKGROUND;
+	map_pals_.bg().set(BGPI_AUTOINC | 0, 8, screen_.bg_pals());
+	map_pals_.bg().which() = PalConfig::BACKGROUND;
 }
 
 // Func_9cd5a
 void Cutscene::set_ob_pals_to_load()
 {
-	mem_.ob_pal_config().set(OBPI_AUTOINC | 0, 8, mem_.ob_pals());
-	mem_.ob_pal_config().which() = PalConfig::SPRITES;
+	map_pals_.objects().set(OBPI_AUTOINC | 0, 8, screen_.ob_pals());
+	map_pals_.objects().which() = PalConfig::SPRITES;
 }
 
 void Cutscene::copy_far(uint8_t bank, uint16_t src, Place dest, uint8_t count)
@@ -78,18 +79,18 @@ void Cutscene::shake_screen()
 {
 	static_assert(wCollectionLinkStateCounter + 1 == wCollectionScrollMode);
 	static constexpr uint8_t DY[7] = {0xfc, 0x04, 0xfd, 0x03, 0xfe, 0x02, 0xff};
-	uint8_t &frames = mem_.collection_scroll_mode();
+	uint8_t &frames = collection_.scroll_mode();
 	++frames;
-	uint8_t &step = mem_.collection_link_state_counter();
+	uint8_t &step = collection_.link_state_counter();
 	if (frames < 6)
 		return;
 	if (step < 7) {
-		mem_.scy() += DY[static_cast<uint8_t>(step)];
+		screen_.scy() += DY[static_cast<uint8_t>(step)];
 		frames = 0;
 		++step;
 		return;
 	}
-	mem_.scy() += 1;
+	screen_.scy() += 1;
 	frames = 0;
 	step = 0;
 	advance();
@@ -119,7 +120,7 @@ void Cutscene::decompress(uint8_t bank, uint16_t src, Place dest, bool vram1)
 {
 	if (vram1)
 		display_.use_vram(1);
-	mem_.temp_bank() = bank;
+	game_.temp_bank() = bank;
 	home::decompress(gb_, RomPtr(gb_, bank, src), dest);
 	if (vram1)
 		display_.use_vram(0);
@@ -140,7 +141,7 @@ void Cutscene::rise(SceneObject obj, uint8_t sound_at, uint8_t stop_at, uint8_t 
 	--obj.y();
 	obj.x() += dx;
 	if (obj.y() == sound_at)
-		play_sfx(mem_, SFX_112); // Func_9ce1f
+		play_sfx(gb_, SFX_112); // Func_9ce1f
 	else if (obj.y() == stop_at)
 		advance();
 }
@@ -163,7 +164,7 @@ SceneObject Cutscene::animate(SceneObject obj, uint16_t frameset, uint8_t bank)
 // first frame; whether it was over
 bool Cutscene::next_state_when_done(SceneObject obj, uint8_t next)
 {
-	if (mem_.ow_animation_finished() != 0xff)
+	if (map_.animation_finished() != 0xff)
 		return false;
 	obj.start(next);
 	return true;
@@ -181,12 +182,12 @@ void Cutscene::draw_shadow(SceneObject obj, Shadow shadow, uint8_t y_check, uint
 {
 	if (object(1).y() != y_check)
 		return;
-	const ShadowSprite sprite = mem_.shadow(shadow);
+	const ShadowSprite sprite = scene_objects_.shadow(shadow);
 	sprite.y() = obj.y();
 	sprite.x() = obj.x();
 	sprite.frame() = frame;
 	sprite.attributes() = 0;
-	home::load_ow_sprite(gb_, ANIMATION_BANK, ADDR_OAM_bc000, sprite.oam()); // Func_9fb61
+	home::load_ow_sprite(gb_, ANIMATION_BANK, sprites::DRAW_SHADOW, sprite.oam()); // Func_9fb61
 }
 
 // .Func_9f52e and the like: the sound at count 1, the count back to 0 at
@@ -195,7 +196,7 @@ void Cutscene::loop_sound(uint8_t &counter, uint8_t period, uint16_t sfx)
 {
 	++counter;
 	if (counter == 1)
-		play_sfx(mem_, sfx);
+		play_sfx(gb_, sfx);
 	else if (counter >= period)
 		counter = 0;
 }
@@ -207,7 +208,7 @@ void Cutscene::periodic_sound(uint8_t &counter, uint8_t period, uint16_t sfx)
 	if (counter < period)
 		return;
 	counter = 0;
-	play_sfx(mem_, sfx);
+	play_sfx(gb_, sfx);
 }
 
 // Func_9f3cd and the like: each object in its state's frameset, drawn with
@@ -238,12 +239,10 @@ void Cutscene::animate_all(std::initializer_list<SceneObject> objects, uint16_t 
 	}
 }
 
-constexpr uint16_t FUNC_9F1F3_FRAMESETS = ADDR_Func_9f1f3__framesets;
-
 // InitCutscene02, InitCutscene04
 void Cutscene::load_north(uint16_t pals2, uint8_t pals2_bank, void (*load_gfx)(GB *gb))
 {
-	load_pals1(BANK_Pals_b8200, ADDR_Pals_b8200);
+	load_pals1(pals::LOAD_NORTH.bank, pals::LOAD_NORTH.addr);
 	load_pals2(pals2_bank, pals2);
 	load_gfx(gb_);
 	load_cutscene_bg_maps(gb_, 1);
@@ -255,7 +254,7 @@ void Cutscene::draw_with_shadows()
 {
 	draw_shadow(object(2), SHADOW_2, 0x01, 0x02); // Func_9fb75
 	draw_shadow(object(2), SHADOW_1, 0x03, 0x05); // Func_9fb97
-	animate_all({object(2)}, FUNC_9F1F3_FRAMESETS, ADDR_OAM_bd7a1);
+	animate_all({object(2)}, FUNC_9F1F3_FRAMESETS, sprites::DRAW_WITH_SHADOWS);
 	draw_shadow(object(2), SHADOW_2, 0x01, 0x03); // Func_9fb7e
 }
 
@@ -269,8 +268,8 @@ void Cutscene::move_debris()
 		moving = 0;
 		debris.state() = 0;
 	};
-	move(object(12).y(), object(10), ADDR_Data_9ec16);
-	move(object(12).x(), object(11), ADDR_Data_9ec41);
+	move(object(12).y(), object(10), tables::MOVE_DEBRIS);
+	move(object(12).x(), object(11), tables::MOVE_DEBRIS_2);
 }
 
 } // namespace wl3::cutscenes

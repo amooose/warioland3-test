@@ -1,5 +1,6 @@
 // The doughnuteer (doughnuteer.asm), and the doughnuts that make Wario fat.
 #include "thrower.hpp"
+#include "../../data/level/enemies/doughnuteer.hpp"
 
 namespace wl3::level {
 
@@ -53,7 +54,7 @@ private:
 
 void Doughnut::aim()
 {
-	bool left = static_cast<uint8_t>(screen_x() + 0x2a) < static_cast<uint8_t>(mem_.wario_screen_x_pos() + 0x2a);
+	bool left = static_cast<uint8_t>(screen_x() + 0x2a) < static_cast<uint8_t>(wario_.screen_x_pos() + 0x2a);
 	set_update(left ? DOUGHNUT_UPDATE_LEFT : DOUGHNUT_UPDATE_RIGHT);
 	var3() = 0;
 }
@@ -61,15 +62,15 @@ void Doughnut::aim()
 void Doughnut::fly()
 {
 	flags() |= OBJFLAG_NO_COLLISION;
-	moving(ADDR_Data_60510);
+	moving(tables::FLY_2);
 }
 
 void Doughnut::up()
 {
 	set_update(DOUGHNUT_UP_UPDATE);
-	mem_.cur_obj_action() = 0x8f;
+	object_.action() = 0x8f;
 	flags() |= OBJFLAG_NO_COLLISION;
-	moving(ADDR_Data_60540);
+	moving(tables::UP);
 }
 
 void Doughnut::moving(uint16_t movement)
@@ -90,7 +91,7 @@ void Doughnut::at_wario(Side side)
 {
 	move(side);
 	no_actions();
-	apply_y_movement(ADDR_Data_60040);
+	apply_y_movement(moves::AT_WARIO);
 }
 
 static const ObjectUpdates UPDATES{

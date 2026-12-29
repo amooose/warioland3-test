@@ -2,12 +2,13 @@
 #pragma once
 
 #include "map_part.hpp"
+#include "../data/overworld/map_walk.hpp"
 
 namespace wl3::overworld {
 
 class MapWalk : public MapPart {
 public:
-	explicit MapWalk(GB *gb) : MapPart(gb, BANK_Func_80e89) {}
+	explicit MapWalk(GB *gb) : MapPart(gb, code::MAP_WALK) {}
 
 	void update(); // Func_80e89
 	void place_on_level(); // Func_8212c
@@ -47,6 +48,7 @@ private:
 	void face_path(); // Func_81142
 	void update_objects(); // Func_81055
 	void draw_wario(); // Func_8208d
+	state::MapWario map_wario_{gb_};
 };
 
 } // namespace wl3::overworld

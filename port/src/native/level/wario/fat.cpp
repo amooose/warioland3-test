@@ -20,12 +20,12 @@ constexpr Animation GET_THIN{ADDR_Frameset_17844, ADDR_Frameset_1785b};
 void Fat::enter_eating()
 {
 	play_sfx(SFX_03A);
-	zero(mem_.invisible_frame(), mem_.sfx_loop_counter());
+	zero(wario_.invisible_frame(), sound_.sfx_loop_counter());
 	stop_moves();
-	if (mem_.jump_vel_table())
-		mem_.jump_vel_index() = FALLING_JUMP_VEL_INDEX;
+	if (wario_.jump_vel_table())
+		wario_.jump_vel_index() = FALLING_JUMP_VEL_INDEX;
 	home::update_level_music(gb_);
-	mem_.wario_state() = WST_FAT_EATING;
+	wario_.state() = WST_FAT_EATING;
 	stand_collision_box();
 	animate(LOOK, EAT);
 }
@@ -34,20 +34,20 @@ void Fat::update_eating()
 {
 	if (room_transition_check())
 		return;
-	if (mem_.water_interaction()) {
+	if (blocks_state_.water_interaction()) {
 		enter_sinking();
 		return;
 	}
 	if (!on_ground() || !anim_and_ended(OAM1))
 		return;
-	mem_.collision_box_left() = static_cast<uint8_t>(-9);
-	mem_.collision_box_right() = 9;
+	wario_.collision_box_left() = static_cast<uint8_t>(-9);
+	wario_.collision_box_right() = 9;
 	enter_standing();
 }
 
 void Fat::enter_standing()
 {
-	mem_.wario_state() = WST_FAT_IDLING;
+	wario_.state() = WST_FAT_IDLING;
 	touch_states(TOUCH_ATTACK, 0x01);
 	reset_jump();
 	animate(STAND_STILL);
@@ -67,10 +67,10 @@ void Fat::update_standing()
 
 void Fat::enter_walking()
 {
-	mem_.walk_vel_index() = 0;
-	mem_.wario_state() = WST_FAT_WALKING;
-	mem_.sfx_loop_counter() = 0;
-	mem_.jump_vel_index() = 0;
+	wario_.walk_vel_index() = 0;
+	wario_.state() = WST_FAT_WALKING;
+	sound_.sfx_loop_counter() = 0;
+	wario_.jump_vel_index() = 0;
 	animate(WALK);
 }
 
@@ -116,7 +116,7 @@ void Fat::walk_by_input()
 
 void Fat::enter_turning()
 {
-	mem_.wario_state() = WST_FAT_TURNING;
+	wario_.state() = WST_FAT_TURNING;
 	animate(TURN);
 }
 
@@ -133,7 +133,7 @@ void Fat::update_turning()
 
 void Fat::enter_bumped()
 {
-	mem_.wario_state() = WST_FAT_BUMPING;
+	wario_.state() = WST_FAT_BUMPING;
 	reset_jump();
 	animate(BUMP);
 }
@@ -147,39 +147,39 @@ void Fat::update_bumped()
 void Fat::jump()
 {
 	play_sfx(SFX_JUMP);
-	zero(mem_.jump_vel_index(), mem_.is_smash_attacking(), mem_.wario_state_counter());
-	mem_.jump_vel_table() = JUMP_VEL_KNOCK_BACK;
+	zero(wario_.jump_vel_index(), wario_.is_smash_attacking(), wario_.state_counter());
+	wario_.jump_vel_table() = JUMP_VEL_KNOCK_BACK;
 	enter_airborne(HOP);
 }
 
 void Fat::fall()
 {
 	start_falling(JUMP_VEL_NORMAL);
-	mem_.is_smash_attacking() = TRUE;
-	mem_.wario_state_counter() = 1;
+	wario_.is_smash_attacking() = TRUE;
+	wario_.state_counter() = 1;
 	enter_airborne(DROP);
 }
 
 void Fat::enter_airborne(Animation animation)
 {
-	mem_.wario_state_cycles() = 0;
+	wario_.state_cycles() = 0;
 	animate(animation);
-	mem_.wario_state() = WST_FAT_AIRBORNE;
+	wario_.state() = WST_FAT_AIRBORNE;
 }
 
 void Fat::update_airborne()
 {
 	if (room_transition_check())
 		return;
-	if (mem_.water_interaction()) {
+	if (blocks_state_.water_interaction()) {
 		enter_sinking();
 		return;
 	}
 	if (!tick_duration())
-		mem_.transformation_duration() = 1; // it ends once he has landed
+		wario_.transformation_duration() = 1; // it ends once he has landed
 	anim(OAM1);
 	if (first_animation_ended()) {
-		mem_.wario_state_counter() = 1;
+		wario_.state_counter() = 1;
 		animate(DROP);
 	}
 	drop_heavily();
@@ -196,8 +196,8 @@ void Fat::update_airborne()
 
 void Fat::enter_landing()
 {
-	mem_.wario_state() = WST_FAT_LANDING;
-	zero(mem_.jump_vel_table(), mem_.jump_vel_index(), mem_.is_smash_attacking(), mem_.wario_state_counter());
+	wario_.state() = WST_FAT_LANDING;
+	zero(wario_.jump_vel_table(), wario_.jump_vel_index(), wario_.is_smash_attacking(), wario_.state_counter());
 	animate(LAND);
 }
 
@@ -208,7 +208,7 @@ void Fat::update_landing()
 		return;
 	}
 	anim(OAM1);
-	if (!mem_.ground_shake_counter())
+	if (!camera_.ground_shake_counter())
 		enter_standing();
 }
 
@@ -216,18 +216,18 @@ void Fat::enter_sinking()
 {
 	particle_on_surface(PARTICLE_SPLASH);
 	play_sfx(SFX_SPLASH);
-	mem_.wario_state() = WST_FAT_SINKING;
+	wario_.state() = WST_FAT_SINKING;
 	reset_jump();
-	mem_.is_smash_attacking() = FALSE;
+	wario_.is_smash_attacking() = FALSE;
 	reset_state_counters();
-	mem_.is_intangible() = TRUE;
+	wario_.is_intangible() = TRUE;
 	animate(LAND);
 }
 
 void Fat::update_sinking()
 {
 	anim(OAM1);
-	if (mem_.global_counter() % 16 == 0)
+	if (game_.global_counter() % 16 == 0)
 		particle_near(PARTICLE_BUBBLES, facing_right() ? 4 : -4, -16);
 	move_y(1);
 	if (centre_collision())
@@ -236,10 +236,10 @@ void Fat::update_sinking()
 
 void Fat::enter_recovering()
 {
-	mem_.wario_state() = WST_FAT_RECOVERING;
+	wario_.state() = WST_FAT_RECOVERING;
 	touch_states(TOUCH_BUMP, 0x02);
 	reset_jump();
-	mem_.is_smash_attacking() = FALSE;
+	wario_.is_smash_attacking() = FALSE;
 	reset_state_counters();
 	animate(GET_THIN);
 }

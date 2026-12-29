@@ -19,7 +19,7 @@ using namespace wario;
 
 void update_wario_states_group4(GB *gb)
 {
-	const uint8_t state = Memory(gb).wario_state();
+	const uint8_t state = state::Wario(gb).state();
 	switch (state) {
 	case WST_ICE_SKATIN_START: IceSkating(gb).update_start(); return;
 	case WST_ICE_SKATIN: IceSkating(gb).update_skating(); return;

@@ -10,6 +10,9 @@
 // game, which syncs to VBlank.
 #include "gb.h"
 #include "hooks.h"
+#include "difftest.h"
+
+#include <string.h>
 #include "syms.h"
 
 #include <stdio.h>
@@ -107,6 +110,12 @@ static bool cond(GB *gb, int cc)
 
 static void alu(GB *gb, int op, uint8_t v)
 {
+	if (op == 7 && aim_hi && gb->test.active && !gb->test.native && gb->cpu.pc >= aim_lo && gb->cpu.pc <= aim_hi) {
+		const uint8_t both[] = {v, gb->cpu.a};
+		for (int i = 0; i < 2; i++)
+			if (!memchr(aim_values, both[i], (size_t)aim_nvalues) && aim_nvalues < 256)
+				aim_values[aim_nvalues++] = both[i];
+	}
 	int r;
 	int carry = FC ? 1 : 0;
 	switch (op) {

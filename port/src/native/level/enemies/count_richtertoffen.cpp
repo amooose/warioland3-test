@@ -13,7 +13,7 @@ public:
 	{
 		Enemy::init(UPDATE);
 		set_sides(-8, 7);
-		mem_.cur_obj_coll_box_bottom() = static_cast<uint8_t>(-4);
+		object_.coll_box_bottom() = static_cast<uint8_t>(-4);
 		reset();
 	}
 
@@ -70,7 +70,7 @@ private:
 		play_sfx(SFX_066);
 	}
 	// Off him, once he's flat
-	void jump_at_wario() { jump(mem_.transformation() == TRANSFORMATION_FLAT_WARIO ? other(facing()) : wario_side()); }
+	void jump_at_wario() { jump(wario_.transformation() == TRANSFORMATION_FLAT_WARIO ? other(facing()) : wario_side()); }
 	void start_falling()
 	{
 		show(ADDR_Frameset_683c7);
@@ -97,12 +97,12 @@ private:
 	{
 		look_at(y(), x());
 		if (landing_floor()) {
-			y() = mem_.pos_y();
+			y() = blocks_state_.pos_y();
 			enter(LANDED, SQUASH, 24);
 			var3() = 0;
 			play_sfx(SFX_075);
 			ground_shake(24);
-		} else if (mem_.is_in_water_or_sand()) {
+		} else if (wario_.is_in_water_or_sand()) {
 			vanish(true);
 		} else {
 			apply_y_movement(ADDR_Data_603e0);
@@ -132,11 +132,11 @@ private:
 	}
 
 	// -- On Wario --
-	void stand_on_wario() { y() = static_cast<uint16_t>(mem_.wario_y() - 8); }
+	void stand_on_wario() { y() = static_cast<uint16_t>(wario_.y() - 8); }
 	void flatten_wario()
 	{
 		if (state_duration() == 20) {
-			if (mem_.auto_move_state()) { // he's still falling
+			if (wario_.auto_move_state()) { // he's still falling
 				move_down_fast();
 				return;
 			}

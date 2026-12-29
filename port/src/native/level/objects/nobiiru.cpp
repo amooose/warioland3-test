@@ -1,12 +1,11 @@
 // Nobiiru (nobiiru.asm): a plant in a wall that stretches out to sting,
 // stays out a while, and shrinks back, over and over. See object.hpp.
 #include "../object.hpp"
+#include "../../data/level/objects/nobiiru.hpp"
 
 namespace wl3::level {
 
 namespace {
-
-constexpr uint16_t UPDATE = ADDR_NobiiruFunc__Func_4380e;
 
 // A step: once its duration's up, the plant moves by var2 (out, or back
 // in), takes a frameset and collision box for the way it faces, and waits
@@ -59,7 +58,7 @@ void Nobiiru::init()
 	flags() = (flags() & ~OBJFLAG_INVISIBLE) | OBJFLAG_NO_COLLISION;
 	set_update(UPDATE);
 	substate() &= ~OBJSUBFLAG_UNINITIALISED;
-	face(mem_.cur_obj_id() == NOBIIRU_LEFT ? LEFT : RIGHT);
+	face(object_.id() == NOBIIRU_LEFT ? LEFT : RIGHT);
 	reset();
 }
 
@@ -67,7 +66,7 @@ void Nobiiru::reset()
 {
 	set_bottom(-4);
 	set_sides(-3, 2);
-	set_frameset(ADDR_Frameset_698ff);
+	set_frameset(frames::RESET);
 	state_duration() = 60;
 	var1() = 0;
 }
@@ -110,8 +109,8 @@ void Nobiiru::step(const Step &s, uint8_t index)
 	if (s.box) {
 		// bug? (docs/ASM_BUGS.md): the asm's sting step leaves the new interaction type in a, which
 		// .SetCollisionAndFrameset then stores as the box's left
-		mem_.cur_obj_coll_box_left() = index == STING ? interaction() : (right ? s.right_box_left : s.left_box_left);
-		mem_.cur_obj_coll_box_right() = right ? s.right_box_right : s.left_box_right;
+		object_.coll_box_left() = index == STING ? interaction() : (right ? s.right_box_left : s.left_box_left);
+		object_.coll_box_right() = right ? s.right_box_right : s.left_box_right;
 	}
 	set_frameset(right ? s.right_frameset : s.left_frameset);
 	state_duration() = s.duration;

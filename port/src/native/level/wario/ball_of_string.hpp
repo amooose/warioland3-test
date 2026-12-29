@@ -3,12 +3,13 @@
 #pragma once
 
 #include "transformed.hpp"
+#include "../../data/named.hpp"
 
 namespace wl3::level::wario {
 
 class BallOfString : Transformed {
 public:
-	explicit BallOfString(GB *gb) : Transformed(gb, BANK_UpdateWarioStates_Group3) {}
+	explicit BallOfString(GB *gb) : Transformed(gb, rom::UPDATE_WARIO_STATES_GROUP3_BANK) {}
 
 	void enter_wrapping();
 	void bounce_off(); // what he hit

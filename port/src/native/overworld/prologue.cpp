@@ -5,6 +5,7 @@
 #include "scene_common.hpp"
 #include "overworld.hpp"
 #include "../home/memory.hpp"
+#include "../data/overworld/prologue.hpp"
 
 namespace wl3::overworld {
 
@@ -16,9 +17,9 @@ void Prologue::far_copy(uint8_t bank, uint16_t src, uint8_t *dest, uint8_t count
 // Prologue.Func_ae009: the next fade's palettes (PrologueFade, by prologue_fade)
 void Prologue::set_fade(uint8_t fade)
 {
-	mem_.prologue_fade() = fade;
-	mem_.pal_config1_total_steps() = 0;
-	mem_.pal_config2_total_steps() = 0;
+	temple_.prologue_fade() = fade;
+	map_pals_.config1_total_steps() = 0;
+	map_pals_.config2_total_steps() = 0;
 	next_step();
 }
 
@@ -34,18 +35,18 @@ void Prologue::place_music_box()
 // them and the first object palette
 void Prologue::load_pals(uint16_t pals)
 {
-	far_copy(BANK_Pals_86a0d, pals, mem_.bg_pals(), 8 * PAL_SIZE);
-	SceneCommon(gb_).set_pal_config(mem_.bg_pal_config(), ADDR_Data_ac9f5);
-	SceneCommon(gb_).set_pal_config(mem_.ob_pal_config(), ADDR_Data_ac9ff);
+	far_copy(pals::LOAD.bank, pals, screen_.bg_pals(), 8 * PAL_SIZE);
+	SceneCommon(gb_).set_pal_config(map_pals_.bg(), tables::LOAD);
+	SceneCommon(gb_).set_pal_config(map_pals_.objects(), tables::LOAD_2);
 	next_step();
 }
 
 // Prologue.configure_hdma_transfer: a block of the temple's, by HDMA
 void Prologue::hdma(uint8_t vram_bank, uint16_t src, uint8_t dest_hi, uint8_t mode)
 {
-	mem_.hdma_dest_vram_bank() = vram_bank;
-	mem_.hdma_bank() = BANK_TempleTilemap;
-	mem_.scene_hdma().set(src, static_cast<uint16_t>(dest_hi << 8), mode);
+	vblank_.hdma_dest_vram_bank() = vram_bank;
+	vblank_.hdma_bank() = rom::TEMPLE_TILEMAP.bank;
+	vblank_.scene_tiles().set(src, static_cast<uint16_t>(dest_hi << 8), mode);
 	next_step();
 }
 
@@ -58,34 +59,34 @@ void Prologue::load()
 	common.set_vblank();
 
 	// the prologue's BG maps and gfx
-	decompress(BANK_PrologueAttrmap, ADDR_PrologueAttrmap, v1BGMap1, true);
-	decompress(BANK_PrologueTilemap, ADDR_PrologueTilemap, v0BGMap1);
-	home::load_far_tiles(gb_, BANK_PrologueBackgroundGfx, ADDR_PrologueBackgroundGfx);
-	decompress(BANK_FontGfx, ADDR_FontGfx, v1Tiles0, true);
-	decompress(BANK_PrologueGfx, ADDR_PrologueGfx, v1Tiles0, true);
+	decompress(rom::PROLOGUE_ATTRMAP.bank, rom::PROLOGUE_ATTRMAP.addr, v1BGMap1, true);
+	decompress(rom::PROLOGUE_TILEMAP.bank, rom::PROLOGUE_TILEMAP.addr, v0BGMap1);
+	home::load_far_tiles(gb_, rom::PROLOGUE_BACKGROUND_GFX.bank, rom::PROLOGUE_BACKGROUND_GFX.addr);
+	decompress(rom::FONT_GFX.bank, rom::FONT_GFX.addr, v1Tiles0, true);
+	decompress(rom::PROLOGUE_GFX.bank, rom::PROLOGUE_GFX.addr, v1Tiles0, true);
 
 	// the Music Box scene's
-	decompress(BANK_MusicBoxAttrmap, ADDR_MusicBoxAttrmap, v1BGMap0, true);
-	decompress(BANK_MusicBoxTilemap, ADDR_MusicBoxTilemap, v0BGMap0);
-	home::copy_far_bytes_long(gb_, BANK_MusicBoxGfx, ADDR_MusicBoxGfx, v0Tiles1, (0x30 * TILE_SIZE) >> 8);
+	decompress(rom::MUSIC_BOX_ATTRMAP.bank, rom::MUSIC_BOX_ATTRMAP.addr, v1BGMap0, true);
+	decompress(rom::MUSIC_BOX_TILEMAP.bank, rom::MUSIC_BOX_TILEMAP.addr, v0BGMap0);
+	home::copy_far_bytes_long(gb_, rom::MUSIC_BOX_GFX.bank, rom::MUSIC_BOX_GFX.addr, v0Tiles1, (0x30 * TILE_SIZE) >> 8);
 
 	// the prologue's text to the buffer
-	if (mem_.language())
-		decompress(BANK_TextEN_HiddenFigureAreYouAware, ADDR_TextEN_HiddenFigureAreYouAware, mem_.scene_text());
+	if (progress_.language())
+		decompress(rom::TEXT_EN_HIDDEN_FIGURE_ARE_YOU_AWARE.bank, rom::TEXT_EN_HIDDEN_FIGURE_ARE_YOU_AWARE.addr, text_.scene_text());
 	else
-		decompress(BANK_TextJP_HiddenFigureAreYouAware, ADDR_TextJP_HiddenFigureAreYouAware, mem_.scene_text());
+		decompress(rom::TEXT_JP_HIDDEN_FIGURE_ARE_YOU_AWARE.bank, rom::TEXT_JP_HIDDEN_FIGURE_ARE_YOU_AWARE.addr, text_.scene_text());
 	common.fill_cleared_text_buffer();
 
-	home::fill(gb_, mem_.bg_pals(), 0, 8 * PAL_SIZE);
-	home::fill(gb_, mem_.ob_pals(), 0, 8 * PAL_SIZE);
+	home::fill(gb_, screen_.bg_pals(), 0, 8 * PAL_SIZE);
+	home::fill(gb_, screen_.ob_pals(), 0, 8 * PAL_SIZE);
 
 	// the scene's Wario
-	mem_.scene_wario_y_coord() = 96; // y
-	mem_.owui_obj1_x_coord() = 96; // x
-	mem_.scene_wario_state_group() = SCENEWARIO_GROUP_NONE;
+	scene_wario_.y_coord() = 96; // y
+	scene_objects_.owui_obj1_x_coord() = 96; // x
+	scene_wario_.state_group() = SCENEWARIO_GROUP_NONE;
 	set_wario_state(SCENEWARIO_NONE);
 
-	mem_.lcdc_flags_to_flip() = LCDC_BG_MAP;
+	vblank_.lcdc_flags_to_flip() = LCDC_BG_MAP;
 }
 
 // Prologue: a frame of the prologue (PrologueFunc's cutscene)
@@ -107,7 +108,7 @@ void Prologue::step()
 	case 3: case 8: case 10: case 17: SceneCommon(gb_).prologue_fade(); return;
 	case 4: fall_from_plane(); return; // Prologue_WarioFallFromPlane
 	case 5: { // .ScrollRight40Pixels
-		uint8_t &scx = mem_.scx();
+		uint8_t &scx = screen_.scx();
 		++scx;
 		if (scx == 40)
 			next_step();
@@ -116,58 +117,58 @@ void Prologue::step()
 	case 6: walk_to_cave(); return; // Prologue_WarioWalkToCaveEntrance
 	case 7: case 16: set_fade(0x00); return; // .SetFadeToBlack
 	case 9: // .PrepareCaveScene1: the cave, Wario coming in from the right
-		mem_.scy() = 112;
-		mem_.scx() = 0;
-		mem_.scene_wario_y_coord() = 208;
-		mem_.scene_wario_x_coord() = 240;
+		screen_.scy() = 112;
+		screen_.scx() = 0;
+		scene_wario_.y_coord() = 208;
+		scene_wario_.x_coord() = 240;
 		set_wario_state(SCENEWARIO_NONE);
 		place_music_box();
 		object(1).y() = 187;
 		object(2).y() = 187;
 		object(1).x() = 120;
 		object(2).x() = 120;
-		mem_.music_box_glow_step() = 0;
+		temple_.music_box_glow_step() = 0;
 		set_state(object(1), 0x00);
-		play_music2(mem_, MUSIC_MUSIC_BOX_CAVE);
+		play_music2(gb_, MUSIC_MUSIC_BOX_CAVE);
 		set_fade(0x06);
 		return;
 	case 11: enter_cave(); return; // Prologue_WarioEnterCave
 	case 12: // .ShowMusicBoxCloseUp: on BG map 1
-		mem_.scy() = 0;
-		mem_.scx() = 0;
-		mem_.lcdc_flags_to_flip() = LCDC_BG_MAP;
+		screen_.scy() = 0;
+		screen_.scx() = 0;
+		vblank_.lcdc_flags_to_flip() = LCDC_BG_MAP;
 		object(8).y() = 80;
 		object(8).x() = 80;
 		set_state(object(8), 0x0d);
 		set_state(object(3), 0x00);
-		far_copy(BANK_Pals_86a8d, ADDR_Pals_86a8d, mem_.shown_ob_pals(), PAL_SIZE);
-		load_pals(ADDR_Pals_86a0d);
+		far_copy(pals::STEP.bank, pals::STEP.addr, screen_.shown_ob_pals(), PAL_SIZE);
+		load_pals(pals::LOAD.addr);
 		return;
 	case 13: music_box_close_up(); return; // Func_ae1de
 	case 14: // .PrepareCaveScene2: back in the cave, Wario holding it
-		mem_.scy() = 112;
-		mem_.scx() = 0;
-		mem_.lcdc_flags_to_flip() = LCDC_BG_MAP;
+		screen_.scy() = 112;
+		screen_.scx() = 0;
+		vblank_.lcdc_flags_to_flip() = LCDC_BG_MAP;
 		set_wario_state(SCENEWARIO_HOLD_MUSIC_BOX);
 		place_music_box();
 		set_state(object(1), 0x0e);
 		set_state(object(8), 0x00);
-		routines_.copy(mem_.ob_pals(), mem_.shown_ob_pals(), PAL_SIZE);
-		load_pals(ADDR_Pals_869cd);
+		routines_.copy(screen_.ob_pals(), screen_.shown_ob_pals(), PAL_SIZE);
+		load_pals(pals::STEP_2);
 		return;
 	case 15: sucked_into_music_box(); return; // Prologue_WarioSuckedIntoMusicBox
 	// the temple, by HDMA
-	case 18: hdma(0, ADDR_TempleTilemap, (v0BGMap0 >> 8) - 0x80, 18 * 2 - 1); return;
-	case 19: hdma(1, ADDR_TempleAttrmap, (v0BGMap0 >> 8) - 0x80, 18 * 2 - 1); return;
-	case 20: hdma(0, ADDR_TempleGfx, (v0Tiles2 >> 8) - 0x80, 0x80 - 1); return;
+	case 18: hdma(0, rom::TEMPLE_TILEMAP.addr, (v0BGMap0 >> 8) - 0x80, 18 * 2 - 1); return;
+	case 19: hdma(1, rom::TEMPLE_ATTRMAP.addr, (v0BGMap0 >> 8) - 0x80, 18 * 2 - 1); return;
+	case 20: hdma(0, rom::TEMPLE_GFX.addr, (v0Tiles2 >> 8) - 0x80, 0x80 - 1); return;
 	case 21: // .PrepareTempleScene: Wario asleep
-		mem_.scy() = 0;
-		mem_.scx() = 0;
-		mem_.lcdc_flags_to_flip() = LCDC_BG_MAP;
-		mem_.scene_wario_y_coord() = 96;
-		mem_.scene_wario_x_coord() = 64;
+		screen_.scy() = 0;
+		screen_.scx() = 0;
+		vblank_.lcdc_flags_to_flip() = LCDC_BG_MAP;
+		scene_wario_.y_coord() = 96;
+		scene_wario_.x_coord() = 64;
 		set_wario_state(SCENEWARIO_SLEEP);
-		play_sfx(mem_, SFX_SNORE);
+		play_sfx(gb_, SFX_SNORE);
 		set_fade(0x05);
 		return;
 	case 22: // .Func_ae15b: a fade step every 8 frames
@@ -177,7 +178,7 @@ void Prologue::step()
 	case 23: wake_up(); return; // Func_ae55c
 	case 24: set_fade(0x02); return; // .Func_ae164
 	case 25: { // .Func_ae169: every 8 frames, then every other
-		uint8_t mask = mem_.pal_config1_total_steps() >= 0x08 ? 0x01 : 0x07;
+		uint8_t mask = map_pals_.config1_total_steps() >= 0x08 ? 0x01 : 0x07;
 		if (!(scene_frames() & mask))
 			SceneCommon(gb_).prologue_fade();
 		return;
@@ -191,7 +192,7 @@ void Prologue::step()
 	case 32: SceneCommon(gb_).print_page_without_header(); return;
 	case 33: // .Func_ae181
 		SceneCommon(gb_).next_page();
-		if (mem_.cur_text_buffer_page() == 0x02) // .Func_ae188
+		if (text_.buffer_page() == 0x02) // .Func_ae188
 			set_wario_state(SCENEWARIO_LOOK_AROUND);
 		return;
 	case 34: // .Func_ae196
@@ -199,20 +200,20 @@ void Prologue::step()
 		next_step();
 		return;
 	case 35: // .Func_ae19e: the text arrow once he looks back
-		if (mem_.scene_wario_state() != SCENEWARIO_LOOK_BACK)
+		if (scene_wario_.state() != SCENEWARIO_LOOK_BACK)
 			return;
 		set_state(object(1), 0x01);
 		next_step();
 		return;
 	case 36: // .Func_ae1af
-		if (!(mem_.joypad_pressed() & (1 << B_PAD_A)))
+		if (!(input_.pressed() & (1 << B_PAD_A)))
 			return;
 		set_state(object(1), 0x00);
 		SceneCommon(gb_).clear_textbox();
 		next_step();
 		return;
 	case 37: walk_off(); return; // Func_ae668
-	case 38: ++mem_.sub_state(); return; // Prologue_Finish
+	case 38: ++game_.sub_state(); return; // Prologue_Finish
 	default:
 		impossible(gb_);
 		return;
@@ -232,7 +233,7 @@ void Prologue::music_box_close_up()
 		object(4).y() = 56;
 		object(4).x() = 56;
 		set_state(object(4), 0x0e);
-		play_sfx(mem_, SFX_104);
+		play_sfx(gb_, SFX_104);
 		next_sub();
 		return;
 	case 2: wait_sub(10); return; // .Wait10
@@ -255,7 +256,7 @@ void Prologue::enter_cave()
 	music_box_glow();
 	++sub_frames();
 	auto stop_at = [this](uint8_t x) { // .wario_idle_right
-		mem_.scene_wario_x_coord() = x;
+		scene_wario_.x_coord() = x;
 		set_wario_state(SCENEWARIO_IDLE_RIGHT);
 		next_sub();
 	};
@@ -267,22 +268,22 @@ void Prologue::enter_cave()
 	case 1: { // .WarioMoveRightTo64, the glow on the way (.Func_ae26c)
 		uint8_t x = walk_right();
 		if (x == 50)
-			mem_.music_box_glow_step() = 0x01;
+			temple_.music_box_glow_step() = 0x01;
 		else if (x == 64)
 			stop_at(x);
 		return;
 	}
 	case 2: // .Func_ae272
-		if (!mem_.music_box_glow_step())
+		if (!temple_.music_box_glow_step())
 			next_sub();
 		return;
 	case 3: // .ShowEmote
 		if (sub_frames() < 0x16)
 			return;
-		cur_object().y() = static_cast<uint8_t>(mem_.scene_wario_y_coord() - 24);
-		cur_object().x() = static_cast<uint8_t>(mem_.scene_wario_x_coord() + 16);
+		cur_object().y() = static_cast<uint8_t>(scene_wario_.y_coord() - 24);
+		cur_object().x() = static_cast<uint8_t>(scene_wario_.x_coord() + 16);
 		set_state(cur_object(), 0x11);
-		play_sfx(mem_, SFX_106);
+		play_sfx(gb_, SFX_106);
 		next_sub();
 		return;
 	case 4: // .WaitEmoteAnimation
@@ -297,7 +298,7 @@ void Prologue::enter_cave()
 	case 8: { // .Func_ae2b8: the glow again
 		uint8_t frames = sub_frames();
 		if (frames == 0x14)
-			mem_.music_box_glow_step() = 0x03;
+			temple_.music_box_glow_step() = 0x03;
 		else if (frames >= 0x3c)
 			next_sub();
 		return;
@@ -307,7 +308,7 @@ void Prologue::enter_cave()
 		next_sub();
 		return;
 	case 10: // .WarioHoldMusicBox (Func_ae1c2)
-		if (mem_.scene_wario_state() == SCENEWARIO_HOLD_MUSIC_BOX)
+		if (scene_wario_.state() == SCENEWARIO_HOLD_MUSIC_BOX)
 			next_sub();
 		return;
 	case 11: wait_sub(60); return; // .Wait60
@@ -320,9 +321,9 @@ void Prologue::enter_cave()
 // (from 3) twice
 void Prologue::music_box_glow()
 {
-	uint8_t &glow = mem_.music_box_glow_step();
+	uint8_t &glow = temple_.music_box_glow_step();
 	auto next = [&] { // Func_ae2f5
-		mem_.music_box_glow_frames() = 0;
+		temple_.music_box_glow_frames() = 0;
 		++glow;
 	};
 	switch (glow) {
@@ -335,14 +336,14 @@ void Prologue::music_box_glow()
 		if (object(1).state())
 			return;
 		glow = 0;
-		mem_.music_box_glow_frames() = 0;
+		temple_.music_box_glow_frames() = 0;
 		return;
 	case 4: // Func_ae2fc
 		if (!object(1).state())
 			next();
 		return;
 	case 5: // Func_ae30e: again after 20 frames
-		if (++mem_.music_box_glow_frames() >= 0x14)
+		if (++temple_.music_box_glow_frames() >= 0x14)
 			glow -= 2;
 		return;
 	default:
@@ -356,15 +357,15 @@ void Prologue::music_box_glow()
 void Prologue::wario_flicker()
 {
 	static constexpr uint16_t PALETTES = ADDR_Func_ae523__data_ae54b;
-	uint8_t &flicker = mem_.wario_flicker_step();
+	uint8_t &flicker = scene_wario_.flicker_step();
 	if (!flicker)
 		return;
 	if (flicker == 0x80) {
-		mem_.scene_wario_attributes() = 0;
+		scene_wario_.attributes() = 0;
 		flicker = 0;
 		return;
 	}
-	uint8_t &frames = mem_.wario_flicker_frames();
+	uint8_t &frames = scene_wario_.flicker_frames();
 	++frames;
 	if (frames < 0x02)
 		return;
@@ -373,7 +374,7 @@ void Prologue::wario_flicker()
 	++flicker;
 	if (flicker >= 0x09)
 		flicker = 0x01;
-	mem_.scene_wario_attributes() = mem_[static_cast<uint16_t>(PALETTES + palette)];
+	scene_wario_.attributes() = mem_[static_cast<uint16_t>(PALETTES + palette)];
 }
 
 // Prologue_WarioSuckedIntoMusicBox: Wario picks up the music box, it
@@ -385,7 +386,7 @@ void Prologue::sucked_into_music_box()
 
 	wario_flicker();
 	uint8_t frames = ++sub_frames();
-	auto bump = [this] { play_sfx(mem_, SFX_BUMP); }; // .PlayBumpSFX
+	auto bump = [this] { play_sfx(gb_, SFX_BUMP); }; // .PlayBumpSFX
 	switch (sub_step()) {
 	case 0: // .Func_ae352: the glow over
 		if (!object(1).state())
@@ -394,7 +395,7 @@ void Prologue::sucked_into_music_box()
 	case 1: // .Func_ae35a
 		if (frames < 0x14)
 			return;
-		stop_music2(mem_);
+		stop_music2(gb_);
 		next_sub();
 		return;
 	case 2: wait_sub(30); return; // .Wait30
@@ -410,11 +411,11 @@ void Prologue::sucked_into_music_box()
 		return;
 	case 5: // .WarioShortHopBack
 		if (frames == 0x01) { // .hop_up
-			--mem_.scene_wario().y();
-			--mem_.owui_obj1_x_coord();
+			--scene_wario_.object().y();
+			--scene_objects_.owui_obj1_x_coord();
 		} else if (frames == 0x05) { // .hop_down
-			++mem_.scene_wario().y();
-			--mem_.owui_obj1_x_coord();
+			++scene_wario_.object().y();
+			--scene_objects_.owui_obj1_x_coord();
 		} else if (frames >= 0x30) {
 			next_sub();
 		}
@@ -426,7 +427,7 @@ void Prologue::sucked_into_music_box()
 		object(2).y() = static_cast<uint8_t>(y - 8);
 		if (y == 180) {
 			set_state(object(2), 0x0c);
-			mem_.wario_flicker_step() = 0x01;
+			scene_wario_.flicker_step() = 0x01;
 		} else if (y == 165) {
 			next_sub();
 		}
@@ -438,28 +439,28 @@ void Prologue::sucked_into_music_box()
 		next_sub();
 		return;
 	case 9: // .Func_ae3e2: the sparkle over Wario
-		cur_object().y() = static_cast<uint8_t>(mem_.scene_wario_y_coord() - 8);
-		cur_object().x() = mem_.scene_wario_x_coord();
+		cur_object().y() = static_cast<uint8_t>(scene_wario_.y_coord() - 8);
+		cur_object().x() = scene_wario_.x_coord();
 		set_state(cur_object(), 0x0e);
 		next_sub();
 		return;
 	case 10: // .Func_ae3fa
 		if (cur_object().state())
 			return;
-		mem_.wario_flicker_step() = 0x80;
+		scene_wario_.flicker_step() = 0x80;
 		next_sub();
 		return;
 	case 11: { // .Func_ae407: Wario turned into a light, OB palette 0
 		// all (28, 28, 28)
-		cur_object().y() = static_cast<uint8_t>(mem_.scene_wario_y_coord() - 16);
-		cur_object().x() = static_cast<uint8_t>(mem_.scene_wario_x_coord() + 2);
+		cur_object().y() = static_cast<uint8_t>(scene_wario_.y_coord() - 16);
+		cur_object().x() = static_cast<uint8_t>(scene_wario_.x_coord() + 2);
 		set_state(cur_object(), 0x15);
 		constexpr uint16_t GREY = 28 | 28 << 5 | 28 << 10;
 		for (int i = 0; i < 4; i++) {
-			mem_.shown_ob_pals()[i * 2] = static_cast<uint8_t>(GREY);
-			mem_.shown_ob_pals()[i * 2 + 1] = static_cast<uint8_t>(GREY >> 8);
+			screen_.shown_ob_pals()[i * 2] = static_cast<uint8_t>(GREY);
+			screen_.shown_ob_pals()[i * 2 + 1] = static_cast<uint8_t>(GREY >> 8);
 		}
-		SceneCommon(gb_).set_pal_config(mem_.ob_pal_config(), ADDR_Data_ac9ff);
+		SceneCommon(gb_).set_pal_config(map_pals_.objects(), tables::LOAD_2);
 		next_sub();
 		return;
 	}
@@ -553,29 +554,29 @@ void Prologue::wake_up()
 	};
 	switch (sub_step()) {
 	case 0: // Func_ae585: the fade done
-		if (mem_.scene_wario_animation_finished() == 0xff)
+		if (scene_wario_.animation_finished() == 0xff)
 			next_sub();
 		return;
 	case 1: after(0x4b, SCENEWARIO_WAKE_UP); return; // Func_ae58d
 	case 2: // Func_ae599
 		if (frames < 0x14)
 			return;
-		play_sfx(mem_, SFX_GRAB);
+		play_sfx(gb_, SFX_GRAB);
 		next_sub();
 		return;
 	case 3: wait_wario(SCENEWARIO_SIT_IDLE); return; // Func_ae5a8
 	case 4: // Func_ae5b1: the sweat drop
 		if (frames < 0x05)
 			return;
-		cur_object().y() = static_cast<uint8_t>(mem_.scene_wario_y_coord() - 1);
-		cur_object().x() = static_cast<uint8_t>(mem_.scene_wario_x_coord() + 9);
+		cur_object().y() = static_cast<uint8_t>(scene_wario_.y_coord() - 1);
+		cur_object().x() = static_cast<uint8_t>(scene_wario_.x_coord() + 9);
 		set_state(cur_object(), 0x14);
 		next_sub();
 		return;
 	case 5: after(0x8c, SCENEWARIO_SIT_STILL); return; // Func_ae5d0
 	case 6: // Func_ae5dc
 		if (after(0x10, SCENEWARIO_IDLE_RIGHT))
-			play_sfx(mem_, SFX_12A);
+			play_sfx(gb_, SFX_12A);
 		return;
 	case 7: wait_sub(60); return; // Func_ae5f0
 	case 8: // Func_ae5f5
@@ -584,7 +585,7 @@ void Prologue::wake_up()
 		return;
 	case 9: // Func_ae5fd
 		if (uint8_t x = walk_right(); x == 0x50) {
-			mem_.scene_wario_x_coord() = x;
+			scene_wario_.x_coord() = x;
 			set_wario_state(SCENEWARIO_IDLE_RIGHT);
 			next_sub();
 		}
@@ -594,7 +595,7 @@ void Prologue::wake_up()
 	case 12: // Func_ae61d
 		if (frames < 0x1e)
 			return;
-		play_music2(mem_, MUSIC_THE_TEMPLE);
+		play_music2(gb_, MUSIC_THE_TEMPLE);
 		next_sub();
 		return;
 	case 13: after(0x1e, SCENEWARIO_LOOK_AROUND); return; // Func_ae630
@@ -612,7 +613,7 @@ void Prologue::bow()
 	case 0: wait_wario(SCENEWARIO_LOOK_FORWARD); return; // Func_ae652
 	case 1: // Func_ae657
 		set_wario_state(SCENEWARIO_JUMP_AND_BOW);
-		mem_.scene_wario_script_var() = 0;
+		scene_wario_.script_var() = 0;
 		next_sub();
 		return;
 	case 2: wait_wario(SCENEWARIO_LOOK_BACK); return; // Func_ae663
@@ -631,9 +632,9 @@ void Prologue::walk_off()
 		next_sub();
 		return;
 	case 1: // Func_ae68b
-		if (mem_.scene_wario_frame() != 0x0f)
+		if (scene_wario_.frame() != 0x0f)
 			return;
-		play_sfx(mem_, SFX_106);
+		play_sfx(gb_, SFX_106);
 		next_sub();
 		return;
 	case 2: wait_wario(SCENEWARIO_LOOK_BACK); return; // Func_ae69c
@@ -669,17 +670,17 @@ void Prologue::fall_from_plane()
 	switch (sub_step()) {
 	case 0: wait_sub(74); return; // .Wait74
 	case 1: // .ShowWarioFall
-		mem_.scene_wario_y_coord() = 60;
-		mem_.scene_wario_x_coord() = 240;
+		scene_wario_.y_coord() = 60;
+		scene_wario_.x_coord() = 240;
 		set_wario_state(SCENEWARIO_ON_FIRE);
-		play_sfx(mem_, SFX_THROW);
-		mem_.wario_bounce_shake() = 0;
-		mem_.wario_bounce_step() = 0;
+		play_sfx(gb_, SFX_THROW);
+		scene_wario_.bounce_shake() = 0;
+		scene_wario_.bounce_step() = 0;
 		next_sub();
 		return;
 	case 2: // .WarioBounce
 		bounce();
-		if (mem_.wario_bounce_step() == 0x80)
+		if (scene_wario_.bounce_step() == 0x80)
 			next_sub();
 		return;
 	case 3: wait_sub(60); return; // .Wait60
@@ -704,35 +705,35 @@ void Prologue::fall_from_plane()
 // frame of 4 but the first) and landings (wario_bounce_step's steps)
 void Prologue::bounce()
 {
-	if (mem_.wario_bounce_shake() && (sub_frames() & 0x03)) {
-		if (home::apply_ow_movement(gb_, mem_.scene_wario(), ADDR_Data_aed06, false, mem_.code_bank()).finished)
-			mem_.wario_bounce_shake() = 0;
+	if (scene_wario_.bounce_shake() && (sub_frames() & 0x03)) {
+		if (home::apply_ow_movement(gb_, scene_wario_.object(), tables::BOUNCE, false, mem_.code_bank()).finished)
+			scene_wario_.bounce_shake() = 0;
 	}
-	uint8_t &action = mem_.wario_bounce_step();
+	uint8_t &action = scene_wario_.bounce_step();
 	auto next = [&] { // .asm_ae768
 		++action;
-		mem_.wario_bounce_frames() = 0;
+		scene_wario_.bounce_frames() = 0;
 	};
 	auto land = [&](uint8_t state, bool stars) { // on the ground, at 96
-		if (mem_.scene_wario_y_coord() != 96)
+		if (scene_wario_.y_coord() != 96)
 			return;
 		set_wario_state(state);
-		play_sfx(mem_, SFX_BUMP); // .PlayBumpSfx
+		play_sfx(gb_, SFX_BUMP); // .PlayBumpSfx
 		if (stars) { // .asm_ae77f
-			cur_object().y() = mem_.scene_wario_y_coord();
-			cur_object().x() = mem_.scene_wario_x_coord();
+			cur_object().y() = scene_wario_.y_coord();
+			cur_object().x() = scene_wario_.x_coord();
 			set_state(cur_object(), 0x10);
 		}
 		next();
 	};
 	switch (action) {
 	case 0: // .asm_ae763
-		mem_.wario_bounce_shake() = 0x01;
+		scene_wario_.bounce_shake() = 0x01;
 		next();
 		return;
 	case 1: land(SCENEWARIO_STUNNED_RIGHT, true); return; // .asm_ae771
 	case 2: case 5: // .asm_ae794
-		if (++mem_.wario_bounce_frames() >= 0x04)
+		if (++scene_wario_.bounce_frames() >= 0x04)
 			next();
 		return;
 	case 3: // .asm_ae79e
@@ -742,14 +743,14 @@ void Prologue::bounce()
 	case 4: land(SCENEWARIO_CRASH_LAND_RIGHT, true); return; // .asm_ae7a5
 	case 6: land(SCENEWARIO_CRASH_LAND_RIGHT, false); return; // .asm_ae7b5
 	case 7: // .asm_ae7c5
-		if (mem_.scene_wario_state() == SCENEWARIO_STUNNED_RIGHT)
+		if (scene_wario_.state() == SCENEWARIO_STUNNED_RIGHT)
 			next();
 		return;
 	case 8: // .asm_ae7d4
-		if (++mem_.wario_bounce_frames() < 0x3e)
+		if (++scene_wario_.bounce_frames() < 0x3e)
 			return;
 		set_wario_state(SCENEWARIO_IDLE_RIGHT);
-		play_sfx(mem_, SFX_12A);
+		play_sfx(gb_, SFX_12A);
 		next();
 		return;
 	case 9: action = 0x80; return; // .asm_ae7f2
@@ -765,7 +766,7 @@ void Prologue::walk_to_cave()
 	auto walk_to = [this](uint8_t x, uint8_t state) {
 		if (walk_right() != x)
 			return;
-		mem_.scene_wario_x_coord() = x;
+		scene_wario_.x_coord() = x;
 		set_wario_state(state);
 		next_sub();
 	};
@@ -782,10 +783,10 @@ void Prologue::walk_to_cave()
 		return;
 	case 5: wait_wario(SCENEWARIO_IDLE_RIGHT); return; // .WarioIdleRight
 	case 6: // .ShowEmote
-		cur_object().y() = static_cast<uint8_t>(mem_.scene_wario_y_coord() - 24);
-		cur_object().x() = static_cast<uint8_t>(mem_.scene_wario_x_coord() + 16);
+		cur_object().y() = static_cast<uint8_t>(scene_wario_.y_coord() - 24);
+		cur_object().x() = static_cast<uint8_t>(scene_wario_.x_coord() + 16);
 		set_state(cur_object(), 0x11);
-		play_sfx(mem_, SFX_106);
+		play_sfx(gb_, SFX_106);
 		next_sub();
 		return;
 	case 7: // .WaitEmoteAnimation
@@ -862,17 +863,17 @@ constexpr PartStep PART4[] = {
 };
 
 struct Part {
-	StepTimerFields timer; // the action, and its frames
+	state::Temple::Timer timer; // the action, and its frames
 	int obj, shadow; // scene objects
 	const PartStep *steps;
 	uint8_t count;
 };
 
 constexpr Part PARTS[] = {
-	{{&GameState::plane_part1_action, &GameState::plane_part1_counter}, 3, 0, PART1, sizeof(PART1) / sizeof(PART1[0])},
-	{{&GameState::plane_part2_action, &GameState::plane_part2_counter}, 4, 1, PART2, sizeof(PART2) / sizeof(PART2[0])},
-	{{&GameState::plane_part3_action, &GameState::plane_part3_counter}, 5, 2, PART3, sizeof(PART3) / sizeof(PART3[0])},
-	{{&GameState::plane_part4_action, &GameState::plane_part4_counter}, 9, 8, PART4, sizeof(PART4) / sizeof(PART4[0])},
+	{{&state::Temple::plane_part1_action, &state::Temple::plane_part1_counter}, 3, 0, PART1, sizeof(PART1) / sizeof(PART1[0])},
+	{{&state::Temple::plane_part2_action, &state::Temple::plane_part2_counter}, 4, 1, PART2, sizeof(PART2) / sizeof(PART2[0])},
+	{{&state::Temple::plane_part3_action, &state::Temple::plane_part3_counter}, 5, 2, PART3, sizeof(PART3) / sizeof(PART3[0])},
+	{{&state::Temple::plane_part4_action, &state::Temple::plane_part4_counter}, 9, 8, PART4, sizeof(PART4) / sizeof(PART4[0])},
 };
 
 } // namespace
@@ -882,7 +883,7 @@ void Prologue::plane_parts()
 {
 	for (int i = 0; i < 4; i++)
 		plane_part(i);
-	const StepTimer starts = {mem_.plane_parts_step(), mem_.plane_parts_frames()};
+	const StepTimer starts = {temple_.plane_parts_step(), temple_.plane_parts_frames()};
 	++starts.frames;
 	uint8_t part = starts.step;
 	if (part == 4) // .Func_ae8d8: all started
@@ -893,7 +894,7 @@ void Prologue::plane_parts()
 	}
 	if (starts.frames < 0x08)
 		return;
-	mem_[PARTS[part].timer].next(); // Func_ae915
+	temple_[PARTS[part].timer].next(); // Func_ae915
 	starts.next(); // .asm_ae912
 }
 
@@ -901,7 +902,7 @@ void Prologue::plane_parts()
 void Prologue::plane_part(int index)
 {
 	const Part &part = PARTS[index];
-	const StepTimer timer = mem_[part.timer];
+	const StepTimer timer = temple_[part.timer];
 	uint8_t &action = timer.step;
 	++timer.frames;
 	if (!action)
@@ -939,13 +940,13 @@ void Prologue::plane_part(int index)
 			return;
 		if (step.shadow == FOLLOW)
 			set_state(shadow, 0x10);
-		play_sfx(mem_, SFX_006);
+		play_sfx(gb_, SFX_006);
 		++action;
 		return;
 	case PartOp::ROLL:
 		if (move(obj, step.data))
 			return;
-		play_sfx(mem_, SFX_006);
+		play_sfx(gb_, SFX_006);
 		timer.next();
 		return;
 	case PartOp::WAIT:

@@ -23,7 +23,7 @@ private:
 
 	void walk() override
 	{
-		if ((flags() & OBJFLAG_ON_SCREEN) && mem_.global_counter() % 32 == 0)
+		if ((flags() & OBJFLAG_ON_SCREEN) && game_.global_counter() % 32 == 0)
 			play_sfx(SFX_107);
 		if (shaken() || !on_floor())
 			return;
@@ -47,7 +47,7 @@ private:
 				state() = RUNNING;
 			return;
 		case RUNNING:
-			if (mem_.global_counter() % 16 == 0)
+			if (game_.global_counter() % 16 == 0)
 				play_sfx(SFX_107);
 			if (shaken() || !on_floor())
 				return;

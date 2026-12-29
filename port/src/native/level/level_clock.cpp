@@ -18,7 +18,7 @@ bool LevelClock::count(int n)
 
 void LevelClock::tick()
 {
-	if (!(mem_.game_mode_flags() & (1 << MODE_TIME_ATTACK_F)) || mem_.level_end_screen())
+	if (!(progress_.game_mode_flags() & (1 << MODE_TIME_ATTACK_F)) || progress_.level_end_screen())
 		return;
 	for (int n : {FRAMES, SECONDS}) {
 		if (!count(n))

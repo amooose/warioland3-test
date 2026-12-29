@@ -7,6 +7,7 @@
 
 #include "overworld.hpp"
 #include "../home/vblank_routines.hpp"
+#include "../data/overworld/best_times.hpp"
 
 namespace wl3::overworld {
 
@@ -20,8 +21,6 @@ constexpr uint8_t DIGIT_TILES = 0xa0;
 constexpr uint8_t COLON_TILE = 0xb6;
 constexpr uint8_t TIME_WIDTH = 5;
 
-constexpr uint16_t TIME_POSITIONS = ADDR_PrintBestTimes___table_width_u18; // .bg_map_address_table
-
 // _InitBestTimeList.VBlank_158a14's .func, copied to wVBlankFunc
 
 constexpr uint16_t SCREEN_WRAM_SIZE = 0x800; // from wCollectionRow
@@ -34,33 +33,32 @@ void BestTimes::init()
 	routines_.disable_lcd();
 	home::fill_bg_map0(gb_, 0x7f);
 	routines_.clear_virtual_oam();
-	play_music2(mem_, MUSIC_TREASURE_COLLECTION);
+	play_music2(gb_, MUSIC_TREASURE_COLLECTION);
 	display_.set_scroll_x(0);
-	mem_.scx() = 0;
+	screen_.scx() = 0;
 	// from the bottom, coming back from a level's (rra: the carry is clear)
-	uint8_t scy = (mem_.obj1_sub_state() >> 1) ? BOTTOM_SCY : 0;
+	uint8_t scy = (game_.obj1_sub_state() >> 1) ? BOTTOM_SCY : 0;
 	display_.set_scroll_y(scy);
-	mem_.scy() = scy;
-	map_wram(gb_, 2);
+	screen_.scy() = scy;
 	VBLANK_BEST_TIMES.install(gb_);
-	home::fill(gb_, &mem_.collection_row(), 0, SCREEN_WRAM_SIZE);
-	routines_.load_bg_pals(ROM(gb_, Pals_158b63));
+	home::fill(gb_, &collection_.row(), 0, SCREEN_WRAM_SIZE);
+	routines_.load_bg_pals(pals::INIT.at(gb_));
 
-	decompress(BANK_BestTimeListGfx, ADDR_BestTimeListGfx, v0Tiles1 + 0x20 * TILE_SIZE);
+	decompress(rom::BEST_TIME_LIST_GFX.bank, rom::BEST_TIME_LIST_GFX.addr, v0Tiles1 + 0x20 * TILE_SIZE);
 	display_.use_vram(1);
-	decompress(BANK_BestTimeListAttrmap, ADDR_BestTimeListAttrmap, v1BGMap0);
+	decompress(rom::BEST_TIME_LIST_ATTRMAP.bank, rom::BEST_TIME_LIST_ATTRMAP.addr, v1BGMap0);
 	display_.use_vram(0);
-	decompress(BANK_BestTimeListTilemap, ADDR_BestTimeListTilemap, v0BGMap0);
+	decompress(rom::BEST_TIME_LIST_TILEMAP.bank, rom::BEST_TIME_LIST_TILEMAP.addr, v0BGMap0);
 
 	print_times();
 	display_.show(LCDC_BG_ON | LCDC_OBJ_ON | LCDC_ON);
-	++mem_.sub_state();
+	++game_.sub_state();
 }
 
 // PrintBestTimes: each level's, as mm:ss
 void BestTimes::print_times()
 {
-	uint8_t &level = mem_.printed_level();
+	uint8_t &level = text_.printed_level();
 	level = 0; // LEVEL_OUT_OF_THE_WOODS
 	do {
 		print_time(level);
@@ -72,10 +70,10 @@ void BestTimes::print_times()
 // the BG map (the digits' top and bottom halves)
 void BestTimes::print_time(uint8_t level)
 {
-	const Big16 &time = mem_.best_time(level & 0x7f);
+	const Big16 &time = progress_.best_time(level & 0x7f);
 	uint8_t minutes = time.hi(), seconds = time.lo();
 	auto digit = [](uint8_t d) { return static_cast<uint8_t>(d * 2 + DIGIT_TILES); };
-	uint8_t *tiles = &mem_.best_time_tiles();
+	uint8_t *tiles = &text_.best_time_tiles();
 	const uint8_t characters[TIME_WIDTH] = {
 		digit(minutes >> 4), digit(minutes & 0x0f), COLON_TILE, digit(seconds >> 4), digit(seconds & 0x0f)};
 	std::copy_n(characters, TIME_WIDTH, tiles);
@@ -94,46 +92,46 @@ void BestTimes::print_time(uint8_t level)
 // (down, a pause, up, a pause) until a button
 void BestTimes::update()
 {
-	if (mem_.collection_row()) {
+	if (collection_.row()) {
 		auto_scroll();
 		return;
 	}
-	uint8_t &scy = mem_.scy();
-	uint8_t &joypad = mem_.joypad_down();
+	uint8_t &scy = screen_.scy();
+	uint8_t &joypad = input_.down();
 	if (has_bit(joypad, B_PAD_UP)) {
 		if (!scy)
 			return;
 		--scy;
-		mem_.collection_col() = 0;
+		collection_.col() = 0;
 		return;
 	}
 	if (has_bit(joypad, B_PAD_DOWN)) {
 		if (scy == BOTTOM_SCY)
 			return;
 		++scy;
-		mem_.collection_col() = 0;
+		collection_.col() = 0;
 		return;
 	}
 	// 256 frames without input start the auto scroll
-	uint8_t &idle = mem_.collection_col();
+	uint8_t &idle = collection_.col();
 	++idle;
 	if (!idle) {
-		++mem_.collection_row();
-		mem_.colour_fade_diff() = 0;
+		++collection_.row();
+		map_pals_.colour_fade_diff() = 0;
 	}
-	if (mem_.joypad_pressed() & (PAD_B | PAD_START))
-		mem_.sub_state() = 0x08;
+	if (input_.pressed() & (PAD_B | PAD_START))
+		game_.sub_state() = 0x08;
 }
 
 void BestTimes::auto_scroll()
 {
-	if (mem_.joypad_pressed() & (PAD_A | PAD_B | PAD_START | PAD_UP | PAD_DOWN)) {
-		mem_.collection_row() = 0; // .Func_158ac2
+	if (input_.pressed() & (PAD_A | PAD_B | PAD_START | PAD_UP | PAD_DOWN)) {
+		collection_.row() = 0; // .Func_158ac2
 		return;
 	}
-	uint8_t &scy = mem_.scy();
-	uint8_t &counter = mem_.collection_link_state_counter();
-	switch (mem_.colour_fade_diff()) {
+	uint8_t &scy = screen_.scy();
+	uint8_t &counter = collection_.link_state_counter();
+	switch (map_pals_.colour_fade_diff()) {
 	case 0: // down
 		if (scy < BOTTOM_SCY) {
 			++scy;
@@ -145,9 +143,9 @@ void BestTimes::auto_scroll()
 		++counter;
 		if (counter < PAUSE_FRAMES)
 			return;
-		if (mem_.colour_fade_diff() == 3) {
+		if (map_pals_.colour_fade_diff() == 3) {
 			counter = 0;
-			mem_.colour_fade_diff() = 0;
+			map_pals_.colour_fade_diff() = 0;
 			return;
 		}
 		break;
@@ -163,7 +161,7 @@ void BestTimes::auto_scroll()
 	}
 	// .asm_158a96: the next phase
 	counter = 0;
-	++mem_.colour_fade_diff();
+	++map_pals_.colour_fade_diff();
 }
 
 } // namespace wl3::overworld

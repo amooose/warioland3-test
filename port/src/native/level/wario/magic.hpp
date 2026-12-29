@@ -2,12 +2,13 @@
 #pragma once
 
 #include "transformed.hpp"
+#include "../../data/named.hpp"
 
 namespace wl3::level::wario {
 
 class Magic : Transformed {
 public:
-	explicit Magic(GB *gb) : Transformed(gb, BANK_UpdateWarioStates_Group4) {}
+	explicit Magic(GB *gb) : Transformed(gb, rom::UPDATE_WARIO_STATES_GROUP4_BANK) {}
 
 	void enter_rising();
 

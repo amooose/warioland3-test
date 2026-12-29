@@ -47,9 +47,9 @@ class WarioState : protected WarioMoves {
 protected:
 	WarioState(GB *gb, uint8_t code_bank) : WarioMoves(gb, code_bank) {}
 
-	bool pressed(uint8_t buttons) const { return mem_.joypad_pressed() & buttons; }
-	bool held(uint8_t buttons) const { return mem_.joypad_down() & buttons; }
-	bool all_held(uint8_t buttons) const { return (mem_.joypad_down() & buttons) == buttons; }
+	bool pressed(uint8_t buttons) const { return input_.pressed() & buttons; }
+	bool held(uint8_t buttons) const { return input_.down() & buttons; }
+	bool all_held(uint8_t buttons) const { return (input_.down() & buttons) == buttons; }
 
 	// The d-pad, against the way he faces
 	bool held_ahead() const { return held(facing_right() ? PAD_RIGHT : PAD_LEFT); }
@@ -75,7 +75,7 @@ protected:
 	void change_look(const Look &look)
 	{
 		load_gfx(look.gfx_bank, look.gfx);
-		mem_.wario_oam_ptr() = look.oam;
+		wario_.oam_ptr() = look.oam;
 	}
 	// Another animation, on from the frame it's at
 	void change_animation(Animation animation) { set_frameset(facing_right() ? animation.right : animation.left); }
@@ -91,42 +91,42 @@ protected:
 	// hPos, kept over a collision check
 	void back_up_pos()
 	{
-		mem_.y_pos_hi_backup() = mem_.pos_y().hi();
-		mem_.y_pos_lo_backup() = mem_.pos_y().lo();
-		mem_.x_pos_hi_backup() = mem_.pos_x().hi();
-		mem_.x_pos_lo_backup() = mem_.pos_x().lo();
+		blocks_state_.y_pos_hi_backup() = blocks_state_.pos_y().hi();
+		blocks_state_.y_pos_lo_backup() = blocks_state_.pos_y().lo();
+		blocks_state_.x_pos_hi_backup() = blocks_state_.pos_x().hi();
+		blocks_state_.x_pos_lo_backup() = blocks_state_.pos_x().lo();
 	}
 	void restore_pos()
 	{
-		mem_.pos_y().hi() = mem_.y_pos_hi_backup();
-		mem_.pos_y().lo() = mem_.y_pos_lo_backup();
-		mem_.pos_x().hi() = mem_.x_pos_hi_backup();
-		mem_.pos_x().lo() = mem_.x_pos_lo_backup();
+		blocks_state_.pos_y().hi() = blocks_state_.y_pos_hi_backup();
+		blocks_state_.pos_y().lo() = blocks_state_.y_pos_lo_backup();
+		blocks_state_.pos_x().hi() = blocks_state_.x_pos_hi_backup();
+		blocks_state_.pos_x().lo() = blocks_state_.x_pos_lo_backup();
 	}
 
 	void reset_state_counters()
 	{
-		mem_.wario_state_counter() = 0;
-		mem_.wario_state_cycles() = 0;
+		wario_.state_counter() = 0;
+		wario_.state_cycles() = 0;
 	}
 	// The counters as one: how often the first has run over
 	uint8_t inc_long_counter()
 	{
 		if (inc_counter() == 0)
-			mem_.wario_state_cycles() = mem_.wario_state_cycles() + 1;
-		return mem_.wario_state_cycles();
+			wario_.state_cycles() = wario_.state_cycles() + 1;
+		return wario_.state_cycles();
 	}
 	void reset_jump()
 	{
-		mem_.jump_vel_table() = 0;
-		mem_.jump_vel_index() = 0;
+		wario_.jump_vel_table() = 0;
+		wario_.jump_vel_index() = 0;
 	}
 
-	void set_collision_top(uint8_t top) { mem_.collision_box_top() = top; }
+	void set_collision_top(uint8_t top) { wario_.collision_box_top() = top; }
 	// Drops whatever he was doing
 	void stop_moves()
 	{
-		zero(mem_.grab_state(), mem_.attack_counter(), mem_.is_crouching(), mem_.is_rolling(), mem_.is_smash_attacking());
+		zero(wario_.grab_state(), wario_.attack_counter(), wario_.is_crouching(), wario_.is_rolling(), wario_.is_smash_attacking());
 		reset_state_counters();
 	}
 	void stand_collision_box() { collision_box(-1, -27, -9, 9); }
@@ -134,11 +134,11 @@ protected:
 
 	// -- In the air ---------------------------------------------------------
 
-	bool rising() const { return mem_.jump_vel_index() < FALLING_JUMP_VEL_INDEX; }
+	bool rising() const { return wario_.jump_vel_index() < FALLING_JUMP_VEL_INDEX; }
 	void start_falling(uint8_t velocities)
 	{
-		mem_.jump_vel_index() = FALLING_JUMP_VEL_INDEX;
-		mem_.jump_vel_table() = velocities;
+		wario_.jump_vel_index() = FALLING_JUMP_VEL_INDEX;
+		wario_.jump_vel_table() = velocities;
 	}
 	bool hit_ceiling(uint8_t state) { return up_collision() && still_in(state); }
 
@@ -166,11 +166,11 @@ protected:
 	// By his landing; silent if it's a floor transition's
 	void shake_ground(uint16_t sfx)
 	{
-		if (!mem_.ground_shake_counter()) {
-			mem_.ground_shake_counter() = 32;
-			mem_.is_wario_ground_shaking() = TRUE;
+		if (!camera_.ground_shake_counter()) {
+			camera_.ground_shake_counter() = 32;
+			wario_.is_wario_ground_shaking() = TRUE;
 		}
-		if (!mem_.floor_transition_dir())
+		if (!room_.floor_transition_dir())
 			play_sfx(sfx);
 	}
 
@@ -210,26 +210,26 @@ protected:
 	// On a slope down the other way
 	bool facing_uphill() const
 	{
-		const uint8_t slope = mem_.wario_slope_interaction();
-		return slope && static_cast<uint8_t>((slope & 0x0f) - 1) != mem_.direction();
+		const uint8_t slope = wario_.slope_interaction();
+		return slope && static_cast<uint8_t>((slope & 0x0f) - 1) != wario_.direction();
 	}
 
 	// ------------------------------------------------------------------------
 
 	// The first animation of a state with a second one to follow it
-	bool first_animation_ended() const { return !mem_.wario_state_counter() && anim_ended(); }
+	bool first_animation_ended() const { return !wario_.state_counter() && anim_ended(); }
 
 	void particle_near(uint8_t id, int dx, int dy)
 	{
-		mem_.pos_x() = static_cast<uint16_t>(mem_.wario_x() + dx);
-		mem_.pos_y() = static_cast<uint16_t>(mem_.wario_y() + dy);
+		blocks_state_.pos_x() = static_cast<uint16_t>(wario_.x() + dx);
+		blocks_state_.pos_y() = static_cast<uint16_t>(wario_.y() + dy);
 		particle(id);
 	}
 	// At the top of the block he's in: the water's surface
 	void particle_on_surface(uint8_t id)
 	{
 		get_pos();
-		mem_.pos_y().lo() = mem_.pos_y().lo() & 0xf0;
+		blocks_state_.pos_y().lo() = blocks_state_.pos_y().lo() & 0xf0;
 		particle(id);
 	}
 

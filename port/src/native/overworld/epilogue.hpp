@@ -5,12 +5,13 @@
 #pragma once
 
 #include "stepped_scene.hpp"
+#include "../data/named.hpp"
 
 namespace wl3::overworld {
 
 class Epilogue : public SteppedScene {
 public:
-	explicit Epilogue(GB *gb) : SteppedScene(gb, BANK__InitEpilogue) {}
+	explicit Epilogue(GB *gb) : SteppedScene(gb, rom::INIT_EPILOGUE_BANK) {}
 
 	void init(); // _InitEpilogue
 	void update(); // Func_af13c

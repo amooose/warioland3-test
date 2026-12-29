@@ -12,22 +12,22 @@ namespace wl3::home {
 // ReturnToPendingLevelState: back to the level's pending sub-state
 void return_to_pending_level_state(GB *gb)
 {
-	Memory mem(gb);
-	mem.state() = ST_LEVEL;
-	mem.sub_state() = mem.pending_sub_state();
+	const state::Game game(gb);
+	game.state() = ST_LEVEL;
+	game.sub_state() = game.pending_sub_state();
 }
 
 // ReturnToMap: the overworld, by its "return to map" transition
 void return_to_map(GB *gb)
 {
-	Memory mem(gb);
-	mem.transition_param() = TRANSITION_RETURN_TO_MAP;
+	const state::Game game(gb);
+	game.transition_param() = TRANSITION_RETURN_TO_MAP;
 	title::Title(gb).start_overworld();
 }
 
 void return_to_map_from_level(GB *gb)
 {
-	Memory(gb).day_night() |= 0x80;
+	state::Progress(gb).day_night() |= 0x80;
 	return_to_map(gb);
 }
 
@@ -35,18 +35,16 @@ void return_to_map_from_level(GB *gb)
 // out of the door
 void return_to_level_from_golf(GB *gb)
 {
-	Memory mem(gb);
+	const state::Animation animation(gb);
+	const state::Room room(gb);
 	disable_lcd(gb);
-	{
-		WramBank mapped(gb, 0x03);
-		mem.animated_tiles_frame_duration() = mem.temp_animated_tiles_frame_duration();
-		mem.animated_tiles_gfx() = mem.temp_animated_tiles_group();
-	}
-	mem.animated_tiles_frame_count() = 0;
-	mem.animated_tiles_frame() = 0;
-	mem.room_animated_tiles_enabled() = TRUE;
+	animation.tiles_frame_duration() = animation.temp_animated_tiles_frame_duration();
+	animation.tiles_gfx() = animation.temp_animated_tiles_group();
+	animation.tiles_frame_count() = 0;
+	animation.tiles_frame() = 0;
+	animation.animated_tiles_enabled() = TRUE;
 	load_backup_vram(gb);
-	mem.room_transition_param() = (mem.room_transition_param() & ROOMTRANSITION_FLAGS_MASK) | ROOMTRANSITION_DOOR;
+	room.transition_param() = (room.transition_param() & ROOMTRANSITION_FLAGS_MASK) | ROOMTRANSITION_DOOR;
 	pause::draw_level(gb);
 	Display(gb).show(LCDC_DEFAULT);
 	return_to_pending_level_state(gb);

@@ -4,43 +4,11 @@
 // climbs back up. And its silk strands, its waves, and the silk platforms
 // left when it's beaten. See object.hpp.
 #include "../object_engine/shared_states.hpp"
+#include "../../data/level/bosses/anonster.hpp"
 
 namespace wl3::level {
 
 namespace {
-
-
-constexpr uint16_t ENTER = ADDR_AnonsterFunc__Func_50024;
-constexpr uint16_t HIDDEN = ADDR_AnonsterFunc__Func_5005e;
-constexpr uint16_t WALK = ADDR_AnonsterFunc__Func_5007f;
-constexpr uint16_t SILK_TIME = ADDR_AnonsterFunc__Func_5016f;
-constexpr uint16_t DROP_SILK1 = ADDR_AnonsterFunc__Func_501c4;
-constexpr uint16_t DROP_SILK2 = ADDR_AnonsterFunc__Func_50200;
-constexpr uint16_t DROP_SILK3 = ADDR_AnonsterFunc__Func_5023d;
-constexpr uint16_t CLIMB_START = ADDR_AnonsterFunc__Func_50282;
-constexpr uint16_t CLIMB = ADDR_AnonsterFunc__Func_50293;
-constexpr uint16_t RUN_TO_WARIO = ADDR_AnonsterFunc__Func_502d1;
-constexpr uint16_t DROP = ADDR_AnonsterFunc__Func_5034c;
-constexpr uint16_t LAND = ADDR_AnonsterFunc__Func_50397;
-constexpr uint16_t GROUND = ADDR_AnonsterFunc__Func_5041d;
-constexpr uint16_t HURT = ADDR_AnonsterFunc__Func_505be;
-constexpr uint16_t HURT2 = ADDR_AnonsterFunc__Func_505f4;
-constexpr uint16_t HURT3 = ADDR_AnonsterFunc__Func_50610;
-constexpr uint16_t CLIMB_BACK = ADDR_AnonsterFunc__Func_50635;
-constexpr uint16_t TANGLED = ADDR_AnonsterFunc__Func_50650;
-constexpr uint16_t TANGLED2 = ADDR_AnonsterFunc__Func_5066c;
-constexpr uint16_t DEFEATED = ADDR_AnonsterFunc__Func_50689;
-constexpr uint16_t FALL_AWAY = ADDR_AnonsterFunc__Func_50705;
-
-constexpr uint16_t PLATFORMS_CREATE3 = ADDR_SilkPlatformsFunc__CreatePlatform3;
-constexpr uint16_t PLATFORMS_CREATE2 = ADDR_SilkPlatformsFunc__CreatePlatform2;
-constexpr uint16_t PLATFORMS_CREATE1 = ADDR_SilkPlatformsFunc__CreatePlatform1;
-constexpr uint16_t PLATFORMS_WAIT = ADDR_SilkPlatformsFunc__Wait;
-
-constexpr uint16_t FLOAT_LEFT = ADDR_AnonsterSilkFunc__FloatLeft;
-constexpr uint16_t FLOAT_RIGHT = ADDR_AnonsterSilkFunc__FloatRight;
-constexpr uint16_t VANISHING = ADDR_AnonsterSilkFunc__Func_508be;
-constexpr uint16_t LANDED = ADDR_AnonsterSilkFunc__Func_508cd;
 
 class Anonster : public SharedStates {
 public:
@@ -122,7 +90,7 @@ void Anonster::face_wario()
 
 void Anonster::start()
 {
-	mem_.is_boss_battle() = TRUE;
+	room_.is_boss_battle() = TRUE;
 	var2() = 27;
 	move_up_by_var2();
 	substate() &= ~OBJSUBFLAG_UNINITIALISED;
@@ -136,7 +104,7 @@ void Anonster::enter()
 {
 	if (!count_down())
 		return;
-	mem_.boss_state() = BOSS_REGULAR;
+	bosses_.boss_state() = BOSS_REGULAR;
 	home::update_level_music(gb_);
 	hide();
 }
@@ -144,7 +112,7 @@ void Anonster::enter()
 // up in the ceiling
 void Anonster::hide()
 {
-	set_frameset(facing(ADDR_Frameset_693c4, ADDR_Frameset_693d5));
+	set_frameset(facing(frames::HIDE_LEFT, frames::HIDE_RIGHT));
 	state_duration() = 80;
 	set_update(HIDDEN);
 	set_box(-29, -4, -9, 8);
@@ -166,13 +134,13 @@ void Anonster::hidden()
 
 void Anonster::walk_frameset()
 {
-	set_frameset(facing(ADDR_Frameset_693f9, ADDR_Frameset_69424));
+	set_frameset(facing(frames::WALK_LEFT, frames::WALK_RIGHT));
 	state_duration() = 32;
 }
 
 void Anonster::walk_ceiling()
 {
-	apply_y_movement_loop(ADDR_Data_60790);
+	apply_y_movement_loop(moves::WALK_CEILING);
 }
 
 // a wall ahead (Func_3513) at the given x offsets
@@ -189,7 +157,7 @@ void Anonster::walk()
 {
 	no_actions();
 	if ((state() & 0xfe) == 0x28) {
-		set_frameset(facing(ADDR_Frameset_6943c, ADDR_Frameset_69441));
+		set_frameset(facing(frames::WALK_LEFT_2, frames::WALK_RIGHT_2));
 		state_duration() = 0;
 		set_update(CLIMB_START);
 		return;
@@ -199,7 +167,7 @@ void Anonster::walk()
 	if (state_duration()) {
 		if (!count_down())
 			return;
-		set_frameset(facing(ADDR_Frameset_693c4, ADDR_Frameset_693d5));
+		set_frameset(facing(frames::HIDE_LEFT, frames::HIDE_RIGHT));
 		return;
 	}
 	if (var3() == 79 && ++var2() >= 2) {
@@ -208,7 +176,7 @@ void Anonster::walk()
 			var3() = 0;
 			set_update(SILK_TIME);
 			face_wario();
-			set_frameset(facing_right() ? ADDR_Frameset_69411 : ADDR_Frameset_693e6);
+			set_frameset(facing_right() ? frames::WALK_RIGHT_3 : frames::WALK_LEFT_3);
 			return;
 		}
 	}
@@ -222,7 +190,7 @@ void Anonster::walk()
 			move_left();
 		return;
 	}
-	set_frameset(right ? ADDR_Frameset_69512 : ADDR_Frameset_69446);
+	set_frameset(right ? frames::WALK_RIGHT_4 : frames::WALK_LEFT_4);
 	state_duration() = 10;
 	turn_round();
 }
@@ -230,7 +198,7 @@ void Anonster::walk()
 void Anonster::back_to_walking()
 {
 	set_update(SILK_TIME);
-	set_frameset(facing(ADDR_Frameset_69402, ADDR_Frameset_6942d));
+	set_frameset(facing(frames::BACK_TO_WALKING_LEFT, frames::BACK_TO_WALKING_RIGHT));
 	walk_ceiling();
 }
 
@@ -250,7 +218,7 @@ void Anonster::silk_time()
 	set_update(WALK);
 	bool right = facing_right();
 	var3() = 0;
-	set_frameset(right ? ADDR_Frameset_693d5 : ADDR_Frameset_693c4);
+	set_frameset(right ? frames::HIDE_RIGHT : frames::HIDE_LEFT);
 	state_duration() = 0;
 }
 
@@ -309,7 +277,7 @@ void Anonster::ground_box()
 // most), then drops
 void Anonster::run_to_wario()
 {
-	if ((mem_.wario_screen_x_pos() & 0xfe) != (screen_x() & 0xfe)) {
+	if ((wario_.screen_x_pos() & 0xfe) != (screen_x() & 0xfe)) {
 		bool right = facing_right();
 		if (!wall_ahead(0x10, 0x11)) {
 			move_fast(right ? RIGHT : LEFT);
@@ -324,7 +292,7 @@ void Anonster::run_to_wario()
 	set_update(DROP);
 	interaction() = (interaction() & HEAVY_OBJ) | OBJ_INTERACTION_48 | HEAVY_OBJ;
 	set_box(-24, -8, -12, 11);
-	set_frameset(ADDR_Frameset_6944d);
+	set_frameset(frames::TO_WARIO);
 }
 
 // drops to the ground
@@ -336,12 +304,12 @@ void Anonster::drop()
 		landed = landing_floor();
 	}
 	if (!landed) {
-		apply_y_movement(ADDR_Data_607f0);
+		apply_y_movement(moves::DROP);
 		return;
 	}
 	stand_on_floor();
 	set_update(LAND);
-	set_frameset(ADDR_Frameset_69450);
+	set_frameset(frames::DROP);
 	state_duration() = 32;
 	ground_box();
 }
@@ -360,7 +328,7 @@ void Anonster::land()
 	set_update(GROUND);
 	state() = OBJSTATE_5A;
 	face_wario();
-	set_frameset(facing_right() ? ADDR_Frameset_694c9 : ADDR_Frameset_694d0);
+	set_frameset(facing_right() ? frames::LAND_RIGHT : frames::LAND_LEFT);
 	state_duration() = 7;
 	var1() = 2;
 }
@@ -369,12 +337,12 @@ void Anonster::land()
 void Anonster::stand()
 {
 	bool right = facing_right();
-	mem_.cur_obj_coll_box_right() = right ? 0x07 : 0x10;
-	mem_.cur_obj_coll_box_left() = right ? 0xef : 0xf8;
+	object_.coll_box_right() = right ? 0x07 : 0x10;
+	object_.coll_box_left() = right ? 0xef : 0xf8;
 	set_bottom(0);
 	set_top(-16);
 	set_interaction(OBJ_INTERACTION_48);
-	set_frameset(right ? ADDR_Frameset_69496 : ADDR_Frameset_69485);
+	set_frameset(right ? frames::STAND_RIGHT : frames::STAND_LEFT);
 	state_duration() = 0;
 	state() = 0;
 }
@@ -382,7 +350,7 @@ void Anonster::stand()
 // tangled up by Ball o' String Wario
 void Anonster::tangle()
 {
-	set_frameset(facing(ADDR_Frameset_69554, ADDR_Frameset_6954d));
+	set_frameset(facing(frames::TANGLE_LEFT, frames::TANGLE_RIGHT));
 	state_duration() = 7;
 	set_update(TANGLED);
 	ground_box();
@@ -397,16 +365,16 @@ void Anonster::rush()
 			move_left();
 			return;
 		}
-		frameset = ADDR_Frameset_69573;
+		frameset = frames::RUSH;
 	} else {
-		mem_.pos_y() = y();
+		blocks_state_.pos_y() = y();
 		uint16_t x_pos = static_cast<uint16_t>(x() + 0x17);
-		mem_.pos_x() = x_pos;
+		blocks_state_.pos_x() = x_pos;
 		if (floor()) {
 			move_right();
 			return;
 		}
-		frameset = ADDR_Frameset_69568;
+		frameset = frames::RUSH_2;
 	}
 	set_frameset(frameset);
 	state_duration() = 14;
@@ -439,12 +407,12 @@ void Anonster::hit()
 	set_interaction(OBJ_INTERACTION_0B);
 	play_sfx(SFX_VANISH);
 	decrement_boss_hits();
-	set_frameset(facing(ADDR_Frameset_694a7, ADDR_Frameset_694b8));
+	set_frameset(facing(frames::HIT_LEFT, frames::HIT_RIGHT));
 	if ((substate() & 0x0f) == 1) { // defeated
 		state_duration() = 172;
 		substate() &= OBJSUBFLAG_HDIR;
 		set_update(DEFEATED);
-		stop_music2(mem_);
+		stop_music2(gb_);
 		return;
 	}
 	state_duration() = 86;
@@ -460,15 +428,15 @@ void Anonster::ground()
 	case 0x00: {
 		if (busy())
 			return;
-		if (mem_.global_counter() & 1)
+		if (game_.global_counter() & 1)
 			return;
-		bool c = screen_x() < mem_.wario_screen_x_pos();
+		bool c = screen_x() < wario_.screen_x_pos();
 		bool right = facing_right();
 		if (right ? !c : c) {
 			rush();
 			return;
 		}
-		set_frameset(right ? ADDR_Frameset_69474 : ADDR_Frameset_69463);
+		set_frameset(right ? frames::GROUND_RIGHT : frames::GROUND_LEFT);
 		state_duration() = 93;
 		state() = OBJSTATE_5B;
 		return;
@@ -480,16 +448,16 @@ void Anonster::ground()
 				return;
 			}
 			state() = OBJSTATE_5C;
-			set_frameset(facing(ADDR_Frameset_69485, ADDR_Frameset_69496));
+			set_frameset(facing(frames::STAND_LEFT, frames::STAND_RIGHT));
 			return;
 		}
 		if (state_duration() != 43)
 			return;
 		play_sfx(SFX_07E);
-		create_object_at_offset(facing(ADDR_ObjParams_AnonsterWaveLeft, ADDR_ObjParams_AnonsterWaveRight));
+		create_object_at_offset(facing(rom::OBJ_PARAMS_ANONSTER_WAVE_LEFT, rom::OBJ_PARAMS_ANONSTER_WAVE_RIGHT));
 		return;
 	case 0x5c:
-		if (mem_.transformation() == TRANSFORMATION_BALL_O_STRING_WARIO) {
+		if (wario_.transformation() == TRANSFORMATION_BALL_O_STRING_WARIO) {
 			tangle();
 			return;
 		}
@@ -497,7 +465,7 @@ void Anonster::ground()
 			return;
 		if (frame_duration() >= 3)
 			frame_duration() -= 0x03;
-		if (!(mem_.global_counter() & 0x0f))
+		if (!(game_.global_counter() & 0x0f))
 			play_sfx(SFX_0AF);
 		rush();
 		return;
@@ -522,7 +490,7 @@ void Anonster::hurt()
 		play_sfx(SFX_0B1);
 	if (!count_down())
 		return;
-	set_frameset(facing(ADDR_Frameset_6953c, ADDR_Frameset_69543));
+	set_frameset(facing(frames::HURT_LEFT, frames::HURT_RIGHT));
 	state_duration() = 14;
 	set_update(HURT2);
 	ground_box();
@@ -533,7 +501,7 @@ void Anonster::hurt2()
 	no_actions();
 	if (!count_down())
 		return;
-	set_frameset(ADDR_Frameset_6951e);
+	set_frameset(frames::HURT2);
 	state_duration() = 51;
 	set_update(HURT3);
 }
@@ -543,7 +511,7 @@ void Anonster::hurt3()
 	no_actions();
 	if (!count_down())
 		return;
-	set_frameset(ADDR_Frameset_69519);
+	set_frameset(frames::HURT3);
 	var3() = 0;
 	set_update(CLIMB_BACK);
 	play_sfx(SFX_0B2);
@@ -554,10 +522,10 @@ void Anonster::climb_back()
 {
 	no_actions();
 	if (screen_y() >= 0x10) {
-		apply_y_movement(ADDR_Data_607e0);
+		apply_y_movement(moves::CLIMB_BACK);
 		return;
 	}
-	if (mem_.transformation() != TRANSFORMATION_BALL_O_STRING_WARIO)
+	if (wario_.transformation() != TRANSFORMATION_BALL_O_STRING_WARIO)
 		hide();
 }
 
@@ -566,7 +534,7 @@ void Anonster::tangled()
 	no_actions();
 	if (!count_down())
 		return;
-	set_frameset(ADDR_Frameset_694e1);
+	set_frameset(frames::TANGLED);
 	state_duration() = 45;
 	set_update(TANGLED2);
 }
@@ -576,7 +544,7 @@ void Anonster::tangled2()
 	no_actions();
 	if (!count_down())
 		return;
-	set_frameset(ADDR_Frameset_6944d);
+	set_frameset(frames::TO_WARIO);
 	var3() = 0;
 	set_update(CLIMB_BACK);
 }
@@ -585,7 +553,7 @@ void Anonster::tangled2()
 void Anonster::fall_away()
 {
 	no_actions();
-	apply_y_movement(ADDR_Data_60180);
+	apply_y_movement(moves::FALL_AWAY);
 	if (!facing_right())
 		move_right();
 	else
@@ -606,10 +574,10 @@ void Anonster::defeated()
 	if (!count_down())
 		return;
 	set_block_object(0x05);
-	mem_.boss_state() = BOSS_DEFEATED;
+	bosses_.boss_state() = BOSS_DEFEATED;
 	home::update_level_music(gb_);
-	mem_.is_boss_battle() = 0;
-	set_frameset(facing(ADDR_Frameset_694d7, ADDR_Frameset_694dc));
+	room_.is_boss_battle() = 0;
+	set_frameset(facing(frames::DEFEATED_LEFT, frames::DEFEATED_RIGHT));
 	state() = OBJSTATE_48;
 	face_wario();
 	var3() = 0;
@@ -622,12 +590,12 @@ void Anonster::update_pal()
 	uint8_t hits = substate() & 0x0f;
 	uint16_t pals;
 	if (hits == 0x03)
-		pals = ADDR_UpdateAnonsterPal__Pals_50ab4;
+		pals = pals::PAL;
 	else if (hits == 0x02)
-		pals = ADDR_UpdateAnonsterPal__Pals_50abc;
+		pals = pals::PAL_2;
 	else
 		return;
-	copy_and_apply_ob_pals(pals, mem_.ob_pals(7), 1, 7);
+	copy_and_apply_ob_pals(pals, screen_.ob_pals(7), 1, 7);
 }
 
 // spawns the three silk platforms one after the other
@@ -681,7 +649,7 @@ void AnonsterHelper::fall_off()
 {
 	no_actions();
 	set_update(VANISHING);
-	set_frameset(ADDR_Frameset_6955b);
+	set_frameset(frames::FALL_OFF);
 	state_duration() = 29;
 	flags() |= OBJFLAG_NO_COLLISION;
 	flags() &= ~OBJFLAG_GRABBED;
@@ -704,13 +672,13 @@ void AnonsterHelper::sink()
 			destroy();
 		return;
 	}
-	if (mem_.global_counter() & 0x03)
+	if (game_.global_counter() & 0x03)
 		return;
 	move_down();
 	look_at(y(), x());
 	if (!landing_floor())
 		return;
-	set_frameset(ADDR_Frameset_694f5);
+	set_frameset(frames::SINK);
 	state_duration() = 100;
 	set_update(LANDED);
 	set_interaction(OBJ_INTERACTION_00);
@@ -724,12 +692,12 @@ void AnonsterHelper::drift()
 		return;
 	}
 	uint16_t y_pos = static_cast<uint16_t>(y() - 4);
-	mem_.pos_y() = y_pos;
+	blocks_state_.pos_y() = y_pos;
 	bool right = facing_right();
-	apply_x_movement_loop(right ? ADDR_Data_60800 : ADDR_Data_60830);
+	apply_x_movement_loop(right ? moves::DRIFT_RIGHT : moves::DRIFT_LEFT);
 	uint16_t x_pos = x();
 	x_pos = right ? static_cast<uint16_t>(x_pos - 5) : static_cast<uint16_t>(x_pos + 4);
-	mem_.pos_x() = x_pos;
+	blocks_state_.pos_x() = x_pos;
 	if (solid())
 		turn_round();
 	else if (var2() == 46)
@@ -794,7 +762,7 @@ void AnonsterHelper::grab(Side facing)
 
 void AnonsterHelper::hold(Side facing)
 {
-	if (facing == (mem_.direction() ? RIGHT : LEFT)) {
+	if (facing == (wario_.direction() ? RIGHT : LEFT)) {
 		held(facing);
 		return;
 	}
@@ -817,7 +785,7 @@ void AnonsterHelper::lie()
 		return;
 	}
 	if (state_duration() < 60) {
-		if ((mem_.global_counter() & 0x07) < 0x04)
+		if ((game_.global_counter() & 0x07) < 0x04)
 			flags() |= OBJFLAG_INVISIBLE;
 		else
 			flags() &= ~OBJFLAG_INVISIBLE;

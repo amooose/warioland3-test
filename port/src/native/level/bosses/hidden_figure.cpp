@@ -5,39 +5,11 @@
 // thrown. The body keeps the battle's state in the hidden_figure_ fields. See
 // object.hpp.
 #include "../object_engine/shared_states.hpp"
+#include "../../data/level/bosses/hidden_figure.hpp"
 
 namespace wl3::level {
 
 namespace {
-
-
-constexpr uint16_t START = ADDR_HiddenFigureFunc__Func_4cb9e;
-constexpr uint16_t MAIN = ADDR_HiddenFigureFunc__Func_4cbc4;
-constexpr uint16_t DEFEATED = ADDR_HiddenFigureFunc__Func_4cdbc;
-constexpr uint16_t CRUMBLE = ADDR_HiddenFigureFunc__Func_4ce01;
-
-constexpr uint16_t FACE_HURT = ADDR_HiddenFigureFaceFunc__Func_4cf13;
-constexpr uint16_t FACE_DEFEATED = ADDR_HiddenFigureFaceFunc__Func_4cf3f;
-constexpr uint16_t FACE_LAUGH = ADDR_HiddenFigureFaceFunc__Func_4cf55;
-
-constexpr uint16_t L_REST = ADDR_HiddenFigureLeftHandFunc__Func_4d0c7;
-constexpr uint16_t L_STING = ADDR_HiddenFigureLeftHandFunc__Func_4d164;
-constexpr uint16_t L_BACK = ADDR_HiddenFigureLeftHandFunc__Func_4d19e;
-constexpr uint16_t L_SLAM = ADDR_HiddenFigureLeftHandFunc__Func_4d1b1;
-constexpr uint16_t L_SWEEP = ADDR_HiddenFigureLeftHandFunc__Func_4d2c8;
-constexpr uint16_t L_HOLD = ADDR_HiddenFigureLeftHandFunc__Func_4d379;
-constexpr uint16_t L_DEFEATED = ADDR_HiddenFigureLeftHandFunc__Func_4d37f;
-constexpr uint16_t L_RISE = ADDR_HiddenFigureLeftHandFunc__Func_4d39b;
-
-constexpr uint16_t R_REST = ADDR_HiddenFigureRightHandFunc__Func_4d3c8;
-constexpr uint16_t R_STING = ADDR_HiddenFigureRightHandFunc__Func_4d465;
-constexpr uint16_t R_BACK = ADDR_HiddenFigureRightHandFunc__Func_4d49f;
-constexpr uint16_t R_SLAM = ADDR_HiddenFigureRightHandFunc__Func_4d4b2;
-constexpr uint16_t R_SWEEP = ADDR_HiddenFigureRightHandFunc__Func_4d571;
-constexpr uint16_t R_HOLD = ADDR_HiddenFigureRightHandFunc__Func_4d622;
-constexpr uint16_t R_DEFEATED = ADDR_HiddenFigureRightHandFunc__Func_4d628;
-constexpr uint16_t R_SINK = ADDR_HiddenFigureRightHandFunc__Func_4d644;
-constexpr uint16_t STUNNED = ADDR_HiddenFigureRightHandFunc__Func_4d655;
 
 // Its phases (var1)
 enum Phase : uint8_t { P_WAIT, P_PICK, P_LEFT_START, P_LEFT, P_RIGHT_START, P_RIGHT, P_SHAKE_START, P_SHAKE, P_RELEASE, P_LEFT_WAIT, P_RIGHT_WAIT };
@@ -87,8 +59,8 @@ private:
 	uint8_t next_offset(uint8_t &index, uint16_t offsets);
 	void attack(uint8_t next, uint8_t which); // .Func_4cce2, .Func_4cd45
 	void hand_attack(uint16_t data, bool right, uint8_t next, uint8_t which); // .Func_4ccf6, .Func_4cd59
-	uint8_t &hand_hit(bool right) const { return right ? mem_.right_hand_hit() : mem_.left_hand_hit(); }
-	uint8_t &hand_stuck(bool right) const { return right ? mem_.right_hand_stuck() : mem_.left_hand_stuck(); } // in the ground
+	uint8_t &hand_hit(bool right) const { return right ? battle_.right_hand_hit() : battle_.left_hand_hit(); }
+	uint8_t &hand_stuck(bool right) const { return right ? battle_.right_hand_stuck() : battle_.left_hand_stuck(); } // in the ground
 	void wait_hand(bool right); // .Func_4cd28, .Func_4cd8b
 	void face_by_x(uint16_t left, uint16_t middle, uint16_t right);
 	void face_hurt_frameset(); // .asm_4ce9d
@@ -117,19 +89,19 @@ void HiddenFigure::hold()
 
 void HiddenFigure::start()
 {
-	mem_.is_boss_battle() = TRUE;
-	zero(mem_.hidden_figure_hands_attack(), mem_.left_hand_hit(), mem_.right_hand_hit(), mem_.hidden_figure_grab(), mem_.left_hand_grab(), mem_.right_hand_grab(), mem_.hidden_figure_hands_back_off());
-	mem_.hidden_figure_lives() = 0x04;
-	zero(mem_.right_hand_stuck(), mem_.left_hand_stuck(), mem_.hidden_figure_carries_wario(), mem_.hidden_figure_swept(), mem_.hidden_figure_hands_fall(), mem_.hidden_figure_sweeps(), mem_.hidden_figure_attacks());
-	mem_.hidden_figure_slams_left() = 0x02;
+	room_.is_boss_battle() = TRUE;
+	zero(battle_.hands_attack(), battle_.left_hand_hit(), battle_.right_hand_hit(), battle_.grab(), battle_.left_hand_grab(), battle_.right_hand_grab(), battle_.hands_back_off());
+	battle_.lives() = 0x04;
+	zero(battle_.right_hand_stuck(), battle_.left_hand_stuck(), battle_.carries_wario(), battle_.swept(), battle_.hands_fall(), battle_.sweeps(), battle_.attacks());
+	battle_.slams_left() = 0x02;
 	flags() |= OBJFLAG_NO_COLLISION;
 	set_update(START);
 	substate() &= ~OBJSUBFLAG_UNINITIALISED;
-	set_frameset(ADDR_Frameset_6a06c);
+	set_frameset(frames::START);
 	state_duration() = 20;
-	create_object_at_offset(ADDR_ObjParams_HiddenFigureFace);
-	create_object_at_offset(ADDR_ObjParams_HiddenFigureLeftHand);
-	create_object_at_offset(ADDR_ObjParams_HiddenFigureRightHand);
+	create_object_at_offset(rom::OBJ_PARAMS_HIDDEN_FIGURE_FACE);
+	create_object_at_offset(rom::OBJ_PARAMS_HIDDEN_FIGURE_LEFT_HAND);
+	create_object_at_offset(rom::OBJ_PARAMS_HIDDEN_FIGURE_RIGHT_HAND);
 }
 
 void HiddenFigure::wait_start()
@@ -140,7 +112,7 @@ void HiddenFigure::wait_start()
 	state_duration() = 30;
 	var1() = 0;
 	set_update(MAIN);
-	mem_.boss_state() = BOSS_HIDDEN_FIGURE;
+	bosses_.boss_state() = BOSS_HIDDEN_FIGURE;
 	home::update_level_music(gb_);
 }
 
@@ -156,7 +128,7 @@ uint8_t HiddenFigure::next_offset(uint8_t &index, uint16_t offsets)
 {
 	if (index + (offsets & 0xff) > 0xff) // the asm stays in its page
 		impossible(gb_);
-	const RomPtr table(gb_, BANK_HiddenFigureFunc, offsets);
+	const RomPtr table(gb_, rom::HIDDEN_FIGURE_FUNC_BANK, offsets);
 	const uint8_t a = table[index];
 	if (a == 0x80) {
 		if (!static_cast<uint8_t>(index + offsets)) // garbage: no offset before the end
@@ -170,13 +142,13 @@ uint8_t HiddenFigure::next_offset(uint8_t &index, uint16_t offsets)
 void HiddenFigure::shake_y(uint16_t offsets)
 {
 	uint8_t a = next_offset(var3(), offsets);
-	mem_.hidden_figure_scy_shake() = static_cast<uint8_t>(mem_.hidden_figure_scy_shake() + a);
+	battle_.scy_shake() = static_cast<uint8_t>(battle_.scy_shake() + a);
 }
 
 void HiddenFigure::shake_x(uint16_t offsets)
 {
 	uint8_t a = next_offset(var2(), offsets);
-	mem_.hidden_figure_shown_scx() = static_cast<uint8_t>(mem_.hidden_figure_shown_scx() + a);
+	battle_.shown_scx() = static_cast<uint8_t>(battle_.shown_scx() + a);
 }
 
 void HiddenFigure::move_y(uint16_t offsets)
@@ -200,18 +172,18 @@ void HiddenFigure::attack(uint8_t next, uint8_t which)
 	var1() = next;
 	var2() = 0;
 	var3() = 0;
-	mem_.hidden_figure_hands_attack() = which;
+	battle_.hands_attack() = which;
 }
 
 // the hand's attack, shaking the screen; then waits for the hand, if it's
 // stunned
 void HiddenFigure::hand_attack(uint16_t data, bool right, uint8_t next, uint8_t which)
 {
-	shake_y(ADDR_Data_4c000);
+	shake_y(tables::HAND_ATTACK);
 	shake_x(data);
 	if (!count_down())
 		return;
-	mem_.hidden_figure_hands_attack() = 0x00;
+	battle_.hands_attack() = 0x00;
 	if (!hand_hit(right)) {
 		state_duration() = 30;
 		var1() = 0;
@@ -219,15 +191,15 @@ void HiddenFigure::hand_attack(uint16_t data, bool right, uint8_t next, uint8_t 
 	}
 	state_duration() = 4;
 	var1() = next;
-	mem_.hidden_figure_hands_attack() = which;
+	battle_.hands_attack() = which;
 }
 
 void HiddenFigure::wait_hand(bool right)
 {
-	if (!mem_.hidden_figure_lives()) { // beaten
+	if (!battle_.lives()) { // beaten
 		set_update(DEFEATED);
 		state_duration() = 130;
-		mem_.hidden_figure_hands_attack() = 0x06;
+		battle_.hands_attack() = 0x06;
 		return;
 	}
 	if (hand_hit(right))
@@ -236,7 +208,7 @@ void HiddenFigure::wait_hand(bool right)
 		return;
 	state_duration() = 30;
 	var1() = 6;
-	mem_.hidden_figure_hands_attack() = 0x00;
+	battle_.hands_attack() = 0x00;
 }
 
 void HiddenFigure::run(uint8_t phase)
@@ -247,31 +219,31 @@ void HiddenFigure::run(uint8_t phase)
 			return;
 		if (!count_down())
 			return;
-		mem_.auto_move_state() = 0;
+		wario_.auto_move_state() = 0;
 		return;
 	case P_WAIT:
-		if (!mem_.hidden_figure_swept() && --state_duration())
+		if (!battle_.swept() && --state_duration())
 			return;
 		var1() = 1;
 		return;
 	case P_PICK: { // picks the next attack
 		state_duration() = 1;
-		uint8_t count = mem_.hidden_figure_sweeps();
+		uint8_t count = battle_.sweeps();
 		uint8_t next;
-		if (count >= 0x02 || mem_.hidden_figure_swept()) {
-			mem_.hidden_figure_swept() = 0;
-			mem_.hidden_figure_sweeps() = 0;
+		if (count >= 0x02 || battle_.swept()) {
+			battle_.swept() = 0;
+			battle_.sweeps() = 0;
 			next = 0x06;
 		} else {
-			next = mem_.wario_screen_x_pos() < 0x58 ? 0x02 : 0x04;
-			mem_.hidden_figure_sweeps() = static_cast<uint8_t>(count + 1);
+			next = wario_.screen_x_pos() < 0x58 ? 0x02 : 0x04;
+			battle_.sweeps() = static_cast<uint8_t>(count + 1);
 		}
 		var1() = next;
-		++mem_.hidden_figure_attacks();
+		++battle_.attacks();
 		return;
 	}
 	case P_SHAKE_START: {
-		if (mem_.left_hand_stuck() || mem_.right_hand_stuck())
+		if (battle_.left_hand_stuck() || battle_.right_hand_stuck())
 			return;
 		if (!count_down())
 			return;
@@ -280,11 +252,11 @@ void HiddenFigure::run(uint8_t phase)
 		var2() = 0;
 		var3() = 0;
 		uint8_t which = 0x03;
-		uint8_t lives = mem_.hidden_figure_lives();
+		uint8_t lives = battle_.lives();
 		if (lives != 0x04) {
 			bool random = true;
-			uint8_t wario_x = mem_.wario_screen_x_pos();
-			if (lives < 0x03 && wario_x >= 0x30 && wario_x < 0x80 && !(mem_.hidden_figure_attacks() & 1)) {
+			uint8_t wario_x = wario_.screen_x_pos();
+			if (lives < 0x03 && wario_x >= 0x30 && wario_x < 0x80 && !(battle_.attacks() & 1)) {
 				state_duration() = 96;
 				which = 0x08;
 				random = false;
@@ -292,11 +264,11 @@ void HiddenFigure::run(uint8_t phase)
 			if (random && !(random_byte(gb_) & 1))
 				which = 0x07;
 		}
-		mem_.hidden_figure_hands_attack() = which;
+		battle_.hands_attack() = which;
 		return;
 	}
 	case P_SHAKE: {
-		uint8_t &grab = mem_.hidden_figure_grab();
+		uint8_t &grab = battle_.grab();
 		if (grab) {
 			if (grab != 0x80) {
 				--grab;
@@ -306,21 +278,21 @@ void HiddenFigure::run(uint8_t phase)
 			var1() = 8;
 			return;
 		}
-		uint8_t which = mem_.hidden_figure_hands_attack();
-		shake_y(which == 0x07 ? ADDR_Data_4c580 : which == 0x08 ? ADDR_Data_4c680 : ADDR_Data_4c180);
+		uint8_t which = battle_.hands_attack();
+		shake_y(which == 0x07 ? tables::RUN_X07 : which == 0x08 ? tables::RUN_X08 : tables::RUN_NOT_X08);
 		if (!count_down())
 			return;
 		state_duration() = 30;
 		var1() = 0;
-		mem_.hidden_figure_hands_attack() = 0x00;
-		if (mem_.hidden_figure_lives() != 1)
+		battle_.hands_attack() = 0x00;
+		if (battle_.lives() != 1)
 			return;
-		if (!--mem_.hidden_figure_slams_left()) {
-			mem_.hidden_figure_slams_left() = 0x02;
+		if (!--battle_.slams_left()) {
+			battle_.slams_left() = 0x02;
 			return;
 		}
 		var1() = 6;
-		++mem_.hidden_figure_attacks();
+		++battle_.attacks();
 		return;
 	}
 	case P_LEFT_START:
@@ -330,10 +302,10 @@ void HiddenFigure::run(uint8_t phase)
 		attack(0x05, 0x02);
 		return;
 	case P_LEFT:
-		hand_attack(ADDR_Data_4c080, false, 0x09, 0x04);
+		hand_attack(tables::RUN, false, 0x09, 0x04);
 		return;
 	case P_RIGHT:
-		hand_attack(ADDR_Data_4c100, true, 0x0a, 0x05);
+		hand_attack(tables::RUN_P_RIGHT, true, 0x0a, 0x05);
 		return;
 	case P_LEFT_WAIT:
 		wait_hand(false);
@@ -351,7 +323,7 @@ void HiddenFigure::defeated()
 {
 	hold();
 	flash_pals();
-	if (mem_.left_hand_hit() || mem_.right_hand_hit())
+	if (battle_.left_hand_hit() || battle_.right_hand_hit())
 		return;
 	if (!count_down()) {
 		if (!(state_duration() & 0x3f))
@@ -361,7 +333,7 @@ void HiddenFigure::defeated()
 	state_duration() = 130;
 	var1() = 0;
 	set_update(CRUMBLE);
-	mem_.hidden_figure_hands_fall() = 0x01;
+	battle_.hands_fall() = 0x01;
 	play_sfx(SFX_0CF);
 }
 
@@ -375,34 +347,34 @@ void HiddenFigure::crumble()
 	if (!state_duration())
 		return;
 	if (count_down()) {
-		mem_.level_end_screen() = LVLEND_EPILOGUE;
+		progress_.level_end_screen() = LVLEND_EPILOGUE;
 		set_pals();
 		return;
 	}
 	flash_pals();
 	if (state_duration() & 0x03)
 		return;
-	--mem_.hidden_figure_scy_shake();
+	--battle_.scy_shake();
 }
 
 // flashes when it's time
 void HiddenFigure::flash_pals()
 {
-	uint8_t t = mem_.global_counter() & 0x0f;
+	uint8_t t = game_.global_counter() & 0x0f;
 	uint16_t pals;
 	if (t) {
 		if (t != 0x08)
 			return;
-		pals = ADDR_Pals_4d04b;
+		pals = pals::FLASH;
 	} else {
-		pals = mem_.hidden_figure_lives() < 0x02 ? ADDR_Pals_4d01b : ADDR_Pals_4d07b;
+		pals = battle_.lives() < 0x02 ? pals::FLASH_X02 : pals::FLASH_NOT_X02;
 	}
 	set_bg_pals(pals, 6, 0);
 }
 
 void HiddenFigure::set_pals()
 {
-	set_bg_pals(mem_.hidden_figure_lives() < 0x02 ? ADDR_Pals_4d01b : ADDR_Pals_4d07b, 6, 0);
+	set_bg_pals(battle_.lives() < 0x02 ? pals::FLASH_X02 : pals::FLASH_NOT_X02, 6, 0);
 }
 
 // --- the face ---
@@ -417,30 +389,30 @@ void HiddenFigure::face_laugh_start()
 // the frameset by Wario's screen x: < $38, < $78, or further right
 void HiddenFigure::face_by_x(uint16_t left, uint16_t middle, uint16_t right)
 {
-	uint8_t wario_x = mem_.wario_screen_x_pos();
+	uint8_t wario_x = wario_.screen_x_pos();
 	set_frameset(wario_x < 0x38 ? left : wario_x < 0x78 ? middle : right);
 }
 
 void HiddenFigure::face_hurt_frameset()
 {
-	face_by_x(ADDR_Frameset_6a092, ADDR_Frameset_6a08d, ADDR_Frameset_6a097);
+	face_by_x(frames::FACE_HURT, frames::FACE_HURT_2, frames::FACE_HURT_3);
 }
 
 void HiddenFigure::face()
 {
-	if (mem_.hidden_figure_grab() == 0x80) {
+	if (battle_.grab() == 0x80) {
 		face_laugh_start();
 		return;
 	}
 	uint8_t s = state();
 	if (!s) {
-		if (mem_.cur_obj_frameset_offset() != 0x04 || frame_duration())
+		if (object_.frameset_offset() != 0x04 || frame_duration())
 			return;
-		if (mem_.left_hand_hit() || mem_.right_hand_hit() || mem_.hidden_figure_lives() == 1) {
+		if (battle_.left_hand_hit() || battle_.right_hand_hit() || battle_.lives() == 1) {
 			face_hurt_frameset();
 			return;
 		}
-		face_by_x(ADDR_Frameset_6a07a, ADDR_Frameset_6a06c, ADDR_Frameset_6a07f);
+		face_by_x(frames::FACE, frames::START, frames::FACE_2);
 		return;
 	}
 	if ((s & ~1) != OBJSTATE_28) {
@@ -450,24 +422,24 @@ void HiddenFigure::face()
 	}
 	// hit by a hand
 	state() = 0;
-	set_frameset(ADDR_Frameset_6a084);
+	set_frameset(frames::FACE_3);
 	state_duration() = 60;
 	set_update(FACE_HURT);
-	mem_.hidden_figure_hands_back_off() = 0x01;
-	uint8_t &lives = mem_.hidden_figure_lives();
+	battle_.hands_back_off() = 0x01;
+	uint8_t &lives = battle_.lives();
 	if (!lives)
 		return;
 	if (--lives) {
 		if (lives == 1)
-			play_music2(mem_, MUSIC_HIDDEN_FIGURE_BATTLE_2);
+			play_music2(gb_, MUSIC_HIDDEN_FIGURE_BATTLE_2);
 		return;
 	}
 	set_update(FACE_DEFEATED);
 	flags() |= 1 << 3;
-	mem_.hidden_figure_hands_back_off() = 0;
-	stop_music2(mem_);
+	battle_.hands_back_off() = 0;
+	stop_music2(gb_);
 	state_duration() = 16;
-	mem_.auto_move_state() = 0x02;
+	wario_.auto_move_state() = 0x02;
 }
 
 void HiddenFigure::face_hurt()
@@ -478,8 +450,8 @@ void HiddenFigure::face_hurt()
 		flash_pals();
 		return;
 	}
-	mem_.hidden_figure_hands_back_off() = 0;
-	set_update(ADDR_HiddenFigureFaceFunc);
+	battle_.hands_back_off() = 0;
+	set_update(rom::HIDDEN_FIGURE_FACE_FUNC);
 	flags() &= ~OBJFLAG_NO_COLLISION;
 	set_pals();
 	face_hurt_frameset();
@@ -503,7 +475,7 @@ void HiddenFigure::face_laugh()
 	if (!count_down())
 		return;
 	play_sfx(SFX_HIDDEN_FIGURE_LAUGH);
-	set_frameset(ADDR_Frameset_6a071);
+	set_frameset(frames::FACE_LAUGH);
 }
 
 // --- the hands ---
@@ -522,15 +494,15 @@ void HiddenFigure::rest(bool right)
 	state() = 0;
 	flags() &= ~OBJFLAG_NO_COLLISION;
 	flags() &= ~(1 << 4);
-	set_frameset(right ? ADDR_Frameset_6a131 : ADDR_Frameset_6a128);
+	set_frameset(right ? frames::REST_RIGHT : frames::REST_LEFT);
 }
 
 // keeps its starting position
 void HiddenFigure::hand_start(bool right)
 {
 	set_update(right ? R_REST : L_REST);
-	mem_.hand_home_y(right) = y();
-	mem_.hand_home_x(right) = x();
+	battle_.hand_home_y(right) = y();
+	battle_.hand_home_x(right) = x();
 }
 
 // waits for the body's attack (hidden_figure_hands_attack)
@@ -539,26 +511,26 @@ void HiddenFigure::hand_rest(bool right)
 	no_actions();
 	flags() &= ~OBJFLAG_NO_COLLISION;
 	uint16_t update;
-	uint16_t frameset = right ? ADDR_Frameset_6a0fe : ADDR_Frameset_6a0d4;
-	uint8_t which = mem_.hidden_figure_hands_attack();
+	uint16_t frameset = right ? frames::HAND_REST_RIGHT : frames::HAND_REST_LEFT;
+	uint8_t which = battle_.hands_attack();
 	if (which == (right ? 0x02 : 0x01)) { // sweeps
-		mem_.hidden_figure_hands_back_off() = 0x01;
+		battle_.hands_back_off() = 0x01;
 		update = right ? R_SWEEP : L_SWEEP;
-		frameset = right ? ADDR_Frameset_6a145 : ADDR_Frameset_6a13a;
+		frameset = right ? frames::HAND_REST_RIGHT_2 : frames::HAND_REST_LEFT_2;
 	} else if (which == 0x03 || which == 0x07 || which == 0x08) { // slams
 		set_box(OBJ_INTERACTION_4F, 0xe0, 0x00, right ? 0xff : 0xf4, right ? 0x0b : 0x00);
 		update = right ? R_SLAM : L_SLAM;
-		frameset = right ? ADDR_Frameset_6a0c8 : ADDR_Frameset_6a0bc;
+		frameset = right ? frames::HAND_REST_RIGHT_3 : frames::HAND_REST_LEFT_3;
 	} else if (which == (right ? 0x04 : 0x05)) { // stuck in the ground
 		set_interaction(OBJ_INTERACTION_FULL_STING);
 		hand_stuck(right) = 0x01;
-		state_duration() = mem_.hidden_figure_lives() == 1 ? 0x1e : 0x3c;
+		state_duration() = battle_.lives() == 1 ? 0x1e : 0x3c;
 		update = right ? R_STING : L_STING;
 	} else if (which == 0x06) { // beaten
 		flags() |= 1 << 3;
 		update = right ? R_DEFEATED : L_DEFEATED;
 	} else {
-		if (!mem_.hidden_figure_hands_back_off())
+		if (!battle_.hands_back_off())
 			return;
 		update = right ? R_BACK : L_BACK;
 	}
@@ -579,10 +551,10 @@ void HiddenFigure::hand_sting(bool right)
 {
 	if (state_duration()) {
 		--state_duration();
-		if (mem_.hidden_figure_lives() && mem_.hidden_figure_hands_attack() != 0x00)
+		if (battle_.lives() && battle_.hands_attack() != 0x00)
 			return;
 	} else {
-		move_y(ADDR_Data_4c540);
+		move_y(moves::HAND_STING);
 		if (var3() == 10) {
 			play_sfx(SFX_063);
 			ground_shake(0x18);
@@ -597,16 +569,16 @@ void HiddenFigure::hand_sting(bool right)
 
 void HiddenFigure::hand_back(bool right)
 {
-	move_y(ADDR_Data_4c500);
+	move_y(moves::HAND_BACK);
 	if (var3() != 58)
 		return;
-	mem_.hidden_figure_hands_back_off() = 0;
+	battle_.hands_back_off() = 0;
 	rest(right);
 }
 
 void HiddenFigure::left_slam()
 {
-	uint8_t &grab = mem_.left_hand_grab();
+	uint8_t &grab = battle_.left_hand_grab();
 	if (grab) {
 		if (grab != 0x80) {
 			--grab;
@@ -616,11 +588,11 @@ void HiddenFigure::left_slam()
 		set_update(L_HOLD);
 		uint16_t wario_y = static_cast<uint16_t>(y() - 0x01);
 		uint16_t wario_x = static_cast<uint16_t>(x() + 0x06);
-		mem_.wario_y() = wario_y;
-		mem_.wario_x() = wario_x;
+		wario_.y() = wario_y;
+		wario_.x() = wario_x;
 		flags() |= OBJFLAG_PRIORITY;
-		set_frameset(ADDR_Frameset_6a0f2);
-		stop_music2(mem_);
+		set_frameset(frames::LEFT_SLAM);
+		stop_music2(gb_);
 		return;
 	}
 	if (uint8_t s = state()) {
@@ -633,30 +605,30 @@ void HiddenFigure::left_slam()
 		}
 		state() = 0;
 		if (v) {
-			mem_.hidden_figure_grab() = v;
-			mem_.left_hand_grab() = v;
-			mem_.right_hand_grab() = v;
+			battle_.grab() = v;
+			battle_.left_hand_grab() = v;
+			battle_.right_hand_grab() = v;
 			return;
 		}
 	}
 	uint8_t hit, end;
-	if (mem_.hidden_figure_hands_attack() == 0x08) {
-		move_x(ADDR_Data_4c700);
-		move_y(ADDR_Data_4c800);
+	if (battle_.hands_attack() == 0x08) {
+		move_x(moves::LEFT_SLAM);
+		move_y(moves::LEFT_SLAM_2);
 		hit = 0x4e;
 		end = 0x5f;
 	} else {
-		move_x(ADDR_Data_4c380);
-		move_y(mem_.hidden_figure_hands_attack() == 0x07 ? ADDR_Data_4c600 : ADDR_Data_4c400);
+		move_x(moves::LEFT_SLAM_3);
+		move_y(battle_.hands_attack() == 0x07 ? tables::LEFT_SLAM_X07 : tables::LEFT_SLAM_NOT_X07);
 		hit = 0x62;
 		end = 0x7f;
 	}
 	uint8_t t = var2();
 	if (t == 0x13) {
-		set_frameset(ADDR_Frameset_6a0ef);
+		set_frameset(frames::LEFT_SLAM_2);
 	} else if (t == hit) {
 		set_interaction(OBJ_INTERACTION_4F);
-		set_frameset(ADDR_Frameset_6a0c3);
+		set_frameset(frames::LEFT_SLAM_3);
 	} else if (t == static_cast<uint8_t>(hit - 1)) {
 		set_interaction(OBJ_INTERACTION_50);
 		play_sfx(SFX_FAT_WALK);
@@ -667,7 +639,7 @@ void HiddenFigure::left_slam()
 
 void HiddenFigure::right_slam()
 {
-	uint8_t &grab = mem_.right_hand_grab();
+	uint8_t &grab = battle_.right_hand_grab();
 	if (grab) {
 		if (grab != 0x80) {
 			--grab;
@@ -675,28 +647,28 @@ void HiddenFigure::right_slam()
 		}
 		set_update(R_HOLD);
 		flags() |= OBJFLAG_PRIORITY;
-		set_frameset(ADDR_Frameset_6a11c);
+		set_frameset(frames::RIGHT_SLAM);
 		return;
 	}
 	if (uint8_t s = state()) {
 		state() = 0;
 		if ((s & ~1) == OBJSTATE_ATTACKED_LEFT_START) {
-			mem_.hidden_figure_grab() = 0x0a;
-			mem_.left_hand_grab() = 0x0a;
-			mem_.right_hand_grab() = 0x0a;
+			battle_.grab() = 0x0a;
+			battle_.left_hand_grab() = 0x0a;
+			battle_.right_hand_grab() = 0x0a;
 			return;
 		}
 	}
-	if (mem_.hidden_figure_hands_attack() == 0x08) {
-		move_x(ADDR_Data_4c760);
-		move_y(ADDR_Data_4c800);
+	if (battle_.hands_attack() == 0x08) {
+		move_x(moves::RIGHT_SLAM);
+		move_y(moves::LEFT_SLAM_2);
 		switch (var2()) {
 		case 0x13:
 			play_sfx(SFX_0D0);
-			set_frameset(ADDR_Frameset_6a119);
+			set_frameset(frames::RIGHT_SLAM_2);
 			return;
 		case 0x4e:
-			set_frameset(ADDR_Frameset_6a0cf);
+			set_frameset(frames::RIGHT_SLAM_3);
 			return;
 		case 0x5f:
 			rest(true);
@@ -704,15 +676,15 @@ void HiddenFigure::right_slam()
 		}
 		return;
 	}
-	move_x(ADDR_Data_4c480);
-	move_y(mem_.hidden_figure_hands_attack() == 0x07 ? ADDR_Data_4c600 : ADDR_Data_4c400);
+	move_x(moves::RIGHT_SLAM_2);
+	move_y(battle_.hands_attack() == 0x07 ? tables::LEFT_SLAM_X07 : tables::LEFT_SLAM_NOT_X07);
 	switch (var2()) {
 	case 0x13:
 		play_sfx(SFX_0D1);
-		set_frameset(ADDR_Frameset_6a119);
+		set_frameset(frames::RIGHT_SLAM_2);
 		return;
 	case 0x62:
-		set_frameset(ADDR_Frameset_6a0cf);
+		set_frameset(frames::RIGHT_SLAM_3);
 		return;
 	case 0x32:
 		play_sfx(SFX_0D0);
@@ -735,15 +707,15 @@ void HiddenFigure::hand_sweep(bool right)
 			var3() = 0;
 			hand_hit(right) = 1;
 			state_duration() = 1;
-			stop_sfx(mem_);
-			set_frameset(right ? ADDR_Frameset_6a0b7 : ADDR_Frameset_6a0b2);
+			stop_sfx(gb_);
+			set_frameset(right ? frames::HAND_SWEEP_RIGHT : frames::HAND_SWEEP_LEFT);
 			return;
 		}
-		mem_.hidden_figure_swept() = 0x01;
+		battle_.swept() = 0x01;
 		state() = 0;
 	}
-	move_x(right ? ADDR_Data_4c300 : ADDR_Data_4c200);
-	move_y(ADDR_Data_4c280);
+	move_x(right ? moves::HAND_SWEEP_RIGHT : moves::HAND_SWEEP_LEFT);
+	move_y(moves::HAND_SWEEP);
 	switch (var2()) {
 	case 0x10:
 		set_interaction(OBJ_INTERACTION_48);
@@ -761,9 +733,9 @@ void HiddenFigure::hand_sweep(bool right)
 void HiddenFigure::hand_defeated(bool right)
 {
 	no_actions();
-	if (!mem_.hidden_figure_hands_fall())
+	if (!battle_.hands_fall())
 		return;
-	set_frameset(right ? ADDR_Frameset_6a0c8 : ADDR_Frameset_6a0bc);
+	set_frameset(right ? frames::HAND_REST_RIGHT_3 : frames::HAND_REST_LEFT_3);
 	state_duration() = right ? 0x1e : 0x20;
 	set_update(right ? R_SINK : L_RISE);
 }
@@ -794,10 +766,10 @@ void HiddenFigure::right_sink()
 // stunned, or carried: by state
 void HiddenFigure::stunned()
 {
-	mem_.scy() = static_cast<uint8_t>(mem_.hidden_figure_scy() + mem_.scy_shake());
-	mem_.scx() = mem_.hidden_figure_scx();
+	screen_.scy() = static_cast<uint8_t>(battle_.scy() + camera_.scy_shake());
+	screen_.scx() = battle_.scx();
 	uint8_t s = state();
-	if (s != OBJSTATE_SPECIAL_1 && !(mem_.global_counter() & 0x0f))
+	if (s != OBJSTATE_SPECIAL_1 && !(game_.global_counter() & 0x0f))
 		play_sfx(SFX_06A);
 	if (s >= 96) {
 		impossible(gb_);
@@ -821,14 +793,14 @@ void HiddenFigure::release()
 		return;
 	no_actions();
 	flags() &= ~OBJFLAG_PRIORITY;
-	mem_.hidden_figure_carries_wario() = 0;
+	battle_.carries_wario() = 0;
 	state() = OBJSTATE_SPECIAL_1;
-	set_frameset(facing_right() ? ADDR_Frameset_6a0d4 : ADDR_Frameset_6a0fe);
+	set_frameset(facing_right() ? frames::HAND_REST_LEFT : frames::HAND_REST_RIGHT);
 }
 
 void HiddenFigure::carried(Side facing)
 {
-	mem_.hidden_figure_carries_wario() = 0x01;
+	battle_.carries_wario() = 0x01;
 	state() = by_side(facing, OBJSTATE_48, OBJSTATE_49);
 	flags() |= OBJFLAG_GRABBED;
 }
@@ -836,7 +808,7 @@ void HiddenFigure::carried(Side facing)
 // grabbed: turns with Wario
 void HiddenFigure::carry(Side facing)
 {
-	const Side wario = mem_.direction() ? RIGHT : LEFT;
+	const Side wario = wario_.direction() ? RIGHT : LEFT;
 	if (facing != wario)
 		carried(wario);
 	held(wario);
@@ -845,7 +817,7 @@ void HiddenFigure::carry(Side facing)
 // Wario lifts it over his head
 void HiddenFigure::lift(Side facing)
 {
-	mem_.hidden_figure_carries_wario() = 0x01;
+	battle_.carries_wario() = 0x01;
 	state() = by_side(facing, OBJSTATE_PICKED_UP_RIGHT, OBJSTATE_PICKED_UP_LEFT);
 	var3() = 65;
 	var2() = by_side(facing, 0xe0, 0xc0);
@@ -857,8 +829,8 @@ void HiddenFigure::lift(Side facing)
 void HiddenFigure::go_back()
 {
 	no_actions();
-	bool right = mem_.cur_obj_id() == HIDDEN_FIGURE_RIGHT_HAND;
-	const uint16_t home_y = mem_.hand_home_y(right), home_x = mem_.hand_home_x(right);
+	bool right = object_.id() == HIDDEN_FIGURE_RIGHT_HAND;
+	const uint16_t home_y = battle_.hand_home_y(right), home_x = battle_.hand_home_x(right);
 	if (y() == home_y && x() == home_x) {
 		hand_hit(right) = 0;
 		rest(right);
@@ -868,7 +840,7 @@ void HiddenFigure::go_back()
 		move_up();
 	if (x() != home_x)
 		move(x() < home_x ? RIGHT : LEFT);
-	if (mem_.global_counter() & 0x03)
+	if (game_.global_counter() & 0x03)
 		flags() &= ~(1 << 4);
 	else
 		flags() |= 1 << 4;
@@ -887,7 +859,7 @@ void HiddenFigure::vanish_then_fall()
 void HiddenFigure::land()
 {
 	state() = OBJSTATE_WALK;
-	state_duration() = mem_.hidden_figure_carries_wario() == 0x01 ? 1 : 70;
+	state_duration() = battle_.carries_wario() == 0x01 ? 1 : 70;
 	flags() &= ~OBJFLAG_GRABBED;
 	release();
 }

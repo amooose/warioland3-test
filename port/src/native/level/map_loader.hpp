@@ -5,12 +5,13 @@
 #pragma once
 
 #include "level_part.hpp"
+#include "../data/named.hpp"
 
 namespace wl3::level {
 
 class MapLoader : public LevelPart {
 public:
-	explicit MapLoader(GB *gb) : LevelPart(gb, BANK_LevelBlockAndObjectMaps) {}
+	explicit MapLoader(GB *gb) : LevelPart(gb, rom::LEVEL_BLOCK_AND_OBJECT_MAPS.bank) {}
 
 	void load(); // (a level saved part way has them already)
 	void load_block_map(); // from wCompressedLevelBlockMapPtr
@@ -24,8 +25,8 @@ private:
 	RomPtr find_maps(); // the level's, at 0 if it has none
 	void point_to(uint8_t bank, uint16_t map)
 	{
-		mem_.compressed_level_block_map_ptr() = map;
-		mem_.temp_bank() = bank;
+		room_.compressed_level_block_map_ptr() = map;
+		game_.temp_bank() = bank;
 	}
 	template <class F>
 	void decompress(uint8_t mask, uint8_t first_column, uint8_t columns, F put);

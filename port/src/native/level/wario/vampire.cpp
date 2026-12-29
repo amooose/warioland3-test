@@ -1,4 +1,5 @@
 #include "vampire.hpp"
+#include "../../data/named.hpp"
 
 namespace wl3::level::wario {
 
@@ -26,13 +27,13 @@ constexpr uint8_t BAT_TOP = static_cast<uint8_t>(-15);
 void Vampire::enter_transforming()
 {
 	play_sfx(SFX_045);
-	mem_.wario_state() = WST_VAMPIRE_TRANSFORMING;
+	wario_.state() = WST_VAMPIRE_TRANSFORMING;
 	touch_states(TOUCH_VANISH, 0x02);
 	stand_collision_box();
 	stop_everything();
 	reset_jump();
 	home::update_level_music(gb_);
-	set_pal(ADDR_WarioVampirePal);
+	set_pal(rom::WARIO_VAMPIRE_PAL);
 	animate(BAT_LOOK, TRANSFORM);
 }
 
@@ -44,7 +45,7 @@ void Vampire::update_transforming()
 
 void Vampire::enter_standing()
 {
-	mem_.wario_state() = WST_VAMPIRE_IDLING;
+	wario_.state() = WST_VAMPIRE_IDLING;
 	change_look(VAMPIRE_LOOK);
 	animate(STAND_STILL, OAM2);
 }
@@ -74,11 +75,11 @@ void Vampire::stand_by_input()
 
 void Vampire::enter_walking()
 {
-	mem_.wario_state() = WST_VAMPIRE_WALKING;
-	mem_.walk_vel_index() = 0;
+	wario_.state() = WST_VAMPIRE_WALKING;
+	wario_.walk_vel_index() = 0;
 	reset_state_counters();
 	reset_jump();
-	mem_.direction() = sets_off_right() ? DIRECTION_RIGHT : DIRECTION_LEFT;
+	wario_.direction() = sets_off_right() ? DIRECTION_RIGHT : DIRECTION_LEFT;
 	animate(WALK, OAM2);
 }
 
@@ -113,7 +114,7 @@ void Vampire::walk_by_input()
 
 void Vampire::enter_turning()
 {
-	mem_.wario_state() = WST_VAMPIRE_TURNING;
+	wario_.state() = WST_VAMPIRE_TURNING;
 	flip_dir();
 	animate(TURN, OAM2);
 }
@@ -127,20 +128,20 @@ void Vampire::update_turning()
 void Vampire::jump()
 {
 	play_sfx(SFX_01D);
-	mem_.jump_vel_index() = 0;
+	wario_.jump_vel_index() = 0;
 	enter_airborne();
 }
 
 void Vampire::fall()
 {
-	mem_.jump_vel_index() = FALLING_JUMP_VEL_INDEX;
+	wario_.jump_vel_index() = FALLING_JUMP_VEL_INDEX;
 	enter_airborne();
 }
 
 void Vampire::enter_airborne()
 {
-	mem_.wario_state() = WST_VAMPIRE_AIRBORNE;
-	mem_.jump_vel_table() = JUMP_VEL_KNOCK_BACK;
+	wario_.state() = WST_VAMPIRE_AIRBORNE;
+	wario_.jump_vel_table() = JUMP_VEL_KNOCK_BACK;
 	reset_anim();
 	reset_state_counters();
 }
@@ -169,8 +170,8 @@ void Vampire::update_airborne()
 void Vampire::enter_bat_transforming()
 {
 	play_sfx(SFX_046);
-	mem_.wario_state() = WST_BAT_TRANSFORMING;
-	mem_.collision_box_top() = BAT_TOP;
+	wario_.state() = WST_BAT_TRANSFORMING;
+	wario_.collision_box_top() = BAT_TOP;
 	change_look(BAT_LOOK);
 	animate(BAT_TRANSFORM, OAM2);
 }
@@ -183,8 +184,8 @@ void Vampire::update_bat_transforming()
 
 void Vampire::enter_bat_standing()
 {
-	mem_.wario_state() = WST_BAT_IDLING;
-	mem_.sfx_loop_counter() = 0;
+	wario_.state() = WST_BAT_IDLING;
+	sound_.sfx_loop_counter() = 0;
 	reset_jump();
 	animate(BAT_STAND, OAM2);
 }
@@ -209,7 +210,7 @@ void Vampire::update_bat_standing()
 // Only where there's room for the vampire
 void Vampire::bat_change_back()
 {
-	mem_.collision_box_top() = VAMPIRE_TOP;
+	wario_.collision_box_top() = VAMPIRE_TOP;
 	const bool ceiling = up_collision();
 	if (!still_in(WST_BAT_IDLING))
 		return;
@@ -217,16 +218,16 @@ void Vampire::bat_change_back()
 		enter_transforming();
 		return;
 	}
-	mem_.collision_box_top() = BAT_TOP;
+	wario_.collision_box_top() = BAT_TOP;
 	play_sfx(SFX_0E5);
 }
 
 void Vampire::enter_bat_flying()
 {
-	mem_.wario_state() = WST_BAT_FLYING;
-	mem_.sfx_loop_counter() = 0;
-	mem_.jump_vel_index() = 0;
-	mem_.jump_vel_table() = JUMP_VEL_KNOCK_BACK;
+	wario_.state() = WST_BAT_FLYING;
+	sound_.sfx_loop_counter() = 0;
+	wario_.jump_vel_index() = 0;
+	wario_.jump_vel_table() = JUMP_VEL_KNOCK_BACK;
 	animate(BAT_FLY, OAM2);
 }
 
@@ -255,26 +256,26 @@ void Vampire::bat_flap_up()
 		enter_bat_falling();
 		return;
 	}
-	const uint8_t frame = mem_.jump_vel_index() + 1;
-	mem_.jump_vel_index() = frame;
+	const uint8_t frame = wario_.jump_vel_index() + 1;
+	wario_.jump_vel_index() = frame;
 	if (frame > MAX_JUMP_VEL_INDEX) {
 		enter_bat_falling();
 		return;
 	}
-	move_y(-ROM(gb_, SwimStraightVelTable)[frame]);
+	move_y(-rom::SWIM_STRAIGHT_VEL_TABLE.at(gb_)[frame]);
 }
 
 void Vampire::bat_steer()
 {
 	steer();
 	cap_walk(0x08, 0x04);
-	if (mem_.is_turning())
+	if (wario_.is_turning())
 		animate(BAT_FLY, OAM2);
 }
 
 void Vampire::enter_bat_falling()
 {
-	mem_.wario_state() = WST_BAT_FALLING;
+	wario_.state() = WST_BAT_FALLING;
 	start_falling(JUMP_VEL_HIGH_JUMP);
 }
 

@@ -8,6 +8,7 @@
 #pragma once
 
 #include "../object.hpp"
+#include "../../data/named.hpp"
 
 namespace wl3::level {
 
@@ -20,7 +21,7 @@ public:
 	using Object::LEFT;
 	using Object::RIGHT;
 
-	explicit SharedStates(GB *gb, uint8_t code_bank = BANK_UpdateObjects) : Object(gb, code_bank) {}
+	explicit SharedStates(GB *gb, uint8_t code_bank = rom::UPDATE_OBJECTS_BANK) : Object(gb, code_bank) {}
 
 	// Runs a state every object can share, by its number; false if it isn't
 	// one (shared_states.cpp)
@@ -86,10 +87,10 @@ protected:
 	uint8_t next_y_speed(Speeds speeds);
 	uint8_t next_distance(Byte index, uint16_t table, bool loop);
 	// The tables are in the engine's bank, whichever the object's is
-	uint8_t table_byte(uint16_t addr) const { return RomPtr(gb_, BANK_UpdateObjects, addr)[0]; }
+	uint8_t table_byte(uint16_t addr) const { return RomPtr(gb_, rom::UPDATE_OBJECTS_BANK, addr)[0]; }
 
 	// Where it is
-	uint16_t top() const { return static_cast<uint16_t>(y() - static_cast<uint8_t>(-mem_.cur_obj_coll_box_top())); }
+	uint16_t top() const { return static_cast<uint16_t>(y() - static_cast<uint8_t>(-object_.coll_box_top())); }
 	uint16_t edge(Side side, uint16_t from_x) const;
 	uint16_t edge(Side side) const { return edge(side, x()); }
 

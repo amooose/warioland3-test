@@ -2,6 +2,7 @@
 // make Wario invisible.
 #include "thrower.hpp"
 #include "../object_engine/shared_states.hpp"
+#include "../../data/level/enemies/mad_scienstein.hpp"
 
 namespace wl3::level {
 
@@ -62,23 +63,23 @@ void Potion::fly()
 		destroy();
 		return;
 	}
-	apply_y_movement(ADDR_Data_60510);
+	apply_y_movement(moves::FLY_2);
 }
 
 void Potion::land()
 {
-	mem_.pos_y() = mem_.cur_obj_y();
-	mem_.pos_x() = mem_.cur_obj_x();
+	blocks_state_.pos_y() = object_.y();
+	blocks_state_.pos_x() = object_.x();
 	if (!hpos_block_unk1())
 		return;
-	mem_.cur_obj_y() = mem_.pos_y();
+	object_.y() = blocks_state_.pos_y();
 	destroy();
 }
 
 void Potion::drop()
 {
 	set_update(POTION_DROP_UPDATE);
-	mem_.cur_obj_action() = 0x8f;
+	object_.action() = 0x8f;
 	flags() |= OBJFLAG_NO_COLLISION;
 	dropping();
 }
@@ -89,7 +90,7 @@ void Potion::dropping()
 		destroy();
 		return;
 	}
-	apply_y_movement(ADDR_Data_60540);
+	apply_y_movement(moves::DROPPING);
 	land();
 }
 

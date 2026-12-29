@@ -3,12 +3,13 @@
 #pragma once
 
 #include "state.hpp"
+#include "../../data/named.hpp"
 
 namespace wl3::level::wario {
 
 class TakenAway : WarioState {
 public:
-	explicit TakenAway(GB *gb) : WarioState(gb, BANK_UpdateWarioStates_Group2) {}
+	explicit TakenAway(GB *gb) : WarioState(gb, rom::UPDATE_WARIO_STATES_GROUP2_BANK) {}
 
 	void enter_dragged_down();
 

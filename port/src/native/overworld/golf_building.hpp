@@ -3,12 +3,13 @@
 #pragma once
 
 #include "map_part.hpp"
+#include "../data/named.hpp"
 
 namespace wl3::overworld {
 
 class GolfBuilding : public MapPart {
 public:
-	explicit GolfBuilding(GB *gb) : MapPart(gb, BANK__GolfBuilding) {}
+	explicit GolfBuilding(GB *gb) : MapPart(gb, rom::GOLF_BUILDING_BANK) {}
 
 	void init(); // _GolfBuilding
 	void update(); // Func_adbfe
@@ -20,9 +21,9 @@ private:
 	void leave(); // Func_adbfe.exit
 	void step(); // Func_adbfe.Func_adc2f
 	// the scene's state, in a palette fade's bytes (unused here)
-	uint8_t &scene_phase() const { return mem_.pal_fade6_colour2_green_current(); }
-	uint8_t &scene_step() const { return mem_.pal_fade6_colour2_green_target(); }
-	uint8_t &scene_frames() const { return mem_.pal_fade6_colour2_green_sign(); }
+	uint8_t &scene_phase() const { return temple_.pal_fade6_colour2_green_current(); }
+	uint8_t &scene_step() const { return temple_.pal_fade6_colour2_green_target(); }
+	uint8_t &scene_frames() const { return temple_.pal_fade6_colour2_green_sign(); }
 };
 
 } // namespace wl3::overworld

@@ -7,7 +7,7 @@
 
 PORT_EX(PlayRecoverySFX, 0, ALL_REGISTERS)
 {
-	wl3::play_sfx(wl3::Memory(gb), SFX_RECOVERY);
+	wl3::play_sfx(gb, SFX_RECOVERY);
 }
 
 // Unreferenced in the original, so unreachable: nothing to run. Marked for

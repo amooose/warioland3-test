@@ -2,6 +2,7 @@
 #pragma once
 
 #include "map_part.hpp"
+#include "../data/named.hpp"
 
 namespace wl3::overworld {
 
@@ -26,7 +27,7 @@ inline TileAnimation cliffs(GB *gb) { return {gb, w2d046}; }
 
 class CommonAnimations : public MapPart {
 public:
-	explicit CommonAnimations(GB *gb) : MapPart(gb, BANK_UpdateCommonOWAnimations) {}
+	explicit CommonAnimations(GB *gb) : MapPart(gb, rom::UPDATE_COMMON_OW_ANIMATIONS_BANK) {}
 
 	void update(); // UpdateCommonOWAnimations
 	void load_gfx(); // _LoadCloudAndSeaGfx

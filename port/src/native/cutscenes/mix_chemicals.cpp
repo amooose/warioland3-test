@@ -1,5 +1,6 @@
 #include "cutscene.hpp"
 #include "loaders.hpp"
+#include "../data/cutscenes/mix_chemicals.hpp"
 
 namespace wl3::cutscenes {
 
@@ -20,8 +21,8 @@ private:
 // InitCutscene51, Func_9e655
 void MixChemicals::load()
 {
-	load_pals1(BANK_Pals_b8400, ADDR_Pals_b8400);
-	load_pals2(BANK_Pals_b8400, ADDR_Pals_b8400);
+	load_pals1(pals::LOAD.bank, pals::LOAD.addr);
+	load_pals2(pals::LOAD.bank, pals::LOAD.addr);
 	load_cutscenes7_5_gfx(gb_);
 	load_cutscene_bg_maps(gb_, 18);
 	load_cutscene_bg_maps(gb_, 19);
@@ -33,7 +34,7 @@ void MixChemicals::load()
 
 void MixChemicals::play()
 {
-	switch (mem_.scene_step()) {
+	switch (map_.scene_step()) {
 	case 0:
 		wait(30);
 		break;
@@ -42,7 +43,7 @@ void MixChemicals::play()
 			break;
 		uint8_t y = ++object(2).y();
 		if (y == 0x45) {
-			play_sfx(mem_, SFX_112); // Func_9ce1f
+			play_sfx(gb_, SFX_112); // Func_9ce1f
 			break;
 		}
 		if (y == 0x58)
@@ -56,7 +57,7 @@ void MixChemicals::play()
 	case 3: // .Func_9e6a7
 		if (object(2).frame() != 0x04)
 			break;
-		play_sfx(mem_, SFX_0A1);
+		play_sfx(gb_, SFX_0A1);
 		advance();
 		break;
 	case 4: // .Func_9e6b8
@@ -91,18 +92,18 @@ void MixChemicals::draw_scene()
 		uint8_t s = obj.state();
 		if (!s)
 			continue;
-		animate(obj, frameset(ADDR_Func_9f8da__framesets, s));
+		animate(obj, frameset(frames::DRAW_SCENE, s));
 		if (obj.state() != 0x03) {
-			draw(obj, ADDR_OAM_bf2ab);
+			draw(obj, sprites::DRAW_SCENE);
 			continue;
 		}
 		// .Func_9f912: when it ends, state 0 (and nothing to draw)
 		if (!next_state_when_done(obj, 0x00))
-			draw(obj, ADDR_OAM_bf2ab);
+			draw(obj, sprites::DRAW_SCENE);
 		uint8_t &flipped = object(2).script_var();
 		if (flipped || object(2).frame() != 0x07)
 			continue;
-		mem_.lcdc_flags_to_flip() = LCDC_BG_MAP;
+		vblank_.lcdc_flags_to_flip() = LCDC_BG_MAP;
 		flipped = 0x01;
 	}
 }

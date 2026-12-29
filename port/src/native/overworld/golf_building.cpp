@@ -4,6 +4,7 @@
 #include "scene_common.hpp"
 #include "overworld.hpp"
 #include "../home/vblank_routines.hpp"
+#include "../data/overworld/golf_building.hpp"
 
 namespace wl3::overworld {
 
@@ -20,21 +21,20 @@ void GolfBuilding::init()
 	routines_.disable_lcd();
 	home::fill_bg_map0(gb_, 0x7f);
 	routines_.clear_virtual_oam();
-	stop_music2(mem_);
-	map_wram(gb_, 2); // BANK("WRAM2")
+	stop_music2(gb_);
 	display_.scroll_to(0, 0);
 	VBLANK_GOLF_BUILDING.install(gb_);
 	SceneCommon(gb_).clear_scene_ram();
 	SceneCommon(gb_).clear_scene_objs();
 	fill_bg_pals();
-	home::copy_far_bytes(gb_, BANK_Pals_84900, ADDR_Pals_84900, mem_.ob_pals(), 8 * PAL_SIZE);
-	home::load_far_tiles(gb_, BANK_PrologueBackgroundGfx, ADDR_PrologueBackgroundGfx);
-	decompress(BANK_GolfBuildingAttrmap, ADDR_GolfBuildingAttrmap, v1BGMap0, true);
-	decompress(BANK_GolfBuildingTilemap, ADDR_GolfBuildingTilemap, v0BGMap0, false);
+	home::copy_far_bytes(gb_, pals::INIT.bank, pals::INIT.addr, screen_.ob_pals(), 8 * PAL_SIZE);
+	home::load_far_tiles(gb_, rom::PROLOGUE_BACKGROUND_GFX.bank, rom::PROLOGUE_BACKGROUND_GFX.addr);
+	decompress(rom::GOLF_BUILDING_ATTRMAP.bank, rom::GOLF_BUILDING_ATTRMAP.addr, v1BGMap0, true);
+	decompress(rom::GOLF_BUILDING_TILEMAP.bank, rom::GOLF_BUILDING_TILEMAP.addr, v0BGMap0, false);
 	place_wario();
 	SceneWario(gb_).update();
 	display_.show(LCDC_DEFAULT);
-	++mem_.sub_state();
+	++game_.sub_state();
 }
 
 // _GolfBuilding.Func_ada43: Wario walking in from the north (left) or
@@ -44,22 +44,22 @@ void GolfBuilding::place_wario()
 {
 	auto walk_in = [this] { // .Func_ada4a
 		static constexpr uint16_t DATA = ADDR__GolfBuilding__data;
-		uint16_t side = static_cast<uint16_t>(DATA + static_cast<uint8_t>(mem_.next_map_side() * 4));
-		mem_.owui_obj1_y_coord() = 0x58;
-		mem_.owui_obj1_x_coord() = RomPtr(gb_, BANK__GolfBuilding, side)[0];
-		scene_phase() = RomPtr(gb_, BANK__GolfBuilding, side)[2];
-		mem_.owui_obj2_y_coord() = 0xff;
+		uint16_t side = static_cast<uint16_t>(DATA + static_cast<uint8_t>(map_path_.next_map_side() * 4));
+		scene_objects_.owui_obj1_y_coord() = 0x58;
+		scene_objects_.owui_obj1_x_coord() = RomPtr(gb_, rom::GOLF_BUILDING_BANK, side)[0];
+		scene_phase() = RomPtr(gb_, rom::GOLF_BUILDING_BANK, side)[2];
+		scene_objects_.owui_obj2_y_coord() = 0xff;
 		set_wario_state(0);
 	};
-	if (mem_.crayon_flags() != ALL_CRAYONS) {
+	if (progress_.crayon_flags() != ALL_CRAYONS) {
 		walk_in();
 		return;
 	}
-	if (mem_.ow_level() == LEVEL_GOLF_BUILDING) {
-		mem_.owui_obj1_y_coord() = 0x58;
-		mem_.owui_obj1_x_coord() = 0x50;
+	if (progress_.ow_level() == LEVEL_GOLF_BUILDING) {
+		scene_objects_.owui_obj1_y_coord() = 0x58;
+		scene_objects_.owui_obj1_x_coord() = 0x50;
 		scene_phase() = 0x04;
-		mem_.owui_obj2_y_coord() = 0xff;
+		scene_objects_.owui_obj2_y_coord() = 0xff;
 		set_wario_state(1);
 		return;
 	}
@@ -92,17 +92,17 @@ void GolfBuilding::fill_bg_pals()
 		{CRAYON_PINK_F, PINK, 1},
 	};
 
-	home::load_bg_pals(gb_, ROM(gb_, Pals_addc9));
-	routines_.copy(mem_.bg_pals(), mem_.shown_bg_pals(), 8 * PAL_SIZE);
+	home::load_bg_pals(gb_, pals::FILL_BG.at(gb_));
+	routines_.copy(screen_.bg_pals(), screen_.shown_bg_pals(), 8 * PAL_SIZE);
 	for (const Crayon &crayon : CRAYONS) {
-		if (!(mem_.crayon_flags() & (1 << crayon.bit)))
+		if (!(progress_.crayon_flags() & (1 << crayon.bit)))
 			continue;
 		for (size_t i = 0; i < crayon.count; i++) {
 			const Part &part = crayon.parts[i];
-			routines_.copy(ROM(gb_, Pals_ade09) + part.offset, mem_.shown_bg_pals() + part.offset, part.count);
+			routines_.copy(pals::FILL_BG_2.at(gb_) + part.offset, screen_.shown_bg_pals() + part.offset, part.count);
 		}
 	}
-	routines_.copy(mem_.shown_bg_pals(), mem_.bg_pals(), 8 * PAL_SIZE);
+	routines_.copy(screen_.shown_bg_pals(), screen_.bg_pals(), 8 * PAL_SIZE);
 }
 
 // Func_adbfe: a frame outside the building (B leaves, but in the door's
@@ -110,7 +110,7 @@ void GolfBuilding::fill_bg_pals()
 void GolfBuilding::update()
 {
 	// .Func_adc0b
-	if (scene_phase() == 0x04 || !(mem_.joypad_pressed() & (1 << B_PAD_B)))
+	if (scene_phase() == 0x04 || !(input_.pressed() & (1 << B_PAD_B)))
 		step();
 	else
 		leave();
@@ -121,10 +121,10 @@ void GolfBuilding::update()
 // Func_adbfe.exit: back to the map
 void GolfBuilding::leave()
 {
-	mem_.sfx().hi() = 0xff; // stop_sfx
-	mem_.sfx().lo() = 0x00;
-	mem_.owui_obj2_duration() = 0x01;
-	mem_.sub_state() = 0x08;
+	sound_.sfx().hi() = 0xff; // stop_sfx
+	sound_.sfx().lo() = 0x00;
+	scene_objects_.owui_obj2_duration() = 0x01;
+	game_.sub_state() = 0x08;
 }
 
 // Func_adbfe.Func_adc2f: the scene's phases (walking in from either side,
@@ -188,7 +188,7 @@ void GolfBuilding::step()
 		case 0: case 3: case 5: case 7: { // .Func_add21 and the like: once
 			// Wario's in the state
 			static constexpr uint8_t STATES[] = {0x01, 0, 0, 0x02, 0, 0x0c, 0, 0x0d};
-			if (mem_.owui_obj1_state() == STATES[s])
+			if (scene_objects_.owui_obj1_state() == STATES[s])
 				next();
 			return;
 		}
@@ -199,24 +199,24 @@ void GolfBuilding::step()
 			next();
 			return;
 		case 2: { // .Func_add36: in, or off to a side
-			uint8_t pressed = mem_.joypad_pressed();
+			uint8_t pressed = input_.pressed();
 			if (pressed & (1 << B_PAD_RIGHT)) {
-				mem_.next_map_side() = WEST;
-				mem_.map_side_level_id() = OW_EXIT_LEFT;
-				mem_.wario_map_level() = OW_EXIT_LEFT;
+				map_path_.next_map_side() = WEST;
+				map_path_.map_side_level_id() = OW_EXIT_LEFT;
+				map_wario_.map_level() = OW_EXIT_LEFT;
 				set_wario_state(0x37);
 				frames = 0;
 				scene_step() = 0x07;
 			} else if (pressed & (1 << B_PAD_LEFT)) {
-				mem_.next_map_side() = NORTH;
-				mem_.map_side_level_id() = OW_EXIT_RIGHT;
-				mem_.wario_map_level() = OW_EXIT_RIGHT;
+				map_path_.next_map_side() = NORTH;
+				map_path_.map_side_level_id() = OW_EXIT_RIGHT;
+				map_wario_.map_level() = OW_EXIT_RIGHT;
 				set_wario_state(0x36);
 				frames = 0;
 				scene_step() = 0x05;
 			} else if (pressed & (PAD_A | PAD_UP)) {
 				set_wario_state(0x30);
-				play_sfx(mem_, SFX_12A);
+				play_sfx(gb_, SFX_12A);
 				next();
 			}
 			return;
@@ -224,9 +224,9 @@ void GolfBuilding::step()
 		case 4: // .Func_add93: into the building
 			if (frames < 0x14)
 				return;
-			mem_.ow_level() = LEVEL_GOLF_BUILDING;
-			mem_.sub_state() = 0;
-			++mem_.state();
+			progress_.ow_level() = LEVEL_GOLF_BUILDING;
+			game_.sub_state() = 0;
+			++game_.state();
 			return;
 		case 6: // .Func_addae
 			if (frames >= 0x04)

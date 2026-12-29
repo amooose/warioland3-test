@@ -32,12 +32,12 @@ PORT_EX(_ProcessBlockOnRight, 0, ALL_REGISTERS & ~R_B) { gb->cpu.b = check_block
 // unreferenced: the same, with no check for the map's edge
 PORT_EX(Func_19bab, 0, ALL_REGISTERS & ~R_B)
 {
-	--wl3::Memory(gb).block_pointer().lo();
+	--wl3::state::Blocks(gb).block_pointer().lo();
 	gb->cpu.b = Collisions(gb, gb->cpu.b).touch();
 }
 PORT_EX(Func_19bb7, 0, ALL_REGISTERS & ~R_B)
 {
-	++wl3::Memory(gb).block_pointer().lo();
+	++wl3::state::Blocks(gb).block_pointer().lo();
 	gb->cpu.b = Collisions(gb, gb->cpu.b).touch();
 }
 // He's landed on the floor of a floor transition, or falls to the next:

@@ -2,15 +2,11 @@
 // its left; each drifts down as a platform (pushed aside when hit, taking
 // Wario down with it) until it reaches water. See object.hpp.
 #include "../object_engine/shared_states.hpp"
+#include "../../data/level/objects/big_leaf.hpp"
 
 namespace wl3::level {
 
 namespace {
-
-constexpr uint16_t SPAWN_SET_1 = ADDR_BigLeafSpawnerFunc__SpawnSet1;
-constexpr uint16_t SPAWN_SET_2 = ADDR_BigLeafSpawnerFunc__SpawnSet2;
-constexpr uint16_t FALLING = ADDR_BigLeaf2Func__Update;
-constexpr uint16_t SINKING = ADDR_BigLeaf2Func__Func_42d0e;
 
 class BigLeaf : public SharedStates {
 public:
@@ -50,7 +46,7 @@ void BigLeaf::spawn_set_1()
 	no_actions();
 	frame_duration() = 2;
 	uint16_t limit = static_cast<uint16_t>(x() + 22);
-	uint16_t wario_x = mem_.wario_x();
+	uint16_t wario_x = wario_.x();
 	if (wario_x >= limit)
 		return;
 	if (state_duration()) {
@@ -59,8 +55,8 @@ void BigLeaf::spawn_set_1()
 	}
 	set_update(SPAWN_SET_2);
 	state_duration() = 160;
-	spawn(ADDR_ObjParams_BigLeaf1);
-	spawn(ADDR_ObjParams_BigLeaf3);
+	spawn(rom::OBJ_PARAMS_BIG_LEAF1);
+	spawn(rom::OBJ_PARAMS_BIG_LEAF3);
 }
 
 // then 1
@@ -72,7 +68,7 @@ void BigLeaf::spawn_set_2()
 		return;
 	set_update(SPAWN_SET_1);
 	state_duration() = 80;
-	spawn(ADDR_ObjParams_BigLeaf2);
+	spawn(rom::OBJ_PARAMS_BIG_LEAF2);
 }
 
 // unseen until its time comes
@@ -83,9 +79,9 @@ void BigLeaf::leaf_1()
 	if (!count_down())
 		return;
 	state_duration() = 18;
-	set_update(ADDR_BigLeafFunc);
+	set_update(rom::BIG_LEAF_FUNC);
 	flags() &= ~OBJFLAG_INVISIBLE;
-	set_frameset(ADDR_Frameset_68732);
+	set_frameset(frames::LEAF_1);
 }
 
 void BigLeaf::leaf()
@@ -95,7 +91,7 @@ void BigLeaf::leaf()
 	if (!count_down())
 		return;
 	set_update(FALLING);
-	set_frameset(ADDR_Frameset_68729);
+	set_frameset(frames::LEAF);
 }
 
 // a pixel down every other frame
@@ -120,7 +116,7 @@ void BigLeaf::falling()
 		move_right();
 	else if (drift)
 		move_left();
-	bool odd = mem_.global_counter() & 1;
+	bool odd = game_.global_counter() & 1;
 	if (flags() & OBJFLAG_STEPPED) {
 		flags() &= ~OBJFLAG_STEPPED;
 		if (!odd)
@@ -135,7 +131,7 @@ void BigLeaf::falling()
 		return;
 	no_actions();
 	set_update(SINKING);
-	set_frameset(ADDR_Frameset_6873b);
+	set_frameset(frames::FALLING);
 	state_duration() = 20;
 	if (screen_y() >= 0xb8 || screen_x() >= 0xb8)
 		return;
@@ -146,7 +142,7 @@ bool BigLeaf::pos_in_water()
 {
 	look_at(y(), x());
 	landing_floor();
-	return mem_.is_in_water_or_sand();
+	return wario_.is_in_water_or_sand();
 }
 
 void BigLeaf::sinking()

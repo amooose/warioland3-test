@@ -2,12 +2,11 @@
 // until it lands (or meets water), splashes, and rises back unseen to
 // fall again. See object.hpp.
 #include "../object.hpp"
+#include "../../data/level/objects/water_drop.hpp"
 
 namespace wl3::level {
 
 namespace {
-
-constexpr uint16_t UPDATE = ADDR_WaterDropFunc__Func_49d83;
 
 constexpr uint8_t FALLING = 0x00;
 constexpr uint8_t SPLASHING = 0x5a;
@@ -42,10 +41,10 @@ void WaterDrop::init()
 
 void WaterDrop::reset()
 {
-	set_frameset(ADDR_Frameset_69761);
+	set_frameset(frames::RESET);
 	state_duration() = 65;
-	var1() = mem_.cur_obj_y().lo();
-	var2() = mem_.cur_obj_y().hi();
+	var1() = object_.y().lo();
+	var2() = object_.y().hi();
 	var3() = 0;
 	state() = FALLING;
 	flags() &= ~OBJFLAG_INVISIBLE;
@@ -66,12 +65,12 @@ void WaterDrop::fall()
 {
 	if (state_duration()) {
 		if (count_down())
-			set_frameset(ADDR_Frameset_69772);
+			set_frameset(frames::FALL);
 		return;
 	}
 	look_at(y(), x());
-	if (!landing_floor() && !mem_.is_in_water_or_sand()) {
-		apply_y_movement(ADDR_FallingYVel_Light);
+	if (!landing_floor() && !wario_.is_in_water_or_sand()) {
+		apply_y_movement(rom::FALLING_Y_VEL_LIGHT);
 		return;
 	}
 	stand_on_floor();
@@ -81,7 +80,7 @@ void WaterDrop::fall()
 void WaterDrop::splash()
 {
 	state() = SPLASHING;
-	set_frameset(ADDR_Frameset_69775);
+	set_frameset(frames::SPLASH);
 	state_duration() = 24;
 	play_sfx(SFX_0A1);
 	splashing();
@@ -105,7 +104,7 @@ void WaterDrop::rising()
 	uint8_t wait = state_duration();
 	if (wait)
 		--state_duration();
-	if (mem_.cur_obj_y().lo() != var1() || mem_.cur_obj_y().hi() != var2()) {
+	if (object_.y().lo() != var1() || object_.y().hi() != var2()) {
 		move_up();
 		return;
 	}

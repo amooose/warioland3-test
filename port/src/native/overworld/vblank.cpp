@@ -4,6 +4,7 @@
 #include "overworld.hpp"
 #include "../home/memory.hpp"
 #include "../home/vblank_routines.hpp"
+#include "../data/overworld/vblank.hpp"
 
 namespace wl3::overworld {
 
@@ -22,11 +23,12 @@ void set_vblank_cutscene(GB *gb) { VBLANK_CUTSCENE.install(gb); }
 // Clouds' and sea's tiles, and the tilemap rows under the top bar
 void update_ow_tilemap_vdma(GB *gb)
 {
-	Memory mem(gb);
+	const state::Map map(gb);
+	const state::Animation animation(gb);
 	Display(gb).use_vram(1);
-	home::vram_dma(gb, mem.map_tile_gfx(0x24), 0x1700, 0x0b);
-	if (uint8_t hi = mem.cliffs_gfx().hi()) // a source in this routine's bank
-		home::vram_dma(gb, RomPtr(gb, BANK_Func_1d8c2c, static_cast<uint16_t>(hi << 8 | mem.cliffs_gfx().lo())), 0x0ec0, 0x13);
+	home::vram_dma(gb, map.tile_gfx(0x24), 0x1700, 0x0b);
+	if (uint8_t hi = animation.cliffs_gfx().hi()) // a source in this routine's bank
+		home::vram_dma(gb, RomPtr(gb, code::OW_TILEMAP_VDMA, static_cast<uint16_t>(hi << 8 | animation.cliffs_gfx().lo())), 0x0ec0, 0x13);
 	Display(gb).use_vram(0);
 }
 
@@ -48,26 +50,25 @@ public:
 private:
 	void scroll()
 	{
-		map_wram(gb_, 0x02); // BANK("WRAM2")
 		VBlankFunction::scroll();
 	}
 	void place_window()
 	{
-		display_.place_window(static_cast<uint8_t>(mem_.wx() + WX_OFS), mem_.wy());
+		display_.place_window(static_cast<uint8_t>(screen_.wx() + WX_OFS), screen_.wy());
 	}
 	void flip_lcdc_flags()
 	{
-		if (uint8_t flip = mem_.lcdc_flags_to_flip()) {
+		if (uint8_t flip = vblank_.lcdc_flags_to_flip()) {
 			display_.show(static_cast<uint8_t>(display_.layers() ^ flip));
-			mem_.lcdc_flags_to_flip() = 0;
+			vblank_.lcdc_flags_to_flip() = 0;
 		}
 	}
 	void apply_pal_configs()
 	{
-		if (mem_.pal_config1())
-			home::apply_pal_config(gb_, mem_.bg_pal_config());
-		if (mem_.pal_config2())
-			home::apply_pal_config(gb_, mem_.ob_pal_config());
+		if (map_pals_.config1())
+			home::apply_pal_config(gb_, map_pals_.bg());
+		if (map_pals_.config2())
+			home::apply_pal_config(gb_, map_pals_.objects());
 	}
 	void update_tilemap()
 	{
@@ -86,6 +87,10 @@ private:
 	void copy_15_rows(const uint8_t *src, uint16_t dest);
 
 	Routines routines_;
+	state::Map map_{gb_};
+	state::MapPals map_pals_{gb_};
+	state::Text text_{gb_};
+	state::VBlank vblank_{gb_};
 };
 
 // The HDMA dma says (its source in bank), done once
@@ -97,13 +102,13 @@ void VBlank::hdma_from(uint8_t bank, const HdmaConfig &dma)
 
 void VBlank::pending_hdma(VramBank vram_bank)
 {
-	const uint8_t bank = mem_.hdma_bank();
+	const uint8_t bank = vblank_.hdma_bank();
 	if (!bank)
 		return;
-	mem_.hdma_bank() = 0;
+	vblank_.hdma_bank() = 0;
 	if (vram_bank == ITS_OWN)
-		display_.use_vram(mem_.hdma_dest_vram_bank());
-	home::vram_dma_from(gb_, bank, mem_.scene_hdma());
+		display_.use_vram(vblank_.hdma_dest_vram_bank());
+	home::vram_dma_from(gb_, bank, vblank_.scene_tiles());
 }
 
 void VBlank::copy_15_rows(const uint8_t *src, uint16_t dest)
@@ -116,14 +121,14 @@ void VBlank::overworld()
 	scroll();
 	place_window();
 	update_tilemap();
-	if (mem_.pal_config1())
-		home::apply_pal_config(gb_, mem_.bg_pal_config());
-	const uint8_t bank = mem_.hdma_bank();
-	if (mem_.hdma())
-		hdma_from(bank, mem_.scene_hdma());
-	if (mem_.queued_vdma()) {
+	if (map_pals_.config1())
+		home::apply_pal_config(gb_, map_pals_.bg());
+	const uint8_t bank = vblank_.hdma_bank();
+	if (vblank_.hdma())
+		hdma_from(bank, vblank_.scene_tiles());
+	if (vblank_.queued_vdma()) {
 		display_.use_vram(1);
-		hdma_from(bank, mem_.name_hdma());
+		hdma_from(bank, vblank_.name_tiles());
 	}
 	transfer_oam();
 }
@@ -131,13 +136,13 @@ void VBlank::overworld()
 void VBlank::ow_scene()
 {
 	scroll();
-	if (mem_.ow_pending_tile_update()) {
-		copy_15_rows(mem_.map_tiles(), v0BGMap0);
+	if (map_.pending_tile_update()) {
+		copy_15_rows(map_.tiles(), v0BGMap0);
 		display_.use_vram(1);
-		copy_15_rows(mem_.map_attributes(), v1BGMap0);
-		mem_.ow_pending_tile_update() = 0;
+		copy_15_rows(map_.attributes(), v1BGMap0);
+		map_.pending_tile_update() = 0;
 	}
-	if (const uint8_t bank = mem_.hdma_bank())
+	if (const uint8_t bank = vblank_.hdma_bank())
 		home::start_hdma(gb_, bank);
 	display_.use_vram(0);
 	update_tilemap();
@@ -152,14 +157,14 @@ void VBlank::palette_transition()
 	update_tilemap();
 	const PaletteWriter palettes(gb_, Palettes::BACKGROUND, 0);
 	for (int i = 0; i < 8 * PAL_SIZE; i++)
-		palettes.write(mem_.shown_bg_pals()[i]);
+		palettes.write(screen_.shown_bg_pals()[i]);
 	transfer_oam();
 }
 
 void VBlank::cutscene()
 {
 	scroll();
-	display_.place_window(mem_.cutscene_wx(), mem_.cutscene_wy());
+	display_.place_window(screen_.cutscene_wx(), screen_.cutscene_wy());
 	flip_lcdc_flags();
 	apply_pal_configs();
 	transfer_oam();
@@ -168,14 +173,14 @@ void VBlank::cutscene()
 // The text box's next character (SceneCommon)
 void VBlank::write_pending_char()
 {
-	const uint8_t lo = mem_.pending_char_dest().lo();
+	const uint8_t lo = text_.pending_char_dest().lo();
 	if (!lo)
 		return;
-	mem_.pending_char_dest().lo() = 0;
-	const auto dest = static_cast<uint16_t>(mem_.pending_char_dest().hi() << 8 | lo);
-	mem_[dest] = mem_.pending_char_tile();
+	text_.pending_char_dest().lo() = 0;
+	const auto dest = static_cast<uint16_t>(text_.pending_char_dest().hi() << 8 | lo);
+	mem_[dest] = text_.pending_char_tile();
 	display_.use_vram(1);
-	mem_[dest] = mem_.pending_char_attr();
+	mem_[dest] = text_.pending_char_attr();
 }
 
 void VBlank::prologue_epilogue()

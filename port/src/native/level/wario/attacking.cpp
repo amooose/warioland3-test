@@ -20,9 +20,9 @@ constexpr Animation CHARGING_IN_AIR_WITH_GARLIC{ADDR_Frameset_1523e, ADDR_Frames
 
 void Attacking::enter()
 {
-	mem_.wario_state() = WST_ATTACKING;
-	mem_.attack_counter() = MAX_ATTACK_COUNTER;
-	zero(mem_.sfx_loop_counter(), mem_.is_crouching());
+	wario_.state() = WST_ATTACKING;
+	wario_.attack_counter() = MAX_ATTACK_COUNTER;
+	zero(sound_.sfx_loop_counter(), wario_.is_crouching());
 	reset_state_counters();
 	reset_jump();
 	stand_collision_box();
@@ -49,7 +49,7 @@ void Attacking::update()
 	}
 	if (!still_in(WST_ATTACKING))
 		return;
-	if (mem_.attack_counter() < CHARGE_ATTACK_COUNTER) {
+	if (wario_.attack_counter() < CHARGE_ATTACK_COUNTER) {
 		walk_with_velocity(facing_right());
 		cap_walk(0x14, 0x10);
 	}
@@ -58,8 +58,8 @@ void Attacking::update()
 	if (!still_in(WST_ATTACKING))
 		return;
 
-	const uint8_t left = static_cast<uint8_t>(mem_.attack_counter() - 1);
-	mem_.attack_counter() = left;
+	const uint8_t left = static_cast<uint8_t>(wario_.attack_counter() - 1);
+	wario_.attack_counter() = left;
 	if (left)
 		return;
 	if (on_slippery_ground())
@@ -82,24 +82,24 @@ void Attacking::handle_input()
 
 void Attacking::jump()
 {
-	mem_.jump_vel_index() = 0;
-	mem_.jumping_upwards() = TRUE;
+	wario_.jump_vel_index() = 0;
+	wario_.jumping_upwards() = TRUE;
 	enter_airborne();
 }
 
 void Attacking::fall()
 {
-	mem_.jump_vel_index() = FALLING_JUMP_VEL_INDEX;
+	wario_.jump_vel_index() = FALLING_JUMP_VEL_INDEX;
 	enter_airborne();
 }
 
 void Attacking::enter_airborne()
 {
-	mem_.wario_state() = WST_ATTACKING_AIRBORNE;
-	mem_.wario_slope_interaction() = 0;
-	mem_.jump_vel_table() = has(HIGH_JUMP_BOOTS) ? JUMP_VEL_HIGH_JUMP : JUMP_VEL_NORMAL;
+	wario_.state() = WST_ATTACKING_AIRBORNE;
+	wario_.slope_interaction() = 0;
+	wario_.jump_vel_table() = has(HIGH_JUMP_BOOTS) ? JUMP_VEL_HIGH_JUMP : JUMP_VEL_NORMAL;
 	animate(has(GARLIC) ? CHARGING_IN_AIR_WITH_GARLIC : CHARGING_IN_AIR);
-	if (mem_.is_on_steppable_object())
+	if (wario_.is_on_steppable_object())
 		update_airborne();
 }
 
@@ -122,16 +122,16 @@ void Attacking::update_airborne()
 		return;
 	}
 	// the charge lasts until he lands
-	if (mem_.attack_counter() != 1)
-		mem_.attack_counter() = static_cast<uint8_t>(mem_.attack_counter() - 1);
+	if (wario_.attack_counter() != 1)
+		wario_.attack_counter() = static_cast<uint8_t>(wario_.attack_counter() - 1);
 	if (pressed(facing_right() ? PAD_LEFT : PAD_RIGHT)) {
-		mem_.attack_counter() = 0;
+		wario_.attack_counter() = 0;
 		InAir(gb_).fall();
 		return;
 	}
 	if (rising()) {
 		if (hit_ceiling(WST_ATTACKING_AIRBORNE) && rising())
-			mem_.jump_vel_index() = FALLING_JUMP_VEL_INDEX;
+			wario_.jump_vel_index() = FALLING_JUMP_VEL_INDEX;
 		return;
 	}
 	if (landed() && still_in(WST_ATTACKING_AIRBORNE))

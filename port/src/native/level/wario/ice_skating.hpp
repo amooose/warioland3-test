@@ -2,12 +2,13 @@
 #pragma once
 
 #include "transformed.hpp"
+#include "../../data/named.hpp"
 
 namespace wl3::level::wario {
 
 class IceSkating : Transformed {
 public:
-	explicit IceSkating(GB *gb) : Transformed(gb, BANK_UpdateWarioStates_Group4) {}
+	explicit IceSkating(GB *gb) : Transformed(gb, rom::UPDATE_WARIO_STATES_GROUP4_BANK) {}
 
 	void enter_start();
 	void bounce_off(); // what he hit

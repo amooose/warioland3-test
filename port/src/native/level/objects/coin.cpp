@@ -4,12 +4,12 @@
 // frameset pointer's bytes count the spin's ticks and frames (it spins
 // slower as it ages, and at half speed in water). See object.hpp.
 #include "../object.hpp"
+#include "../../data/named.hpp"
+#include "../../data/level/objects/coin.hpp"
 
 namespace wl3::level {
 
 namespace {
-
-constexpr uint16_t UPDATE = ADDR_CoinFunc__Update;
 
 // a hop: its state, frames, and y velocities (by var3, ended by $80)
 struct Hop {
@@ -67,7 +67,7 @@ private:
 
 void Coin::init()
 {
-	if (static_cast<uint8_t>(mem_.global_counter() - 1) & 0x3f) {
+	if (static_cast<uint8_t>(game_.global_counter() - 1) & 0x3f) {
 		frame() = 0;
 		set_update(UPDATE);
 		flags() |= OBJFLAG_NO_COLLISION;
@@ -91,7 +91,7 @@ void Coin::update()
 {
 	frame_duration() = 2;
 	// the frameset offset is set in water: half speed
-	if (!mem_.cur_obj_frameset_offset() || !(mem_.global_counter() & 1))
+	if (!object_.frameset_offset() || !(game_.global_counter() & 1))
 		spin();
 	else
 		return;
@@ -113,8 +113,8 @@ void Coin::spin()
 		uint8_t age = ++var1();
 		ticks = age >= 100 ? 3 : age >= 50 ? 2 : 1;
 	}
-	Byte tick = mem_.current_object().frameset_ptr().lo();
-	Byte frames = mem_.current_object().frameset_ptr().hi();
+	Byte tick = object_.current().frameset_ptr().lo();
+	Byte frames = object_.current().frameset_ptr().hi();
 	if (--tick)
 		return;
 	tick = ticks;
@@ -153,7 +153,7 @@ void Coin::run(uint8_t s)
 
 void Coin::set_up()
 {
-	mem_.cur_obj_action() = 15 | (1 << 7);
+	object_.action() = 15 | (1 << 7);
 	state() = OBJSTATE_1A;
 	flags() |= OBJFLAG_NO_COLLISION;
 }
@@ -172,7 +172,7 @@ void Coin::velocity(uint16_t table)
 		v = mem_[static_cast<uint16_t>((table & 0xff00) | static_cast<uint8_t>(c - 1))];
 	else
 		++var3();
-	mem_.obj_fall_speed() = v;
+	object_.fall_speed() = v;
 	y() = static_cast<uint16_t>(y() + static_cast<int8_t>(v));
 }
 
@@ -203,8 +203,8 @@ void Coin::hop(int index, bool start)
 
 void Coin::in_water()
 {
-	if (uint8_t water = mem_.is_in_water_or_sand())
-		mem_.cur_obj_frameset_offset() = water;
+	if (uint8_t water = wario_.is_in_water_or_sand())
+		object_.frameset_offset() = water;
 }
 
 // until it lands, then hops again by how fast it fell (or slides)
@@ -215,7 +215,7 @@ void Coin::fall(bool right, bool start)
 		var3() = 0;
 	}
 	right ? move_right_by_var2() : move_left_by_var2();
-	velocity(ADDR_FallingYVel_Light);
+	velocity(rom::FALLING_Y_VEL_LIGHT);
 	pos_to_hram(0, 0);
 	if (!landing_floor()) {
 		in_water();
@@ -227,7 +227,7 @@ void Coin::fall(bool right, bool start)
 	stand_on_floor();
 	if (var2())
 		--var2();
-	uint8_t speed = mem_.obj_fall_speed();
+	uint8_t speed = object_.fall_speed();
 	if (speed < 2)
 		state() = right ? 0x11 : 0x10;
 	else if (speed < 3)
@@ -247,7 +247,7 @@ void Coin::slide(bool right)
 		state() = OBJSTATE_12;
 		return;
 	}
-	if (!(mem_.global_counter() & 0x1f))
+	if (!(game_.global_counter() & 0x1f))
 		--speed;
 	pos_to_hram(-4, right ? 3 : -4);
 	if (wall()) {
@@ -262,7 +262,7 @@ void Coin::slide(bool right)
 		return;
 	for (int dx : {right ? 3 : -4, right ? -4 : 3}) {
 		uint16_t x_pos = static_cast<uint16_t>(x() + dx);
-		mem_.pos_x() = x_pos;
+		blocks_state_.pos_x() = x_pos;
 		if (ground_ahead())
 			return;
 	}
@@ -273,7 +273,7 @@ void Coin::slide(bool right)
 void Coin::rest(uint8_t next)
 {
 	state() = next;
-	state_duration() = mem_.cur_obj_frameset_offset() ? 50 : 100;
+	state_duration() = object_.frameset_offset() ? 50 : 100;
 }
 
 void Coin::resting()

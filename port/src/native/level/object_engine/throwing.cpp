@@ -1,6 +1,7 @@
 // Objects Wario holds and throws. While he does, wGrabState says how far he
 // is: GRAB_*.
 #include "shared_states.hpp"
+#include "../../data/level/object_engine/throwing.hpp"
 
 namespace wl3::level {
 
@@ -9,15 +10,15 @@ namespace wl3::level {
 // Over his head, to the side he faces
 void SharedStates::hold_above_wario(Side facing)
 {
-	const uint8_t up = static_cast<uint8_t>(30 - mem_.is_smash_attacking() * 4);
-	y() = static_cast<uint16_t>(mem_.wario_y() - up);
-	x() = static_cast<uint16_t>(mem_.wario_x() + (facing == RIGHT ? 7 : -7));
+	const uint8_t up = static_cast<uint8_t>(30 - wario_.is_smash_attacking() * 4);
+	y() = static_cast<uint16_t>(wario_.y() - up);
+	x() = static_cast<uint16_t>(wario_.x() + (facing == RIGHT ? 7 : -7));
 }
 
 // Knocked out of his hands
 void SharedStates::drop_held(Side facing)
 {
-	mem_.grab_state() = 0;
+	wario_.grab_state() = 0;
 	play_sfx(SFX_01A);
 	var2() = 2;
 	no_actions_for(31);
@@ -29,12 +30,12 @@ void SharedStates::picked_up(Side facing)
 {
 	const uint8_t holding = by_side(facing, OBJSTATE_18, OBJSTATE_19);
 	no_actions();
-	const uint8_t grab = mem_.grab_state() & GRAB_STATE_MASK;
+	const uint8_t grab = wario_.grab_state() & GRAB_STATE_MASK;
 	if (grab == GRAB_IDLE) {
 		hold_above_wario(facing);
 		look_at(y(), x());
-		mem_.touched_floor() = FALSE;
-		if (landing_floor() && !mem_.touched_floor()) { // no room up there
+		wario_.touched_floor() = FALSE;
+		if (landing_floor() && !wario_.touched_floor()) { // no room up there
 			y() = static_cast<uint16_t>(y() + 16);
 			drop_held(facing);
 		} else {
@@ -63,13 +64,13 @@ void SharedStates::picked_up(Side facing)
 	var2() = static_cast<uint8_t>(at);
 	var3() = static_cast<uint8_t>(at >> 8);
 
-	const uint16_t to_y = static_cast<uint16_t>(mem_.wario_y() + static_cast<int8_t>(step.dy));
-	const uint16_t to_x = static_cast<uint16_t>(mem_.wario_x() + static_cast<int8_t>(step.dx));
+	const uint16_t to_y = static_cast<uint16_t>(wario_.y() + static_cast<int8_t>(step.dy));
+	const uint16_t to_x = static_cast<uint16_t>(wario_.x() + static_cast<int8_t>(step.dx));
 	hold_at(to_y, to_x);
 	look_at(static_cast<uint16_t>(to_y - 4), edge(facing, to_x));
 	bool blocked = wall();
 	if (!blocked) {
-		look_at(static_cast<uint16_t>(to_y - static_cast<uint8_t>(-mem_.cur_obj_coll_box_top())), to_x);
+		look_at(static_cast<uint16_t>(to_y - static_cast<uint8_t>(-object_.coll_box_top())), to_x);
 		blocked = ceiling() & 0x0f;
 	}
 	if (!blocked) {
@@ -78,7 +79,7 @@ void SharedStates::picked_up(Side facing)
 	} else if (is_heavy()) {
 		drop_held(facing);
 	} else {
-		mem_.grab_state() = GRAB_UNK_02;
+		wario_.grab_state() = GRAB_UNK_02;
 		state() = holding;
 	}
 }
@@ -86,20 +87,20 @@ void SharedStates::picked_up(Side facing)
 // Where it's to be held, if nothing is in the way
 void SharedStates::hold_at(uint16_t at_y, uint16_t at_x)
 {
-	mem_.picked_up_obj_pos() = at_y;
-	mem_.picked_up_obj_x() = at_x;
+	wario_.picked_up_obj_pos() = at_y;
+	wario_.picked_up_obj_x() = at_x;
 }
 
 void SharedStates::held(Side facing)
 {
 	no_actions();
-	switch (mem_.grab_state() & GRAB_STATE_MASK) {
+	switch (wario_.grab_state() & GRAB_STATE_MASK) {
 	case GRAB_IDLE: break;
 	case GRAB_CHARGE_THROW: state() = by_side(facing, OBJSTATE_4A, OBJSTATE_4B); return;
 	case GRAB_THROW: throw_it(facing); return;
 	default: // he let go of it
 		let_go();
-		if (mem_.is_crouching()) {
+		if (wario_.is_crouching()) {
 			var2() = 1;
 			state() = by_side(facing, OBJSTATE_14, OBJSTATE_15);
 		} else {
@@ -125,13 +126,13 @@ void SharedStates::held(Side facing)
 void SharedStates::held_for_throw(Side facing)
 {
 	no_actions();
-	switch (mem_.grab_state() & GRAB_STATE_MASK) {
+	switch (wario_.grab_state() & GRAB_STATE_MASK) {
 	case GRAB_CHARGE_THROW:
 	case GRAB_THROW_FULLY_CHARGED: hold_above_wario(facing); return;
 	case GRAB_THROW: throw_it(facing); return;
 	case GRAB_HOLD_FULL_CHARGE: { // behind him, if there's room
-		const uint16_t to_y = static_cast<uint16_t>(mem_.wario_y() - 30);
-		const uint16_t to_x = static_cast<uint16_t>(mem_.wario_x() + (facing == RIGHT ? -5 : 5));
+		const uint16_t to_y = static_cast<uint16_t>(wario_.y() - 30);
+		const uint16_t to_x = static_cast<uint16_t>(wario_.x() + (facing == RIGHT ? -5 : 5));
 		hold_at(to_y, to_x);
 		look_at(static_cast<uint16_t>(to_y - 4), to_x);
 		if (!wall()) {
@@ -139,7 +140,7 @@ void SharedStates::held_for_throw(Side facing)
 			x() = to_x;
 			return;
 		}
-		mem_.grab_state() = 0;
+		wario_.grab_state() = 0;
 		play_sfx(SFX_01A);
 		break;
 	}
@@ -155,8 +156,8 @@ void SharedStates::throw_it(Side side)
 	play_sfx(SFX_THROW);
 	interaction() = (interaction() & HEAVY_OBJ) | OBJ_INTERACTION_00;
 	state_duration() = 0;
-	const bool fully = mem_.grab_state() & 1 << GRAB_FULL_CHARGE_F;
-	if (mem_.joypad_down() & PAD_UP)
+	const bool fully = wario_.grab_state() & 1 << GRAB_FULL_CHARGE_F;
+	if (input_.down() & PAD_UP)
 		var2() = 1; // steeply up
 	else
 		var2() = fully ? 4 : is_heavy() ? 2 : 3;
@@ -172,24 +173,24 @@ void SharedStates::fully_thrown(Side side) { fly_thrown(side, true); }
 // wCurObjStateDuration is set on its way down
 void SharedStates::fly_thrown(Side side, bool fully)
 {
-	const auto next_block = [this] { mem_.block_func_special_collision() = COLLISION_THROWN_OBJ; };
-	mem_.pos_x() = x();
+	const auto next_block = [this] { blocks_state_.block_func_special_collision() = COLLISION_THROWN_OBJ; };
+	blocks_state_.pos_x() = x();
 	if (state_duration()) {
-		mem_.pos_y() = y();
-		mem_.touched_floor() = FALSE;
+		blocks_state_.pos_y() = y();
+		wario_.touched_floor() = FALSE;
 		next_block();
 		const bool landed = landing_floor();
-		mem_.obj_fall_speed() = 3;
+		object_.fall_speed() = 3;
 		if (landed) {
 			land_tumbling(side);
 			return;
 		}
-		if (mem_.is_in_water_or_sand()) {
+		if (wario_.is_in_water_or_sand()) {
 			state() = OBJSTATE_VANISH_TOUCH;
 			return;
 		}
 	}
-	mem_.pos_y() = top();
+	blocks_state_.pos_y() = top();
 	next_block();
 	if (ceiling()) {
 		state() = fully ? OBJSTATE_VANISH_TOUCH : by_side(side, OBJSTATE_14, OBJSTATE_15);
@@ -204,9 +205,9 @@ void SharedStates::fly_thrown(Side side, bool fully)
 	move_by_var2(side);
 	if (fully) {
 		let_go_off_screen(side);
-		move_y_thrown(ADDR_Data_60140, ADDR_Data_600c0);
+		move_y_thrown(moves::FLY_THROWN, moves::FLY_THROWN_2);
 	} else {
-		move_y_thrown(ADDR_Data_60100, ADDR_Data_60080);
+		move_y_thrown(moves::FLY_THROWN_3, moves::FLY_THROWN_4);
 	}
 }
 
@@ -215,7 +216,7 @@ void SharedStates::move_y_thrown(uint16_t steep, uint16_t flat)
 {
 	const uint16_t table = var2() == 1 ? steep : flat;
 	const uint8_t speed = next_y_speed({table, static_cast<uint16_t>(table + 0x20)});
-	mem_.obj_fall_speed() = speed;
+	object_.fall_speed() = speed;
 	if (!speed)
 		return;
 	move_y(speed);

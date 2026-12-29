@@ -7,12 +7,13 @@
 #pragma once
 
 #include "level_part.hpp"
+#include "../data/named.hpp"
 
 namespace wl3::level {
 
 class RoomLoader : public LevelPart {
 public:
-	explicit RoomLoader(GB *gb) : LevelPart(gb, BANK_LoadRoomGfx) {}
+	explicit RoomLoader(GB *gb) : LevelPart(gb, rom::LOAD_ROOM_GFX_BANK) {}
 
 	void load();
 
@@ -41,7 +42,7 @@ private:
 	uint16_t pointer(uint16_t table, uint8_t n) const { return mem_.word(static_cast<uint16_t>(table + static_cast<uint8_t>(n * 2))); }
 	void copy_from(uint8_t bank, uint16_t src, Place dest, uint16_t count)
 	{
-		mem_.temp_bank() = bank;
+		game_.temp_bank() = bank;
 		home::copy(gb_, RomPtr(gb_, bank, src), dest, count);
 	}
 	void reset_game() { home::reset(gb_); } // no such level or room

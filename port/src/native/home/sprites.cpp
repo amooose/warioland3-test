@@ -2,49 +2,52 @@
 #include "sprites.hpp"
 
 #include "memory.hpp"
+#include "../data/home/sprites.hpp"
 
 namespace wl3::home {
 
 SpriteEnd load_sprite(GB *gb, RomPtr table)
 {
-	Memory mem(gb);
-	RomPtr data = table.with_addr(table.word(static_cast<uint8_t>(mem.cur_sprite_frame() * 2)));
-	uint8_t y = mem.cur_sprite_y_coord(), x = mem.cur_sprite_x_coord();
-	uint8_t oam = mem.virtual_oam_byte_size();
+	const state::Sprites sprites(gb);
+	RomPtr data = table.with_addr(table.word(static_cast<uint8_t>(sprites.cur_sprite_frame() * 2)));
+	uint8_t y = sprites.cur_sprite_y_coord(), x = sprites.cur_sprite_x_coord();
+	uint8_t oam = sprites.virtual_oam_byte_size();
 	for (;;) {
 		if (oam >= OAM_SIZE)
 			return {data.addr(), oam, true};
 		if (*data == 0x80)
 			return {data.addr(), oam, false};
-		uint8_t *sprite = &mem.virtual_oam() + oam;
+		uint8_t *sprite = &sprites.virtual_oam() + oam;
 		sprite[0] = static_cast<uint8_t>(data[0] + y);
 		sprite[1] = static_cast<uint8_t>(data[1] + x);
 		sprite[2] = data[2];
-		sprite[3] = static_cast<uint8_t>(data[3] ^ mem.cur_sprite_attributes());
+		sprite[3] = static_cast<uint8_t>(data[3] ^ sprites.cur_sprite_attributes());
 		data += 4;
 		oam = static_cast<uint8_t>(oam + 4);
-		mem.virtual_oam_byte_size() = oam;
+		sprites.virtual_oam_byte_size() = oam;
 	}
 }
 
 bool draw_wario(GB *gb, SpriteEnd *end)
 {
-	Memory mem(gb);
-	if (mem.transformation() == TRANSFORMATION_INVISIBLE_WARIO) {
+	const state::Wario wario(gb);
+	const state::Game game(gb);
+	const state::Sprites sprites(gb);
+	if (wario.transformation() == TRANSFORMATION_INVISIBLE_WARIO) {
 		// seen while the counter's upper 4 bits are set and bit 2 is clear
-		uint8_t frame = ++mem.invisible_frame();
+		uint8_t frame = ++wario.invisible_frame();
 		if ((frame & 0xf2) != 0xf0)
 			return false;
-	} else if (mem.invisible_frame()) { // invincible: blinking
+	} else if (wario.invisible_frame()) { // invincible: blinking
 		return false;
 	}
-	mem.temp_bank() = mem.wario_oam_bank();
-	uint16_t table = mem.wario_oam_ptr();
-	mem.cur_sprite_y_coord() = mem.wario_screen_y_pos();
-	mem.cur_sprite_x_coord() = mem.wario_screen_x_pos();
-	mem.cur_sprite_frame() = mem.wario_frame();
-	mem.cur_sprite_attributes() = mem.wario_attributes();
-	SpriteEnd sprite = load_sprite(gb, RomPtr(gb, mem.temp_bank(), table));
+	game.temp_bank() = wario.oam_bank();
+	uint16_t table = wario.oam_ptr();
+	sprites.cur_sprite_y_coord() = wario.screen_y_pos();
+	sprites.cur_sprite_x_coord() = wario.screen_x_pos();
+	sprites.cur_sprite_frame() = wario.frame();
+	sprites.cur_sprite_attributes() = wario.attributes();
+	SpriteEnd sprite = load_sprite(gb, RomPtr(gb, game.temp_bank(), table));
 	if (end)
 		*end = sprite;
 	return true;
@@ -76,48 +79,51 @@ AnimStep step_animation(GB *gb, const Animation &at, int bank)
 
 AnimStep update_wario_animation(GB *gb, int bank)
 {
-	Memory mem(gb);
-	return step_animation(gb, {mem.wario_frameset_ptr(), mem.wario_frame(), mem.animation_frame(), mem.frame_duration(),
-		mem.wario_animation_ended()}, bank);
+	const state::Wario wario(gb);
+	return step_animation(gb, {wario.frameset_ptr(), wario.frame(), wario.animation_frame(), wario.frame_duration(),
+		wario.animation_ended()}, bank);
 }
 
 uint8_t queue_block_update(GB *gb, uint16_t block)
 {
-	Memory mem(gb);
-	uint8_t at = mem.changed_blocks_end();
-	uint8_t *entry = &mem.changed_blocks() + at;
-	entry[0] = static_cast<uint8_t>(((mem.block_ptr_bank() - 1) << 5) + (block >> 8));
+	const state::VBlank vblank(gb);
+	const state::Blocks blocks(gb);
+	uint8_t at = vblank.changed_blocks_end();
+	uint8_t *entry = &vblank.changed_blocks() + at;
+	entry[0] = static_cast<uint8_t>(((blocks.block_ptr_bank() - 1) << 5) + (block >> 8));
 	entry[1] = static_cast<uint8_t>(block);
-	mem.changed_blocks_end() = static_cast<uint8_t>((at + 2) & 0x0f);
+	vblank.changed_blocks_end() = static_cast<uint8_t>((at + 2) & 0x0f);
 	return at;
 }
 
 namespace {
 
 // wCurSprite* from a sprite's 4 bytes, its position on screen made OAM's
-void set_cur_sprite(Memory mem, const uint8_t *sprite)
+void set_cur_sprite(GB *gb, const uint8_t *sprite)
 {
-	mem.cur_sprite_y_coord() = static_cast<uint8_t>(sprite[0] + OAM_Y_OFS);
-	mem.cur_sprite_x_coord() = static_cast<uint8_t>(sprite[1] + OAM_X_OFS);
-	mem.cur_sprite_frame() = sprite[2];
-	mem.cur_sprite_attributes() = sprite[3];
+	const state::Sprites sprites(gb);
+	sprites.cur_sprite_y_coord() = static_cast<uint8_t>(sprite[0] + OAM_Y_OFS);
+	sprites.cur_sprite_x_coord() = static_cast<uint8_t>(sprite[1] + OAM_X_OFS);
+	sprites.cur_sprite_frame() = sprite[2];
+	sprites.cur_sprite_attributes() = sprite[3];
 }
 
 } // namespace
 
 SpriteEnd load_game_over_sprite(GB *gb, const uint8_t *sprite)
 {
-	set_cur_sprite(Memory(gb), sprite);
-	return load_sprite(gb, ROM(gb, OAM_aab5c));
+	set_cur_sprite(gb, sprite);
+	return load_sprite(gb, sprites::LOAD_GAME_OVER_SPRITE.at(gb));
 }
 
 SpriteEnd load_credits_music_box_sprite(GB *gb, const uint8_t *sprite)
 {
-	Memory mem(gb);
-	set_cur_sprite(mem, sprite);
-	mem.temp_bank() = mem.credits_music_box_oam_bank();
-	uint16_t table = mem.credits_music_box_oam_ptr();
-	return load_sprite(gb, RomPtr(gb, mem.temp_bank(), table));
+	const state::Game game(gb);
+	const state::Credits credits(gb);
+	set_cur_sprite(gb, sprite);
+	game.temp_bank() = credits.music_box_oam_bank();
+	uint16_t table = credits.music_box_oam_ptr();
+	return load_sprite(gb, RomPtr(gb, game.temp_bank(), table));
 }
 
 bool update_golf_object_animation(GB *gb, uint16_t frameset, uint8_t *animation, uint8_t *new_duration, int bank)
@@ -131,7 +137,7 @@ bool update_golf_object_animation(GB *gb, uint16_t frameset, uint8_t *animation,
 	uint16_t entry = static_cast<uint16_t>(frameset + offset);
 	uint8_t next = rom(entry);
 	if (next == 0xff) {
-		Memory(gb).golf_anim_last_frame() = frame;
+		state::Golf(gb).anim_last_frame() = frame;
 		frame = rom(frameset);
 		offset = 2;
 		uint8_t next_duration = rom(static_cast<uint16_t>(frameset + 1));
@@ -151,31 +157,32 @@ bool update_golf_object_animation(GB *gb, uint16_t frameset, uint8_t *animation,
 
 SpriteEnd load_golf_sprite(GB *gb, const uint8_t *sprite, uint8_t bank)
 {
-	Memory mem(gb);
-	mem.cur_sprite_y_coord() = sprite[0];
-	mem.cur_sprite_x_coord() = sprite[1];
-	mem.cur_sprite_frame() = sprite[2];
-	mem.cur_sprite_attributes() = sprite[3];
-	return load_sprite(gb, RomPtr(gb, bank, mem.golf_oam_ptr()));
+	const state::Sprites sprites(gb);
+	const state::Golf golf(gb);
+	sprites.cur_sprite_y_coord() = sprite[0];
+	sprites.cur_sprite_x_coord() = sprite[1];
+	sprites.cur_sprite_frame() = sprite[2];
+	sprites.cur_sprite_attributes() = sprite[3];
+	return load_sprite(gb, RomPtr(gb, bank, golf.oam_ptr()));
 }
 
 void pending_vram_dma(GB *gb)
 {
-	Memory mem(gb);
-	uint8_t bank = mem.pending_dma_source_bank();
-	Display(gb).use_vram(mem.pending_dma_destination_bank());
-	vram_dma(gb, RomPtr(gb, bank, mem.pending_dma_source_ptr()), mem.pending_dma_destination_ptr(), mem.pending_dma_length());
+	const state::VBlank vblank(gb);
+	uint8_t bank = vblank.pending_dma_source_bank();
+	Display(gb).use_vram(vblank.pending_dma_destination_bank());
+	vram_dma(gb, RomPtr(gb, bank, vblank.pending_dma_source_ptr()), vblank.pending_dma_destination_ptr(), vblank.pending_dma_length());
 }
 
 void load_wario_gfx(GB *gb)
 {
-	Memory mem(gb);
-	mem.pending_dma_source_bank() = mem.dma_source_bank();
-	mem.pending_dma_source_ptr() = mem.dma_source_ptr();
-	mem.pending_dma_destination_ptr() = v0Tiles0;
-	mem.pending_dma_destination_bank() = BANK_v0Tiles0;
-	mem.pending_dma_length() = 127;
-	mem.is_dma_transfer_pending() = TRUE;
+	const state::VBlank vblank(gb);
+	vblank.pending_dma_source_bank() = vblank.dma_source_bank();
+	vblank.pending_dma_source_ptr() = vblank.dma_source_ptr();
+	vblank.pending_dma_destination_ptr() = v0Tiles0;
+	vblank.pending_dma_destination_bank() = BANK_v0Tiles0;
+	vblank.pending_dma_length() = 127;
+	vblank.is_dma_transfer_pending() = TRUE;
 }
 
 namespace {
@@ -184,36 +191,33 @@ namespace {
 // quarters to WRAM 4 to 7
 void backup_vram(GB *gb, bool save)
 {
-	Memory mem(gb);
-	{
-		WramBank mapped(gb, BANK_w3d500);
-		if (save) {
-			mem.backup_scy() = mem.scy();
-			mem.backup_scx() = mem.scx();
-			copy(gb, mem.bg_pals(), &mem.backup_bg_pals(), 16 * PAL_SIZE);
-		} else {
-			mem.scy() = mem.backup_scy();
-			mem.scx() = mem.backup_scx();
-			copy(gb, &mem.backup_bg_pals(), mem.bg_pals(), 16 * PAL_SIZE);
-		}
+	const state::Screen screen(gb);
+	if (save) {
+		screen.backup_scy() = screen.scy();
+		screen.backup_scx() = screen.scx();
+		copy(gb, screen.bg_pals(), &screen.backup_bg_pals(), 16 * PAL_SIZE);
+	} else {
+		screen.scy() = screen.backup_scy();
+		screen.scx() = screen.backup_scx();
+		copy(gb, &screen.backup_bg_pals(), screen.bg_pals(), 16 * PAL_SIZE);
 	}
 	static constexpr struct {
 		uint8_t vram, wram;
 		uint16_t tiles;
-		Field backup;
+		uint8_t &(state::VBlank::*backup)() const;
 	} QUARTERS[4] = {
-		{0, BANK_w4d000, v0Tiles0, &GameState::backup_vram0_tiles0},
-		{0, BANK_w5d000, v0Tiles2, &GameState::backup_vram0_tiles2},
-		{BANK_v1Tiles0, BANK_w6d000, v1Tiles0, &GameState::backup_vram1_tiles0},
-		{BANK_v1Tiles0, BANK_w7d000, v1Tiles2, &GameState::backup_vram1_tiles2},
+		{0, BANK_w4d000, v0Tiles0, &state::VBlank::backup_vram0_tiles0},
+		{0, BANK_w5d000, v0Tiles2, &state::VBlank::backup_vram0_tiles2},
+		{BANK_v1Tiles0, BANK_w6d000, v1Tiles0, &state::VBlank::backup_vram1_tiles0},
+		{BANK_v1Tiles0, BANK_w7d000, v1Tiles2, &state::VBlank::backup_vram1_tiles2},
 	};
+	const state::VBlank vblank(gb);
 	for (const auto &quarter : QUARTERS) {
 		Display(gb).use_vram(quarter.vram);
-		WramBank mapped(gb, quarter.wram);
 		if (save)
-			copy(gb, quarter.tiles, &mem[quarter.backup], 0x1000);
+			copy(gb, quarter.tiles, &(vblank.*quarter.backup)(), 0x1000);
 		else
-			copy(gb, &mem[quarter.backup], quarter.tiles, 0x1000);
+			copy(gb, &(vblank.*quarter.backup)(), quarter.tiles, 0x1000);
 	}
 	Display(gb).use_vram(0);
 }

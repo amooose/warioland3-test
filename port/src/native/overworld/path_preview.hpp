@@ -2,12 +2,13 @@
 #pragma once
 
 #include "map_part.hpp"
+#include "../data/overworld/path_preview.hpp"
 
 namespace wl3::overworld {
 
 class PathPreview : public MapPart {
 public:
-	explicit PathPreview(GB *gb) : MapPart(gb, BANK_Func_81477) {}
+	explicit PathPreview(GB *gb) : MapPart(gb, code::PATH_PREVIEW) {}
 
 	void update(); // Func_81477
 	void start_arrows(); // Func_814ec
@@ -25,8 +26,9 @@ private:
 	void draw_arrow(SceneObject obj);
 	SceneObject arrow() const; // the one being moved; its script_var is its step
 	SceneObject arrow(int n) const; // in its slot, 0 to 3
-	Little16 &level_paths() const { return mem_.preview_level_paths(); } // Func_82111
+	Little16 &level_paths() const { return map_path_.preview_level_paths(); } // Func_82111
 	void set_wario_oam(uint8_t oam);
+	state::MapPath map_path_{gb_};
 };
 
 } // namespace wl3::overworld

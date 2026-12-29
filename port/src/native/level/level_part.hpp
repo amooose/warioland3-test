@@ -28,34 +28,17 @@ protected:
 	template <class F>
 	void in_sram(uint8_t bank, F fn)
 	{
-		const uint8_t before = mem_.sram_bank();
+		const uint8_t before = game_.sram_bank();
 		map_sram(bank);
 		fn();
 		map_sram(before);
 	}
-	template <class F>
-	void in_wram(uint8_t bank, F fn)
-	{
-		WramBank mapped(gb_, bank);
-		fn();
-	}
-	template <class F>
-	void in_objects_wram(F fn) { in_wram(BANK_wObjects, fn); }
-
-	void run_objects()
-	{
-		update_objects(gb_);
-	}
 	// Wario, with the objects behind and in front of him
 	void draw_sprites()
 	{
-		in_objects_wram([&] {
-			draw_objects_no_priority(gb_);
-		});
+		draw_objects_no_priority(gb_);
 		home::draw_wario(gb_);
-		in_objects_wram([&] {
-			draw_objects_with_priority(gb_);
-		});
+		draw_objects_with_priority(gb_);
 	}
 	// Has the next V-Blank draw what's in the tile queue
 	void send_tile_queue()
@@ -64,10 +47,24 @@ protected:
 		set_tile_queue_processing_functions(gb_);
 	}
 	// Resuming a level saved part way: most of it is as it was
-	bool resuming() const { return mem_.restored_save_copies() & 0x3c; }
+	bool resuming() const { return save_.restored_save_copies() & 0x3c; }
 
 	GB *gb_;
 	Memory mem_;
+	state::Animation animation_{gb_};
+	state::Blocks blocks_state_{gb_};
+	state::Bosses bosses_{gb_};
+	state::Camera camera_{gb_};
+	state::Game game_{gb_};
+	state::HiddenFigure battle_{gb_};
+	state::Input input_{gb_};
+	state::Object object_{gb_};
+	state::Progress progress_{gb_};
+	state::Room room_{gb_};
+	state::Save save_{gb_};
+	state::Screen screen_{gb_};
+	state::VBlank vblank_{gb_};
+	state::Wario wario_{gb_};
 	Display display_{gb_};
 	Routines routines_;
 };

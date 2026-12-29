@@ -2,6 +2,7 @@
 // pause.hpp.
 #include "pause.hpp"
 #include "../home/vblank_routines.hpp"
+#include "../data/pause/save.hpp"
 
 namespace wl3::pause {
 
@@ -19,38 +20,38 @@ constexpr uint8_t TREASURES_SIZE = static_cast<uint8_t>((wOWLevel - wTreasuresCo
 
 void SaveScreen::handle_complete_box()
 {
-	if (!has_bit(mem_.joypad_pressed(), B_PAD_A)) {
-		if (--mem_.timer_word().lo())
+	if (!has_bit(input_.pressed(), B_PAD_A)) {
+		if (--game_.timer_word().lo())
 			return;
-		if (--mem_.timer_word().hi())
+		if (--game_.timer_word().hi())
 			return;
 	}
-	mem_.timer_word().lo() = 0;
-	mem_.timer_word().hi() = 0;
-	++mem_.sub_state();
+	game_.timer_word().lo() = 0;
+	game_.timer_word().hi() = 0;
+	++game_.sub_state();
 }
 
 // The progress bar fills, a tile every 4 frames (the V-Blank function
 // draws it).
 void SaveScreen::fill_bar()
 {
-	if (++mem_.timer() < 0x04)
+	if (++game_.timer() < 0x04)
 		return;
-	mem_.timer() = 0;
-	uint8_t step = static_cast<uint8_t>(mem_.save_bar_step() + 1);
+	game_.timer() = 0;
+	uint8_t step = static_cast<uint8_t>(save_.bar_step() + 1);
 	if (step != 0x0a) {
-		mem_.save_bar_step() = static_cast<uint8_t>(step | (1 << 7));
-		++mem_.queued_tile(0).at.lo();
+		save_.bar_step() = static_cast<uint8_t>(step | (1 << 7));
+		++vblank_.queued_tile(0).at.lo();
 		return;
 	}
-	mem_.save_bar_step() = 0;
-	++mem_.sub_state();
+	save_.bar_step() = 0;
+	++game_.sub_state();
 }
 
 void SaveScreen::transition_after_save()
 {
 	uint8_t state;
-	switch (mem_.transition_param()) {
+	switch (game_.transition_param()) {
 	case TRANSITION_EPILOGUE_NOT_PERFECT:
 	case TRANSITION_EPILOGUE_PERFECT:
 		state = ST_CREDITS;
@@ -61,21 +62,21 @@ void SaveScreen::transition_after_save()
 	default: // back to the map
 		routines_.disable_lcd();
 		routines_.load_backup_vram();
-		mem_.reset_disabled() = 0;
+		game_.reset_disabled() = 0;
 		display_.show(LCDC_ON | LCDC_WIN_9C00 | LCDC_WIN_ON | LCDC_OBJ_16 | LCDC_OBJ_ON | LCDC_BG_ON);
-		mem_.state() = ST_OVERWORLD;
-		mem_.sub_state() = mem_.pending_sub_state();
+		game_.state() = ST_OVERWORLD;
+		game_.sub_state() = game_.pending_sub_state();
 		return;
 	}
-	mem_.reset_disabled() = 0;
-	mem_.state() = state;
-	mem_.sub_state() = 0;
+	game_.reset_disabled() = 0;
+	game_.state() = state;
+	game_.sub_state() = 0;
 }
 
 // The "save in progress" box; with backup, the level's VRAM is kept first.
 void SaveScreen::init(bool backup)
 {
-	mem_.reset_disabled() = TRUE;
+	game_.reset_disabled() = TRUE;
 	routines_.disable_lcd();
 	if (backup) {
 		routines_.save_backup_vram();
@@ -84,16 +85,16 @@ void SaveScreen::init(bool backup)
 	routines_.clear_virtual_oam();
 	load_pals();
 	load_gfx();
-	draw_box(ADDR_SaveInProgressBoxAttrmap, ADDR_SaveInProgressBoxTilemap);
+	draw_box(rom::SAVE_IN_PROGRESS_BOX_ATTRMAP.addr, rom::SAVE_IN_PROGRESS_BOX_TILEMAP);
 	VBLANK_SAVE_SCREEN.install(gb_);
 	display_.scroll_to(0, 0);
-	mem_.pal_fade_counter() = 0;
-	mem_.save_bar_step() = 0;
-	mem_.timer() = 0;
+	screen_.pal_fade_counter() = 0;
+	save_.bar_step() = 0;
+	game_.timer() = 0;
 	// the progress bar's first tile
-	mem_.queued_tile(0).at = v0BGMap0 + 0x164;
+	vblank_.queued_tile(0).at = v0BGMap0 + 0x164;
 	display_.show(LCDC_DEFAULT);
-	++mem_.sub_state();
+	++game_.sub_state();
 }
 
 // The save step markers, the same in three places of SRAM.
@@ -124,8 +125,7 @@ uint16_t SaveScreen::copy(Source src, uint16_t dest, uint8_t count)
 // the treasures and level data (WRAM2), after the rest
 uint16_t SaveScreen::copy_treasures(uint16_t dest)
 {
-	WramBank mapped(gb_, BANK_wTreasuresCollected);
-	dest = copy(&mem_.treasures_collected(), dest, TREASURES_SIZE);
+	dest = copy(&progress_.treasures_collected(), dest, TREASURES_SIZE);
 	return dest;
 }
 
@@ -133,7 +133,7 @@ void SaveScreen::save_game_data(uint16_t dest)
 {
 	static constexpr uint8_t CHECK_VALUES[4] = {CHECKVAL1_1, CHECKVAL1_2, CHECKVAL1_3, CHECKVAL1_4};
 	dest = write_check_values(dest, CHECK_VALUES);
-	dest = copy(&mem_.save_counter(), dest, PROGRESS_WRAM_SIZE);
+	dest = copy(&save_.counter(), dest, PROGRESS_WRAM_SIZE);
 	copy_treasures(dest);
 }
 
@@ -141,17 +141,16 @@ void SaveScreen::save_level_data(uint16_t dest)
 {
 	static constexpr uint8_t CHECK_VALUES[4] = {CHECKVAL2_1, CHECKVAL2_2, CHECKVAL2_3, CHECKVAL2_4};
 	dest = write_check_values(dest, CHECK_VALUES);
-	dest = copy(&mem_.save_counter(), dest, PROGRESS_AND_LEVEL_WRAM_SIZE);
+	dest = copy(&save_.counter(), dest, PROGRESS_AND_LEVEL_WRAM_SIZE);
 	dest = copy_treasures(dest);
-	WramBank mapped(gb_, LEVEL_OBJECTS_WRAM_BANK);
-	home::copy(gb_, &mem_.objects(), dest, LEVEL_OBJECTS_WRAM_SIZE);
+	home::copy(gb_, &object_.objects(), dest, LEVEL_OBJECTS_WRAM_SIZE);
 }
 
 // a checksum, at dest and in wChecksum
 uint16_t SaveScreen::checksum(uint16_t sum, uint16_t dest)
 {
 	write_sum(dest, sum);
-	mem_.checksum() = sum;
+	save_.checksum() = sum;
 	return sum;
 }
 
@@ -179,23 +178,23 @@ void SaveScreen::show_complete_box()
 {
 	VBLANK_SAVING.install(gb_);
 	load_pals();
-	draw_box(ADDR_SaveCompleteBoxAttrmap, ADDR_SaveCompleteBoxTilemap);
+	draw_box(rom::SAVE_COMPLETE_BOX_ATTRMAP, rom::SAVE_COMPLETE_BOX_TILEMAP);
 }
 
 // ---- bank7d.asm: the save screen's graphics ----
 
 void SaveScreen::load_pals() // LoadSaveScreenPals
 {
-	routines_.load_bg_pals(ROM(gb_, Pals_1f628c));
-	routines_.load_ob_pals(ROM(gb_, Pals_1f628c));
+	routines_.load_bg_pals(pals::LOAD.at(gb_));
+	routines_.load_ob_pals(pals::LOAD.at(gb_));
 }
 
 void SaveScreen::load_gfx() // LoadSaveScreenGfx
 {
 	display_.use_vram(0);
-	routines_.decompress(ROM(gb_, SaveBoxGfx), v0Tiles0);
-	mem_.temp_bank() = BANK_WarioSleepGfx;
-	routines_.far_copy(ADDR_WarioSleepGfx, v0Tiles0, 0x800); // FarCopyHLToDE_BC
+	routines_.decompress(rom::SAVE_BOX_GFX.at(gb_), v0Tiles0);
+	game_.temp_bank() = rom::WARIO_SLEEP_GFX.bank;
+	routines_.far_copy(rom::WARIO_SLEEP_GFX.addr, v0Tiles0, 0x800); // FarCopyHLToDE_BC
 }
 
 // DrawSaveInProgressBox, DrawSaveCompleteBox
@@ -203,9 +202,9 @@ void SaveScreen::draw_box(uint16_t attrmap, uint16_t tilemap)
 {
 	display_.use_vram(BANK_v1Tiles0); // BANK("VRAM1")
 	// both boxes' maps are in one bank
-	routines_.decompress(RomPtr(gb_, BANK_SaveInProgressBoxAttrmap, attrmap), v0BGMap0);
+	routines_.decompress(RomPtr(gb_, rom::SAVE_IN_PROGRESS_BOX_ATTRMAP.bank, attrmap), v0BGMap0);
 	display_.use_vram(0);
-	routines_.decompress(RomPtr(gb_, BANK_SaveInProgressBoxAttrmap, tilemap), v0BGMap0);
+	routines_.decompress(RomPtr(gb_, rom::SAVE_IN_PROGRESS_BOX_ATTRMAP.bank, tilemap), v0BGMap0);
 }
 
 // The game's progress, in SRAM and its backup, each with its checksum.
@@ -213,7 +212,7 @@ void SaveScreen::save()
 {
 	routines_.disable_lcd();
 	SaveData(gb_).increment_save_counter();
-	uint8_t sram_bank = mem_.sram_bank();
+	uint8_t sram_bank = game_.sram_bank();
 	switch_sram(0);
 	mark(0x10);
 	save_game_data(sCheckVals);
@@ -223,17 +222,17 @@ void SaveScreen::save()
 	mark(0x20);
 	save_game_data(sBackupCheckVals);
 	mark(0x21);
-	sum = static_cast<uint16_t>(mem_.checksum());
+	sum = static_cast<uint16_t>(save_.checksum());
 	write_sum(sBackupGameDataChecksum, sum);
 	write_echoes(0x22, sBackupGameDataChecksumEcho1, sBackupGameDataChecksumEcho2, sum);
 	mark(0);
 	switch_sram(sram_bank);
 
 	show_complete_box();
-	mem_.timer_word().lo() = 0;
-	mem_.timer_word().hi() = static_cast<uint8_t>(512 >> 8);
+	game_.timer_word().lo() = 0;
+	game_.timer_word().hi() = static_cast<uint8_t>(512 >> 8);
 	display_.show(LCDC_DEFAULT);
-	++mem_.sub_state();
+	++game_.sub_state();
 }
 
 // The level in progress, in SRAM and three backups, each with its
@@ -241,12 +240,9 @@ void SaveScreen::save()
 void SaveScreen::save_level()
 {
 	routines_.disable_lcd();
-	{
-		WramBank mapped(gb_, BANK_w3d280);
-		routines_.copy(&mem_.backup_bg_pals() + 12 * PAL_SIZE, &mem_.level_ob_pals(), 4 * PAL_SIZE); // palettes 12 to 15
-	}
+	routines_.copy(&screen_.backup_bg_pals() + 12 * PAL_SIZE, &room_.level_ob_pals(), 4 * PAL_SIZE); // palettes 12 to 15
 	SaveData(gb_).increment_save_counter();
-	uint8_t sram_bank = mem_.sram_bank();
+	uint8_t sram_bank = game_.sram_bank();
 	switch_sram(0);
 
 	mark(0x30);
@@ -273,14 +269,14 @@ void SaveScreen::save_level()
 		write_echoes(static_cast<uint8_t>(b.step + 2), b.echo1, b.echo2, sum);
 	}
 	mark(0);
-	mem_.reset_disabled() = 0;
+	game_.reset_disabled() = 0;
 	switch_sram(sram_bank);
 
 	show_complete_box();
 	display_.show(LCDC_DEFAULT);
-	mem_.timer_word().lo() = 0;
-	mem_.timer_word().hi() = 2;
-	++mem_.sub_state();
+	game_.timer_word().lo() = 0;
+	game_.timer_word().hi() = 2;
+	++game_.sub_state();
 }
 
 } // namespace wl3::pause

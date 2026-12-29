@@ -4,12 +4,13 @@
 #pragma once
 
 #include "map_part.hpp"
+#include "../data/named.hpp"
 
 namespace wl3::overworld {
 
 class Events : public MapPart {
 public:
-	explicit Events(GB *gb) : MapPart(gb, BANK_LoadEventTreasures) {}
+	explicit Events(GB *gb) : MapPart(gb, rom::LOAD_EVENT_TREASURES_BANK) {}
 
 	struct Unlocked {
 		bool all; // the event's treasures are all collected

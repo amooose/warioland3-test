@@ -22,7 +22,7 @@ public:
 	// The background's scroll, now and for the frames that follow
 	void scroll_to(uint8_t x, uint8_t y) const
 	{
-		const GameState state(gb_);
+		const state::Screen state(gb_);
 		state.scx() = x;
 		state.scy() = y;
 		set_scroll(x, y);

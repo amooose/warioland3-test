@@ -1,4 +1,5 @@
 #include "shared_states.hpp"
+#include "../../data/level/object_engine/falling.hpp"
 
 namespace wl3::level {
 
@@ -13,8 +14,8 @@ constexpr uint8_t SLOPE_SIDE_MASK = 0x0f; // of wObjSlopeInteraction: LEFT_SLOPE
 
 uint16_t SharedStates::edge(Side side, uint16_t from_x) const
 {
-	return static_cast<uint16_t>(side == LEFT ? from_x - static_cast<uint8_t>(-mem_.cur_obj_coll_box_left())
-		: from_x + mem_.cur_obj_coll_box_right());
+	return static_cast<uint16_t>(side == LEFT ? from_x - static_cast<uint8_t>(-object_.coll_box_left())
+		: from_x + object_.coll_box_right());
 }
 
 void SharedStates::move_by_var2(Side side)
@@ -50,14 +51,14 @@ uint8_t SharedStates::next_y_speed(Speeds speeds)
 void SharedStates::fall_and_land(uint8_t land_state)
 {
 	look_at(y(), x());
-	mem_.obj_slope_interaction() = 0;
+	object_.slope_interaction() = 0;
 	if (!landing_floor()) {
-		if (mem_.is_in_water_or_sand())
+		if (wario_.is_in_water_or_sand())
 			state() = OBJSTATE_VANISH_TOUCH;
 		return;
 	}
-	y() = mem_.pos_y();
-	const uint8_t slope = mem_.obj_slope_interaction();
+	y() = blocks_state_.pos_y();
+	const uint8_t slope = object_.slope_interaction();
 	if (!slope) {
 		state() = land_state;
 		return;
@@ -69,7 +70,7 @@ void SharedStates::fall_and_land(uint8_t land_state)
 // Down the slope, the faster it fell the longer
 void SharedStates::stun(Side side)
 {
-	const uint8_t speed = mem_.obj_fall_speed();
+	const uint8_t speed = object_.fall_speed();
 	if (speed < 2)
 		state() = by_side(side, OBJSTATE_STUN_LEFT_START, OBJSTATE_STUN_RIGHT_START);
 	else if (speed < 3)
@@ -82,8 +83,8 @@ void SharedStates::stun(Side side)
 
 void SharedStates::fall()
 {
-	const uint8_t speed = next_y_speed({ADDR_FallingYVel_Light, ADDR_FallingYVel_Heavy});
-	mem_.obj_fall_speed() = speed;
+	const uint8_t speed = next_y_speed({rom::FALLING_Y_VEL_LIGHT, rom::FALLING_Y_VEL_HEAVY});
+	object_.fall_speed() = speed;
 	y() = static_cast<uint16_t>(y() + speed);
 	fall_and_land(OBJSTATE_LAND);
 }
@@ -92,24 +93,24 @@ void SharedStates::fall_standing()
 {
 	if (frame_duration() >= 3) // its animation goes 4 times as fast
 		frame_duration() = frame_duration() - 3;
-	const uint8_t speed = next_y_speed({ADDR_StandingFallYVel_Light, ADDR_StandingFallYVel_Heavy});
-	mem_.obj_fall_speed() = speed;
+	const uint8_t speed = next_y_speed({rom::STANDING_FALL_Y_VEL_LIGHT, rom::STANDING_FALL_Y_VEL_HEAVY});
+	object_.fall_speed() = speed;
 	move_y(speed);
 	fall_and_land(OBJSTATE_TURN_AROUND_START);
 }
 
 void SharedStates::fall_wobbling()
 {
-	const uint8_t speed = next_y_speed({ADDR_Data_60040, ADDR_Data_60060});
-	mem_.obj_fall_speed() = speed;
+	const uint8_t speed = next_y_speed({tables::FALL_WOBBLING, tables::FALL_WOBBLING_2});
+	object_.fall_speed() = speed;
 	move_y(speed);
 	fall_and_land(OBJSTATE_0F);
 }
 
 void SharedStates::rise()
 {
-	const uint8_t speed = next_y_speed({ADDR_Data_602a0, ADDR_Data_602b0});
-	mem_.obj_fall_speed() = speed;
+	const uint8_t speed = next_y_speed({tables::RISE, tables::RISE_2});
+	object_.fall_speed() = speed;
 	y() = static_cast<uint16_t>(y() + speed - 0x100);
 }
 
@@ -147,11 +148,11 @@ void SharedStates::fall_if_no_floor(uint8_t falling_state)
 void SharedStates::fly_in_arc(Side side, bool attacked)
 {
 	uint8_t distance = var2();
-	if (attacked && mem_.effective_power_up() >= GARLIC)
+	if (attacked && bosses_.effective_power_up() >= GARLIC)
 		distance = static_cast<uint8_t>(distance * 4);
 	x() = static_cast<uint16_t>(side == LEFT ? x() - distance : x() + distance);
-	const uint8_t speed = next_y_speed({ADDR_Data_60180, ADDR_Data_601a0});
-	mem_.obj_fall_speed() = speed;
+	const uint8_t speed = next_y_speed({tables::FLY_IN_ARC, tables::FLY_IN_ARC_2});
+	object_.fall_speed() = speed;
 	move_y(speed);
 	no_actions();
 }
@@ -169,18 +170,18 @@ void SharedStates::tumble(Side side)
 {
 	move_by_var2(side);
 	let_go_off_screen(side);
-	const uint8_t speed = next_y_speed({ADDR_FallingYVel_Light, ADDR_FallingYVel_Heavy});
-	mem_.obj_fall_speed() = speed;
+	const uint8_t speed = next_y_speed({rom::FALLING_Y_VEL_LIGHT, rom::FALLING_Y_VEL_HEAVY});
+	object_.fall_speed() = speed;
 	y() = static_cast<uint16_t>(y() + speed);
 
 	look_at(y(), x());
-	mem_.obj_slope_interaction() = 0;
-	mem_.touched_floor() = 0;
+	object_.slope_interaction() = 0;
+	wario_.touched_floor() = 0;
 	if (landing_floor()) {
 		land_tumbling(side);
 		return;
 	}
-	if (mem_.is_in_water_or_sand()) {
+	if (wario_.is_in_water_or_sand()) {
 		state() = OBJSTATE_VANISH_TOUCH;
 		return;
 	}
@@ -192,10 +193,10 @@ void SharedStates::tumble(Side side)
 // A slope down its way keeps it going; flat ground slows it down
 void SharedStates::land_tumbling(Side side)
 {
-	y() = mem_.pos_y();
+	y() = blocks_state_.pos_y();
 	const uint8_t uphill = side == LEFT ? LEFT_SLOPE : RIGHT_SLOPE;
 	const uint8_t downhill = side == LEFT ? RIGHT_SLOPE : LEFT_SLOPE;
-	const uint8_t slope = mem_.obj_slope_interaction() & SLOPE_SIDE_MASK;
+	const uint8_t slope = object_.slope_interaction() & SLOPE_SIDE_MASK;
 	if (slope == uphill)
 		var2() = 1;
 	else if (slope != downhill && var2())
@@ -229,21 +230,21 @@ void SharedStates::slide(Side side)
 	let_go_off_screen(side);
 
 	look_at(y(), x());
-	mem_.obj_slope_interaction() = 0;
+	object_.slope_interaction() = 0;
 	const bool on_slope = floor() == ON_SLOPE;
-	y() = mem_.pos_y();
+	y() = blocks_state_.pos_y();
 	if (on_slope) {
 		let_go();
-		const bool faces_right = mem_.obj_slope_interaction() & RIGHT_SLOPE;
+		const bool faces_right = object_.slope_interaction() & RIGHT_SLOPE;
 		if (faces_right != (side == LEFT)) // it slides back down
 			state() = by_side(other(side), OBJSTATE_STUN_LEFT_START, OBJSTATE_STUN_RIGHT_START);
 		else if (state() != by_side(side, OBJSTATE_STUN_LEFT, OBJSTATE_STUN_RIGHT))
 			state() = by_side(side, OBJSTATE_14, OBJSTATE_15);
 		return;
 	}
-	mem_.pos_x() = edge(side);
+	blocks_state_.pos_x() = edge(side);
 	if (!ground_ahead()) {
-		mem_.pos_x() = edge(other(side));
+		blocks_state_.pos_x() = edge(other(side));
 		if (!ground_ahead())
 			state() = by_side(side, OBJSTATE_14, OBJSTATE_15); // off the edge
 	}
@@ -252,7 +253,7 @@ void SharedStates::slide(Side side)
 
 void SharedStates::slow_down()
 {
-	if (mem_.global_counter() % (is_heavy() ? 4 : 8) == 0)
+	if (game_.global_counter() % (is_heavy() ? 4 : 8) == 0)
 		var2() = var2() - 1;
 }
 
@@ -260,12 +261,12 @@ void SharedStates::slow_down()
 
 void SharedStates::become_stars(uint16_t update)
 {
-	mem_.current_object().update_function() = update;
-	mem_.cur_obj_id() = (BANK_StarsFunc - OBJECT_FUNCTIONS_1_BANK) << 4;
-	mem_.current_object().oam_ptr() = ADDR_OAM_18c000;
-	mem_.current_object().frameset_ptr() = ADDR_Frameset_680c5;
+	object_.current().update_function() = update;
+	object_.id() = (rom::STARS_FUNC.bank - OBJECT_FUNCTIONS_1_BANK) << 4;
+	object_.current().oam_ptr() = sprites::BECOME_STARS;
+	object_.current().frameset_ptr() = frames::BECOME_STARS;
 	frame_duration() = 0;
-	mem_.cur_obj_frameset_offset() = 0;
+	object_.frameset_offset() = 0;
 	state_duration() = 33;
 	flags() = (flags() & ~OBJFLAG_GRABBED) | OBJFLAG_NO_COLLISION;
 	no_actions();
@@ -277,13 +278,13 @@ void SharedStates::vanish(bool sfx)
 	if (sfx)
 		play_sfx(SFX_VANISH);
 	substate() &= OBJSUBFLAGS_MASK;
-	become_stars(ADDR_StarsFunc);
+	become_stars(rom::STARS_FUNC.addr);
 }
 
 void SharedStates::vanish_for_good()
 {
 	play_sfx(SFX_VANISH);
-	become_stars(ADDR_Func_4c860);
+	become_stars(code::VANISH_FOR_GOOD);
 }
 
 void SharedStates::knocked(Side side, bool attacked)

@@ -3,14 +3,11 @@
 // pounded (state $0a) it sinks a step and its neighbours rise. See
 // object.hpp.
 #include "../object.hpp"
+#include "../../data/level/objects/pillar_platform.hpp"
 
 namespace wl3::level {
 
 namespace {
-
-constexpr uint16_t RISING = ADDR_PillarPlatformFunc__Func_49cc2;
-constexpr uint16_t SINKING = ADDR_PillarPlatformFunc__Func_49cce;
-constexpr uint16_t IDLE = ADDR_PillarPlatformFunc__Func_49ce5;
 
 constexpr uint8_t HIT_FROM_BELOW = 0x2b;
 constexpr uint8_t POUNDED = 0x0a;
@@ -44,7 +41,7 @@ void PillarPlatform::init(uint8_t height)
 	substate() &= ~OBJSUBFLAG_UNINITIALISED;
 	set_sides(-7, 0);
 	set_bottom(-12);
-	set_frameset((mem_.day_night() & 1) ? ADDR_Frameset_6975e : ADDR_Frameset_6975b);
+	set_frameset((progress_.day_night() & 1) ? frames::INIT_DAY_NIGHT : frames::INIT_NOT_DAY_NIGHT);
 }
 
 // 9 frames of moving fast, then idle
@@ -86,7 +83,7 @@ void PillarPlatform::idle()
 	--var1();
 	state_duration() = 9;
 	set_update(SINKING);
-	uint8_t map_spot_lo = mem_.cur_obj_map_spot_lo();
+	uint8_t map_spot_lo = object_.map_spot_lo();
 	push_neighbours(HIT_FROM_BELOW, static_cast<uint8_t>(map_spot_lo + 3));
 	push_neighbours(HIT_FROM_BELOW, static_cast<uint8_t>(map_spot_lo - 3));
 }
@@ -96,7 +93,7 @@ void PillarPlatform::idle()
 void PillarPlatform::push_neighbours(uint8_t state, uint8_t map_spot_lo)
 {
 	for (int n = 0; n < NUM_OBJECTS; n++) {
-		const ObjectSlot slot = mem_.object_slot(n);
+		const ObjectSlot slot = object_.slot(n);
 		if (slot.map_spot_lo() == map_spot_lo && slot.id() == PILLAR_ID)
 			slot.state() = state;
 	}

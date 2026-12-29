@@ -1,4 +1,5 @@
 #include "electric.hpp"
+#include "../../data/named.hpp"
 
 namespace wl3::level::wario {
 
@@ -14,13 +15,13 @@ constexpr Animation DIZZY{ADDR_Frameset_17b9e, ADDR_Frameset_17bad};
 void Electric::enter_start()
 {
 	play_sfx(SFX_040);
-	mem_.wario_state() = WST_ELECTRIC_START;
-	mem_.invisible_frame() = FALSE;
+	wario_.state() = WST_ELECTRIC_START;
+	wario_.invisible_frame() = FALSE;
 	stop_moves();
 	reset_jump();
 	stand_collision_box();
 	home::update_level_music(gb_);
-	set_pal(ADDR_WarioElectricPal);
+	set_pal(rom::WARIO_ELECTRIC_PAL);
 	animate(LOOK, TOUCH_IT);
 }
 
@@ -28,22 +29,22 @@ void Electric::update_start()
 {
 	if (transition_or_water() || !anim_and_ended(OAM1))
 		return;
-	mem_.invincible_counter() = 1;
-	mem_.wario_state() = WST_ELECTRIC;
+	wario_.invincible_counter() = 1;
+	wario_.state() = WST_ELECTRIC;
 	reset_anim();
-	mem_.jump_vel_index() = 0x06;
+	wario_.jump_vel_index() = 0x06;
 	stand_collision_box();
 	bool crouched = false;
-	if (mem_.is_crouching()) { // room to stand up?
+	if (wario_.is_crouching()) { // room to stand up?
 		back_up_pos();
 		crouched = up_collision();
 		if (!still_in(WST_ELECTRIC))
 			return;
-		mem_.is_crouching() = crouched ? mem_.is_crouching() : FALSE;
+		wario_.is_crouching() = crouched ? wario_.is_crouching() : FALSE;
 		restore_pos();
 	}
 	set_collision_top(crouched ? CROUCHING_TOP : STANDING_TOP);
-	mem_.jump_vel_table() = crouched ? JUMP_VEL_NONE : JUMP_VEL_KNOCK_BACK;
+	wario_.jump_vel_table() = crouched ? JUMP_VEL_NONE : JUMP_VEL_KNOCK_BACK;
 	animate(SHOCK);
 }
 
@@ -56,7 +57,7 @@ void Electric::update_bouncing()
 		move_by_dir(-1);
 	else
 		move_by_dir(rising() ? 2 : 1);
-	if (mem_.jump_vel_table() == JUMP_VEL_NONE)
+	if (wario_.jump_vel_table() == JUMP_VEL_NONE)
 		shake_crouched();
 	else
 		bounce();
@@ -65,8 +66,8 @@ void Electric::update_bouncing()
 // Too low to bounce, for as long as there's ground
 void Electric::shake_crouched()
 {
-	const uint8_t frame = mem_.jump_vel_index() + 1;
-	mem_.jump_vel_index() = frame;
+	const uint8_t frame = wario_.jump_vel_index() + 1;
+	wario_.jump_vel_index() = frame;
 	if (frame >= MAX_JUMP_VEL_INDEX)
 		enter_dizzy();
 	else if (!(centre_collision() & 0x0f))
@@ -79,15 +80,15 @@ void Electric::bounce()
 	while (jump_vel_move()) {
 		if (!up_collision())
 			return;
-		mem_.jump_vel_index() = FALLING_JUMP_VEL_INDEX;
+		wario_.jump_vel_index() = FALLING_JUMP_VEL_INDEX;
 	}
 	if (!landed())
 		return;
-	const uint8_t bounce = mem_.jump_vel_table() + 1;
-	mem_.jump_vel_table() = bounce;
+	const uint8_t bounce = wario_.jump_vel_table() + 1;
+	wario_.jump_vel_table() = bounce;
 	switch (bounce) {
-	case 2: mem_.jump_vel_index() = 0x0a; break;
-	case 3: mem_.jump_vel_index() = 0x0e; break;
+	case 2: wario_.jump_vel_index() = 0x0a; break;
+	case 3: wario_.jump_vel_index() = 0x0e; break;
 	default: enter_dizzy(); break;
 	}
 }
@@ -98,7 +99,7 @@ void Electric::enter_dizzy()
 	particle_near(PARTICLE_SMOKE_SMALL, facing_right() ? 8 : -8, -32);
 	reset_state_counters();
 	flip_dir();
-	mem_.wario_state() = WST_ELECTRIC_DIZZY;
+	wario_.state() = WST_ELECTRIC_DIZZY;
 	animate(DIZZY);
 }
 

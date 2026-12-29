@@ -1,4 +1,5 @@
 #include "bouncy.hpp"
+#include "../../data/named.hpp"
 
 namespace wl3::level::wario {
 
@@ -16,14 +17,14 @@ constexpr Animation TURN_UPRIGHT{ADDR_Frameset_1fccbf, ADDR_Frameset_1fccb2};
 
 void Bouncy::enter_start()
 {
-	mem_.wario_state() = WST_BOUNCY_START;
+	wario_.state() = WST_BOUNCY_START;
 	start_falling(JUMP_VEL_NORMAL);
 	collision_box(-1, -29, -9, 9);
 	stop_everything();
-	mem_.invisible_frame() = 0;
-	mem_.walk_vel_index() = 0;
+	wario_.invisible_frame() = 0;
+	wario_.walk_vel_index() = 0;
 	home::update_level_music(gb_);
-	set_pal(ADDR_WarioBouncyPal);
+	set_pal(rom::WARIO_BOUNCY_PAL);
 	animate(LOOK, SPRING);
 	if (side_collision(false))
 		move_x(2);
@@ -43,9 +44,9 @@ void Bouncy::update_start()
 void Bouncy::enter_on_floor()
 {
 	reset_jump();
-	mem_.wario_state_counter() = 0;
-	mem_.walk_vel_index() = 0;
-	mem_.wario_state() = WST_BOUNCY_FLOOR;
+	wario_.state_counter() = 0;
+	wario_.walk_vel_index() = 0;
+	wario_.state() = WST_BOUNCY_FLOOR;
 	animate(ON_FLOOR, OAM2);
 }
 
@@ -62,14 +63,14 @@ void Bouncy::update_on_floor()
 
 void Bouncy::bounce()
 {
-	mem_.jump_vel_table() = held(PAD_A) ? JUMP_VEL_BOUNCY_HIGH_JUMP : JUMP_VEL_BOUNCY_JUMP;
-	mem_.jump_vel_index() = 0;
+	wario_.jump_vel_table() = held(PAD_A) ? JUMP_VEL_BOUNCY_HIGH_JUMP : JUMP_VEL_BOUNCY_JUMP;
+	wario_.jump_vel_index() = 0;
 	enter_airborne();
 }
 
 void Bouncy::enter_airborne()
 {
-	mem_.wario_state() = WST_BOUNCY_AIRBORNE;
+	wario_.state() = WST_BOUNCY_AIRBORNE;
 	play_sfx(SFX_02B);
 	animate(SPRING, OAM2);
 }
@@ -80,7 +81,7 @@ void Bouncy::update_airborne()
 		return;
 	if (!anim_ended()) {
 		anim(OAM2);
-		if (mem_.jump_vel_table() == JUMP_VEL_BOUNCY_HIGH_JUMP && anim_ended())
+		if (wario_.jump_vel_table() == JUMP_VEL_BOUNCY_HIGH_JUMP && anim_ended())
 			particle_at_wario(PARTICLE_BOUNCY_JUMP);
 	}
 	if (!tick_duration()) {
@@ -103,8 +104,8 @@ void Bouncy::update_airborne()
 
 void Bouncy::enter_on_ceiling()
 {
-	mem_.jump_vel_index() = FALLING_JUMP_VEL_INDEX;
-	mem_.wario_state() = WST_BOUNCY_CEILING;
+	wario_.jump_vel_index() = FALLING_JUMP_VEL_INDEX;
+	wario_.state() = WST_BOUNCY_CEILING;
 	animate(ON_CEILING, OAM2);
 }
 
@@ -117,7 +118,7 @@ void Bouncy::update_on_ceiling()
 	flash();
 	if (!anim_and_ended(OAM2))
 		return;
-	mem_.jump_vel_index() = FALLING_JUMP_VEL_INDEX;
+	wario_.jump_vel_index() = FALLING_JUMP_VEL_INDEX;
 	enter_airborne();
 }
 
@@ -126,18 +127,18 @@ void Bouncy::flash()
 {
 	if (!running_out())
 		return;
-	const uint8_t red = mem_.wario_state_cycles() ^ 1;
-	mem_.wario_state_cycles() = red;
-	set_pal(red ? ADDR_WarioBouncyRedPal : ADDR_WarioBouncyPal);
+	const uint8_t red = wario_.state_cycles() ^ 1;
+	wario_.state_cycles() = red;
+	set_pal(red ? rom::WARIO_BOUNCY_RED_PAL : rom::WARIO_BOUNCY_PAL);
 }
 
 // On the frames he flashes: every 16th, then every 4th
 bool Bouncy::running_out() const
 {
-	const uint16_t left = mem_.transformation_duration();
+	const uint16_t left = wario_.transformation_duration();
 	if (left >= 360)
 		return false;
-	return mem_.global_counter() % (left >= 120 ? 16 : 4) == 0;
+	return game_.global_counter() % (left >= 120 ? 16 : 4) == 0;
 }
 
 // ---------------------------------------------------------------------------
@@ -145,11 +146,11 @@ bool Bouncy::running_out() const
 
 void Bouncy::enter_upside_down()
 {
-	mem_.wario_state() = WST_BOUNCY_UPSIDE_DOWN;
+	wario_.state() = WST_BOUNCY_UPSIDE_DOWN;
 	start_falling(JUMP_VEL_NORMAL);
-	mem_.wario_state_cycles() = 0;
+	wario_.state_cycles() = 0;
 	touch_states(TOUCH_PASS_THROUGH, 0x02);
-	set_pal(ADDR_WarioBouncyPal);
+	set_pal(rom::WARIO_BOUNCY_PAL);
 	animate(UPSIDE_DOWN, OAM2);
 }
 
@@ -164,7 +165,7 @@ void Bouncy::update_upside_down()
 
 void Bouncy::enter_upside_down_landing()
 {
-	mem_.wario_state() = WST_BOUNCY_UPSIDE_DOWN_LANDING;
+	wario_.state() = WST_BOUNCY_UPSIDE_DOWN_LANDING;
 	reset_jump();
 	animate(LAND_UPSIDE_DOWN, OAM2);
 }
@@ -178,10 +179,10 @@ void Bouncy::update_upside_down_landing()
 void Bouncy::enter_last_bounce()
 {
 	touch_states(TOUCH_PASS_THROUGH, 0x02);
-	set_pal(ADDR_WarioBouncyPal);
-	mem_.wario_state() = WST_BOUNCY_LAST_BOUNCE;
-	mem_.jump_vel_index() = 0;
-	mem_.jump_vel_table() = JUMP_VEL_NORMAL;
+	set_pal(rom::WARIO_BOUNCY_PAL);
+	wario_.state() = WST_BOUNCY_LAST_BOUNCE;
+	wario_.jump_vel_index() = 0;
+	wario_.jump_vel_table() = JUMP_VEL_NORMAL;
 	animate(TURN_UPRIGHT, OAM2);
 }
 
@@ -196,7 +197,7 @@ void Bouncy::update_last_bounce()
 	cap_walk(0x08, 0x04);
 	if (rising()) {
 		if (hit_ceiling(WST_BOUNCY_LAST_BOUNCE))
-			mem_.jump_vel_index() = FALLING_JUMP_VEL_INDEX;
+			wario_.jump_vel_index() = FALLING_JUMP_VEL_INDEX;
 	} else if (landed() && still_in(WST_BOUNCY_LAST_BOUNCE)) {
 		recover();
 	}

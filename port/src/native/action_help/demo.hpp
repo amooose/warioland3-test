@@ -7,23 +7,24 @@
 #include "../menu_object.hpp"
 #include "../title/title.hpp"
 #include "../routines.hpp"
+#include "../data/action_help/demo.hpp"
 
 namespace wl3::action_help {
 
 class Demo {
 public:
 	// (the main power-ups' demonstrations are in bank $7e)
-	explicit Demo(GB *gb, uint8_t code_bank = BANK_ActionHelp_Init)
+	explicit Demo(GB *gb, uint8_t code_bank = rom::ACTION_HELP_INIT_BANK)
 		: gb_(gb), mem_(gb, code_bank), routines_(gb, code_bank) {}
 
 protected:
 	MenuObject object(int n) const { return menu_object(gb_, n); }
 	MenuObject wario() const { return screen_object(gb_); }
 	MenuObject enemy() const { return object(4); }
-	uint8_t &wario_var() const { return mem_.action_help_wario_var(); }
-	uint8_t &timer() const { return mem_.timer(); }
+	uint8_t &wario_var() const { return action_help_.wario_var(); }
+	uint8_t &timer() const { return game_.timer(); }
 
-	void next_state() { ++mem_.action_help_state(); }
+	void next_state() { ++action_help_.state(); }
 	// by 1, or by 2 on odd frames
 	void dec_twice_odd(Byte value);
 	// one step of a jump: the next JumpVelTable_Normal entry
@@ -79,7 +80,7 @@ protected:
 	template <class F>
 	void finish(F restart)
 	{
-		uint8_t &level = mem_.power_up_level();
+		uint8_t &level = progress_.power_up_level();
 		if (has_bit(level, ACTION_HELP_LEVEL_CLEAR_F)) {
 			level = level & POWER_UP_MASK;
 			title::Title(gb_).return_from_action_help();
@@ -92,7 +93,7 @@ protected:
 		}
 		clear_dpad();
 		clear_buttons();
-		mem_.action_help_state() = 1;
+		action_help_.state() = 1;
 		restart();
 	}
 
@@ -112,23 +113,23 @@ protected:
 	// flashes a prompt (on obj, between two framesets) 4 times, then the
 	// next state
 	void flash(MenuObject obj, uint16_t off, uint16_t on);
-	void flash_b() { flash(object(3), ADDR_Frameset_1e6b6d, ADDR_Frameset_1e6b73); }
-	void flash_a() { flash(object(3), ADDR_Frameset_1e6b6d, ADDR_Frameset_1e6b70); }
-	void flash_ddown() { flash(object(2), ADDR_Frameset_1e6b76, ADDR_Frameset_1e6b7f); }
-	void flash_dup() { flash(object(2), ADDR_Frameset_1e6b76, ADDR_Frameset_1e6b79); }
+	void flash_b() { flash(object(3), frames::FLASH_B, frames::FLASH_B_2); }
+	void flash_a() { flash(object(3), frames::FLASH_B, frames::FLASH_A); }
+	void flash_ddown() { flash(object(2), frames::FLASH_DDOWN, frames::FLASH_DDOWN_2); }
+	void flash_dup() { flash(object(2), frames::FLASH_DDOWN, frames::FLASH_DUP); }
 
 	// the d-pad (object 2) and button (object 3) prompts
 	void dpad(uint16_t frameset) { object(2).set_frameset(frameset); }
 	void buttons(uint16_t frameset) { object(3).set_frameset(frameset); }
-	void clear_dpad() { dpad(ADDR_Frameset_1e6b76); }
-	void show_dright() { dpad(ADDR_Frameset_1e6b7c); }
-	void show_dleft() { dpad(ADDR_Frameset_1e6b82); }
-	void show_ddown() { dpad(ADDR_Frameset_1e6b7f); }
-	void show_dup() { dpad(ADDR_Frameset_1e6b79); }
-	void show_dright_and_ddown() { dpad(ADDR_Frameset_1e6ba8); }
-	void clear_buttons() { buttons(ADDR_Frameset_1e6b6d); }
-	void show_a() { buttons(ADDR_Frameset_1e6b70); }
-	void show_b() { buttons(ADDR_Frameset_1e6b73); }
+	void clear_dpad() { dpad(frames::FLASH_DDOWN); }
+	void show_dright() { dpad(frames::DRIGHT); }
+	void show_dleft() { dpad(frames::DLEFT); }
+	void show_ddown() { dpad(frames::FLASH_DDOWN_2); }
+	void show_dup() { dpad(frames::FLASH_DUP); }
+	void show_dright_and_ddown() { dpad(frames::DRIGHT_AND_DDOWN); }
+	void clear_buttons() { buttons(frames::FLASH_B); }
+	void show_a() { buttons(frames::FLASH_A); }
+	void show_b() { buttons(frames::FLASH_B_2); }
 
 	// Wario's looks: his frameset, and the graphics (a DMA) and OAM data it
 	// needs
@@ -147,36 +148,36 @@ protected:
 	void show_wario_ground_shake();
 	void show_wario_land();
 	void show_wario_swim();
-	void show_wario_swim_left() { wario_frameset(ADDR_Frameset_15554); }
+	void show_wario_swim_left() { wario_frameset(frames::WARIO_SWIM_LEFT); }
 	void show_wario_submerge();
 	void show_wario_underwater_thrust();
-	void show_wario_underwater_stopped() { wario_frameset(ADDR_Frameset_1556c); }
+	void show_wario_underwater_stopped() { wario_frameset(frames::WARIO_UNDERWATER_STOPPED); }
 	void show_wario_grab();
 	void show_wario_slow_grab();
 	void show_wario_begin_grab();
 	void show_wario_begin_throw();
 	void show_wario_bump();
 	void show_wario_slide();
-	void show_wario_grab_walk() { wario_frameset(ADDR_Frameset_14a0f); }
-	void show_wario_throw() { wario_frameset(ADDR_Frameset_1641e); }
+	void show_wario_grab_walk() { wario_frameset(frames::WARIO_GRAB_WALK); }
+	void show_wario_throw() { wario_frameset(frames::WARIO_THROW); }
 	void show_wario_charge_throw();
-	void show_wario_fully_charged_grab() { wario_frameset(ADDR_Frameset_16441); }
-	void show_wario_fully_charged_throw() { wario_frameset(ADDR_Frameset_16423); }
-	void show_wario_roll() { wario_frameset(ADDR_Frameset_166f7); }
+	void show_wario_fully_charged_grab() { wario_frameset(frames::WARIO_FULLY_CHARGED_GRAB); }
+	void show_wario_fully_charged_throw() { wario_frameset(frames::WARIO_FULLY_CHARGED_THROW); }
+	void show_wario_roll() { wario_frameset(frames::WARIO_ROLL); }
 
 	// the enemies and objects
 	void enemy_frameset(uint16_t frameset) { enemy().set_frameset(frameset); }
 	void show_paragoom_walk();
-	void show_paragoom_stun() { enemy_frameset(ADDR_Frameset_1e6f48); }
-	void show_paragoom_thrown() { enemy_frameset(ADDR_Frameset_1e6f3f); }
-	void show_futamogu_angry() { enemy_frameset(ADDR_Frameset_1e6f78); }
-	void show_futamogu_happy() { enemy_frameset(ADDR_Frameset_1e6f66); }
+	void show_paragoom_stun() { enemy_frameset(frames::PARAGOOM_STUN); }
+	void show_paragoom_thrown() { enemy_frameset(frames::PARAGOOM_THROWN); }
+	void show_futamogu_angry() { enemy_frameset(frames::FUTAMOGU_ANGRY); }
+	void show_futamogu_happy() { enemy_frameset(frames::FUTAMOGU_HAPPY); }
 	void show_count_richtertoff_idle();
-	void show_count_richtertoff_stun() { enemy_frameset(ADDR_Frameset_1e6f5e); }
-	void show_count_richtertoff_thrown() { enemy_frameset(ADDR_Frameset_1e6f55); }
+	void show_count_richtertoff_stun() { enemy_frameset(frames::COUNT_RICHTERTOFF_STUN); }
+	void show_count_richtertoff_thrown() { enemy_frameset(frames::COUNT_RICHTERTOFF_THROWN); }
 	void show_enemy_vanish(MenuObject obj); // a puff of smoke, from obj
 	void show_obj4_enemy_vanish() { show_enemy_vanish(enemy()); }
-	void show_single_solid_block() { enemy_frameset(ADDR_Frameset_1e6b67); }
+	void show_single_solid_block() { enemy_frameset(frames::SINGLE_SOLID_BLOCK); }
 	void show_vertical_block_pair();
 	void show_slide();
 	void show_overhead_pillar();
@@ -188,6 +189,13 @@ protected:
 
 	GB *gb_;
 	Memory mem_;
+	state::ActionHelp action_help_{gb_};
+	state::Animation animation_{gb_};
+	state::Game game_{gb_};
+	state::Progress progress_{gb_};
+	state::Screen screen_{gb_};
+	state::Sound sound_{gb_};
+	state::VBlank vblank_{gb_};
 	Display display_{gb_};
 	Routines routines_;
 };
@@ -494,7 +502,7 @@ private:
 // a level-clear case.
 class SpecialDemo : public Demo {
 public:
-	explicit SpecialDemo(GB *gb) : Demo(gb, BANK_ExecuteSpecialPowerUpActionHelp) {}
+	explicit SpecialDemo(GB *gb) : Demo(gb, rom::EXECUTE_SPECIAL_POWER_UP_ACTION_HELP_BANK) {}
 
 protected:
 	void load_wario_sprite_from_bank(); // LoadActionHelpWarioSprite_FromBank
@@ -507,30 +515,30 @@ protected:
 	void show_wario_jump2(); // ActionHelp2_ShowWarioJump
 	void show_wario_hang_stopped();
 	void show_wario_hang_rail_right();
-	void show_wario_hang_vertical() { wario_frameset(ADDR_Frameset_1fedd0); }
-	void show_wario_hang_horizontal() { wario_frameset(ADDR_Frameset_1fed7c); }
-	void show_wario_hang_owl_right() { wario_frameset(ADDR_Frameset_1fed91); }
-	void show_wario_owl_move_hang() { wario_frameset(ADDR_Frameset_1feda6); }
-	void show_wario_owl_move_hang_right() { wario_frameset(ADDR_Frameset_1fedbb); }
-	void show_wario_hang_drop() { wario_frameset(ADDR_Frameset_1fedfe); }
+	void show_wario_hang_vertical() { wario_frameset(frames::WARIO_HANG_VERTICAL); }
+	void show_wario_hang_horizontal() { wario_frameset(frames::WARIO_HANG_HORIZONTAL); }
+	void show_wario_hang_owl_right() { wario_frameset(frames::WARIO_HANG_OWL_RIGHT); }
+	void show_wario_owl_move_hang() { wario_frameset(frames::WARIO_OWL_MOVE_HANG); }
+	void show_wario_owl_move_hang_right() { wario_frameset(frames::WARIO_OWL_MOVE_HANG_RIGHT); }
+	void show_wario_hang_drop() { wario_frameset(frames::WARIO_HANG_DROP); }
 	void show_wario_bat_transform();
 	void show_wario_bat(uint16_t frameset); // ShowWarioBatRight, ShowWarioBatLeft
 	void show_wario_vampire_transform();
 	void show_owl_fly_up(); // the owl leaves, from above Wario
-	void show_rail_rotate_right() { enemy_frameset(ADDR_Frameset_1e6fcb); }
-	void show_rail_rotate_left() { enemy_frameset(ADDR_Frameset_1e6fc2); }
+	void show_rail_rotate_right() { enemy_frameset(frames::RAIL_ROTATE_RIGHT); }
+	void show_rail_rotate_left() { enemy_frameset(frames::RAIL_ROTATE_LEFT); }
 
 	// The end: back to the title screen, or again from the start.
 	template <class F>
 	void finish_special(F restart)
 	{
-		if (has_bit(mem_.power_up_level(), ACTION_HELP_TITLE_SCREEN_F)) {
+		if (has_bit(progress_.power_up_level(), ACTION_HELP_TITLE_SCREEN_F)) {
 			home::reset_after_demo(gb_);
 			return;
 		}
 		clear_dpad();
 		clear_buttons();
-		mem_.action_help_state() = 1;
+		action_help_.state() = 1;
 		restart();
 	}
 };

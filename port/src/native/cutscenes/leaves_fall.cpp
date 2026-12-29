@@ -1,5 +1,6 @@
 #include "cutscene.hpp"
 #include "loaders.hpp"
+#include "../data/cutscenes/leaves_fall.hpp"
 
 namespace wl3::cutscenes {
 
@@ -20,8 +21,8 @@ private:
 // InitCutscene1f, Func_9dc6a
 void LeavesFall::load()
 {
-	load_pals1(BANK_Pals_b8280, ADDR_Pals_b8280);
-	load_pals2(BANK_Pals_b8f00, ADDR_Pals_b8f00);
+	load_pals1(pals::LOAD.bank, pals::LOAD.addr);
+	load_pals2(pals::LOAD_2.bank, pals::LOAD_2.addr);
 	load_cutscenes7_5_gfx(gb_);
 	load_cutscene_bg_maps(gb_, 16);
 	set_bg_priority_on_top_rows_vram0(gb_);
@@ -32,7 +33,7 @@ void LeavesFall::load()
 
 void LeavesFall::play()
 {
-	switch (mem_.scene_step()) {
+	switch (map_.scene_step()) {
 	case 0:
 		wait(30);
 		break;
@@ -46,7 +47,7 @@ void LeavesFall::play()
 		++object(2).y();
 		uint8_t x = ++object(2).x();
 		if (x == 0x2e) {
-			play_sfx(mem_, SFX_11D);
+			play_sfx(gb_, SFX_11D);
 			break;
 		}
 		if (x == 0x4a)
@@ -68,7 +69,7 @@ void LeavesFall::play()
 	case 5: // .Func_9dce4
 		if (object(3).frame() != 0x0a)
 			break;
-		play_sfx(mem_, SFX_FAT_WALK);
+		play_sfx(gb_, SFX_FAT_WALK);
 		advance();
 		break;
 	case 6: // .Func_9dcf5
@@ -98,7 +99,7 @@ void LeavesFall::draw_scene()
 			uint8_t s = obj.state();
 			if (!s)
 				break;
-			animate(obj, frameset(ADDR_Func_9f423__framesets, s));
+			animate(obj, frameset(frames::DRAW_SCENE, s));
 			uint8_t now = obj.state();
 			if (now == 0x02) {
 				// .Func_9f45a
@@ -106,14 +107,14 @@ void LeavesFall::draw_scene()
 				uint8_t &foot = object(3).script_var();
 				if (frame == (foot ? 0x08 : 0x07)) {
 					foot = static_cast<uint8_t>(foot ^ 1);
-					play_sfx(mem_, SFX_FAT_WALK);
+					play_sfx(gb_, SFX_FAT_WALK);
 				}
 				if (next_state_when_done(obj, 0x03))
 					continue;
 			} else if (now == 0x03) {
 				loop_sound(object(3).script_var(), 0x1a, SFX_076); // .Func_9f483
 			}
-			draw(obj, ADDR_OAM_bdfa5);
+			draw(obj, sprites::DRAW_SCENE);
 			break;
 		}
 	}

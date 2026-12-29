@@ -6,12 +6,13 @@
 #pragma once
 
 #include "map_part.hpp"
+#include "../data/named.hpp"
 
 namespace wl3::overworld {
 
 class SceneCommon : public MapPart {
 public:
-	explicit SceneCommon(GB *gb) : MapPart(gb, BANK_ApplySceneWarioMovementRight) {}
+	explicit SceneCommon(GB *gb) : MapPart(gb, rom::APPLY_SCENE_WARIO_MOVEMENT_RIGHT_BANK) {}
 
 	uint8_t walk(bool right); // ApplySceneWarioMovementLeft / Right: x after the step
 	void clear_scene_ram(); // ClearGeneralSceneRAM

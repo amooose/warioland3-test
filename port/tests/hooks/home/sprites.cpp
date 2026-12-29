@@ -9,9 +9,9 @@ namespace wl3::home {
 
 void set_sprite_regs(GB *gb, const SpriteEnd &end)
 {
-	Memory mem(gb);
-	gb->cpu.b = mem.cur_sprite_y_coord();
-	gb->cpu.c = mem.cur_sprite_x_coord();
+	const wl3::state::Sprites sprites(gb);
+	gb->cpu.b = sprites.cur_sprite_y_coord();
+	gb->cpu.c = sprites.cur_sprite_x_coord();
 	SET_DE(gb, end.data);
 	SET_HL(gb, static_cast<uint16_t>((wVirtualOAM & 0xff00) | end.oam));
 	gb->cpu.a = end.full ? end.oam : 0x80;
@@ -47,9 +47,9 @@ void anim_regs(GB *gb, const AnimStep &s, uint16_t offset, uint16_t duration, ui
 
 void update_wario_animation_regs(GB *gb, int bank)
 {
-	Memory mem(gb);
-	gb->cpu.d = mem.wario_frameset_ptr().hi();
-	gb->cpu.e = mem.wario_frameset_ptr().lo();
+	const wl3::state::Wario wario(gb);
+	gb->cpu.d = wario.frameset_ptr().hi();
+	gb->cpu.e = wario.frameset_ptr().lo();
 	anim_regs(gb, update_wario_animation(gb, bank), wAnimationFrame, wFrameDuration, wFrameDuration, bank);
 }
 
@@ -67,9 +67,10 @@ PORT_EX(LoadSprite, 0, 0)
 // from, the flags of the visibility check)
 PORT_EX(DrawWario, 0, 0)
 {
+	const wl3::state::Wario wario(gb);
 	wl3::Memory mem(gb);
-	bool invisible = mem.transformation() == TRANSFORMATION_INVISIBLE_WARIO;
-	uint8_t bank = mem.rom_bank();
+	bool invisible = wario.transformation() == TRANSFORMATION_INVISIBLE_WARIO;
+	uint8_t bank = wl3::state::Game(gb).rom_bank();
 	SpriteEnd end;
 	if (draw_wario(gb, &end)) {
 		set_sprite_regs(gb, end);
@@ -79,10 +80,10 @@ PORT_EX(DrawWario, 0, 0)
 	}
 	if (invisible) {
 		SET_HL(gb, wInvisibleFrame);
-		gb->cpu.a = mem.invisible_frame() & 0xf2;
+		gb->cpu.a = wario.invisible_frame() & 0xf2;
 		gb->cpu.f = flags::cp(gb->cpu.a, 0xf0);
 	} else {
-		gb->cpu.a = mem.invisible_frame();
+		gb->cpu.a = wario.invisible_frame();
 		gb->cpu.f = flags::and_(gb->cpu.a);
 	}
 }
@@ -101,7 +102,7 @@ PORT_EX(UpdateObjAnim, 0, 0)
 		return;
 	}
 	uint8_t *obj = wl3::stored_struct(gb, -1, static_cast<uint16_t>(hl - 5), 6); // its frame on
-	AnimStep step = step_animation(gb, {REG_DE(gb), obj[0], obj[2], obj[3], mem.obj_anim_was_reset()});
+	AnimStep step = step_animation(gb, {REG_DE(gb), obj[0], obj[2], obj[3], wl3::state::ActionHelp(gb).obj_anim_was_reset()});
 	uint16_t offset = static_cast<uint16_t>(hl - 3), duration = static_cast<uint16_t>(hl - 2);
 	anim_regs(gb, step, offset, duration, duration, -1);
 }
@@ -116,21 +117,21 @@ PORT_EX(Func_e31, 0, 0)
 	uint16_t block = REG_HL(gb);
 	wl3::Memory mem(gb);
 	// the entry's first byte (not read back: the entry can overlap wc19e)
-	gb->cpu.b = static_cast<uint8_t>(((mem.block_ptr_bank() - 1) << 5) + (block >> 8));
+	gb->cpu.b = static_cast<uint8_t>(((wl3::state::Blocks(gb).block_ptr_bank() - 1) << 5) + (block >> 8));
 	uint8_t at = queue_block_update(gb, block);
 	uint16_t entry = static_cast<uint16_t>(wc18e + at);
 	gb->cpu.c = static_cast<uint8_t>(block);
 	gb->cpu.d = 0;
 	gb->cpu.e = at;
 	SET_HL(gb, static_cast<uint16_t>(entry + 1));
-	gb->cpu.a = mem.changed_blocks_end();
+	gb->cpu.a = wl3::state::VBlank(gb).changed_blocks_end();
 	gb->cpu.f = flags::and_(gb->cpu.a);
 }
 
 // Func_e31 for an object on screen
 PORT_EX(Func_e2b, 0, 0)
 {
-	uint8_t obj_flags = wl3::Memory(gb).cur_obj_flags();
+	uint8_t obj_flags = wl3::state::Object(gb).flags();
 	if (!(obj_flags & (1 << OBJFLAG_ON_SCREEN_F))) {
 		gb->cpu.a = obj_flags;
 		gb->cpu.f = flags::bit(gb->cpu.f, obj_flags, OBJFLAG_ON_SCREEN_F);
@@ -177,7 +178,7 @@ static void loaded_sprite_regs(GB *gb, uint8_t bank, uint8_t f, const SpriteEnd 
 PORT_EX(LoadGameOverSprite, 0, 0)
 {
 	uint16_t obj = REG_HL(gb);
-	uint8_t bank = wl3::Memory(gb).rom_bank();
+	uint8_t bank = wl3::state::Game(gb).rom_bank();
 	uint8_t f = x_add_flags(gb, obj);
 	loaded_sprite_regs(gb, bank, f, load_game_over_sprite(gb, wl3::Memory(gb).sprite(obj).oam()));
 }
@@ -185,7 +186,7 @@ PORT_EX(LoadGameOverSprite, 0, 0)
 PORT_EX(LoadCreditsMusicBoxSprite, 0, 0)
 {
 	uint16_t obj = REG_HL(gb);
-	uint8_t bank = wl3::Memory(gb).rom_bank();
+	uint8_t bank = wl3::state::Game(gb).rom_bank();
 	uint8_t f = x_add_flags(gb, obj);
 	loaded_sprite_regs(gb, bank, f, load_credits_music_box_sprite(gb, wl3::Memory(gb).sprite(obj).oam()));
 }

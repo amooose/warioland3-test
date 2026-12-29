@@ -2,15 +2,11 @@
 // and drops a spark, which runs along the floor towards Wario. See
 // object.hpp.
 #include "../object.hpp"
+#include "../../data/level/objects/electric_lamp.hpp"
 
 namespace wl3::level {
 
 namespace {
-
-constexpr uint16_t DISCHARGED = ADDR_ElectricLampFunc__Discharged;
-constexpr uint16_t CHARGING = ADDR_ElectricLampFunc__Charging;
-constexpr uint16_t GO_LEFT = ADDR_ElectricLampSparkFunc__GoLeft;
-constexpr uint16_t GO_RIGHT = ADDR_ElectricLampSparkFunc__GoRight;
 
 class ElectricLamp : public Object {
 public:
@@ -33,15 +29,15 @@ void ElectricLamp::init()
 	flags() = (flags() & ~OBJFLAG_INVISIBLE) | OBJFLAG_NO_COLLISION;
 	set_update(DISCHARGED);
 	substate() &= ~OBJSUBFLAG_UNINITIALISED;
-	set_frameset(ADDR_Frameset_68cc4);
+	set_frameset(frames::INIT);
 }
 
 void ElectricLamp::discharged()
 {
 	no_actions();
-	if (mem_.global_counter())
+	if (game_.global_counter())
 		return;
-	set_frameset(ADDR_Frameset_68ccd);
+	set_frameset(frames::DISCHARGED);
 	state_duration() = 30;
 	set_update(CHARGING);
 }
@@ -53,10 +49,10 @@ void ElectricLamp::charging()
 		play_sfx(SFX_06A);
 	if (!count_down())
 		return;
-	set_frameset(ADDR_Frameset_68cc4);
+	set_frameset(frames::INIT);
 	set_update(DISCHARGED);
 	play_sfx(SFX_06B);
-	create_object_here(ADDR_ObjParams_ElectricLampSpark);
+	create_object_here(rom::OBJ_PARAMS_ELECTRIC_LAMP_SPARK);
 }
 
 void ElectricLamp::pos_to_hram()
@@ -68,14 +64,14 @@ void ElectricLamp::pos_to_hram()
 void ElectricLamp::spark()
 {
 	flags() |= OBJFLAG_NO_COLLISION;
-	apply_y_movement(ADDR_Data_60040);
+	apply_y_movement(moves::SPARK);
 	pos_to_hram();
 	if (!landing_floor())
 		return;
 	stand_on_floor();
 	set_top(-6);
 	set_bottom(5);
-	set_frameset(ADDR_Frameset_68ca0);
+	set_frameset(frames::SPARK);
 	set_update(left_of_wario() ? GO_RIGHT : GO_LEFT);
 	play_sfx(SFX_06C);
 }
@@ -88,7 +84,7 @@ void ElectricLamp::spark_run(bool right)
 		pos_to_hram();
 		if (floor()) {
 			uint16_t y_pos = static_cast<uint16_t>(y() - 4);
-			mem_.pos_y() = y_pos;
+			blocks_state_.pos_y() = y_pos;
 			if (!solid())
 				return;
 		}

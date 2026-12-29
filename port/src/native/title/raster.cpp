@@ -18,7 +18,6 @@ namespace {
 void scroll_after(GB *gb, uint8_t ly, uint8_t scx, uint8_t scy)
 {
 	video::scroll_from(gb, ly + 1, scx, scy);
-	Memory mem(gb);
 	Display(gb).set_scroll(scx, scy);
 }
 
@@ -29,20 +28,21 @@ void scroll_after(GB *gb, uint8_t ly, uint8_t scx, uint8_t scy)
 // skipped
 bool pan_intro_background_layers(GB *gb)
 {
-	Memory mem(gb);
-	if (mem.restored_save_copies())
+	const state::Save save(gb);
+	if (save.restored_save_copies())
 		return false;
-	static const struct {
+	const state::Intro intro(gb);
+	const struct {
 		uint8_t ly;
-		Field scx;
+		uint8_t scx;
 	} layers[] = {
-		{0x5b, &GameState::intro_bgx_offset_far},    // after the sky
-		{0x63, &GameState::intro_bgx_offset_centre}, // the far layer
-		{0x73, &GameState::intro_bgx_offset_near},   // the centre layer
-		{0x83, &GameState::scx},                  // the near layer
+		{0x5b, intro.bgx_offset_far()},    // after the sky
+		{0x63, intro.bgx_offset_centre()}, // the far layer
+		{0x73, intro.bgx_offset_near()},   // the centre layer
+		{0x83, state::Screen(gb).scx()},                  // the near layer
 	};
 	for (const auto &layer : layers)
-		scroll_after(gb, layer.ly, mem[layer.scx], Display(gb).scroll_y());
+		scroll_after(gb, layer.ly, layer.scx, Display(gb).scroll_y());
 	return true;
 }
 
@@ -51,8 +51,8 @@ bool pan_intro_background_layers(GB *gb)
 // scroll before its add.
 bool adjust_japanese_time_attack_description_window(GB *gb, uint8_t *last)
 {
-	Memory mem(gb);
-	if (mem.language())
+	const state::Progress progress(gb);
+	if (progress.language())
 		return false;
 	uint8_t scy = 0;
 	static const uint8_t lines[] = {0x2f, 0x38, 0x41, 0x5a, 0x63, 0x6c};
@@ -77,12 +77,12 @@ public:
 	// hTransferVirtualOAM (a = wVirtualOAM's page).
 	void run()
 	{
-		if (mem_.clear_tiles_queued() & 0x80) {
+		if (game_.clear_tiles_queued() & 0x80) {
 			display_.use_vram(0);
 			constexpr uint16_t dest = v0BGMap0 + 14 * TILEMAP_WIDTH + 4; // debgcoord 4, 14
 			home::copy(gb_, ROM(gb_, TitleScreenBoxTilemap), dest, 12);
 			home::copy(gb_, ROM(gb_, TitleScreenBoxTilemap) + 12, dest + TILEMAP_WIDTH, 12);
-			mem_.clear_tiles_queued() &= 0x7f;
+			game_.clear_tiles_queued() &= 0x7f;
 		}
 		scroll();
 		transfer_sprites();

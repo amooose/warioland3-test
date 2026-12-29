@@ -18,12 +18,15 @@ protected:
 
 	void scroll()
 	{
-		display_.set_scroll(mem_.scx(), mem_.scy());
+		display_.set_scroll(state::Screen(gb_).scx(), state::Screen(gb_).scy());
 	}
 	void transfer_sprites() { home::transfer_sprites(gb_); }
 
 	GB *gb_;
 	Memory mem_;
+	state::Game game_{gb_};
+	state::Screen screen_{gb_};
+	state::VBlank vblank_{gb_};
 	Display display_{gb_};
 };
 

@@ -1,4 +1,5 @@
 #include "snowman.hpp"
+#include "../../data/named.hpp"
 
 namespace wl3::level::wario {
 
@@ -34,12 +35,12 @@ constexpr uint8_t COUNTED_DISTANCE = 0xf8;
 void Snowman::enter_start()
 {
 	play_sfx(SFX_047);
-	mem_.wario_state() = WST_SNOWMAN_START;
+	wario_.state() = WST_SNOWMAN_START;
 	stand_collision_box();
 	stop_everything();
-	mem_.jump_vel_index() = mem_.jump_vel_table() ? FALLING_JUMP_VEL_INDEX : 0;
+	wario_.jump_vel_index() = wario_.jump_vel_table() ? FALLING_JUMP_VEL_INDEX : 0;
 	home::update_level_music(gb_);
-	set_pal(ADDR_WarioSnowmanPal);
+	set_pal(rom::WARIO_SNOWMAN_PAL);
 	animate(LOOK, FREEZE);
 }
 
@@ -53,9 +54,9 @@ void Snowman::update_start()
 
 void Snowman::enter_standing()
 {
-	mem_.walk_vel_index() = 0;
-	mem_.wario_state() = WST_SNOWMAN_IDLE;
-	mem_.sfx_loop_counter() = 0;
+	wario_.walk_vel_index() = 0;
+	wario_.state() = WST_SNOWMAN_IDLE;
+	sound_.sfx_loop_counter() = 0;
 	animate(STAND_STILL, OAM2);
 }
 
@@ -73,10 +74,10 @@ void Snowman::update_standing()
 
 void Snowman::enter_walking()
 {
-	mem_.walk_vel_index() = 0;
-	mem_.wario_state() = WST_SNOWMAN_WALKING;
-	mem_.sfx_loop_counter() = 0;
-	mem_.jump_vel_index() = 0;
+	wario_.walk_vel_index() = 0;
+	wario_.state() = WST_SNOWMAN_WALKING;
+	sound_.sfx_loop_counter() = 0;
+	wario_.jump_vel_index() = 0;
 	animate(Animation(sets_off_right() ? WALK.right : WALK.left), OAM2);
 }
 
@@ -93,7 +94,7 @@ void Snowman::update_walking()
 		fall();
 		return;
 	}
-	if (!mem_.wario_slope_interaction())
+	if (!wario_.slope_interaction())
 		return;
 	update_pos_y();
 	become_snowball();
@@ -116,7 +117,7 @@ void Snowman::walk_by_input()
 
 void Snowman::enter_turning()
 {
-	mem_.wario_state() = WST_SNOWMAN_TURNING;
+	wario_.state() = WST_SNOWMAN_TURNING;
 	animate(TURN, OAM2);
 }
 
@@ -134,23 +135,23 @@ void Snowman::update_turning()
 void Snowman::jump()
 {
 	play_sfx(SFX_JUMP);
-	zero(mem_.jump_vel_index(), mem_.is_smash_attacking(), mem_.wario_state_counter());
-	mem_.jump_vel_table() = JUMP_VEL_KNOCK_BACK;
+	zero(wario_.jump_vel_index(), wario_.is_smash_attacking(), wario_.state_counter());
+	wario_.jump_vel_table() = JUMP_VEL_KNOCK_BACK;
 	enter_airborne(HOP);
 }
 
 void Snowman::fall()
 {
 	start_falling(JUMP_VEL_NORMAL);
-	mem_.is_smash_attacking() = TRUE;
-	mem_.wario_state_counter() = 1;
+	wario_.is_smash_attacking() = TRUE;
+	wario_.state_counter() = 1;
 	enter_airborne(DROP);
 }
 
 void Snowman::enter_airborne(Animation animation)
 {
-	mem_.wario_state() = WST_SNOWMAN_AIRBORNE;
-	mem_.wario_state_cycles() = 0;
+	wario_.state() = WST_SNOWMAN_AIRBORNE;
+	wario_.state_cycles() = 0;
 	animate(animation, OAM2);
 }
 
@@ -160,7 +161,7 @@ void Snowman::update_airborne()
 		return;
 	anim(OAM2);
 	if (first_animation_ended()) {
-		mem_.wario_state_counter() = 1;
+		wario_.state_counter() = 1;
 		animate(DROP, OAM2);
 	}
 	drop_heavily();
@@ -177,26 +178,26 @@ void Snowman::update_airborne()
 void Snowman::land()
 {
 	centre_collision();
-	if (mem_.wario_slope_interaction()) {
+	if (wario_.slope_interaction()) {
 		become_snowball();
 		return;
 	}
 	shake_ground(SFX_024);
-	mem_.wario_state() = WST_SNOWMAN_LANDING;
-	zero(mem_.jump_vel_table(), mem_.jump_vel_index(), mem_.is_smash_attacking(), mem_.wario_state_counter());
+	wario_.state() = WST_SNOWMAN_LANDING;
+	zero(wario_.jump_vel_table(), wario_.jump_vel_index(), wario_.is_smash_attacking(), wario_.state_counter());
 	animate(LAND, OAM2);
 }
 
 void Snowman::update_landing()
 {
 	anim(OAM2);
-	if (!mem_.ground_shake_counter())
+	if (!camera_.ground_shake_counter())
 		enter_standing();
 }
 
 void Snowman::enter_bumped()
 {
-	mem_.wario_state() = WST_SNOWMAN_BUMPED;
+	wario_.state() = WST_SNOWMAN_BUMPED;
 	reset_jump();
 	animate(BUMP, OAM2);
 }
@@ -213,17 +214,17 @@ void Snowman::update_bumped()
 // Down the slope
 void Snowman::become_snowball()
 {
-	mem_.transformation_progress() = SMALL;
-	mem_.wario_state_counter() = 0;
-	mem_.direction() = static_cast<uint8_t>((mem_.wario_slope_interaction() & 0x0f) - 1);
+	wario_.transformation_progress() = SMALL;
+	wario_.state_counter() = 0;
+	wario_.direction() = static_cast<uint8_t>((wario_.slope_interaction() & 0x0f) - 1);
 	animate(SNOWBALL_LOOK, ROLL_SMALL);
 	enter_rolling();
 }
 
 void Snowman::enter_rolling()
 {
-	mem_.wario_state() = WST_SNOWBALL_ROLLING;
-	zero(mem_.sfx_loop_counter(), mem_.jump_vel_table(), mem_.jump_vel_index(), mem_.is_smash_attacking());
+	wario_.state() = WST_SNOWBALL_ROLLING;
+	zero(sound_.sfx_loop_counter(), wario_.jump_vel_table(), wario_.jump_vel_index(), wario_.is_smash_attacking());
 }
 
 void Snowman::update_rolling()
@@ -234,8 +235,8 @@ void Snowman::update_rolling()
 	sfx_loop(12, SFX_ROLL);
 	anim(OAM2);
 	const uint8_t moved = walk_with_velocity(facing_right());
-	if (mem_.transformation_progress() < BIG && mem_.wario_state_counter() < COUNTED_DISTANCE)
-		mem_.wario_state_counter() += moved;
+	if (wario_.transformation_progress() < BIG && wario_.state_counter() < COUNTED_DISTANCE)
+		wario_.state_counter() += moved;
 	limit_roll();
 	if (against_wall()) {
 		enter_crash();
@@ -245,30 +246,30 @@ void Snowman::update_rolling()
 		update_pos_y();
 		return;
 	}
-	mem_.wario_state() = WST_SNOWBALL_AIRBORNE;
+	wario_.state() = WST_SNOWBALL_AIRBORNE;
 	start_falling(JUMP_VEL_HIGH_JUMP);
 }
 
 void Snowman::grow()
 {
-	const uint8_t size = mem_.transformation_progress();
-	const uint8_t distance = mem_.wario_state_counter();
+	const uint8_t size = wario_.transformation_progress();
+	const uint8_t distance = wario_.state_counter();
 	Animation animation = ROLL_MEDIUM;
 	if (size == BIG)
 		return;
 	if (size == MEDIUM) {
 		if (distance < BIG_DISTANCE)
 			return;
-		mem_.transformation_progress() = BIG;
-		mem_.animation_frame() += 2;
+		wario_.transformation_progress() = BIG;
+		wario_.animation_frame() += 2;
 		animation = ROLL_BIG;
 	} else {
 		if (distance < MEDIUM_DISTANCE)
 			return;
-		mem_.transformation_progress() = MEDIUM;
+		wario_.transformation_progress() = MEDIUM;
 	}
 	// on from the frame it's at
-	mem_.frame_duration() = 0;
+	wario_.frame_duration() = 0;
 	change_animation(animation);
 }
 
@@ -290,8 +291,8 @@ void Snowman::update_rolling_airborne()
 
 void Snowman::enter_crash()
 {
-	mem_.transformation_progress() = NO_SNOWBALL;
-	mem_.wario_state() = WST_SNOWBALL_CRASH;
+	wario_.transformation_progress() = NO_SNOWBALL;
+	wario_.state() = WST_SNOWBALL_CRASH;
 	flip_dir();
 	move_by_dir(2);
 	reset_state_counters();

@@ -25,9 +25,9 @@ public:
 		set_frameset(ADDR_Frameset_68a7b);
 		state_duration() = STEPPED_FRAMES;
 		substate() &= ~OBJSUBFLAG_UNINITIALISED;
-		mem_.cur_obj_coll_box_right() = 6;
-		mem_.cur_obj_coll_box_left() = static_cast<uint8_t>(-7);
-		mem_.cur_obj_coll_box_bottom() = static_cast<uint8_t>(-9);
+		object_.coll_box_right() = 6;
+		object_.coll_box_left() = static_cast<uint8_t>(-7);
+		object_.coll_box_bottom() = static_cast<uint8_t>(-9);
 	}
 	void wait() // until Wario has stood on it for a moment
 	{

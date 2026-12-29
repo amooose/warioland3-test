@@ -113,7 +113,7 @@ void ChargingBot::start_standing_fall()
 {
 	state() = OBJSTATE_STANDING_FALL;
 	var3() = 0;
-	Byte front = facing_right() ? mem_.cur_obj_coll_box_right() : mem_.cur_obj_coll_box_left();
+	Byte front = facing_right() ? object_.coll_box_right() : object_.coll_box_left();
 	if (front == (facing_right() ? WEAPON_RIGHT : WEAPON_LEFT)) {
 		front = facing_right() ? 5 : static_cast<uint8_t>(-6);
 		show(weapon_.put_away);

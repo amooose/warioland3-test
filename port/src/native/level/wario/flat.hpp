@@ -2,12 +2,13 @@
 #pragma once
 
 #include "transformed.hpp"
+#include "../../data/named.hpp"
 
 namespace wl3::level::wario {
 
 class Flat : Transformed {
 public:
-	explicit Flat(GB *gb) : Transformed(gb, BANK_UpdateWarioStates_Group3) {}
+	explicit Flat(GB *gb) : Transformed(gb, rom::UPDATE_WARIO_STATES_GROUP3_BANK) {}
 
 	void enter_squashed_down(); // under the object that hit him
 	void enter_standing();

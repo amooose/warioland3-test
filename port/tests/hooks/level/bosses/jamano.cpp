@@ -17,7 +17,7 @@ PORT_EX(Func_554bc, 0, ALL_REGISTERS)
 	if (gb->test.active && ((object & (OBJ_STRUCT_LENGTH - 1)) || gb->cpu.e != static_cast<uint8_t>(object + OBJ_FRAMESET_PTR + 1)))
 		gb->test.unrealistic = true;
 	const wl3::Memory mem(gb);
-	Jamano::hammer_frame(mem.doll_boy_hammer_range(), mem.object(object));
+	Jamano::hammer_frame(wl3::state::Bosses(gb).doll_boy_hammer_range(), wl3::state::Object(gb).at(object));
 }
 PORT_EX(Func_55407, 0, ALL_REGISTERS) { Jamano(gb).hammer_range(); }
 PORT_LOCAL_EX(Func_55407, Func_5548b, 0, ALL_REGISTERS) { Jamano(gb).find_jamano(); }

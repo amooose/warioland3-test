@@ -9,12 +9,13 @@ namespace flags = wl3::flags;
 
 PORT_EX(UpdateJoypad, 0, 0)
 {
+	const wl3::state::Input input(gb);
 	update_joypad(gb);
 	wl3::Memory mem(gb);
-	gb->cpu.c = mem.joypad_down();
+	gb->cpu.c = input.down();
 	gb->cpu.b = gb->cpu.c & 0xf0;
 	gb->cpu.a = JOYP_GET_NONE;
-	gb->cpu.f = static_cast<uint8_t>(FLAG_H | (mem.joypad_pressed() ? 0 : FLAG_Z)); // and c
+	gb->cpu.f = static_cast<uint8_t>(FLAG_H | (input.pressed() ? 0 : FLAG_Z)); // and c
 }
 
 // a and f are popped by pop_wram (the WRAM bank it read, the entry's flags)
@@ -123,7 +124,7 @@ PORT_EX(VBlank_TimeAttackDescription, 0, 0)
 PORT_EX(UpdateLevelMusic, 0, 0)
 {
 	wl3::Memory mem(gb);
-	uint8_t bank = mem.rom_bank();
+	uint8_t bank = wl3::state::Game(gb).rom_bank();
 	LevelMusic music = level_music(gb);
 	update_level_music(gb);
 	SET_HL(gb, static_cast<uint16_t>(music.id + 1));
@@ -163,10 +164,10 @@ PORT_EX(SetPerfectState, 0, 0)
 PORT_EX(SaveGameOrEnterPerfectScreen, 0, 0)
 {
 	wl3::Memory mem(gb);
-	SaveReason reason = save_reason(mem);
+	SaveReason reason = save_reason(gb);
 	uint8_t carry = gb->cpu.f & FLAG_C;
-	uint8_t transition = mem.transition_param();
-	uint8_t treasures = mem.num_collected_treasures().hi();
+	uint8_t transition = wl3::state::Game(gb).transition_param();
+	uint8_t treasures = wl3::state::Progress(gb).num_collected_treasures().hi();
 	save_game_or_enter_perfect_screen(gb);
 	if (reason == SaveReason::PERFECT) {
 		SET_HL(gb, wState);

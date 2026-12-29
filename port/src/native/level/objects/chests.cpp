@@ -1,13 +1,10 @@
 // The treasure chests and their treasures (chests.asm). See object.hpp.
 #include "../object.hpp"
+#include "../../data/level/objects/chests.hpp"
 
 namespace wl3::level {
 
 namespace {
-
-constexpr uint16_t CLOSED = ADDR_ChestFunc__Update;
-constexpr uint16_t DONE = ADDR_ChestFunc__Ret;
-constexpr uint16_t OPENING = ADDR_ChestFunc__Open;
 
 class Chest : public Object {
 public:
@@ -25,7 +22,7 @@ public:
 // none once its treasure's taken
 void Chest::chest(uint8_t treasure)
 {
-	if (mem_.key_and_treasure_flags() & treasure)
+	if (progress_.key_and_treasure_flags() & treasure)
 		flags() = 0; // DeinitChest
 	else
 		init();
@@ -36,16 +33,16 @@ void Chest::init()
 	flags() = (flags() & ~OBJFLAG_INVISIBLE) | OBJFLAG_NO_COLLISION;
 	set_update(CLOSED);
 	substate() = (substate() & ~OBJSUBFLAG_UNINITIALISED) | OBJSUBFLAG_UNK_4;
-	set_frameset(ADDR_Frameset_68000);
+	set_frameset(frames::INIT);
 	set_sides(-14, 13);
 }
 
 // until Wario opens it with the key
 void Chest::closed()
 {
-	if (state() != OBJSTATE_18 || mem_.auto_move_state())
+	if (state() != OBJSTATE_18 || wario_.auto_move_state())
 		return;
-	set_frameset(ADDR_Frameset_68003);
+	set_frameset(frames::CLOSED);
 	state_duration() = 86;
 	set_update(OPENING);
 }
@@ -57,16 +54,16 @@ void Chest::opening()
 		play_sfx(SFX_035);
 	if (!count_down())
 		return;
-	set_frameset(ADDR_Frameset_68060);
+	set_frameset(frames::OPENING);
 	set_update(DONE);
 	uint16_t params;
 	switch (interaction() & INTERACTION_MASK) {
-	case OBJ_INTERACTION_GREY_TREASURE: params = ADDR_ObjParams_GreyTreasure; break;
-	case OBJ_INTERACTION_RED_TREASURE: params = ADDR_ObjParams_RedTreasure; break;
-	case OBJ_INTERACTION_GREEN_TREASURE: params = ADDR_ObjParams_GreenTreasure; break;
-	default: params = ADDR_ObjParams_BlueTreasure; break;
+	case OBJ_INTERACTION_GREY_TREASURE: params = rom::OBJ_PARAMS_GREY_TREASURE; break;
+	case OBJ_INTERACTION_RED_TREASURE: params = rom::OBJ_PARAMS_RED_TREASURE; break;
+	case OBJ_INTERACTION_GREEN_TREASURE: params = rom::OBJ_PARAMS_GREEN_TREASURE; break;
+	default: params = rom::OBJ_PARAMS_BLUE_TREASURE; break;
 	}
-	play_music2(mem_, MUSIC_TREASURE_FANFARE);
+	play_music2(gb_, MUSIC_TREASURE_FANFARE);
 	create_object_at_offset(params);
 }
 

@@ -14,15 +14,17 @@ namespace {
 
 // hPos = Wario's position, x at the collision box's left or right edge, 3
 // pixels in
-void pos_at_box_edge(Memory mem, bool left)
+void pos_at_box_edge(GB *gb, bool left)
 {
-	uint16_t x = mem.wario_x();
+	const state::Wario wario(gb);
+	const state::Blocks blocks(gb);
+	uint16_t x = wario.x();
 	if (left)
-		x = static_cast<uint16_t>(x - static_cast<uint8_t>(-mem.collision_box_left() - 3));
+		x = static_cast<uint16_t>(x - static_cast<uint8_t>(-wario.collision_box_left() - 3));
 	else
-		x = static_cast<uint16_t>(x + static_cast<uint8_t>(mem.collision_box_right() - 3));
-	mem.pos_x() = x;
-	mem.pos_y() = mem.wario_y();
+		x = static_cast<uint16_t>(x + static_cast<uint8_t>(wario.collision_box_right() - 3));
+	blocks.pos_x() = x;
+	blocks.pos_y() = wario.y();
 }
 
 void block_below(GB *gb)
@@ -34,23 +36,24 @@ void block_below(GB *gb)
 
 bool is_on_slippery_ground(GB *gb)
 {
-	Memory mem(gb);
-	mem.is_on_slippery_ground() = 0;
-	pos_at_box_edge(mem, true);
+	const state::Wario wario(gb);
+	wario.is_on_slippery_ground() = 0;
+	pos_at_box_edge(gb, true);
 	block_below(gb);
-	if (mem.is_on_slippery_ground())
+	if (wario.is_on_slippery_ground())
 		return true;
-	pos_at_box_edge(mem, false);
+	pos_at_box_edge(gb, false);
 	block_below(gb);
-	return mem.is_on_slippery_ground() != 0;
+	return wario.is_on_slippery_ground() != 0;
 }
 
 void release_owl(GB *gb)
 {
-	Memory mem(gb);
+	const state::Blocks blocks(gb);
+	const state::Wario wario(gb);
 	// hPos = wWarioPos + (-$18, 0)
-	mem.pos_x() = mem.wario_x();
-	mem.pos_y() = static_cast<uint16_t>(mem.wario_y() - 0x18);
+	blocks.pos_x() = wario.x();
+	blocks.pos_y() = static_cast<uint16_t>(wario.y() - 0x18);
 	level::create_particle(gb, PARTICLE_OWL);
 }
 
