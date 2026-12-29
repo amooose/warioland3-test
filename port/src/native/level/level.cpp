@@ -10,6 +10,7 @@
 #include "../title/title.hpp"
 #include "../engine/states.hpp"
 #include "../data/named.hpp"
+#include "../../coop/coop.hpp"
 
 namespace wl3::level {
 
@@ -75,6 +76,8 @@ void LevelState::start()
 	home::clear_particles(gb_);
 	zero(screen_.scy(), screen_.scx());
 	display_.set_scroll(0, 0);
+	if (!resuming())
+		progress_.level() = coop::agree_on_level(gb_, progress_.level());
 	load_graphics();
 	RoomStart(gb_).from_level_start();
 	home::update_level_music(gb_);

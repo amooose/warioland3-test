@@ -23,14 +23,29 @@ void CurrentObject::update(ObjectSlot slot, Mode mode)
 		home::update_object_animation(gb_);
 	}
 	unload_off_screen();
+	place_on_screen(mode);
+	store(slot);
+}
 
+void CurrentObject::place_on_screen(Mode mode)
+{
 	screen_y() = static_cast<uint8_t>(y() + OAM_Y_OFS - screen_.scy());
 	screen_x() = static_cast<uint8_t>(x() + OAM_X_OFS - screen_.scx());
 	if (mode == IN_TEMPLE) {
 		screen_.scy() = static_cast<uint8_t>(battle_.scy_shake() + camera_.scy_shake());
 		screen_.scx() = battle_.shown_scx();
 	}
-	store(slot);
+}
+
+// Only where it is on this screen, for one the other player's game updates
+void CurrentObject::place(ObjectSlot slot, Mode mode)
+{
+	load(slot);
+	show_on_screen();
+	place_on_screen(mode);
+	slot.flags() = flags();
+	slot.screen_y() = screen_y();
+	slot.screen_x() = screen_x();
 }
 
 void CurrentObject::load(ObjectSlot slot)
@@ -170,7 +185,7 @@ bool in_view(uint16_t pos, uint16_t camera, uint8_t span, uint8_t before, uint8_
 
 } // namespace
 
-void CurrentObject::unload_off_screen()
+void CurrentObject::show_on_screen()
 {
 	const uint16_t at_y = y(), at_x = x();
 	const uint16_t camera_y = camera_.scy(), camera_x = camera_.scx();
@@ -180,7 +195,13 @@ void CurrentObject::unload_off_screen()
 		flags() |= OBJFLAG_ON_SCREEN;
 	else if (in_rows || !held_up)
 		flags() &= ~OBJFLAG_ON_SCREEN;
+}
 
+void CurrentObject::unload_off_screen()
+{
+	show_on_screen();
+	const uint16_t at_y = y(), at_x = x();
+	const uint16_t camera_y = camera_.scy(), camera_x = camera_.scx();
 	const bool in_level = !(at_x & 0x8000) && !(at_y & 0x8000);
 	if (in_level && in_view(at_y, camera_y, SCREEN_HEIGHT_PX, 92, 111, true)
 		&& in_view(at_x, camera_x, SCREEN_WIDTH_PX, 111, 111, true))

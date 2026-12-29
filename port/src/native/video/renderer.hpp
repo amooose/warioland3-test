@@ -8,6 +8,7 @@
 #pragma once
 
 #include "gb.h"
+#include "../../coop/coop.hpp"
 
 #include <array>
 #include <cstdint>
@@ -49,6 +50,7 @@ private:
 		int x, y;
 		uint8_t tile;
 		Attributes attributes;
+		bool second_colours;
 	};
 
 	struct Scroll {
@@ -58,7 +60,7 @@ private:
 	static constexpr int SPRITES = 40;
 	static constexpr int SPRITES_PER_LINE = 10;
 
-	static Palettes load_palettes(const uint8_t *data);
+	static Palettes load_palettes(const uint8_t *data, bool second_colours = false);
 
 	Scroll scroll_at(int line) const;
 	// a tile's row of 8 colours, leftmost first
@@ -66,6 +68,7 @@ private:
 	int background_tile(uint8_t tile) const; // its offset in video memory
 
 	void draw_map(int map, int map_x, int map_y, int from_x);
+	void draw_partner(int line); // the other player, behind the sprites
 	void draw_sprites(int line);
 	void draw_sprite(const Sprite &sprite, int line);
 
@@ -75,6 +78,9 @@ private:
 	bool window_on_;
 	int sprite_height_;
 	Palettes background_palettes_, sprite_palettes_;
+	Palettes second_palettes_; // the sprites', in the second player's colours
+	const coop::PlayerPicture *partner_;
+	Palettes partner_palettes_{};
 	std::array<Sprite, SPRITES> sprites_;
 
 	uint32_t *row_ = nullptr; // the line being drawn

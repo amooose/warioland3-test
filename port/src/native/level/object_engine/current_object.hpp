@@ -17,8 +17,11 @@ public:
 		FLOOR_TRANSITION, // new ones start, but none move
 	};
 	void update(ObjectSlot slot, Mode mode);
+	void place(ObjectSlot slot, Mode mode); // only on the screen: one the other player's game updates
 
 private:
+	void show_on_screen();
+	void place_on_screen(Mode mode);
 	void load(ObjectSlot slot);
 	void store(ObjectSlot slot);
 	void react();

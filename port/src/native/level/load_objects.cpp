@@ -2,6 +2,7 @@
 #include "load_objects.hpp"
 #include "../home/pals.hpp"
 #include "../data/named.hpp"
+#include "../../coop/coop.hpp"
 
 namespace wl3::level {
 
@@ -24,11 +25,14 @@ void ObjectLoader::spawn(uint8_t object, uint16_t block)
 	const int n = free_slot();
 	if (n < 0 || !(mem_[block] & BLOCK_HAS_OBJECT))
 		return;
+	const uint8_t spot_hi = static_cast<uint8_t>(((object_.map_bank() - 1) << 5) + (block >> 8));
+	if (coop::partner_has(spot_hi, static_cast<uint8_t>(block)))
+		return;
 	mem_[block] &= ~BLOCK_HAS_OBJECT;
 
 	ObjectSlot obj = object_.slot(n);
 	obj.map_spot_lo() = static_cast<uint8_t>(block);
-	obj.map_spot_hi() = static_cast<uint8_t>(((object_.map_bank() - 1) << 5) + (block >> 8));
+	obj.map_spot_hi() = spot_hi;
 	obj.y() = blocks_state_.pos_y();
 	obj.x().lo() = blocks_state_.pos_x().lo();
 	obj.x().hi() = x_screen;

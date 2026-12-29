@@ -118,6 +118,8 @@ public:
 	explicit operator bool() const { return base_ != 0; }
 	bool active() const { return flags() & OBJFLAG_ACTIVE; }
 	void clear() const { for (int i = 0; i < OBJ_STRUCT_LENGTH; i++) byte(i) = 0; }
+	int number() const { return (base_ - wObjects) / OBJ_STRUCT_LENGTH; } // of its slot
+	GB *gb() const { return gb_; }
 	uint8_t &field(int offset) const { return byte(offset); } // OBJ_*
 	// from's fields from the first to the last (OBJ_*)
 	void copy_from(const ObjectSlot &from, int first, int last) const

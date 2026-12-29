@@ -130,12 +130,20 @@ folder and start the game with the ROM.
 | Backspace / Right Shift | Select |
 | Tab (hold) | Fast forward |
 | F5 / F7 | Save / load state |
+| F8 | Playing together: go to the other player |
 | F11 | Fullscreen |
 | Esc | Quit |
 
 Game controllers are supported through SDL. The game saves to
 `warioland3.sav` next to the ROM (without one, next to the assets), in the same format as emulator saves. F5
 saves a snapshot of the exact moment to `warioland3.state`, and F7 loads it.
+
+## Playing together
+
+Two players can share one game over the network. One runs `host.bat`
+(`wl3 --host`, port 27015), the other `join.bat` (`wl3 --join ADDRESS`). Only
+play with people you trust. [docs/COOP.md](docs/COOP.md) says what's shared and
+how to reach each other.
 
 ## Recording
 
@@ -183,4 +191,5 @@ ctest --test-dir port/build -L quick -j6
 ```
 
 For every recording in `tests/inputs/`, this compares the game with the
-original frame by frame, playing from the ROM and from the assets.
+original frame by frame, playing from the ROM and from the assets. The `coop`
+test plays two games together.

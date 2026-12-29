@@ -15,6 +15,7 @@
 #include "overworld.hpp"
 #include "../home/system.hpp"
 #include "../data/overworld/map_walk.hpp"
+#include "../../coop/coop.hpp"
 
 namespace wl3::overworld {
 
@@ -700,7 +701,9 @@ void MapWalk::draw_wario()
 	if (!map_wario_.pose())
 		return;
 	home::update_ow_animation(gb_, OW_ANIMATION_BANK, map_wario_.object(), map_wario_.frameset());
+	const uint8_t first = state::Sprites(gb_).virtual_oam_byte_size();
 	home::load_ow_sprite_with_scroll(gb_, OW_ANIMATION_BANK, map_wario_.sprites(), map_wario_.object().oam());
+	coop::drew_map_wario(gb_, first);
 }
 
 } // namespace wl3::overworld

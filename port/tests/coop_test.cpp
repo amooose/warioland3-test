@@ -1,0 +1,277 @@
+// Two copies of the game played together (docs/COOP.md), in step, so that
+// they play the same way every time: what happens in one has to be so in the
+// other.
+//
+//   wl3_coop_test WL3 ROM INPUTS_DIR WORK_DIR
+#include "constants.h"
+#include "gb.h"
+#include "savestate.h"
+#include "syms.h"
+
+#include <cstdio>
+#include <cstdlib>
+#include <fstream>
+#include <functional>
+#include <future>
+#include <memory>
+#include <random>
+#include <sstream>
+#include <string>
+#include <vector>
+
+namespace {
+
+std::string wl3, rom, inputs, work;
+int failures = 0;
+
+void check(bool ok, const std::string &what)
+{
+	std::printf("%s: %s\n", ok ? "ok" : "FAILED", what.c_str());
+	failures += !ok;
+}
+
+// ---- A game's state ----
+
+class State {
+public:
+	explicit State(const std::string &name) : gb_(std::make_unique<GB>())
+	{
+		framebuffer_.resize(GB_SCREEN_W * GB_SCREEN_H);
+		gb_->ppu.framebuffer = framebuffer_.data();
+		check(savestate_load_file(gb_.get(), (work + "/" + name + ".state").c_str()), "the state " + name);
+	}
+	int byte(uint16_t addr, int bank = 1) const { return addr < 0xd000 ? gb_->wram[0][addr - 0xc000] : gb_->wram[bank][addr - 0xd000]; }
+	int state() const { return byte(wState); }
+	int sub_state() const { return byte(wSubState); }
+	int coins() const { return byte(wNumCoins) << 8 | byte(wNumCoins + 1); }
+	bool has_treasure(int treasure) const { return byte(static_cast<uint16_t>(wTreasuresCollected + treasure / 8), BANK_wTreasuresCollected) >> (treasure % 8) & 1; }
+	// the level's block at row and column (less whether its object's spawned)
+	int block(int row, int column) const { return gb_->sram[1 + row / 0x20][(row % 0x20) << 8 | column] & 0x7f; }
+	// the object that came from this block of the level, or -1
+	int object_from(int spot) const
+	{
+		for (int n = 0; n < NUM_OBJECTS; n++) {
+			const uint8_t *object = &gb_->wram[1][n * OBJ_STRUCT_LENGTH];
+			if (object[OBJ_FLAGS] & OBJFLAG_ACTIVE && (object[OBJ_UNK_02] << 8 | object[OBJ_UNK_01]) == spot)
+				return n;
+		}
+		return -1;
+	}
+	int object_x(int n) const { return gb_->wram[1][n * OBJ_STRUCT_LENGTH + OBJ_X_POS] | gb_->wram[1][n * OBJ_STRUCT_LENGTH + OBJ_X_POS + 1] << 8; }
+	int wario_x() const { return byte(wWarioXPos) << 8 | byte(wWarioXPos + 1); }
+	int blocks_unlike(const State &other) const
+	{
+		int count = 0;
+		for (int row = 0; row < 0x30; row++)
+			for (int column = 0; column < LEVEL_WIDTH; column++)
+				count += block(row, column) != other.block(row, column);
+		return count;
+	}
+
+private:
+	std::unique_ptr<GB> gb_;
+	std::vector<uint32_t> framebuffer_;
+};
+
+// ---- Running it ----
+
+constexpr int START = 1900; // the frame of the recording they start from
+constexpr int ENEMY_SPOT = 0xcc0e; // an enemy by the start
+
+std::string quoted(const std::string &path) { return "\"" + path + "\""; }
+
+bool run(const std::string &name, const std::string &options)
+{
+	std::string command = quoted(wl3) + " --rom " + quoted(rom) + " --headless " + options + " > " + quoted(work + "/" + name + ".txt") + " 2>&1";
+#ifdef _WIN32
+	command = "\"" + command + "\""; // (cmd takes the outer ones off)
+#endif
+	return std::system(command.c_str()) == 0;
+}
+
+struct Player {
+	std::string keys; // an input script's lines, by frames since the start
+	std::string options;
+	std::vector<int> saves = {};
+};
+
+// Both from START, the second player's frames counted from 0. The states
+// saved are NAME_host_N and NAME_guest_N, N counted from the start.
+bool play(const std::string &name, int port, int frames, int lag, const Player &host, const Player &guest)
+{
+	auto options = [&](const Player &player, const std::string &who, int from) {
+		const std::string script = work + "/" + name + "_" + who + ".input";
+		std::ofstream out(script);
+		std::istringstream lines(player.keys);
+		int at;
+		std::string rest;
+		while (lines >> at && std::getline(lines, rest))
+			out << at + from << rest << "\n";
+		out << "end " << from + frames + 1000 << "\n";
+		std::string all = "--coop-step " + std::to_string(lag) + " --input " + quoted(script) + player.options;
+		for (int save : player.saves)
+			all += " --save-state " + quoted(std::to_string(save + from) + ":" + work + "/" + name + "_" + who + "_" + std::to_string(save) + ".state");
+		return all;
+	};
+	const std::string host_options = options(host, "host", START) + " --load-state " + quoted(work + "/start.state")
+		+ " --host " + std::to_string(port) + " --frames " + std::to_string(frames);
+	const std::string guest_options = options(guest, "guest", 0) + " --join 127.0.0.1:" + std::to_string(port)
+		+ " --frames " + std::to_string(frames);
+	auto other = std::async(std::launch::async, [&] { return run(name + "_host", host_options); });
+	const bool ok = run(name + "_guest", guest_options);
+	return other.get() && ok;
+}
+
+std::string poke(int frame, const std::string &what) { return " --poke " + std::to_string(frame) + ":" + what; }
+
+std::string press_a(int from, int to)
+{
+	std::string keys;
+	for (int at = from; at < to; at += 70)
+		keys += std::to_string(at) + " 5 a\n";
+	return keys;
+}
+
+// Nothing reported but the co-op's status
+bool quiet(const std::string &name)
+{
+	std::ifstream in(work + "/" + name + ".txt");
+	std::string line;
+	while (std::getline(in, line))
+		if (line.find("shouldn't get here") != std::string::npos)
+			return false;
+	return true;
+}
+
+// ---- The tests ----
+
+// The second player plays on as in the recording: breaks blocks, takes a
+// coin, beats an enemy
+void test_world()
+{
+	std::ifstream in(inputs + "/n1_full_clear.input");
+	std::string line, keys;
+	while (std::getline(in, line)) {
+		int at, length;
+		char buttons[64];
+		if (std::sscanf(line.c_str(), "%d %d %63s", &at, &length, buttons) == 3 && at >= START)
+			keys += std::to_string(at - START + 1) + " " + std::to_string(length) + " " + buttons + "\n";
+	}
+	check(play("world", 27201, 4300, 0, {"", "", {100, 900, 4200}}, {keys, "", {100, 900, 4200}}), "world: both ran");
+	const State start("start");
+	{
+		const State host("world_host_100"), guest("world_guest_100");
+		const int a = host.object_from(ENEMY_SPOT), b = guest.object_from(ENEMY_SPOT);
+		check(a >= 0 && b >= 0 && std::abs(host.object_x(a) - guest.object_x(b)) <= 2, "world: the enemy's in the same place");
+	}
+	{
+		const State host("world_host_900"), guest("world_guest_900");
+		check(host.object_from(ENEMY_SPOT) < 0 && guest.object_from(ENEMY_SPOT) < 0, "world: the beaten enemy's gone from both");
+		check(guest.blocks_unlike(start) >= 3, "world: the second player's broken blocks");
+		check(host.blocks_unlike(guest) == 0, "world: and they're broken for both");
+	}
+	const State host("world_host_4200"), guest("world_guest_4200");
+	check(guest.coins() > start.coins(), "world: the second player's taken a coin");
+	check(host.coins() == guest.coins(), "world: and it's both players'");
+	check(host.blocks_unlike(guest) == 0 && guest.blocks_unlike(start) >= 10, "world: more blocks, in other rooms");
+	check(quiet("world_host") && quiet("world_guest"), "world: nothing went wrong");
+}
+
+const std::string FINISH = "wLevelEndScreen=1", TREASURE = "wKeyAndTreasureFlags=0x10", LEAVE = "wLevelEndScreen=5";
+
+void test_treasure()
+{
+	check(play("treasure", 27202, 900, 0, {press_a(300, 900), poke(START + 50, TREASURE) + poke(START + 50, FINISH), {60, 840}},
+		      {press_a(300, 900), "", {60, 840}}), "treasure: both ran");
+	for (const std::string who : {"host", "guest"}) {
+		check(State("treasure_" + who + "_60").state() == ST_CLEAR, "treasure: the level's ended for the " + who);
+		const State after("treasure_" + who + "_840");
+		check(after.state() == ST_OVERWORLD, "treasure: back on the map, the " + who);
+	}
+	const State start("start"), host("treasure_host_840"), guest("treasure_guest_840");
+	int found = 0, same = 0;
+	for (int treasure = 1; treasure < NUM_TREASURES; treasure++) {
+		found += host.has_treasure(treasure) && !start.has_treasure(treasure);
+		same += host.has_treasure(treasure) == guest.has_treasure(treasure);
+	}
+	check(found == 1 && same == NUM_TREASURES - 1, "treasure: both have it");
+}
+
+// The second player leaves and comes back, while the host breaks blocks;
+// then leaves for the map, where the host's treasure opens a level
+void test_coming_and_going()
+{
+	const std::string breaks = "100 30 left\n140 60 right\n150 5 b\n250 5 b\n";
+	std::string again;
+	for (int at = 150; at < 1500; at += 90)
+		again += std::to_string(at) + " 5 a\n";
+	auto back = std::async(std::launch::async, [&] {
+		return play("back", 27203, 1000, 0, {breaks, "", {900}}, {again, poke(50, LEAVE), {300, 900}});
+	});
+	const bool ok = play("map", 27204, 1500, 0, {press_a(1000, 1500), poke(START + 800, TREASURE) + poke(START + 800, FINISH), {700}},
+		{press_a(150, 480), poke(50, LEAVE), {700, 1450}});
+	check(back.get() && ok, "coming and going: all ran");
+	{
+		const State start("start"), away("back_guest_300"), host("back_host_900"), guest("back_guest_900");
+		check(away.state() != ST_LEVEL && guest.state() == ST_LEVEL, "coming back: the second player left and is back");
+		check(host.blocks_unlike(start) >= 2 && host.blocks_unlike(guest) == 0, "coming back: the level's as the host has it");
+		const int a = host.object_from(ENEMY_SPOT), b = guest.object_from(ENEMY_SPOT);
+		check(a >= 0 && b >= 0 && std::abs(host.object_x(a) - guest.object_x(b)) <= 2, "coming back: and its enemy");
+	}
+	const State before("map_guest_700"), after("map_guest_1450");
+	check(before.state() == ST_OVERWORLD && after.state() == ST_OVERWORLD, "on the map: the second player's there");
+	int found = 0;
+	for (int treasure = 1; treasure < NUM_TREASURES; treasure++)
+		found += after.has_treasure(treasure) && !before.has_treasure(treasure);
+	check(found == 1, "on the map: the host's treasure is there too");
+	check(after.byte(wLastTransitionParam, 2) && after.byte(wLastTransitionParam, 2) < NUM_TREASURES, "on the map: and what it opens was shown");
+}
+
+// Anything they press, over a slow network; at the end the second player
+// goes to the host
+void test_lag(int port, unsigned seed)
+{
+	const std::string name = "lag" + std::to_string(seed);
+	std::mt19937 random(seed);
+	auto keys = [&] {
+		static const char *const BUTTONS[] = {"left", "right", "left+a", "right+a", "right+b", "left+b", "a", "b", "down", "up", "down+a"};
+		std::string all;
+		for (int at = 20; at < 3000;) {
+			const int length = 4 + static_cast<int>(random() % 46);
+			all += std::to_string(at) + " " + std::to_string(length) + " " + BUTTONS[random() % 11] + "\n";
+			at += length + static_cast<int>(random() % 6);
+		}
+		return all;
+	};
+	const std::string host_keys = keys(), guest_keys = keys();
+	check(play(name, port, 3400, 6, {host_keys, "", {3390}}, {guest_keys, " --go-at 3200", {3390}}), name + ": both ran");
+	const State host(name + "_host_3390"), guest(name + "_guest_3390");
+	check(host.coins() == guest.coins(), name + ": as many coins");
+	check(host.state() == ST_LEVEL && guest.state() == ST_LEVEL && host.byte(wLevelRoomID) == guest.byte(wLevelRoomID)
+		&& std::abs(host.wario_x() - guest.wario_x()) < 0x40, name + ": together again");
+	check(host.blocks_unlike(guest) == 0, name + ": in the same level");
+	check(quiet(name + "_host") && quiet(name + "_guest"), name + ": nothing went wrong");
+}
+
+} // namespace
+
+int main(int argc, char **argv)
+{
+	if (argc != 5) {
+		std::fprintf(stderr, "usage: %s WL3 ROM INPUTS_DIR WORK_DIR\n", argv[0]);
+		return 2;
+	}
+	wl3 = argv[1];
+	rom = argv[2];
+	inputs = argv[3];
+	work = argv[4];
+	check(run("start", "--game --input " + quoted(inputs + "/n1_full_clear.input") + " --frames " + std::to_string(START + 10)
+		  + " --save-state " + quoted(std::to_string(START) + ":" + work + "/start.state")), "a level to play in");
+	test_world();
+	test_treasure();
+	test_coming_and_going();
+	test_lag(27205, 1);
+	test_lag(27206, 2);
+	std::printf("%d failed\n", failures);
+	return failures != 0;
+}

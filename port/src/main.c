@@ -1,5 +1,6 @@
 // Wario Land 3 PC port: SDL2 frontend and command line.
 #include "assets.h"
+#include "coop/coop.h"
 #include "game.h"
 #include "gb.h"
 #include "input.h"
@@ -36,6 +37,8 @@ typedef struct {
 	uint16_t watch[16]; // RAM addresses printed every frame
 	const char *watch_names[16];
 	int nwatch;
+	const char *pokes[64]; // --poke's
+	int npokes;
 	FILE *wav;
 	uint32_t wav_frames;
 	int stop_frame; // stop at this frame (0: run until quit)
@@ -58,6 +61,10 @@ typedef struct {
 	// frontend asks for them and the main loop does them when it's safe.
 	const char *pending_save;
 	const char *pending_load;
+
+	char title[256];
+	int go_frames[8]; // --go-at's
+	int ngo_frames;
 
 	SDL_Window *window;
 	SDL_Renderer *renderer;
@@ -126,7 +133,11 @@ static void handle_events(Frontend *fe)
 				fe->pending_save = fe->state_path;
 				break;
 			case SDLK_F7:
-				fe->pending_load = fe->state_path;
+				if (!coop_active()) // the other player's game would be another
+					fe->pending_load = fe->state_path;
+				break;
+			case SDLK_F8:
+				coop_go_to_partner();
 				break;
 			case SDLK_F11: {
 				Uint32 fs = SDL_GetWindowFlags(fe->window) & SDL_WINDOW_FULLSCREEN_DESKTOP;
@@ -207,6 +218,7 @@ static void shutdown(Frontend *fe, GB *gb)
 	}
 	if (fe->frames_since_sram_write >= 0 && fe->sav_path)
 		gb_save_sram(gb, fe->sav_path);
+	coop_stop();
 	if (!fe->headless)
 		SDL_Quit();
 	exit(0);
@@ -262,6 +274,39 @@ static void do_pending(Frontend *fe, GB *gb)
 	}
 }
 
+#if WL3_INTERPRETER
+// --poke N:LABEL=VALUE: a byte of the game's memory changed at frame N
+static bool poke(GB *gb, const char *spec, bool only_check)
+{
+	int frame, bank;
+	unsigned value;
+	char label[128];
+	uint16_t addr;
+	if (sscanf(spec, "%d:%127[^=]=%i", &frame, label, (int *)&value) != 3 || !sym_lookup(label, &bank, &addr))
+		return false;
+	if (only_check || frame != (int)gb->frame_count)
+		return true;
+	if (addr >= 0xd000 && addr < 0xe000)
+		gb->wram[bank][addr - 0xd000] = (uint8_t)value;
+	else
+		gb_write(gb, addr, (uint8_t)value);
+	return true;
+}
+#endif
+
+static void show_coop_status(Frontend *fe)
+{
+	char title[256];
+	snprintf(title, sizeof(title), "Wario Land 3 - %s", coop_status());
+	if (!strcmp(title, fe->title))
+		return;
+	strcpy(fe->title, title);
+	if (fe->window)
+		SDL_SetWindowTitle(fe->window, title);
+	printf("%s\n", coop_status());
+	fflush(stdout);
+}
+
 // Between two frames of the game, where states are saved and loaded
 static void on_loop(GB *gb)
 {
@@ -269,6 +314,17 @@ static void on_loop(GB *gb)
 	do_pending(fe, gb);
 	if (fe->quit)
 		shutdown(fe, gb);
+#if WL3_INTERPRETER
+	for (int i = 0; i < fe->npokes; i++)
+		poke(gb, fe->pokes[i], false);
+#endif
+	if (coop_active()) {
+		for (int i = 0; i < fe->ngo_frames; i++)
+			if (fe->go_frames[i] == (int)gb->frame_count)
+				coop_go_to_partner();
+		coop_frame(gb);
+		show_coop_status(fe);
+	}
 #if WL3_INTERPRETER
 	if (!game_can_play(gb)) // a loaded one's: on the CPU until it can
 		longjmp(*(jmp_buf *)gb->reset_unwind, 1);
@@ -405,6 +461,10 @@ static void usage(const char *argv0)
 		"  --load-state PATH     start from a save state\n"
 		"  --save-state N:PATH   save a state at frame N (repeatable)\n"
 		"\n"
+		"  --host [PORT]         let another player join your game (default port 27015)\n"
+		"  --join ADDRESS[:PORT] join another player's game; it's saved in a file of\n"
+		"                        its own, not over yours\n"
+		"\n"
 		"  --headless            no window or audio\n"
 		"  --frames N            stop after running N frames\n"
 		"  --screenshot N:PATH   write a PNG of frame N (repeatable)\n"
@@ -424,13 +484,18 @@ static void usage(const char *argv0)
 		"  --trace               print CPU state every frame\n"
 		"  --break LABEL         print recent instructions whenever LABEL is reached\n"
 		"  --watch LABEL         print the byte at LABEL every frame (repeatable)\n"
+		"  --poke N:LABEL=VALUE  change the byte at LABEL at frame N (repeatable)\n"
 #endif
+		"  --coop-step LAG       with --host or --join: each game waits for the other's\n"
+		"                        every frame, or the one LAG frames before, so that\n"
+		"                        it's always the same (for tests)\n"
+		"  --go-at N             go to the other player at frame N, as with F8\n"
 		"\n"
 		"Frame numbers count from power-on, and carry on from a loaded state.\n"
 		"\n"
 		"keys: arrows, X = A, Z = B, Enter = Start, Backspace = Select,\n"
 		"      Tab = fast forward, F5 = save state, F7 = load state,\n"
-		"      F11 = fullscreen, Esc = quit\n",
+		"      F8 = go to the other player, F11 = fullscreen, Esc = quit\n",
 		argv0);
 }
 
@@ -555,9 +620,11 @@ int main(int argc, char **argv)
 	const char *rom_path = NULL, *assets_path = NULL;
 	const char *sav_path = NULL, *input_path = NULL, *load_state = NULL;
 	int scale = 4, run_frames = 0;
+	int host_port = 0;
+	const char *join_address = NULL;
 #if WL3_INTERPRETER
 	const char *break_sym = NULL;
-	bool force_original = false, force_game = false;
+	static bool force_original = false, force_game = false; // (kept over reset's jump)
 	const char *trace_write_path = NULL, *trace_check_path = NULL;
 #endif
 	static Frontend fe;
@@ -578,6 +645,14 @@ int main(int argc, char **argv)
 		else if (!strcmp(a, "--load-state") && next) load_state = argv[++i];
 		else if (!strcmp(a, "--frames") && next) run_frames = atoi(argv[++i]);
 		else if (!strcmp(a, "--headless")) fe.headless = true;
+		else if (!strcmp(a, "--host")) {
+			host_port = COOP_DEFAULT_PORT;
+			if (next && next[0] >= '0' && next[0] <= '9')
+				host_port = atoi(argv[++i]);
+		}
+		else if (!strcmp(a, "--join") && next) join_address = argv[++i];
+		else if (!strcmp(a, "--coop-step") && next) coop_play_in_step(atoi(argv[++i]));
+		else if (!strcmp(a, "--go-at") && next && fe.ngo_frames < 8) fe.go_frames[fe.ngo_frames++] = atoi(argv[++i]);
 #if WL3_INTERPRETER
 		else if (!strcmp(a, "--game") || !strcmp(a, "--hooks")) force_game = true;
 		else if (!strcmp(a, "--original") || !strcmp(a, "--no-hooks")) force_original = true;
@@ -585,6 +660,7 @@ int main(int argc, char **argv)
 		else if (!strcmp(a, "--trace-write") && next) trace_write_path = argv[++i];
 		else if (!strcmp(a, "--trace-check") && next) trace_check_path = argv[++i];
 		else if (!strcmp(a, "--trace")) fe.trace = true;
+		else if (!strcmp(a, "--poke") && next && fe.npokes < 64) fe.pokes[fe.npokes++] = argv[++i];
 		else if (!strcmp(a, "--break") && next) break_sym = argv[++i];
 		else if (!strcmp(a, "--watch") && next && fe.nwatch < 16) fe.watch_names[fe.nwatch++] = argv[++i];
 #else
@@ -629,6 +705,12 @@ int main(int argc, char **argv)
 		}
 		cpu_set_breakpoint(bank, addr);
 	}
+	for (int i = 0; i < fe.npokes; i++) {
+		if (!poke(&gb, fe.pokes[i], true)) {
+			fprintf(stderr, "can't do --poke %s (N:LABEL=VALUE)\n", fe.pokes[i]);
+			return 1;
+		}
+	}
 	for (int i = 0; i < fe.nwatch; i++) {
 		int bank;
 		if (!sym_lookup(fe.watch_names[i], &bank, &fe.watch[i])) {
@@ -642,7 +724,9 @@ int main(int argc, char **argv)
 	// therefore use the original's code and timing: then a recording stays
 	// valid whatever changes in the game, and replays exactly in the
 	// traces (which always use that timing).
-	const bool original = force_original || ((fe.record_path || input_path) && !force_game);
+	// (Two play together only in the game's own code.)
+	const bool original = !host_port && !join_address
+		&& (force_original || ((fe.record_path || input_path) && !force_game));
 #else
 	// (a recording made here replays the same way elsewhere with --game)
 	const bool original = false;
@@ -675,7 +759,7 @@ int main(int argc, char **argv)
 
 	// Headless runs are tests and tools: they leave the player's save alone
 	// unless asked otherwise.
-	fe.sav_path = sav_path ? sav_path : (fe.headless ? NULL : player_file(rom_path, assets_path, ".sav"));
+	fe.sav_path = sav_path ? sav_path : (fe.headless ? NULL : player_file(rom_path, assets_path, join_address ? ".coop.sav" : ".sav"));
 	if (fe.sav_path)
 		gb_load_sram(&gb, fe.sav_path);
 	fe.frames_since_sram_write = -1;
@@ -689,6 +773,19 @@ int main(int argc, char **argv)
 		fe.stop_frame = input_end(&fe.script);
 	if (fe.record_path)
 		start_recording(&fe, &gb);
+
+	if (host_port && join_address) {
+		fprintf(stderr, "a game is either hosted or joined\n");
+		return 1;
+	}
+	if (host_port && !coop_host(host_port)) {
+		fprintf(stderr, "can't host a game on port %d: is another one running?\n", host_port);
+		return 1;
+	}
+	if (join_address && !coop_join(join_address)) {
+		fprintf(stderr, "%s isn't an address to join (ADDRESS or ADDRESS:PORT)\n", join_address);
+		return 1;
+	}
 
 	if (!fe.headless && !frontend_init(&fe, scale))
 		return 1;

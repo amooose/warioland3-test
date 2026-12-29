@@ -3,7 +3,8 @@
 Where the PC port stands and how to carry on. [PORTING.md](PORTING.md) is
 how the game's code is written and checked, [ROADMAP.md](ROADMAP.md) what
 could come next, [ASM_BUGS.md](ASM_BUGS.md) the original's bugs that are
-kept, and [HISTORY.md](HISTORY.md) the long log of how it got here.
+kept, [COOP.md](COOP.md) how two play together, and
+[HISTORY.md](HISTORY.md) the long log of how it got here.
 
 ## The project
 
@@ -13,6 +14,8 @@ classes, checked against the original at each step.
 
 - **`port/src/native`** is the game: a class for each part (below). It has
   no CPU, registers, hooks or bank switches.
+- **`port/src/coop`** lets two copies of the game be played together over
+  the network: [COOP.md](COOP.md).
 - **`port/src/assets`** is its data: pictures, maps, text and tables in
   files, extracted once from the player's own ROM.
 - **`port/src/*.c`** is the machine it runs on: video memory and timing
@@ -100,7 +103,8 @@ minutes). For each recording in tests/inputs:
 
 And `object_updates` (the game has every update function the original gives
 an object), `assets` (extracted and loaded, the assets are what the ROM has),
-`game_build` (builds the game alone and compares its pictures) and
+`game_build` (builds the game alone and compares its pictures), `coop`
+(two games played together, in step, have to agree) and
 `generated_*` (the committed copies in generated/ are current).
 
 The routines aren't checked one by one any more, so **what no recording
@@ -130,6 +134,9 @@ frame that differs and the bytes, by label.
 
 ## Known gaps
 
+- **Co-op** is tested by two copies on one PC: the first level, treasures,
+  the map, a few bosses and random play over a delayed connection. It hasn't
+  been played by two people from start to end, or over a real slow network.
 - **Not in any recording:** Perfect, the GB incompatible notice, the
   Japanese time attack text, the epilogue's last steps, and most
   transformations in full. Their routines were last checked, by the fuzzer,

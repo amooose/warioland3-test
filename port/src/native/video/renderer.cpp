@@ -1,6 +1,7 @@
 #include "renderer.hpp"
 
 #include "constants.h"
+#include "../../coop/coop.hpp"
 
 namespace wl3::video {
 
@@ -29,16 +30,19 @@ FrameRenderer::FrameRenderer(const GB *gb)
 	: gb_(gb), lcdc_(io(gb, rLCDC)), window_x_(io(gb, rWX) - WX_OFS), window_y_(io(gb, rWY)),
 	  window_on_((lcdc_ & LCDC_WIN_ON) && window_x_ < GB_SCREEN_W),
 	  sprite_height_((lcdc_ & LCDC_OBJ_16) ? 16 : 8),
-	  background_palettes_(load_palettes(gb->bg_pal)), sprite_palettes_(load_palettes(gb->obj_pal))
+	  background_palettes_(load_palettes(gb->bg_pal)), sprite_palettes_(load_palettes(gb->obj_pal)),
+	  second_palettes_(load_palettes(gb->obj_pal, true)), partner_(coop::partner_picture(gb))
 {
+	if (partner_)
+		partner_palettes_ = load_palettes(partner_->palettes.data(), coop::partner_is_second());
 	for (int i = 0; i < SPRITES; i++) {
 		const uint8_t *oam = &gb->oam[i * 4];
-		sprites_[i] = {oam[1] - 8, oam[0] - 16, oam[2], {oam[3]}};
+		sprites_[i] = {oam[1] - 8, oam[0] - 16, oam[2], {oam[3]}, coop::in_second_colours(gb, i)};
 	}
 }
 
 // RGB555 to ARGB8888
-FrameRenderer::Palettes FrameRenderer::load_palettes(const uint8_t *data)
+FrameRenderer::Palettes FrameRenderer::load_palettes(const uint8_t *data, bool second_colours)
 {
 	auto widen = [](unsigned c) { return static_cast<uint32_t>(c << 3 | c >> 2); };
 	Palettes palettes;
@@ -46,6 +50,8 @@ FrameRenderer::Palettes FrameRenderer::load_palettes(const uint8_t *data)
 		for (auto &colour : palette) {
 			unsigned rgb = data[0] | data[1] << 8;
 			data += 2;
+			if (second_colours)
+				rgb = coop::second_colour(static_cast<uint16_t>(rgb));
 			colour = 0xff000000u | widen(rgb & 0x1f) << 16 | widen(rgb >> 5 & 0x1f) << 8 | widen(rgb >> 10 & 0x1f);
 		}
 	}
@@ -62,8 +68,11 @@ void FrameRenderer::draw(uint32_t *out)
 		draw_map(background_map, scroll.x, (line + scroll.y) & 0xff, 0);
 		if (window_on_ && line >= window_y_)
 			draw_map(window_map, 0, line - window_y_, window_x_);
-		if (lcdc_ & LCDC_OBJ_ON)
-			draw_sprites(line);
+		if (!(lcdc_ & LCDC_OBJ_ON))
+			continue;
+		if (partner_)
+			draw_partner(line);
+		draw_sprites(line);
 	}
 }
 
@@ -117,6 +126,28 @@ void FrameRenderer::draw_map(int map, int map_x, int map_y, int from_x)
 	}
 }
 
+void FrameRenderer::draw_partner(int line)
+{
+	// (the first in front, as with the sprites)
+	for (auto part = partner_->tiles.rbegin(); part != partner_->tiles.rend(); ++part) {
+		const int row = line - part->y;
+		if (row < 0 || row >= 8)
+			continue;
+		const uint8_t *planes = &(*part->tile)[static_cast<size_t>(row * 2)];
+		const Attributes attributes{part->attributes};
+		for (int i = 0; i < 8; i++) {
+			const int at = part->x + i;
+			const int colour = (planes[0] >> (7 - i) & 1) | (planes[1] >> (7 - i) & 1) << 1;
+			if (!colour || at < 0 || at >= GB_SCREEN_W)
+				continue;
+			const Backdrop &behind = backdrop_[at];
+			if ((lcdc_ & LCDC_BG_ON) && behind.colour && (attributes.priority() || behind.priority))
+				continue;
+			row_[at] = partner_palettes_[attributes.palette()][colour];
+		}
+	}
+}
+
 // The first ten sprites on the line, the first in front
 void FrameRenderer::draw_sprites(int line)
 {
@@ -137,7 +168,7 @@ void FrameRenderer::draw_sprite(const Sprite &sprite, int line)
 		row = sprite_height_ - 1 - row;
 	const int tile = sprite_height_ == 16 ? sprite.tile & 0xfe : sprite.tile;
 	const auto colours = tile_row(sprite.attributes.bank(), tile * TILE_BYTES, row, sprite.attributes.flip_x());
-	const auto &palette = sprite_palettes_[sprite.attributes.palette()];
+	const auto &palette = (sprite.second_colours ? second_palettes_ : sprite_palettes_)[sprite.attributes.palette()];
 	const bool background_can_cover = lcdc_ & LCDC_BG_ON;
 	for (int i = 0; i < 8; i++) {
 		const int at = sprite.x + i;

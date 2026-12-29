@@ -2,6 +2,7 @@
 // objects updated and drawn, and thrown ones hitting the others.
 #include "../frame.hpp"
 #include "current_object.hpp"
+#include "../../../coop/coop.hpp"
 
 namespace wl3::level {
 
@@ -11,6 +12,7 @@ void init_objects(GB *gb, bool level_start)
 {
 	const state::Object object(gb);
 	const state::Bosses bosses(gb);
+	coop::objects_cleared(gb);
 	for (int n = 0; n < NUM_OBJECTS; n++)
 		object.slot(n).clear();
 	for (int n = 0; n < (wObjDataPointersEnd - wObjDataPointers) / 2; n++)
@@ -83,7 +85,8 @@ void hit_with_thrown_object(GB *gb)
 	const state::Object object_state(gb);
 	const state::Wario wario(gb);
 	const ObjectSlot thrown = object_state.find([](ObjectSlot object) {
-		return (object.flags() & (OBJFLAG_ACTIVE | OBJFLAG_GRABBED)) == (OBJFLAG_ACTIVE | OBJFLAG_GRABBED);
+		return (object.flags() & (OBJFLAG_ACTIVE | OBJFLAG_GRABBED)) == (OBJFLAG_ACTIVE | OBJFLAG_GRABBED)
+			&& !coop::is_partners(object.gb(), object.number());
 	});
 	if (!thrown)
 		return;
@@ -142,8 +145,12 @@ void update_objects(GB *gb)
 	if (mode != CurrentObject::FLOOR_TRANSITION)
 		hit_with_thrown_object(gb);
 	for (int n = 0; n < NUM_OBJECTS; n++)
-		if (object.slot(n).active())
-			CurrentObject(gb).update(object.slot(n), mode);
+		if (object.slot(n).active()) {
+			if (coop::is_partners(gb, n)) // their game's updated it
+				CurrentObject(gb).place(object.slot(n), mode);
+			else
+				CurrentObject(gb).update(object.slot(n), mode);
+		}
 }
 
 void draw_objects_no_priority(GB *gb) { draw_objects(gb, true); }

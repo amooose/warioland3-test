@@ -3,6 +3,7 @@
 #include "map_loader.hpp"
 #include "assets/store.hpp"
 #include "../data/named.hpp"
+#include "../../coop/coop.hpp"
 
 namespace wl3::level {
 
@@ -81,6 +82,7 @@ void MapLoader::load()
 	point_to(bank, maps.word(3));
 	if (!resuming())
 		load_object_map();
+	coop::level_loaded(gb_);
 }
 
 void MapLoader::restore_objects()
@@ -89,7 +91,7 @@ void MapLoader::restore_objects()
 	if (!maps.addr())
 		return;
 	point_to(maps[2], maps.word());
-	if (!resuming())
+	if (!resuming() && !coop::keep_objects(gb_))
 		decompress(BLOCK_HAS_OBJECT, 0, LEVEL_WIDTH, [](Byte at, uint8_t value) { at |= value; });
 }
 

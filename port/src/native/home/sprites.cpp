@@ -3,6 +3,7 @@
 
 #include "memory.hpp"
 #include "../data/home/sprites.hpp"
+#include "../../coop/coop.hpp"
 
 namespace wl3::home {
 
@@ -28,7 +29,7 @@ SpriteEnd load_sprite(GB *gb, RomPtr table)
 	}
 }
 
-bool draw_wario(GB *gb, SpriteEnd *end)
+static bool draw_wario_sprite(GB *gb, SpriteEnd *end)
 {
 	const state::Wario wario(gb);
 	const state::Game game(gb);
@@ -51,6 +52,14 @@ bool draw_wario(GB *gb, SpriteEnd *end)
 	if (end)
 		*end = sprite;
 	return true;
+}
+
+bool draw_wario(GB *gb, SpriteEnd *end)
+{
+	const uint8_t first = state::Sprites(gb).virtual_oam_byte_size();
+	const bool drawn = draw_wario_sprite(gb, end);
+	coop::drew_wario(gb, first);
+	return drawn;
 }
 
 AnimStep step_animation(GB *gb, const Animation &at, uint8_t bank)

@@ -104,7 +104,8 @@ else()
 endif()
 
 # The game (src/native)
-file(GLOB_RECURSE GAME_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/native/*.cpp)
+file(GLOB_RECURSE GAME_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/native/*.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/coop/*.cpp) # and playing it together
 
 # What the ROM's data is, for the assets' files (src/assets/catalog.hpp)
 if(WL3_BUILD_ROM)
@@ -156,6 +157,9 @@ if(TARGET SDL2::SDL2main)
 	target_link_libraries(wl3 PRIVATE SDL2::SDL2main)
 endif()
 target_link_libraries(wl3 PRIVATE SDL2::SDL2)
+if(WIN32)
+	target_link_libraries(wl3 PRIVATE ws2_32) # the co-op's network
+endif()
 if(WL3_BUILD_ROM)
 	add_dependencies(wl3 rom)
 endif()
@@ -233,6 +237,22 @@ foreach(input ${TEST_INPUTS})
 	set_tests_properties(trace_${name} PROPERTIES FIXTURES_SETUP trace_${name})
 	set_tests_properties(trace_${name} assets_${name} PROPERTIES LABELS quick)
 endforeach()
+
+# Two games played together over this computer's own network, in step.
+if(ROM AND WL3_INTERPRETER)
+	add_executable(wl3_coop_test tests/coop_test.cpp src/savestate.c)
+	target_include_directories(wl3_coop_test PRIVATE src ${DISASM_GEN_DIR} ${GEN_DIR})
+	target_compile_definitions(wl3_coop_test PRIVATE WL3_INTERPRETER=1)
+	if(WL3_BUILD_ROM)
+		add_dependencies(wl3_coop_test rom)
+	endif()
+	find_package(Threads REQUIRED)
+	target_link_libraries(wl3_coop_test PRIVATE Threads::Threads)
+	set(COOP_TEST_DIR ${CMAKE_CURRENT_BINARY_DIR}/coop)
+	file(MAKE_DIRECTORY ${COOP_TEST_DIR})
+	add_test(NAME coop COMMAND wl3_coop_test $<TARGET_FILE:wl3> ${ROM} ${CMAKE_CURRENT_SOURCE_DIR}/tests/inputs ${COOP_TEST_DIR})
+	set_tests_properties(coop PROPERTIES LABELS quick PROCESSORS 2)
+endif()
 
 # The game build, without the interpreter (what players run): the tests above
 # all run the development build.
