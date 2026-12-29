@@ -30,6 +30,9 @@ way, and until then both play on alone.
   network, let `wl3.exe` through the firewall when Windows asks. Over the
   internet, the host's router has to forward the port to the host's computer,
   or both use a VPN that joins their networks.
+- **iTunes.** Apple's service for iPhones uses port 27015 inside the
+  computer, on 127.0.0.1. Hosting works beside it, but to join from the same
+  computer, use its network address (`host.bat` lists it), not 127.0.0.1.
 - **Only play with people you trust.** What's sent isn't encrypted, there's no
   password, and the game that joins loads the other's whole state: the game
   isn't made to withstand someone who sends it harmful data. Don't leave the

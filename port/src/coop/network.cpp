@@ -203,9 +203,9 @@ std::unique_ptr<Listener> Listener::on(int port)
 	const Handle s = socket(AF_INET, SOCK_STREAM, 0);
 	if (s == NONE)
 		return nullptr;
-#ifdef _WIN32
-	set_option(s, SOL_SOCKET, SO_EXCLUSIVEADDRUSE);
-#else
+	// (On Windows the port isn't asked for alone: Apple's service for iPhones
+	// has 127.0.0.1:27015, which is no trouble. Another host is still refused.)
+#ifndef _WIN32
 	set_option(s, SOL_SOCKET, SO_REUSEADDR);
 #endif
 	dont_wait(s);
