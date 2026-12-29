@@ -1580,8 +1580,8 @@ The traces, which compare whole frames, stay.
 
 Before they went, `--fuzz-aim` was added for the code the ordinary fuzz never
 reached, and it, and a search for functions nothing calls, found bugs in play
-that every test had passed. The versions from a01ce933 (the first) and
-a4d1a1e5 (the second), `faithful-native` included, have them:
+that every test had passed. `faithful-native` has the first (since a01ce933)
+and the last, but not the second, which came with a4d1a1e5:
 
 - Wolfenboss's attacks to the right never appeared.
 - An object whose update function has no entry in ObjectUpdates stops. Ten had
