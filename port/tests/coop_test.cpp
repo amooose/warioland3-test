@@ -58,6 +58,27 @@ public:
 		return -1;
 	}
 	int object_x(int n) const { return gb_->wram[1][n * OBJ_STRUCT_LENGTH + OBJ_X_POS] | gb_->wram[1][n * OBJ_STRUCT_LENGTH + OBJ_X_POS + 1] << 8; }
+	// makes that object a key on the ground, so far to Wario's left
+	void make_key(int n, int distance)
+	{
+		uint8_t *object = &gb_->wram[1][n * OBJ_STRUCT_LENGTH];
+		const int x = wario_x() - distance;
+		object[OBJ_X_POS] = static_cast<uint8_t>(x);
+		object[OBJ_X_POS + 1] = static_cast<uint8_t>(x >> 8);
+		object[OBJ_Y_POS] = static_cast<uint8_t>(byte(wWarioYPos + 1));
+		object[OBJ_Y_POS + 1] = static_cast<uint8_t>(byte(wWarioYPos));
+		object[OBJ_ID] = GREY_KEY_O;
+		object[OBJ_INTERACTION_TYPE] = OBJ_INTERACTION_GREY_KEY;
+		object[OBJ_COLLBOX_TOP] = static_cast<uint8_t>(-24);
+		object[OBJ_OAM_PTR] = ADDR_OAM_18c000 & 0xff;
+		object[OBJ_OAM_PTR + 1] = ADDR_OAM_18c000 >> 8;
+		object[OBJ_SUBSTATE] |= OBJSUBFLAG_UNINITIALISED;
+		object[OBJ_STATE] = OBJSTATE_00;
+		object[OBJ_ACTION] = OBJACTION_NONE;
+		object[OBJ_UPDATE_FUNCTION] = ADDR_KeyFunc & 0xff;
+		object[OBJ_UPDATE_FUNCTION + 1] = ADDR_KeyFunc >> 8;
+	}
+	bool save(const std::string &name) const { return savestate_save_file(gb_.get(), (work + "/" + name + ".state").c_str()); }
 	int wario_x() const { return byte(wWarioXPos) << 8 | byte(wWarioXPos + 1); }
 	int blocks_unlike(const State &other) const
 	{
@@ -95,6 +116,8 @@ struct Player {
 	std::vector<int> saves = {};
 };
 
+std::string start_state = "start"; // the host's
+
 // Both from START, the second player's frames counted from 0. The states
 // saved are NAME_host_N and NAME_guest_N, N counted from the start.
 bool play(const std::string &name, int port, int frames, int lag, const Player &host, const Player &guest)
@@ -113,7 +136,7 @@ bool play(const std::string &name, int port, int frames, int lag, const Player &
 			all += " --save-state " + quoted(std::to_string(save + from) + ":" + work + "/" + name + "_" + who + "_" + std::to_string(save) + ".state");
 		return all;
 	};
-	const std::string host_options = options(host, "host", START) + " --load-state " + quoted(work + "/start.state")
+	const std::string host_options = options(host, "host", START) + " --load-state " + quoted(work + "/" + start_state + ".state")
 		+ " --host " + std::to_string(port) + " --frames " + std::to_string(frames);
 	const std::string guest_options = options(guest, "guest", 0) + " --join 127.0.0.1:" + std::to_string(port)
 		+ " --frames " + std::to_string(frames);
@@ -197,6 +220,39 @@ void test_treasure()
 	check(found == 1 && same == NUM_TREASURES - 1, "treasure: both have it");
 }
 
+// Whoever takes a key stops for a moment, while the other plays on. (There's
+// none by the start, so the enemy's made one.)
+void test_key()
+{
+	State made("start");
+	const int key = made.object_from(ENEMY_SPOT);
+	check(key >= 0, "key: an object to make one of");
+	if (key < 0)
+		return;
+	made.make_key(key, 0x28);
+	check(made.save("key"), "key: made");
+	start_state = "key";
+	const std::string walk = "30 40 left\n";
+	const std::vector<int> saves = {20, 100, 230, 400};
+	auto hosts = std::async(std::launch::async, [&] { return play("key1", 27207, 420, 0, {walk, "", saves}, {"", "", saves}); });
+	auto guests = std::async(std::launch::async, [&] { return play("key2", 27208, 420, 3, {"", "", saves}, {walk, "", saves}); });
+	const bool ok = play("key3", 27209, 420, 0, {walk, "", saves}, {walk, "", saves}); // both at once
+	check(hosts.get() && guests.get() && ok, "key: all ran");
+	start_state = "start";
+	for (const std::string name : {"key1", "key2", "key3"}) {
+		for (const std::string who : {"_host_", "_guest_"}) {
+			check(State(name + who + "20").object_from(ENEMY_SPOT) >= 0, name + who + ": it's there");
+			for (const std::string when : {"230", "400"}) {
+				const State after(name + who + when);
+				check(after.object_from(ENEMY_SPOT) < 0 && after.state() == ST_LEVEL, name + who + when + ": it's gone, and the game's going on");
+				check(after.byte(wKeyAndTreasureFlags) & 1 << GREY_KEY_F, name + who + when + ": they have it");
+			}
+		}
+	}
+	check(State("key1_host_100").state() == ST_COLLECT_KEY && State("key2_guest_100").state() == ST_COLLECT_KEY, "key: they stop for it");
+	check(State("key1_guest_100").state() == ST_LEVEL && State("key2_host_100").state() == ST_LEVEL, "key: the other doesn't");
+}
+
 // The second player leaves and comes back, while the host breaks blocks;
 // then leaves for the map, where the host's treasure opens a level
 void test_coming_and_going()
@@ -269,6 +325,7 @@ int main(int argc, char **argv)
 		  + " --save-state " + quoted(std::to_string(START) + ":" + work + "/start.state")), "a level to play in");
 	test_world();
 	test_treasure();
+	test_key();
 	test_coming_and_going();
 	test_lag(27205, 1);
 	test_lag(27206, 2);

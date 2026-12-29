@@ -92,7 +92,9 @@ always works at once for the player who hits, whatever the delay.
 What the partner's using at that moment isn't taken away: a touch is sent to
 them to carry out. An object that leaves its owner's reach is released, and
 the partner's copy, if there is one, carries on. When one player pauses, goes
-elsewhere or is silent for a second, the other's game takes over everything.
+elsewhere or is silent for a second, the other's game takes over everything,
+except what they've just taken: a key stops the game of whoever takes it for a
+moment, and is theirs until it's gone.
 
 ### Joining
 

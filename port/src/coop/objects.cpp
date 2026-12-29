@@ -37,6 +37,10 @@ bool is_unspawned(GB *gb, uint16_t spot)
 	return at >= 0 && LevelMap(gb)[at] & 0x80;
 }
 
+// A key, a coin and so on that's been taken, and goes the next time its
+// owner's game updates it. (A key stops that game for a moment first.)
+bool is_taken(uint8_t action) { return action == OBJACTION_07; }
+
 // What a game works out for itself: where it is on its own screen
 bool is_local(int field)
 {
@@ -349,7 +353,7 @@ void Objects::put(GB *gb, int n, const Theirs &object)
 	const uint16_t x = now.x(), y = now.y();
 	for (int i = 0; i < OBJ_STRUCT_LENGTH; i++)
 		now.field(i) = object.fields[i];
-	if (now.action() && !(now.action() & 0x80))
+	if (now.action() && !(now.action() & 0x80) && !is_taken(now.action()))
 		now.action() = OBJACTION_NONE; // for its owner's game: here it can be touched
 	if (here.used && !here.mine && here.stood_on) {
 		const int dx = static_cast<int16_t>(now.x() - x), dy = static_cast<int16_t>(now.y() - y);
@@ -387,7 +391,7 @@ void Objects::apply(GB *gb, bool in_room, bool playing)
 		Tracked &object = tracked_[n];
 		if (!object.used || object.mine)
 			continue;
-		if (!in_room || !playing) {
+		if (!in_room || (!playing && !is_taken(object.fields[OBJ_ACTION]))) {
 			take(gb, object);
 			object.held = 0;
 		} else if (object.missing > MISSING_FRAMES) {
