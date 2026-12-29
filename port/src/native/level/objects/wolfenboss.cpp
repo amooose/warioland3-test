@@ -325,7 +325,7 @@ void Wolfenboss::main()
 			--state_duration();
 			bool igaguri = next == 1;
 			if (facing_right())
-				SET_BC(gb_, igaguri ? ADDR_ObjParams_IgaguriRight : ADDR_ObjParams_MagicSpiralRight);
+				create_object_at_offset(igaguri ? ADDR_ObjParams_IgaguriRight : ADDR_ObjParams_MagicSpiralRight);
 			else
 				create_object_at_offset(igaguri ? ADDR_ObjParams_IgaguriLeft : ADDR_ObjParams_MagicSpiralLeft);
 			return;

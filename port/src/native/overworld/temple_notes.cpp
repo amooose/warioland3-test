@@ -63,7 +63,7 @@ constexpr PrologueObject PROLOGUE_OBJECTS[6] = {
 	{wd152, wSceneObj5, false, {IDLE, AT_869, PATH_8DE, AT_889, PATH_925, AT_87B, PATH_897, AGAIN}},
 	{wd153, wSceneObj8, true, {IDLE, AT_869, PATH_8DE, AT_890, PATH_925, AT_882, PATH_897, AGAIN}},
 	{wd154, wSceneObj9, false, {IDLE, AT_889, PATH_925, AT_87B, PATH_897, AT_869, PATH_8DE, AGAIN}},
-	{wd155, wSceneObj10, true, {IDLE, AT_890, PATH_925, AT_882, PATH_897, AT_869, PATH_8DE, AGAIN}},
+	{wd155, wSceneObj10, true, {IDLE, AT_890, PATH_925, AT_869, PATH_8DE, AT_882, PATH_897, AGAIN}},
 };
 constexpr uint8_t PROLOGUE_OBJ_STATE = 0x29;
 

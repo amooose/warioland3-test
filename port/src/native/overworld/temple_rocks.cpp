@@ -25,7 +25,7 @@ enum Action : uint8_t {
 	RESET,
 };
 
-constexpr uint8_t SMALL_ROCK_STATE = 0x09; // below TEMPLE_ROCK_SIZE_LARGE
+constexpr uint8_t ROCK_STATE = 0x09; // and the larger ones' after it
 
 // temple_rock_fall: rock, its scene object, whether it can be large, its
 // two x coords (by rDIV's bit 3) and the y it falls to
@@ -239,17 +239,16 @@ void TempleRocks::spawn(uint16_t obj, uint8_t y, uint8_t seed, uint8_t x1, uint8
 	mem_[static_cast<uint16_t>(obj + 1)] = (seed & (1 << 3)) ? x2 : x1;
 }
 
-// SetTempleRockSize_WithLarge / _WithoutLarge: the object's state by the
-// rock's size, plus 0 to 2 (or 0 to 1) from the seed
+// SetTempleRockSize_WithLarge / _WithoutLarge: the object's state, which for
+// a large rock is up to 2 (or 1) further on, by the seed
 void TempleRocks::set_size(uint16_t rock, uint16_t obj, uint8_t seed, bool can_be_large)
 {
-	uint8_t size = mem_[static_cast<uint16_t>(rock + ROCK_SIZE)];
-	uint8_t state = SMALL_ROCK_STATE;
-	if (size >= TEMPLE_ROCK_SIZE_LARGE) {
+	uint8_t state = ROCK_STATE;
+	if (mem_[static_cast<uint16_t>(rock + ROCK_SIZE)] >= TEMPLE_ROCK_SIZE_LARGE) {
 		uint8_t extra = can_be_large ? static_cast<uint8_t>(seed & 3) : static_cast<uint8_t>(seed & 1);
 		if (extra == 3)
 			extra = 2;
-		state = static_cast<uint8_t>(size + extra);
+		state += extra;
 	}
 	home::set_scene_obj_state(gb_, static_cast<uint16_t>(obj + SCENE_OBJ_STATE), state);
 }

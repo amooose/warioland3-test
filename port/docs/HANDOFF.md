@@ -25,6 +25,14 @@ scripting and expansion on top. The approach:
 
 ## Current state
 
+Fixed after tag `faithful-native` (2026-12-28), found on `claude/modernise`:
+Wolfenboss's attacks to the right never appeared, the temple's large rocks had
+other objects' pictures, and the sixth of the prologue's objects went round
+its steps in the wrong order. The tests had passed all three: the last two
+show only with many more fuzz variants (60,000), Wolfenboss's only with his
+attack state set up by hand. A PASS with asm cover marked `*` says nothing
+about what wasn't reached.
+
 - **Faithful version (2026-11-10): tag `faithful-native`** on branch
   `claude/cleanup`. Every routine is native C++ checked against the asm
   (registers, flags and memory where its contract says so), and in play
