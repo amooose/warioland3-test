@@ -300,7 +300,7 @@ void Wolfenboss::main()
 			--state_duration();
 			bool igaguri = next == 1;
 			if (facing_right())
-				SET_BC(gb_, igaguri ? rom::OBJ_PARAMS_IGAGURI_RIGHT : rom::OBJ_PARAMS_MAGIC_SPIRAL_RIGHT);
+				create_object_at_offset(igaguri ? rom::OBJ_PARAMS_IGAGURI_RIGHT : rom::OBJ_PARAMS_MAGIC_SPIRAL_RIGHT);
 			else
 				create_object_at_offset(igaguri ? rom::OBJ_PARAMS_IGAGURI_LEFT : rom::OBJ_PARAMS_MAGIC_SPIRAL_LEFT);
 			return;
