@@ -1,8 +1,12 @@
 // The seeing eye door (seeing_eye_door.asm): an eye that follows Wario
 // along its row, shut (and passable) only while it looks straight ahead;
-// it looks around for him when he's out of its sight. See object.hpp.
+// it looks around for him when he's out of its sight. Of two players it
+// follows the nearest it can see. See object.hpp.
 #include "../object.hpp"
+#include "../../../coop/coop.hpp"
 #include "../../data/level/objects/seeing_eye_door.hpp"
+
+#include <cstdlib>
 
 namespace wl3::level {
 
@@ -26,11 +30,15 @@ public:
 	void watching(); // .Default
 
 private:
+	bool in_sight(uint8_t transformation, uint8_t wario_y) const;
 	bool wario_in_sight();
 	bool wario_to_right() const;
+	bool is_left_of(int offset) const;
 	void set_look_around(); // .set_look_around
 	void wait(); // .asm_45545
 	void look(uint8_t where, uint16_t frameset, uint16_t sfx);
+
+	std::optional<int> partner_; // how far to the right the other player is, if he's the one it follows
 };
 
 } // namespace
@@ -49,7 +57,7 @@ void SeeingEyeDoor::init()
 
 bool SeeingEyeDoor::wario_to_right() const
 {
-	return left_of_wario();
+	return partner_ ? *partner_ > 0 : left_of_wario();
 }
 
 // looking far to Wario's side
@@ -67,12 +75,34 @@ void SeeingEyeDoor::check_distance()
 }
 
 // visible and in the eye's rows
-bool SeeingEyeDoor::wario_in_sight()
+bool SeeingEyeDoor::in_sight(uint8_t transformation, uint8_t wario_y) const
 {
-	if (wario_.transformation() == TRANSFORMATION_INVISIBLE_WARIO)
+	if (transformation == TRANSFORMATION_INVISIBLE_WARIO)
 		return false;
 	uint8_t top = static_cast<uint8_t>(screen_y() - 0x19);
-	return static_cast<uint8_t>(wario_.screen_y_pos() - top) < 0x36;
+	return static_cast<uint8_t>(wario_y - top) < 0x36;
+}
+
+// Either player, and which one it follows
+bool SeeingEyeDoor::wario_in_sight()
+{
+	const bool own = in_sight(wario_.transformation(), wario_.screen_y_pos());
+	partner_.reset();
+	if (const auto other = coop::partner_wario(gb_)) {
+		const int right = other->x - x(), down = other->y - y();
+		const bool near = std::abs(down) < SCREEN_HEIGHT_PX;
+		if (near && in_sight(other->transformation, static_cast<uint8_t>(screen_y() + down))
+			&& (!own || std::abs(right) < std::abs(wario_.x() - x())))
+			partner_ = right;
+	}
+	return own || partner_;
+}
+
+// (the screen's positions wrap, as in the original; the other player may be
+// off this one)
+bool SeeingEyeDoor::is_left_of(int offset) const
+{
+	return partner_ ? offset < *partner_ : static_cast<uint8_t>(screen_x() + offset) < wario_.screen_x_pos();
 }
 
 void SeeingEyeDoor::wait_for_wario()
@@ -121,40 +151,37 @@ void SeeingEyeDoor::watching()
 		set_look_around();
 		return;
 	}
-	uint8_t wario = wario_.screen_x_pos();
-	uint8_t eye = screen_x();
 	if (state()) {
 		state() = 0;
 		flags() &= ~OBJFLAG_NO_COLLISION;
 	}
-	auto left_of = [&](int offset) { return static_cast<uint8_t>(eye + offset) < wario; };
 	switch (var1()) {
 	case AHEAD:
-		if (left_of(0x17))
+		if (is_left_of(0x17))
 			look(NEAR_RIGHT, frames::SET_LOOK_AROUND_RIGHT, SFX_07A);
-		else if (!left_of(-0x18))
+		else if (!is_left_of(-0x18))
 			look(NEAR_LEFT, frames::SET_LOOK_AROUND_LEFT, SFX_07A);
 		return;
 	case NEAR_RIGHT:
-		if (left_of(0x46))
+		if (is_left_of(0x46))
 			look(FAR_RIGHT, frames::CHECK_DISTANCE, SFX_07A);
-		else if (!left_of(0x17))
+		else if (!is_left_of(0x17))
 			look(AHEAD, frames::WATCHING, SFX_07B);
 		return;
 	case FAR_RIGHT:
 		no_actions();
-		if (!left_of(0x46))
+		if (!is_left_of(0x46))
 			look(NEAR_RIGHT, frames::SET_LOOK_AROUND_RIGHT, SFX_07A);
 		return;
 	case NEAR_LEFT:
-		if (left_of(-0x18))
+		if (is_left_of(-0x18))
 			look(AHEAD, frames::WATCHING, SFX_07B);
-		else if (!left_of(-0x47))
+		else if (!is_left_of(-0x47))
 			look(FAR_LEFT, frames::INIT, SFX_07A);
 		return;
 	case FAR_LEFT:
 		no_actions();
-		if (left_of(-0x47))
+		if (is_left_of(-0x47))
 			look(NEAR_LEFT, frames::SET_LOOK_AROUND_LEFT, SFX_07A);
 		return;
 	}

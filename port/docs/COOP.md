@@ -59,6 +59,10 @@ way, and until then both play on alone.
 A player who leaves a level without a treasure leaves alone. Golf games, the
 pause menu and the Action Help stop only the one in them.
 
+The seeing eye door watches for both, and is shut or open for both: while it
+sees either of them close by it's shut, even to one who's invisible. Everything
+else that watches Wario watches the player whose game moves it.
+
 The two pass through each other. Losing to the Hidden Figure ends the game for
 both who are there.
 

@@ -58,28 +58,33 @@ public:
 		return -1;
 	}
 	int object_x(int n) const { return gb_->wram[1][n * OBJ_STRUCT_LENGTH + OBJ_X_POS] | gb_->wram[1][n * OBJ_STRUCT_LENGTH + OBJ_X_POS + 1] << 8; }
-	// makes that object a key on the ground, so far to Wario's left
-	void make_key(int n, int distance)
+	// makes that object another, on the ground, so far to Wario's left
+	struct Kind {
+		uint8_t id, interaction, top;
+		uint16_t oam, function;
+	};
+	void make(int n, const Kind &kind, int distance)
 	{
 		uint8_t *object = &gb_->wram[1][n * OBJ_STRUCT_LENGTH];
-		const int x = wario_x() - distance;
-		object[OBJ_X_POS] = static_cast<uint8_t>(x);
-		object[OBJ_X_POS + 1] = static_cast<uint8_t>(x >> 8);
-		object[OBJ_Y_POS] = static_cast<uint8_t>(byte(wWarioYPos + 1));
-		object[OBJ_Y_POS + 1] = static_cast<uint8_t>(byte(wWarioYPos));
-		object[OBJ_ID] = GREY_KEY_O;
-		object[OBJ_INTERACTION_TYPE] = OBJ_INTERACTION_GREY_KEY;
-		object[OBJ_COLLBOX_TOP] = static_cast<uint8_t>(-24);
-		object[OBJ_OAM_PTR] = ADDR_OAM_18c000 & 0xff;
-		object[OBJ_OAM_PTR + 1] = ADDR_OAM_18c000 >> 8;
+		auto word = [object](int field, int value) {
+			object[field] = static_cast<uint8_t>(value);
+			object[field + 1] = static_cast<uint8_t>(value >> 8);
+		};
+		word(OBJ_X_POS, wario_x() - distance);
+		word(OBJ_Y_POS, wario_y());
+		object[OBJ_ID] = kind.id;
+		object[OBJ_INTERACTION_TYPE] = kind.interaction;
+		object[OBJ_COLLBOX_TOP] = kind.top;
+		word(OBJ_OAM_PTR, kind.oam);
 		object[OBJ_SUBSTATE] |= OBJSUBFLAG_UNINITIALISED;
 		object[OBJ_STATE] = OBJSTATE_00;
 		object[OBJ_ACTION] = OBJACTION_NONE;
-		object[OBJ_UPDATE_FUNCTION] = ADDR_KeyFunc & 0xff;
-		object[OBJ_UPDATE_FUNCTION + 1] = ADDR_KeyFunc >> 8;
+		word(OBJ_UPDATE_FUNCTION, kind.function);
 	}
+	int action(int n) const { return gb_->wram[1][n * OBJ_STRUCT_LENGTH + OBJ_ACTION]; }
 	bool save(const std::string &name) const { return savestate_save_file(gb_.get(), (work + "/" + name + ".state").c_str()); }
 	int wario_x() const { return byte(wWarioXPos) << 8 | byte(wWarioXPos + 1); }
+	int wario_y() const { return byte(wWarioYPos) << 8 | byte(wWarioYPos + 1); }
 	int blocks_unlike(const State &other) const
 	{
 		int count = 0;
@@ -229,7 +234,7 @@ void test_key()
 	check(key >= 0, "key: an object to make one of");
 	if (key < 0)
 		return;
-	made.make_key(key, 0x28);
+	made.make(key, {GREY_KEY_O, OBJ_INTERACTION_GREY_KEY, static_cast<uint8_t>(-24), ADDR_OAM_18c000, ADDR_KeyFunc}, 0x28);
 	check(made.save("key"), "key: made");
 	start_state = "key";
 	const std::string walk = "30 40 left\n";
@@ -251,6 +256,44 @@ void test_key()
 	}
 	check(State("key1_host_100").state() == ST_COLLECT_KEY && State("key2_guest_100").state() == ST_COLLECT_KEY, "key: they stop for it");
 	check(State("key1_guest_100").state() == ST_LEVEL && State("key2_host_100").state() == ST_LEVEL, "key: the other doesn't");
+}
+
+// The eye door's shut to whoever it sees close by: only when it sees neither
+// of them does it stay open
+void test_eye_door()
+{
+	State made("start");
+	const int door = made.object_from(ENEMY_SPOT);
+	check(door >= 0, "eye door: an object to make one of");
+	if (door < 0)
+		return;
+	made.make(door, {SEEING_EYE_DOOR, OBJ_INTERACTION_SOLID | HEAVY_OBJ, static_cast<uint8_t>(-24), ADDR_OAM_184ab2, ADDR_SeeingEyeDoorFunc}, 0x28);
+	check(made.save("door"), "eye door: made");
+	start_state = "door";
+	const std::string walk = "60 60 left\n", invisible = "wTransformation=" + std::to_string(TRANSFORMATION_INVISIBLE_WARIO);
+	const std::string host_hides = poke(START + 5, invisible), guest_hides = poke(5, invisible);
+	const std::vector<int> saves = {55, 200};
+	auto run_one = [&](int number, const std::string &host, const std::string &guest) {
+		return std::async(std::launch::async, [&, number, host, guest] {
+			return play("door" + std::to_string(number), 27209 + number, 220, 0, {"", host, saves}, {walk, guest, saves});
+		});
+	};
+	auto one = run_one(1, host_hides, ""), two = run_one(2, "", guest_hides), three = run_one(3, host_hides, guest_hides);
+	const bool ok1 = one.get(), ok2 = two.get(), ok3 = three.get();
+	check(ok1 && ok2 && ok3, "eye door: all ran");
+	start_state = "start";
+	for (const int number : {1, 2, 3}) {
+		const std::string name = "door" + std::to_string(number);
+		const bool open = number == 3;
+		for (const std::string who : {"_host_55", "_guest_55"}) {
+			const State now(name + who);
+			const int n = now.object_from(ENEMY_SPOT);
+			check(n >= 0 && (now.action(n) != OBJACTION_NONE) == open, name + who + (open ? ": it's open" : ": it's shut"));
+		}
+		const State after(name + "_guest_200");
+		const int n = after.object_from(ENEMY_SPOT);
+		check(n >= 0 && (after.wario_x() < after.object_x(n)) == open, name + (open ? ": the second player's through" : ": the second player isn't through"));
+	}
 }
 
 // The second player leaves and comes back, while the host breaks blocks;
@@ -326,6 +369,7 @@ int main(int argc, char **argv)
 	test_world();
 	test_treasure();
 	test_key();
+	test_eye_door();
 	test_coming_and_going();
 	test_lag(27205, 1);
 	test_lag(27206, 2);

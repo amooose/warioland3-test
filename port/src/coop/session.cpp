@@ -68,6 +68,7 @@ public:
 	void objects_cleared(GB *gb);
 	bool keep_objects(GB *gb) const;
 	bool is_partners(GB *gb, int slot) const { return together_ && objects_.is_partners(gb, slot); }
+	std::optional<PartnerWario> partner_wario(GB *gb) const;
 	bool partner_has(uint16_t spot) const { return together_ && objects_.partner_has(spot); }
 	void drew(int first, int end, int x, int y)
 	{
@@ -124,6 +125,7 @@ private:
 	uint32_t frames_ = 0, their_frames_ = 0;
 
 	Place here_, there_;
+	PartnerWario their_wario_{};
 	bool level_known_ = false; // the level's map is loaded
 	uint8_t level_ = 0;
 	uint8_t end_screen_ = 0; // how the level's ending here
@@ -386,8 +388,10 @@ void Session::send_frame(GB *gb)
 {
 	const state::Progress progress(gb);
 	const state::Bosses bosses(gb);
+	const state::Wario wario(gb);
 	Writer frame(FRAME);
 	frame.u8(here_.kind).u8(here_.number).u8(here_.room).u8(here_.playing);
+	frame.u16(wario.x()).u16(wario.y()).u8(wario.transformation());
 	frame.u8(progress.key_and_treasure_flags()).u8(progress.is_minigame_cleared()).u8(bosses.switch_state());
 	own_picture_.write(*partner_, frame);
 	objects_.write(gb, frame);
@@ -403,6 +407,9 @@ void Session::take_frame(GB *gb, Reader &message)
 	there_.number = message.u8();
 	there_.room = message.u8();
 	there_.playing = message.u8();
+	their_wario_.x = message.u16();
+	their_wario_.y = message.u16();
+	their_wario_.transformation = message.u8();
 	const uint8_t keys = message.u8(), minigame = message.u8(), blocks_switch = message.u8();
 	const bool same_level = level_known_ && there_.in_level(level_);
 	if (level_known_ && before.in_level(level_) && !same_level)
@@ -736,6 +743,13 @@ void Session::objects_cleared(GB *gb)
 		objects_.look(gb, level_, partner_.get());
 }
 
+std::optional<PartnerWario> Session::partner_wario(GB *gb) const
+{
+	if (!together_ || !level_known_ || !there_.in_level(level_) || there_.room != state::Room(gb).level_room_id())
+		return std::nullopt;
+	return their_wario_;
+}
+
 bool Session::keep_objects(GB *gb) const
 {
 	return together_ && there_.in_level(level_) && there_.room == state::Room(gb).level_room_id();
@@ -747,6 +761,7 @@ void level_loaded(GB *gb) { session.level_loaded(gb); }
 uint8_t agree_on_level(GB *gb, uint8_t level) { return session.agree_on_level(gb, level); }
 void objects_cleared(GB *gb) { session.objects_cleared(gb); }
 bool keep_objects(GB *gb) { return session.keep_objects(gb); }
+std::optional<PartnerWario> partner_wario(GB *gb) { return session.partner_wario(gb); }
 bool is_partners(GB *gb, int slot) { return session.is_partners(gb, slot); }
 bool partner_has(uint8_t spot_hi, uint8_t spot_lo) { return session.partner_has(static_cast<uint16_t>(spot_hi << 8 | spot_lo)); }
 

@@ -5,6 +5,7 @@
 #include "../native/native.hpp"
 
 #include <array>
+#include <optional>
 #include <vector>
 
 namespace wl3::coop {
@@ -27,6 +28,13 @@ bool is_partners(GB *gb, int slot);
 // Whether the other player has the object of this block of the map (as
 // ObjectSlot's map_spot), so that it shouldn't appear here again
 bool partner_has(uint8_t spot_hi, uint8_t spot_lo);
+// The other player's Wario, for an object that watches for him: where he is in
+// the level and his transformation, if he's in the same room
+struct PartnerWario {
+	int x, y;
+	uint8_t transformation;
+};
+std::optional<PartnerWario> partner_wario(GB *gb);
 
 // ---- For drawing ----
 
