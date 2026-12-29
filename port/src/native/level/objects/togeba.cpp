@@ -154,6 +154,7 @@ static const ObjectUpdates UPDATES{
 	{OBJECT_UPDATE(TogebaFunc), [](GB *gb) { Togeba(gb).init(); }},
 	{OBJECT_UPDATE(TogebaFunc__Func_48db7), [](GB *gb) { Togeba(gb).idle(); }},
 	{OBJECT_UPDATE(TogebaFunc__Func_48e02), [](GB *gb) { Togeba(gb).flipped(); }},
+	{OBJECT_UPDATE(TogebaFunc__Func_48e3e), [](GB *gb) { Togeba(gb).righting(); }},
 	{OBJECT_UPDATE(TogebaFunc__Func_48e46), [](GB *gb) { Togeba(gb).sinking(); }},
 	{OBJECT_UPDATE(TogebaFunc__Func_48ecc), [](GB *gb) { Togeba(gb).rising(); }},
 };

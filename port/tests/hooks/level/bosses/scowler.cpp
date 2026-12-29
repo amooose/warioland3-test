@@ -12,4 +12,3 @@ PORT_EX(Func_54c07, 0, ALL_REGISTERS) { Scowler(gb).flashes(); }
 PORT_EX(WriteScowlerOBPals, 0, ALL_REGISTERS) { Scowler(gb).ob_pals(REG_HL(gb)); }
 PORT_EX(WriteScowlerBGPals, 0, ALL_REGISTERS) { Scowler(gb).bg_pals(REG_HL(gb)); }
 
-PORT_EX(InkFunc, 0, ALL_REGISTERS) { ScowlerHelper(gb).ink(false); }

@@ -13,6 +13,8 @@ template <int BANK, int SIZE>
 class Struct {
 public:
 	Struct(GB *gb, uint16_t base) : gb_(gb), base_(base), bytes_(stored_struct(gb, BANK, base, SIZE)) {}
+	// None: what was looked for isn't there
+	explicit Struct(GB *gb) : gb_(gb), base_(0), bytes_(nowhere()) {}
 	uint16_t addr() const { return base_; }
 
 protected:
@@ -174,7 +176,7 @@ ObjectSlot state::Object::find(F wanted) const
 	for (int n = 0; n < NUM_OBJECTS; n++)
 		if (wanted(slot(n)))
 			return slot(n);
-	return at(0);
+	return ObjectSlot(gb_);
 }
 inline ObjectSlot state::Object::active(uint8_t id) const
 {

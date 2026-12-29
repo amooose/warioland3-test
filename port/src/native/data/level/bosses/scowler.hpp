@@ -17,6 +17,7 @@ constexpr uint16_t DEFEATED_RISING = ADDR_ScowlerFunc__Func_548c5;
 constexpr uint16_t DEFEATED_SINKING = ADDR_ScowlerFunc__Func_5490b;
 constexpr uint16_t DEFEATED_GONE = ADDR_ScowlerFunc__Func_54931;
 constexpr uint16_t RING_SPAWN = ADDR_FloatingRingSpawnerFunc__Func_54997;
+constexpr uint16_t RING_SPAWNER_DONE = ADDR_FloatingRingSpawnerFunc__Func_549ab;
 constexpr uint16_t RING_RISING = ADDR_FloatingRingFunc__Func_549c7;
 constexpr uint16_t RING_WAITING = ADDR_FloatingRingFunc__Func_549ee;
 constexpr uint16_t RING_UP = ADDR_FloatingRingFunc__Func_54a02;

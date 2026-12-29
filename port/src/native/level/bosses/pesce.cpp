@@ -730,6 +730,7 @@ static const ObjectUpdates UPDATES{
 	{OBJECT_UPDATE(PesceFunc__Func_51e28), [](GB *gb) { Pesce(gb).update(); }},
 	{OBJECT_UPDATE(PesceFunc__Func_521d0), [](GB *gb) { Pesce(gb).beaten(); }},
 	{OBJECT_UPDATE(StrongWaterCurrentFunc), [](GB *gb) { PesceHelper(gb).current(); }},
+	{OBJECT_UPDATE(StrongWaterCurrentFunc__Func_51d2d), [](GB *) {}}, // it only flows
 	{OBJECT_UPDATE(DragonflySpawnerFunc), [](GB *gb) { PesceHelper(gb).dragonfly_spawner(); }},
 	{OBJECT_UPDATE(DragonflySpawnerFunc__Func_52282), [](GB *gb) { PesceHelper(gb).dragonfly_wait(); }},
 	{OBJECT_UPDATE(DragonflySpawnerFunc__Func_5229a), [](GB *gb) { PesceHelper(gb).dragonfly_spawning(); }},

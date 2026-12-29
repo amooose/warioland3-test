@@ -916,7 +916,7 @@ static void fuzz_seed(const GB *base, Hook *h, int index, const char *seed_name)
 		char context[96];
 		if (v == 0) {
 			snprintf(context, sizeof(context), "%s", seed_name);
-		} else if (fuzz_aim && aim_nreads) {
+		} else if (fuzz_aim && aim_nreads && readset.n) {
 			snprintf(context, sizeof(context), "%s, variant %d", seed_name, v);
 			for (int m = 1 + (int)(rng() % 4); m > 0; m--) {
 				uint32_t off = rng() % 5 ? aim_reads[rng() % (uint64_t)aim_nreads] : readset.offsets[rng() % (uint64_t)readset.n];

@@ -326,6 +326,13 @@ inline uint8_t *wram_storage(GB *gb, int bank)
 	return gb->wram[bank];
 }
 
+// What the fields of a struct that isn't there are
+inline uint8_t *nowhere()
+{
+	static uint8_t bytes[0x200];
+	return bytes;
+}
+
 // The storage of a struct of the state at addr, in WRAM bank `bank` (bank 0's
 // addresses in bank 0; -1: the one mapped). Game code only ever has its own structs' addresses; the
 // fuzzer's garbage has others, which can't be compared.
@@ -337,10 +344,8 @@ inline uint8_t *stored_struct(GB *gb, int bank, uint16_t addr, int size)
 		return &gb->wram[0][addr - 0xc000];
 	if (addr >= 0xff80 && addr + size <= 0xffff)
 		return &gb->hram[addr - 0xff80];
-	static uint8_t nowhere[0x200];
-	if (addr) // 0: an object looked for and not found
-		impossible(gb);
-	return nowhere;
+	impossible(gb);
+	return nowhere();
 }
 
 // A place in the level, in pixels

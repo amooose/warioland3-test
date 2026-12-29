@@ -44,8 +44,12 @@ public:
 	explicit WormwouldHelper(GB *gb) : Object(gb, BANK_WormwouldFunc) {}
 
 	void rock_rolling(uint16_t then, Side side); // RollingRockFunc_Left / _Right
+	void rock_moving(Side side); // .MoveLeft / .MoveRight
 	void rock(); // RollingRockFunc
+	void rock_hit(); // .Hit
 	void palm_tree_spawner(); // PalmTreeSpawnerFunc
+	void spawn_palm_trees(); // .SpawnTrees
+	void palm_tree_spawner_wait(); // .Wait
 	void palm_tree(); // PalmTreeFunc
 	void palm_tree_update(); // .Update
 };
@@ -321,12 +325,18 @@ void Wormwould::defeated_fall()
 	move(other(facing()));
 }
 
-// rolls for its duration, then on (then: .MoveLeft / .MoveRight)
+// Takes no actions for its duration, then rolls on (then: .MoveLeft /
+// .MoveRight)
 void WormwouldHelper::rock_rolling(uint16_t then, Side side)
 {
 	no_actions();
 	if (count_down())
 		set_update(then);
+	rock_moving(side);
+}
+
+void WormwouldHelper::rock_moving(Side side)
+{
 	move_fast(side);
 	rock();
 }
@@ -343,11 +353,37 @@ void WormwouldHelper::rock()
 	play_sfx(SFX_016);
 }
 
+void WormwouldHelper::rock_hit()
+{
+	no_actions();
+	apply_y_movement(moves::ROCK_HIT);
+	move_fast(facing());
+}
+
 void WormwouldHelper::palm_tree_spawner()
 {
 	set_update(PALM_TREE_SPAWN_TREES);
 	substate() = (substate() & ~OBJSUBFLAG_UNINITIALISED) | OBJSUBFLAG_UNK_4;
 	state_duration() = 240;
+	palm_tree_spawner_wait();
+}
+
+// A short tree, a medium and a tall, 60 frames apart
+void WormwouldHelper::spawn_palm_trees()
+{
+	switch (--state_duration()) {
+	case 120: create_object_at_offset(rom::OBJ_PARAMS_PALM_TREE_SHORT); break;
+	case 60: create_object_at_offset(rom::OBJ_PARAMS_PALM_TREE_MEDIUM); break;
+	case 0:
+		set_update(PALM_TREE_SPAWNER_WAIT);
+		create_object_at_offset(rom::OBJ_PARAMS_PALM_TREE_TALL);
+		break;
+	}
+	palm_tree_spawner_wait();
+}
+
+void WormwouldHelper::palm_tree_spawner_wait()
+{
 	frame_duration() = 2;
 	no_actions();
 }
@@ -383,9 +419,14 @@ static const ObjectUpdates UPDATES{
 	{OBJECT_UPDATE(WormwouldFunc__DefeatedRaise), [](GB *gb) { Wormwould(gb).defeated_raise(); }},
 	{OBJECT_UPDATE(WormwouldFunc__DefeatedWait), [](GB *gb) { Wormwould(gb).defeated_wait(); }},
 	{OBJECT_UPDATE(WormwouldFunc__DefeatedFall), [](GB *gb) { Wormwould(gb).defeated_fall(); }},
-	{OBJECT_UPDATE(RollingRockFunc_Left), [](GB *gb) { WormwouldHelper(gb).rock_rolling(ADDR_RollingRockFunc_Left__MoveLeft, WormwouldHelper::LEFT); }},
-	{OBJECT_UPDATE(RollingRockFunc_Right), [](GB *gb) { WormwouldHelper(gb).rock_rolling(ADDR_RollingRockFunc_Right__MoveRight, WormwouldHelper::RIGHT); }},
+	{OBJECT_UPDATE(RollingRockFunc_Left), [](GB *gb) { WormwouldHelper(gb).rock_rolling(ROLLING_ROCK_MOVE_LEFT, WormwouldHelper::LEFT); }},
+	{OBJECT_UPDATE(RollingRockFunc_Left__MoveLeft), [](GB *gb) { WormwouldHelper(gb).rock_moving(WormwouldHelper::LEFT); }},
+	{OBJECT_UPDATE(RollingRockFunc_Right), [](GB *gb) { WormwouldHelper(gb).rock_rolling(ROLLING_ROCK_MOVE_RIGHT, WormwouldHelper::RIGHT); }},
+	{OBJECT_UPDATE(RollingRockFunc_Right__MoveRight), [](GB *gb) { WormwouldHelper(gb).rock_moving(WormwouldHelper::RIGHT); }},
+	{OBJECT_UPDATE(RollingRockFunc__Hit), [](GB *gb) { WormwouldHelper(gb).rock_hit(); }},
 	{OBJECT_UPDATE(PalmTreeSpawnerFunc), [](GB *gb) { WormwouldHelper(gb).palm_tree_spawner(); }},
+	{OBJECT_UPDATE(PalmTreeSpawnerFunc__SpawnTrees), [](GB *gb) { WormwouldHelper(gb).spawn_palm_trees(); }},
+	{OBJECT_UPDATE(PalmTreeSpawnerFunc__Wait), [](GB *gb) { WormwouldHelper(gb).palm_tree_spawner_wait(); }},
 	{OBJECT_UPDATE(PalmTreeFunc), [](GB *gb) { WormwouldHelper(gb).palm_tree(); }},
 	{OBJECT_UPDATE(PalmTreeFunc__Update), [](GB *gb) { WormwouldHelper(gb).palm_tree_update(); }},
 };

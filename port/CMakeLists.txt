@@ -220,6 +220,11 @@ if(WL3_BUILD_ROM)
 			${GEN_DIR}/${f} ${COMMITTED_GEN_DIR}/${f})
 		set_tests_properties(generated_${f} PROPERTIES LABELS quick)
 	endforeach()
+	# Every object update function the original has, the game has.
+	add_executable(wl3_object_updates_test tools/object_updates_test.cpp)
+	add_test(NAME object_updates COMMAND wl3_object_updates_test ${ROM} ${SYM} ${CMAKE_CURRENT_SOURCE_DIR}/src/native
+		${REPO_ROOT}/src/data/object_params.asm ${REPO_ROOT}/src/data/object_data.asm)
+	set_tests_properties(object_updates PROPERTIES LABELS quick)
 endif()
 # One difftest per input script in tests/inputs. They need the ROM and the
 # interpreter.

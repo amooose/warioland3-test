@@ -45,6 +45,8 @@ public:
 	explicit ScowlerHelper(GB *gb) : Object(gb, BANK_ScowlerFunc) {}
 
 	void ring_spawner(); // FloatingRingSpawnerFunc
+	void ring_spawning(); // .Func_54997
+	void ring_spawner_done(); // .Func_549ab
 	void ring(); // FloatingRingFunc
 	void ring_rising(); // .Func_549c7
 	void ring_waiting(); // .Func_549ee
@@ -444,6 +446,20 @@ void ScowlerHelper::ring_spawner()
 	set_update(RING_SPAWN);
 	substate() = (substate() & ~OBJSUBFLAG_UNINITIALISED) | OBJSUBFLAG_UNK_4;
 	state_duration() = 64;
+	ring_spawner_done();
+}
+
+void ScowlerHelper::ring_spawning()
+{
+	if (count_down()) {
+		set_update(RING_SPAWNER_DONE);
+		create_object_at_offset(rom::OBJ_PARAMS_FLOATING_RING);
+	}
+	ring_spawner_done();
+}
+
+void ScowlerHelper::ring_spawner_done()
+{
 	frame_duration() = 2;
 	no_actions();
 }
@@ -641,6 +657,8 @@ static const ObjectUpdates UPDATES{
 	{OBJECT_UPDATE(ScowlerFunc__Func_5490b), [](GB *gb) { Scowler(gb).defeated_sinking(); }},
 	{OBJECT_UPDATE(ScowlerFunc__Func_54931), [](GB *gb) { Scowler(gb).defeated_gone(); }},
 	{OBJECT_UPDATE(FloatingRingSpawnerFunc), [](GB *gb) { ScowlerHelper(gb).ring_spawner(); }},
+	{OBJECT_UPDATE(FloatingRingSpawnerFunc__Func_54997), [](GB *gb) { ScowlerHelper(gb).ring_spawning(); }},
+	{OBJECT_UPDATE(FloatingRingSpawnerFunc__Func_549ab), [](GB *gb) { ScowlerHelper(gb).ring_spawner_done(); }},
 	{OBJECT_UPDATE(FloatingRingFunc), [](GB *gb) { ScowlerHelper(gb).ring(); }},
 	{OBJECT_UPDATE(FloatingRingFunc__Func_549c7), [](GB *gb) { ScowlerHelper(gb).ring_rising(); }},
 	{OBJECT_UPDATE(FloatingRingFunc__Func_549ee), [](GB *gb) { ScowlerHelper(gb).ring_waiting(); }},
@@ -648,6 +666,7 @@ static const ObjectUpdates UPDATES{
 	{OBJECT_UPDATE(FloatingRingFunc__Func_54a2d), [](GB *gb) { ScowlerHelper(gb).ring_down(); }},
 	{OBJECT_UPDATE(ScrowlerTentacleFunc), [](GB *gb) { ScowlerHelper(gb).tentacle(); }},
 	{OBJECT_UPDATE(ScrowlerTentacleFunc__Func_54a97), [](GB *gb) { ScowlerHelper(gb).tentacle_update(); }},
+	{OBJECT_UPDATE(InkFunc__Left), [](GB *gb) { ScowlerHelper(gb).ink(false); }},
 	{OBJECT_UPDATE(InkFunc__Right), [](GB *gb) { ScowlerHelper(gb).ink(true); }},
 	{OBJECT_UPDATE(InkFunc__Func_54bf8), [](GB *gb) { ScowlerHelper(gb).ink_vanish(); }},
 };

@@ -59,7 +59,7 @@ constexpr PrologueObject PROLOGUE_OBJECTS[6] = {
 	{&state::Temple::prologue_note3, 5, false, {IDLE, AT_869, PATH_8DE, AT_889, PATH_925, AT_87B, PATH_897, AGAIN}},
 	{&state::Temple::prologue_note4, 8, true, {IDLE, AT_869, PATH_8DE, AT_890, PATH_925, AT_882, PATH_897, AGAIN}},
 	{&state::Temple::prologue_note5, 9, false, {IDLE, AT_889, PATH_925, AT_87B, PATH_897, AT_869, PATH_8DE, AGAIN}},
-	{&state::Temple::prologue_note6, 10, true, {IDLE, AT_890, PATH_925, AT_882, PATH_897, AT_869, PATH_8DE, AGAIN}},
+	{&state::Temple::prologue_note6, 10, true, {IDLE, AT_890, PATH_925, AT_869, PATH_8DE, AT_882, PATH_897, AGAIN}},
 };
 constexpr uint8_t PROLOGUE_OBJ_STATE = 0x29;
 

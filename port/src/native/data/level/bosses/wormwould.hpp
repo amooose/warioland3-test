@@ -12,8 +12,11 @@ constexpr uint16_t UNDERGROUND = ADDR_WormwouldFunc__Underground;
 constexpr uint16_t DEFEATED_RAISE = ADDR_WormwouldFunc__DefeatedRaise;
 constexpr uint16_t DEFEATED_WAIT = ADDR_WormwouldFunc__DefeatedWait;
 constexpr uint16_t DEFEATED_FALL = ADDR_WormwouldFunc__DefeatedFall;
+constexpr uint16_t ROLLING_ROCK_MOVE_LEFT = ADDR_RollingRockFunc_Left__MoveLeft;
+constexpr uint16_t ROLLING_ROCK_MOVE_RIGHT = ADDR_RollingRockFunc_Right__MoveRight;
 constexpr uint16_t ROLLING_ROCK_HIT = ADDR_RollingRockFunc__Hit;
 constexpr uint16_t PALM_TREE_SPAWN_TREES = ADDR_PalmTreeSpawnerFunc__SpawnTrees;
+constexpr uint16_t PALM_TREE_SPAWNER_WAIT = ADDR_PalmTreeSpawnerFunc__Wait;
 constexpr uint16_t PALM_TREE_UPDATE = ADDR_PalmTreeFunc__Update;
 
 namespace frames {
@@ -38,6 +41,7 @@ constexpr uint16_t DEFEATED_RAISE_2 = ADDR_Frameset_696f3;
 namespace moves {
 constexpr uint16_t MAIN = ADDR_Data_60dd0;
 constexpr uint16_t DEFEATED_FALL = ADDR_Data_60180;
+constexpr uint16_t ROCK_HIT = ADDR_Data_60180;
 }
 
 namespace tables {
