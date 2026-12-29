@@ -1,6 +1,6 @@
 // The game's RAM structs (the disassembly's src/macros/wram.asm) as views: a
 // class per struct, its fields by name, over the original's bytes. The layout
-// and the byte orders are the original's (the traces and the fuzzer compare
+// and the byte orders are the original's (the traces compare
 // memory), a view is just where its struct starts.
 #pragma once
 
@@ -43,12 +43,6 @@ public:
 
 // the shadow of a cutscene's object
 class ShadowSprite : public Sprite<2, 4> {
-public:
-	using Sprite::Sprite;
-};
-
-// a sprite in the bank mapped, for the hooks
-class SpriteOam : public Sprite<-1, 4> {
 public:
 	using Sprite::Sprite;
 };
@@ -183,7 +177,6 @@ inline ObjectSlot state::Object::active(uint8_t id) const
 	return find([id](ObjectSlot o) { return o.id() == id && o.active(); });
 }
 inline ObjectSlot state::Object::current() const { return at(wCurObj); }
-inline SpriteOam Memory::sprite(uint16_t base) const { return SpriteOam(gb_, base); }
 inline SceneObject state::SceneObjects::at(uint16_t base) const { return SceneObject(gb_, base); }
 inline SceneObject state::SceneObjects::object(int n) const { return at(static_cast<uint16_t>(wCurSceneObj + n * SceneObject::LENGTH)); }
 inline SceneObject state::SceneObjects::ui(int n) const { return at(static_cast<uint16_t>(wOWUIObj1 + (n - 1) * SceneObject::LENGTH)); }

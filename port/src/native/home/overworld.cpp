@@ -65,9 +65,9 @@ PalConfigEnd apply_pal_config(GB *gb, const PalConfig &pals)
 	return {src, data, last};
 }
 
-OWMovement apply_ow_movement(GB *gb, const SceneObject &obj, uint16_t table, bool mirrored, int code_bank)
+OWMovement apply_ow_movement(GB *gb, const SceneObject &obj, uint16_t table, bool mirrored, uint8_t code_bank)
 {
-	Memory mem = Memory::in(gb, code_bank);
+	Memory mem = Memory(gb, code_bank);
 	uint8_t &counter = obj.script_var(); // indexes the table's (y, x) offsets
 	uint16_t entry = static_cast<uint16_t>(table + counter * 2);
 	counter++;

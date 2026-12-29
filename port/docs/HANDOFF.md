@@ -18,12 +18,13 @@ classes, checked against the original at each step.
 - **`port/src/*.c`** is the machine it runs on: video memory and timing
   (ppu.c), sound channels (apu.c), memory (mem.c), save states, and the
   SDL2 frontend (main.c). src/game.h is where main.c enters the game.
-- **`port/tests/hooks`** are the tests' entry points into the game, under
-  the original's labels. Only the development build has them, with the
-  interpreter (interp.c, cpu.c) that runs the original's code beside it.
+- **`port/src/interp.c`, `cpu.c`, `trace.c`** run the original's code and
+  compare the game with it. Only the development build has them.
 
 The faithful version from before the modernisation, where every routine
-keeps the original's registers and flags, is tag `faithful-native`.
+keeps the original's registers and flags, is tag `faithful-native`. The last
+version of the rewrite whose routines can be checked and fuzzed one by one
+(tests/hooks, the difftest) is tag `per-routine-checks-final`.
 
 ## Two builds
 
@@ -33,10 +34,6 @@ keeps the original's registers and flags, is tag `faithful-native`.
 | In | `port/build-game` | `port/build` |
 | Data from | the assets (extracted the first time) | the ROM, or `--assets DIR` |
 | Has | the game | the game, the interpreter, the tests, recording |
-
-The development build compiles `tests/hooks/<path>.cpp` in place of
-`src/native/<path>.cpp` where there is one; it includes the game's file and
-adds the hooks.
 
 ## The game's code (src/native)
 
@@ -59,13 +56,18 @@ adds the hooks.
   **golf/**, **action_help/**, **screens/**, **audio/**: what they say.
 - **video/**: `FrameRenderer` draws each frame whole at V-Blank from the
   tile maps, sprites and palettes.
-- **native.hpp**: `Memory` / `GameState` (the game's state by name:
-  `mem_.wario_x()`), structs.hpp (`ObjectSlot` and the like), `RomPtr` /
-  `ROM(gb, Label)` (the game's data by its label).
+- **state/**: the game's state, a class for each part (`state::Wario`,
+  `state::Room`, `state::Screen`...), its fields by name: `wario_.x()`. A
+  class of the game has those it uses as members. structs.hpp has the
+  records in it (`ObjectSlot` and the like).
+- **data/**: names for the game's data. `data/<path>.hpp` has what
+  `<path>.cpp` uses (`frames::HIDE_LEFT`, `pals::`, `tables::`), named.hpp
+  what keeps its name from the disassembly (`rom::`).
+- **native.hpp**: `Memory`, for the few places that are an address (the
+  tile map, the block map), and `RomPtr`, a pointer into the data.
 
 A field's name comes from the disassembly's label (`wFooBar` is
-`foo_bar()`), or from the table in `tools/gen.c` where that says little
-(`w2d013`). A byte used for different things in different places has a name
+`foo_bar()`), or says what it is where that says little (`w2d013`). A byte used for different things in different places has a name
 for each. `object_timer(n)` is the step and frames the map's scenes keep for
 scene object n. `unused_*` is written and never read.
 
@@ -89,24 +91,21 @@ same between the game and the original.
 
 ## Tests
 
-`ctest --test-dir port/build -L quick -j6` before every commit (8 minutes
-or so). For each recording in tests/inputs:
+`ctest --test-dir port/build -L quick -j6` before every commit (a few
+minutes). For each recording in tests/inputs:
 
-- `difftest_*`: replays it on the original, and runs each routine with a
-  hook on the same state too.
-- `trace_*`: replays it on the game, and compares all memory and the screen
-  with the original's at the end of every frame.
+- `trace_*`: replays it on the original and on the game, and compares all
+  memory and the screen at the end of every frame.
 - `assets_*`: the same with only the assets, without the ROM.
 
-And `assets` (extracted and loaded, the assets are what the ROM has),
+And `object_updates` (the game has every update function the original gives
+an object), `assets` (extracted and loaded, the assets are what the ROM has),
 `game_build` (builds the game alone and compares its pictures) and
 `generated_*` (the committed copies in generated/ are current).
 
-`ctest -L fuzz -j8` (7 minutes) fuzzes every hook with every recording. For the
-hooks a change touches:
-`wl3 --headless --fuzz --input tests/inputs/X.input --fuzz-routine "A,B"`.
-**Read the counts, not just PASS**: a routine whose checks are all
-inconclusive has been checked by nothing.
+The routines aren't checked one by one any more, so **what no recording
+reaches isn't checked**. For a change there, make a recording first, or try
+it by hand.
 
 Of the 15 recordings, three are committed; the others are the user's own,
 and a local ctest picks them up.
@@ -131,13 +130,7 @@ frame that differs and the bytes, by label.
 
 ## Known gaps
 
-- **Hooks the fuzzer can't check alone** (every check inconclusive): the
-  state tables, the boot and main loop, and routines that wait for V-Blank.
-  The traces check them.
 - **Not in any recording:** Perfect, the GB incompatible notice, the
   Japanese time attack text, the epilogue's last steps, and most
-  transformations in full. The fuzzer checks their routines.
-- **Old one-in-a-thousand fuzz differences**, never seen at the default
-  settings and there since before the rewrite: `Func_818ad` on collection
-  (call 512, variant 15), `UpdateState_Crouching` on action_help (1 of 4004
-  with 1000 variants). See HISTORY.md, "Open issues".
+  transformations in full. Their routines were last checked, by the fuzzer,
+  at tag `per-routine-checks-final`.

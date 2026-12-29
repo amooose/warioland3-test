@@ -8,13 +8,6 @@
 
 namespace wl3::home {
 
-void start_golf_vdma(GB *gb, uint16_t src)
-{
-	const state::Golf golf(gb);
-	set_vram_dma(gb, src, golf.attributes_dest());
-	gb_write(gb, rVDMA_LEN, golf.attributes_dma_length());
-}
-
 void copy_golf_bg_pals(GB *gb, Source src)
 {
 	apply_pals(gb, src, Palettes::BACKGROUND, 0, 8);

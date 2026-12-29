@@ -89,7 +89,7 @@ typedef struct {
 	int hdma_bank;
 	int window_line; // internal window line counter
 	// ARGB8888, GB_SCREEN_W * GB_SCREEN_H. Allocated separately so copies
-	// of the machine state (the difftest makes many) stay small.
+	// of the machine state (save states) stay small.
 	uint32_t *framebuffer;
 	bool frame_ready;
 	// Draws a whole frame at V-Blank (native_draw_frame). NULL: a scanline at
@@ -184,24 +184,11 @@ typedef struct GB {
 	void (*pc_cb)(struct GB *gb, int bank); // bank: the one pc is in
 	// sees (and may replace) every read of memory
 	uint8_t (*read_cb)(struct GB *gb, uint16_t addr, uint8_t value);
-	// Counts of the instructions the interpreter runs (not native code):
-	// one per ROM byte, then one per address $0000-$ffff for code in RAM.
-	uint64_t *asm_profile;
-	// Counts of the reads of ROMX through the memory map (the bank mapped),
-	// one per ROM byte: what still relies on bank switching (--romx-report)
-	uint64_t *romx_reads;
-	// and for each ROM byte, the routine running at its last read (bank << 16 | pc)
-	uint32_t *romx_reader;
 	uint16_t tap_addr;
 	bool tap_override;
+	bool in_stack_op; // a push or pop, not a read of the stack as data
 	uint8_t tap_value;
 
-	// Set while the difftest runs a routine in isolation: gb_call then
-	// executes without advancing the rest of the hardware.
-	bool no_tick;
-	// How many gb_call()s are in progress. Save states can only be taken or
-	// loaded at depth 0, when no native code is mid-routine.
-	int call_depth;
 	// A jmp_buf in the loop that runs the game, or NULL. When native code
 	// calls into the game's reset (InitWithoutDemoPowerUpReset, which throws
 	// the stack away), gb_call_ret longjmps there instead of nesting the
@@ -213,46 +200,6 @@ typedef struct GB {
 	// loaded one), and a trace check compares the frame.
 	void (*loop_cb)(struct GB *gb);
 
-	// Support for the difftest and fuzzer; all zero in normal play.
-	struct {
-		bool active;    // illegal opcodes set crashed instead of exiting
-		bool native;    // the native run: the ROM bank bookkeeping isn't its to use
-		bool crashed;
-		// Memory accesses left before out_of_budget is called (0: no limit).
-		// Stops native code that loops forever on garbage input.
-		uint64_t budget;
-		void (*out_of_budget)(struct GB *gb);
-		// The registers hooks the CPU dispatched during the check may
-		// clobber (their contracts): the native routine's results there
-		// aren't the asm's, so they aren't compared. Reached that way, a
-		// hook runs code the routine doesn't (fuzzed RAM code, say).
-		unsigned nested_clobbers;
-		// Offsets into this struct of the RAM bytes read, if read_log_cap.
-		uint32_t *read_log;
-		int read_log_len, read_log_cap;
-		// One byte per ROM byte, set when an instruction there executes.
-		uint8_t *exec_map;
-		// Set when the run does something real game code never does, which
-		// a fuzzed input can provoke: a data access to the stack (other than
-		// push/pop/call/ret), switching the ROM bank from code running in
-		// the switchable bank, or executing RAM other than HRAM and the WRAM
-		// code buffers. Native and asm can't be compared then.
-		bool unrealistic;
-		bool in_stack_op;
-		// Time flows in this check (see difftest.c): reads of the clock
-		// registers then give whatever the moment of the read happens to be.
-		bool timed;
-		// The input is a fuzzed variant, not a real call (set for the asm
-		// run only, where op, the opcode being executed, is meaningful).
-		bool fuzzed;
-		uint8_t op;
-		uint16_t stack_lo, stack_hi;
-		// The switchable WRAM banks used (a bit each), and the first
-		uint8_t wram_used, wram_first;
-		// native code reached the WRAM bank mapped by address (a garbage
-		// pointer): which one is isn't kept
-		bool mapped_wram;
-	} test;
 } GB;
 
 // Pair helpers
@@ -294,23 +241,6 @@ void gb_io_write(GB *gb, uint8_t reg, uint8_t val);
 // Pushes and pops on the emulated stack
 void gb_push16(GB *gb, uint16_t val);
 uint16_t gb_pop16(GB *gb);
-// The asm's ROM bank switches are bookkeeping in play: native code reads ROM
-// and finds its routines by bank. They're kept under test, where the hooks
-// are compared against the asm, and where code runs from the bank mapped
-// (the asm by address, a DMA's source).
-// Native code reaches the state's things in their own WRAM banks and maps
-// none. Under test the banks it used say which the asm should have mapped.
-static inline void gb_used_wram(GB *gb, int bank)
-{
-	if (bank && gb->test.active) {
-		if (!gb->test.wram_used)
-			gb->test.wram_first = (uint8_t)bank;
-		gb->test.wram_used |= (uint8_t)(1 << bank);
-	}
-}
-// Native code in play read ROM through the bank mapped, which isn't kept:
-// reports it on stderr (the first few times). It should name the bank
-void gb_mapped_read_in_play(const GB *gb, uint16_t addr);
 // maps bank for real (wROMBank and the MBC), for code that runs from it
 void gb_map_rom_bank(GB *gb, uint8_t bank);
 

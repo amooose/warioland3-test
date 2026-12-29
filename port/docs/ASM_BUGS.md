@@ -1,11 +1,9 @@
 # Bugs kept from the original game
 
-The port reproduces the asm exactly (the difftests and fuzzing compare it
-instruction for instruction), so bugs in the original game are ported as
-they are. This is the list of them, to fix at the end, once parity testing
-is done. A fix should sit behind an option (e.g. a `--fix-bugs` flag or a
-build setting) so the parity tests can still run against the asm's
-behaviour.
+The game plays exactly like the original (the traces compare every frame),
+so the original's bugs are in it too. This is the list of them. A fix should
+sit behind an option (e.g. `--fix-bugs`), so the traces can still compare the
+game with the original.
 
 When a port keeps a bug, add it here and mark the code with a `// bug:`
 comment.

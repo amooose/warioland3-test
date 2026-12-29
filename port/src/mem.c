@@ -1,7 +1,6 @@
 // Memory map: MBC5 cartridge, banked WRAM/VRAM, I/O registers.
 #include "assets.h"
 #include "gb.h"
-#include "difftest.h"
 #include "syms.h"
 
 #include <stdio.h>
@@ -49,66 +48,6 @@ uint8_t *gb_ram_byte(GB *gb, uint16_t addr)
 	}
 }
 
-static void test_access(GB *gb, uint16_t addr, bool read)
-{
-	if (gb->test.budget && --gb->test.budget == 0)
-		gb->test.out_of_budget(gb);
-	const uint16_t a = addr >= 0xe000 && addr < 0xfe00 ? (uint16_t)(addr - 0x2000) : addr; // echo RAM
-	if (!gb->test.native && a >= 0xd000 && a < 0xe000)
-		gb_used_wram(gb, wram_bank(gb));
-	if (gb->test.native && a >= 0xd000 && a < 0xe000)
-		gb->test.mapped_wram = true;
-	if (!gb->test.in_stack_op && gb->test.stack_hi) {
-		if (a >= gb->test.stack_lo && a < gb->test.stack_hi)
-			gb->test.unrealistic = true;
-	}
-	// A push or pop below the stack's bottom: runaway calls overflowed it into
-	// other WRAM, where the asm's return addresses differ from native code's.
-	if (gb->test.in_stack_op && gb->test.stack_lo && addr >= 0xc000 && addr < gb->test.stack_lo)
-		gb->test.unrealistic = true;
-	if (!read && addr >= 0x2000 && addr < 0x4000 && gb->cpu.pc >= 0x4000 && gb->cpu.pc < 0x8000)
-		gb->test.unrealistic = true;
-	// The asm's bank bookkeeping, which native code doesn't keep, reached as
-	// data (a garbage pointer), or the bank switched by a garbage write
-	if (gb->test.native && ((!read && addr >= 0x2000 && addr < 0x4000) || a == wROMBank ||
-		(addr >= hCallFuncPointer && addr < hCallFuncPointer + 2) || addr == hCallFuncBank))
-		gb->test.unrealistic = true;
-	// Nor does it keep what the original leaves in these two of the sound
-	// engine's (difftest.c doesn't compare them)
-	if (gb->test.native && read && (gb->io[0x70] & 7) == 3 && (a == wSoundEngineParam1 || a == wAudioBankBackup))
-		gb->test.unrealistic = true;
-	// With time flowing, DIV, TIMA and IF hold a different value at every
-	// read; native code and the asm read them at different moments.
-	if (read && gb->test.timed && (addr == 0xff04 || addr == 0xff05 || addr == 0xff0f))
-		gb->test.unrealistic = true;
-	// So do STAT and LY, but routines that wait on the hardware read them on
-	// purpose (ldh a, [rLY]...), at moments that match. A fuzzed input can
-	// make the asm read them as data instead (say a sprite pointer into I/O,
-	// copied with ld a, [hli]), at moments native code doesn't match.
-	if (read && gb->test.timed && gb->test.fuzzed && (addr == 0xff41 || addr == 0xff44) &&
-		gb->test.op != 0xf0 && gb->test.op != 0xf2 && gb->test.op != 0xfa)
-		gb->test.unrealistic = true;
-	// An HBlank DMA progresses with time, by different amounts in each run.
-	if (!read && gb->test.timed && addr == 0xff55)
-		gb->test.unrealistic = true;
-#if WL3_INTERPRETER
-	if (read && aim_hi && !gb->test.native && gb->cpu.pc >= aim_lo && gb->cpu.pc <= aim_hi) {
-		uint8_t *p = gb_ram_byte(gb, addr);
-		const uint32_t off = p ? (uint32_t)(p - (uint8_t *)gb) : 0;
-		int k = 0;
-		while (p && k < aim_nreads && aim_reads[k] != off)
-			k++;
-		if (p && k == aim_nreads && k < 256)
-			aim_reads[aim_nreads++] = off;
-	}
-#endif
-	if (read && gb->test.read_log_len < gb->test.read_log_cap) {
-		uint8_t *p = gb_ram_byte(gb, addr);
-		if (p)
-			gb->test.read_log[gb->test.read_log_len++] = (uint32_t)(p - (uint8_t *)gb);
-	}
-}
-
 static uint8_t gb_read_mem(GB *gb, uint16_t addr);
 
 uint8_t gb_read(GB *gb, uint16_t addr)
@@ -126,19 +65,11 @@ uint8_t gb_read(GB *gb, uint16_t addr)
 
 static uint8_t gb_read_mem(GB *gb, uint16_t addr)
 {
-	if (gb->test.active)
-		test_access(gb, addr, true);
 	switch (addr >> 12) {
 	case 0x0: case 0x1: case 0x2: case 0x3:
 		assets_check_read(gb, addr);
 		return gb->rom[addr];
 	case 0x4: case 0x5: case 0x6: case 0x7:
-		if (gb->romx_reads)
-		{
-			size_t off = (size_t)(gb->rom_bank % gb->rom_banks) * 0x4000 + (addr - 0x4000);
-			gb->romx_reads[off]++;
-			gb->romx_reader[off] = (uint32_t)(gb->cpu.pc < 0x4000 ? 0 : gb->rom_bank) << 16 | gb->cpu.pc;
-		}
 		assets_check_read(gb, (size_t)(gb->rom_bank % gb->rom_banks) * 0x4000 + (addr - 0x4000));
 		return rom_bank_ptr(gb, gb->rom_bank)[addr - 0x4000];
 	case 0x8: case 0x9:
@@ -170,8 +101,6 @@ static uint8_t gb_read_mem(GB *gb, uint16_t addr)
 
 void gb_write(GB *gb, uint16_t addr, uint8_t val)
 {
-	if (gb->test.active)
-		test_access(gb, addr, false);
 	switch (addr >> 12) {
 	case 0x0: case 0x1:
 		gb->sram_enabled = (val & 0x0f) == 0x0a;
@@ -235,18 +164,18 @@ void gb_write16(GB *gb, uint16_t addr, uint16_t val)
 
 void gb_push16(GB *gb, uint16_t val)
 {
-	gb->test.in_stack_op = true;
+	gb->in_stack_op = true;
 	gb->cpu.sp -= 2;
 	gb_write16(gb, gb->cpu.sp, val);
-	gb->test.in_stack_op = false;
+	gb->in_stack_op = false;
 }
 
 uint16_t gb_pop16(GB *gb)
 {
-	gb->test.in_stack_op = true;
+	gb->in_stack_op = true;
 	uint16_t v = gb_read16(gb, gb->cpu.sp);
 	gb->cpu.sp += 2;
-	gb->test.in_stack_op = false;
+	gb->in_stack_op = false;
 	return v;
 }
 
@@ -301,8 +230,6 @@ uint8_t gb_io_read(GB *gb, uint8_t reg)
 static void oam_dma(GB *gb, uint8_t val)
 {
 	uint16_t src = (uint16_t)(val << 8);
-	if (gb->test.native && val >= 0x40 && val < 0x80)
-		gb->test.unrealistic = true; // the game's comes from its RAM
 	for (int i = 0; i < 0xa0; i++)
 		gb->oam[i] = gb_read(gb, (uint16_t)(src + i));
 }
@@ -372,14 +299,4 @@ void gb_map_rom_bank(GB *gb, uint8_t bank)
 {
 	*gb_ram_byte(gb, wROMBank) = bank;
 	gb->rom_bank = (gb->rom_bank & 0x100) | bank;
-}
-
-void gb_mapped_read_in_play(const GB *gb, uint16_t addr)
-{
-	static int reported;
-	if (gb->test.active || reported >= 10)
-		return;
-	reported++;
-	fprintf(stderr, "port: a ROM read at %04x through the bank mapped (pc %04x, frame %llu)\n", addr, gb->cpu.pc,
-		(unsigned long long)gb->frame_count);
 }

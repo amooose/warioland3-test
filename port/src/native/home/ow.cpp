@@ -68,14 +68,6 @@ void load_far_pals_to_temp_pals2(GB *gb, uint8_t bank, uint16_t pals)
 	copy_short(gb, RomPtr(gb, bank, pals), state::Screen(gb).ob_pals(), 8 * PAL_SIZE);
 }
 
-void set_scene_obj_state(GB *gb, uint16_t state_addr, uint8_t state)
-{
-	Memory mem(gb);
-	mem[state_addr] = state;
-	mem[static_cast<uint16_t>(state_addr - 1)] = 0;
-	mem[static_cast<uint16_t>(state_addr - 2)] = 0;
-}
-
 SpriteEnd load_ow_sprite(GB *gb, uint8_t bank, uint16_t table, const uint8_t *sprite)
 {
 	set_cur_sprite(gb, sprite, 0, 0);

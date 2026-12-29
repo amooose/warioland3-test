@@ -40,9 +40,6 @@ public:
 	void infrared_off() const { gb_write(gb_, rRP, 0); }
 	void clear_rom_bank_high() const { gb_write(gb_, rROMB1 + 0x100, 0); }
 
-	// Whether the game can start over; a test of the routine that would ends there
-	bool can_restart() const;
-
 private:
 	GB *gb_;
 };

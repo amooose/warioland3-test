@@ -16,7 +16,6 @@ public:
 	void enter_submerged();
 	void enter_knock_back();
 	void enter_stung();
-	void rise(uint16_t index); // by the thrust's speed there
 
 	void update_diving();
 	void update_on_surface();

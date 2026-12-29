@@ -8,14 +8,16 @@ like the original. **The game stays playable and checked at every step.**
 1. **Foundation**: a Game Boy Color in C (video, sound, memory), an SDL2
    frontend, an interpreter, recordings and save states.
 2. **Every routine ported** (3,497), each checked against the original by
-   the difftest and the fuzzer. Tag `faithful-native`.
+   running both on the same state, and by fuzzing. Tag `faithful-native`.
 3. **Modernised**, with the original as the reference throughout:
    - the main loop, V-Blank and renderer of its own (whole frames);
    - no bank switching;
    - classes for every part: Wario, objects, enemies and bosses, the level
      engine, the overworld, cutscenes, menus, golf, action help, audio,
      saves;
-   - the game's state by name;
+   - the game's state in classes, and its data by name;
+   - no trace of the original's routines: the recordings, compared frame by
+     frame, are the tests;
    - a game build without CPU, registers or hooks;
    - graphics, maps, text, music and tables from files.
 

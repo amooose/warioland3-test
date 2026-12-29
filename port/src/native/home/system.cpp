@@ -63,51 +63,36 @@ void init_lcd(GB *gb)
 	Machine(gb).drop_line_interrupts();
 }
 
-namespace {
-
-// The music UpdateLevelMusic picks: its ID, little-endian at id, and how
-// it got there (for the hook's registers).
-struct LevelMusic {
-	uint16_t id;
-	bool banked;            // read with the ROM bank pushed and switched
-	bool by_transformation; // pushed for the transformation's look-up
-	uint8_t index;          // e: the table offset
-	bool carry;             // d: its carry
-};
-
-LevelMusic level_music(GB *gb)
+// The boss's while he's fought, then the transformation's if it has one,
+// then the level's.
+//
+// The original doesn't switch back from the transformations' bank after one
+// without music, and reads the level's from there.
+void update_level_music(GB *gb)
 {
 	const state::Bosses bosses(gb);
 	const state::Wario wario(gb);
-	const state::Progress progress(gb);
-	if (uint8_t boss = bosses.boss_state()) {
-		uint8_t index = static_cast<uint8_t>((boss - 1) * 2);
-		return {static_cast<uint16_t>(BOSS_MUSIC_IDS + index), false, false, index, false};
-	}
-	bool transformed = wario.transformation() != 0;
-	if (transformed) {
-		uint8_t index = static_cast<uint8_t>((wario.transformation() & 0x1f) * 2);
-		uint16_t id = static_cast<uint16_t>(rom::TRANSFORMATION_MUSIC_I_DS.addr + index);
-		if (RomPtr(gb, rom::TRANSFORMATION_MUSIC_I_DS.bank, id)[0] != 0xff)
-			return {id, true, true, index, false};
-	}
-	unsigned twice = progress.level() * 2u;
-	return {static_cast<uint16_t>(rom::LEVEL_MUSIC.addr + twice), true, transformed, static_cast<uint8_t>(twice),
-		twice > 0xff};
-}
-
-} // namespace
-
-// LevelMusic is read in TransformationMusicIDs' bank after a
-// transformation without music (the original doesn't switch again).
-void update_level_music(GB *gb)
-{
 	const state::Sound sound(gb);
-	LevelMusic music = level_music(gb);
-	// the bank switched to (or, for a boss's, home's table, as mapped)
-	Memory ids = Memory::in(gb, music.banked ? (music.by_transformation ? rom::TRANSFORMATION_MUSIC_I_DS.bank : rom::LEVEL_MUSIC.bank) : -1);
-	sound.music().lo() = ids[music.id];
-	sound.music().hi() = ids[static_cast<uint16_t>(music.id + 1)];
+	auto play = [&](const auto &id) {
+		sound.music().lo() = id[0];
+		sound.music().hi() = id[1];
+	};
+
+	if (const uint8_t boss = bosses.boss_state()) {
+		const Memory home(gb); // (its table isn't in a bank)
+		const uint16_t at = static_cast<uint16_t>(BOSS_MUSIC_IDS + static_cast<uint8_t>((boss - 1) * 2));
+		sound.music().lo() = home[at];
+		sound.music().hi() = home[static_cast<uint16_t>(at + 1)];
+		return;
+	}
+	uint8_t bank = rom::LEVEL_MUSIC.bank;
+	if (const uint8_t transformation = wario.transformation()) {
+		bank = rom::TRANSFORMATION_MUSIC_I_DS.bank;
+		const RomPtr id = rom::TRANSFORMATION_MUSIC_I_DS.at(gb) + static_cast<uint8_t>((transformation & 0x1f) * 2);
+		if (id[0] != 0xff)
+			return play(id);
+	}
+	play(RomPtr(gb, bank, static_cast<uint16_t>(rom::LEVEL_MUSIC.addr + state::Progress(gb).level() * 2)));
 }
 
 void init_game_state(GB *gb)

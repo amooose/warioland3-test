@@ -23,8 +23,7 @@ void clear_save_data(GB *gb);
 void wait_next_hblank(GB *gb); // WaitNextHBlank
 void init_lcd(GB *gb); // InitLCD: no LCD interrupt, wLCDFunc a reti
 
-// Restarting the game: these don't return (but under test, where what
-// follows isn't compared)
+// Restarting the game: these don't return
 void reset(GB *gb); // Init
 void debug_reset(GB *gb); // DebugReset, of the states never used
 void reset_after_demo(GB *gb); // InitWithoutDemoPowerUpReset: the next demo stays

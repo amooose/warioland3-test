@@ -110,7 +110,6 @@ public:
 
 	void init(); // InitGolfHole
 	void handle(); // HandleGolfHole
-	void run_unreferenced_state(); // Func_1c8957
 	// the V-Blank function for the hole, the building and the lobby, by
 	// wGolfVBlankMode (Func_1c9cf9, Func_1c9fae, GolfLobbyVBlank)
 	void set_hole_vblank();

@@ -18,12 +18,12 @@ public:
 	explicit Routines(GB *gb) : gb_(gb) {}
 	// a module's routines: its ROM sources (an address alone) read from
 	// code_bank, the bank its code is in, whatever is mapped
-	Routines(GB *gb, int code_bank) : gb_(gb), bank_(code_bank) {}
+	Routines(GB *gb, uint8_t code_bank) : gb_(gb), bank_(code_bank) {}
 
-	// src in the module's bank (or, without one, the bank mapped)
+	// src in the module's bank
 	RomPtr rom(uint16_t src) const
 	{
-		return bank_ < 0 ? RomPtr::mapped(gb_, src) : RomPtr(gb_, static_cast<uint8_t>(bank_), src);
+		return RomPtr(gb_, bank_, src);
 	}
 
 	// the same, for what a copy reads: an address in the switchable banks is
@@ -107,7 +107,7 @@ public:
 
 private:
 	GB *gb_;
-	int bank_ = -1; // -1: ROM sources through the bank mapped
+	uint8_t bank_ = 0; // 0: none of its own
 };
 
 // The play_sfx, stop_sfx and play_music2 / stop_music2 macros

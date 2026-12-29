@@ -1,5 +1,5 @@
 // Input scripts: recorded or hand-written button presses, used for replays,
-// smoke tests and difftest coverage.
+// smoke tests and the traces.
 //
 // Format, one item per line (# starts a comment):
 //   state <path>                     start from this save state (path is

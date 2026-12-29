@@ -43,8 +43,7 @@ void use_sram(GB *gb, uint8_t bank)
 
 void idle(GB *gb, int cycles)
 {
-	if (!gb->no_tick)
-		gb_tick(gb, cycles);
+	gb_tick(gb, cycles);
 }
 
 void fill(GB *gb, Place dest, uint8_t value, uint32_t count)

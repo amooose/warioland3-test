@@ -1,7 +1,6 @@
 // The map's functions (bank2d.asm, _DoOWFunction's NOWFunc_* and the
 // like): the events' scenes on each side, step by step (map_function_step, its frames
-// in wOWFuncCounter). Each is hooked at its own address, so they convert
-// one at a time.
+// in wOWFuncCounter).
 #pragma once
 
 #include "map_part.hpp"

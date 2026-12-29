@@ -110,9 +110,9 @@ void load_collected_treasure_pal_level(GB *gb)
 	apply_pals(gb, RomPtr(gb, rom::TREASURE_PALS.bank, pal.pals), Palettes::SPRITES, static_cast<uint8_t>((4 * PAL_SIZE | offset) / PAL_SIZE), 1);
 }
 
-uint16_t set_pals(GB *gb, bool bg, uint16_t src, uint8_t count, uint8_t first, uint8_t *last, int code_bank)
+uint16_t set_pals(GB *gb, bool bg, uint16_t src, uint8_t count, uint8_t first, uint8_t *last, uint8_t code_bank)
 {
-	Memory mem = Memory::in(gb, code_bank);
+	Memory mem = Memory(gb, code_bank);
 	const PaletteWriter shown(gb, set_of(bg), static_cast<uint8_t>(first * PAL_SIZE));
 	uint8_t v = 0;
 	for (int i = 0; i < (count ? count : 256); i++) {
@@ -133,9 +133,9 @@ void black_out_pals(GB *gb, bool bg, uint8_t count, uint8_t first)
 	}
 }
 
-void copy_and_apply_ob_pals(GB *gb, uint16_t src, Place dest, uint8_t count, uint8_t first, int code_bank)
+void copy_and_apply_ob_pals(GB *gb, uint16_t src, Place dest, uint8_t count, uint8_t first, uint8_t code_bank)
 {
-	RomPtr from = code_bank < 0 ? RomPtr::mapped(gb, src) : RomPtr(gb, static_cast<uint8_t>(code_bank), src);
+	RomPtr from = RomPtr(gb, code_bank, src);
 	copy_short(gb, from, dest, static_cast<uint8_t>(count * 8));
 	apply_pals(gb, from, Palettes::SPRITES, first, count ? count : 256);
 }

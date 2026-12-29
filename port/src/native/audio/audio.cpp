@@ -12,8 +12,8 @@ namespace {
 //
 // A call made while the engine is running (from an interrupt, in the
 // original) does nothing, except update, which is deferred until the running
-// call returns. Native code never interrupts the engine, but a save state or
-// the fuzzer can start with the engine's flags saying it's busy.
+// call returns. Native code never interrupts the engine, but a save state
+// can start with the engine's flags saying it's busy.
 class AudioCall {
 public:
 	explicit AudioCall(GB *gb) : gb_(gb), mem_(gb) {}

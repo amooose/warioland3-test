@@ -18,7 +18,6 @@ public:
 	void unlit(); // FlameBlockTorchUpdate
 	void lit(); // .Update
 	void burning(); // TorchFunc.Update
-	void ember_towards_wario(); // Func_40c19
 	void ember(); // TorchEmberCommonFunc
 	void ember_drifting(int dx) // every other frame
 	{
@@ -136,16 +135,6 @@ void Torch::burning()
 	if (flags() & OBJFLAG_ON_SCREEN)
 		play_sfx(SFX_073);
 	create_object_here(params);
-}
-
-void Torch::ember_towards_wario()
-{
-	if (left_of_wario())
-		move_right();
-	else
-		move_slowly(LEFT);
-	apply_y_movement(moves::EMBER_TOWARDS_WARIO);
-	ember();
 }
 
 // arcs down until it lands (or is hit), then fizzles out

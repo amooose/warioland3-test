@@ -41,7 +41,6 @@ public:
 
 	// The one installed, or null
 	static const VBlankRoutine *installed(GB *gb);
-	static void for_each(void (*visit)(const VBlankRoutine &routine));
 
 	const char *label() const { return label_; }
 	uint8_t bank() const { return bank_; }

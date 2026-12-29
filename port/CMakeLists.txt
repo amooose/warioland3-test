@@ -103,29 +103,8 @@ else()
 	set(DISASM_GEN_DIR ${COMMITTED_GEN_DIR})
 endif()
 
-# The game (src/native), and the tests' entry points into it (tests/hooks):
-# the development build compiles a file there in place of the game's of the
-# same name, which it includes.
+# The game (src/native)
 file(GLOB_RECURSE GAME_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/native/*.cpp)
-file(GLOB_RECURSE HOOK_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/tests/hooks/*.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/tests/hooks/*.c)
-# where the tools look for entry points
-list(JOIN HOOK_SOURCES "\n" HOOK_SOURCE_LIST)
-file(WRITE ${GEN_DIR}/hook_sources.txt "${HOOK_SOURCE_LIST}\n")
-list(JOIN GAME_SOURCES "\n" GAME_SOURCE_LIST)
-file(WRITE ${GEN_DIR}/ported_sources.txt "${HOOK_SOURCE_LIST}\n${GAME_SOURCE_LIST}\n")
-set(HOOKED_GAME_SOURCES ${HOOK_SOURCES})
-foreach(source ${GAME_SOURCES})
-	string(REPLACE ${CMAKE_CURRENT_SOURCE_DIR}/src/native/ ${CMAKE_CURRENT_SOURCE_DIR}/tests/hooks/ hooks ${source})
-	if(NOT hooks IN_LIST HOOK_SOURCES)
-		list(APPEND HOOKED_GAME_SOURCES ${source})
-	endif()
-endforeach()
-add_custom_command(
-	OUTPUT ${GEN_DIR}/ported_table.c
-	COMMAND ${GEN_CMD} ports ${GEN_DIR}/ported_table.c ${GEN_DIR}/hook_sources.txt
-	DEPENDS ${GEN_CMD} ${HOOK_SOURCES}
-	COMMENT "Generating the ported routine table")
 
 # What the ROM's data is, for the assets' files (src/assets/catalog.hpp)
 if(WL3_BUILD_ROM)
@@ -137,19 +116,12 @@ if(WL3_BUILD_ROM)
 		COMMENT "Generating the catalogue of the ROM's data")
 endif()
 
-add_executable(wl3_progress tools/progress.c)
-file(GLOB_RECURSE ASM_SOURCES CONFIGURE_DEPENDS ${REPO_ROOT}/src/*.asm)
-list(JOIN ASM_SOURCES "\n" ASM_SOURCE_LIST)
-file(WRITE ${GEN_DIR}/asm_sources.txt "${ASM_SOURCE_LIST}\n")
-
 # The development build also has an interpreter that runs the original code,
-# which the difftest, the fuzzer and the traces compare the game's code
-# against, with its entry points into it (tests/hooks).
-# -DWL3_INTERPRETER=OFF builds just the game.
+# which the traces compare the game against. -DWL3_INTERPRETER=OFF builds just
+# the game.
 option(WL3_INTERPRETER "Include the SM83 interpreter and the tests that use it" ON)
 if(WL3_INTERPRETER)
-	set(PORT_SOURCES ${HOOKED_GAME_SOURCES} src/cpu.c src/difftest.c src/hooks.c src/interp.c src/ported.c
-		src/trace.c ${DISASM_GEN_DIR}/sym_table.c ${GEN_DIR}/ported_table.c)
+	set(PORT_SOURCES ${GAME_SOURCES} src/cpu.c src/interp.c src/symtab.c src/trace.c ${DISASM_GEN_DIR}/sym_table.c)
 else()
 	set(PORT_SOURCES ${GAME_SOURCES})
 endif()
@@ -175,7 +147,6 @@ add_executable(wl3
 # its own copies in generated/.
 target_include_directories(wl3 PRIVATE src ${DISASM_GEN_DIR} ${GEN_DIR})
 if(WL3_INTERPRETER)
-	target_include_directories(wl3 PRIVATE tests/hooks)
 	target_compile_definitions(wl3 PRIVATE WL3_INTERPRETER=1)
 else()
 	target_compile_definitions(wl3 PRIVATE WL3_INTERPRETER=0)
@@ -226,7 +197,7 @@ if(WL3_BUILD_ROM)
 		${REPO_ROOT}/src/data/object_params.asm ${REPO_ROOT}/src/data/object_data.asm)
 	set_tests_properties(object_updates PROPERTIES LABELS quick)
 endif()
-# One difftest per input script in tests/inputs. They need the ROM and the
+# Two tests per recording in tests/inputs. They need the ROM and the
 # interpreter.
 if(ROM AND WL3_INTERPRETER)
 	file(GLOB TEST_INPUTS CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/tests/inputs/*.input)
@@ -248,12 +219,9 @@ if(ROM AND WL3_INTERPRETER)
 	set_tests_properties(assets PROPERTIES LABELS quick FIXTURES_SETUP assets)
 endif()
 
-set(COVERAGE_COMMANDS)
-set(COVERAGE_ARGS)
 foreach(input ${TEST_INPUTS})
 	get_filename_component(name ${input} NAME_WE)
-	add_test(NAME difftest_${name} COMMAND wl3 --difftest --input ${input})
-	# The whole port against the asm, frame by frame.
+	# The whole game against the original, frame by frame.
 	file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/traces)
 	add_test(NAME trace_${name} COMMAND ${CMAKE_COMMAND} -DWL3=$<TARGET_FILE:wl3> -DINPUT=${input}
 		-DTRACE=${CMAKE_CURRENT_BINARY_DIR}/traces/${name}.trace -P ${CMAKE_CURRENT_SOURCE_DIR}/tools/trace_test.cmake)
@@ -263,17 +231,7 @@ foreach(input ${TEST_INPUTS})
 		-DTRACE=${CMAKE_CURRENT_BINARY_DIR}/traces/${name}.trace -P ${CMAKE_CURRENT_SOURCE_DIR}/tools/trace_test.cmake)
 	set_tests_properties(assets_${name} PROPERTIES DEPENDS trace_${name} FIXTURES_REQUIRED "assets;trace_${name}")
 	set_tests_properties(trace_${name} PROPERTIES FIXTURES_SETUP trace_${name})
-	set_tests_properties(difftest_${name} trace_${name} assets_${name} PROPERTIES LABELS quick)
-	# The fuzz run of one input takes far longer than its replay, so it is
-	# split into shards that ctest -j can run side by side. The whole fuzz
-	# tier (ctest -L fuzz, about an hour) is for when something looks wrong;
-	# new routines are fuzzed on their own with tools/fuzz_batch.sh.
-	foreach(shard RANGE 0 3)
-		add_test(NAME fuzz_${name}_${shard} COMMAND wl3 --fuzz --input ${input} --fuzz-shard ${shard}/4)
-		set_tests_properties(fuzz_${name}_${shard} PROPERTIES LABELS fuzz)
-	endforeach()
-	list(APPEND COVERAGE_COMMANDS COMMAND wl3 --coverage ${CMAKE_CURRENT_BINARY_DIR}/coverage/${name}.txt --input ${input})
-	list(APPEND COVERAGE_ARGS --coverage ${CMAKE_CURRENT_BINARY_DIR}/coverage/${name}.txt)
+	set_tests_properties(trace_${name} assets_${name} PROPERTIES LABELS quick)
 endforeach()
 
 # The game build, without the interpreter (what players run): the tests above
@@ -285,13 +243,3 @@ if(ROM AND WL3_INTERPRETER)
 		-P ${CMAKE_CURRENT_SOURCE_DIR}/tools/game_build_test.cmake)
 	set_tests_properties(game_build PROPERTIES LABELS quick PROCESSORS 4)
 endif()
-
-# Porting progress report: cmake --build build --target progress
-# Runs every test input for coverage first.
-file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/coverage)
-add_custom_target(progress
-	${COVERAGE_COMMANDS}
-	COMMAND wl3_progress ${REPO_ROOT} ${GEN_DIR}/asm_sources.txt
-		${CMAKE_CURRENT_BINARY_DIR}/progress.md ${GEN_DIR}/ported_sources.txt ${COVERAGE_ARGS}
-	DEPENDS wl3_progress wl3
-	USES_TERMINAL)

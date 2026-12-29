@@ -93,8 +93,7 @@ public:
 	}
 
 	// VBlank_1c9eb3.Func without the WX and LCDC writes. No recording reaches
-	// it, and it switches the ROM bank, so every fuzz check of it at its ROM
-	// address is inconclusive: it was checked against the ROM bytes by hand.
+	// it: it was checked against the original by hand.
 	void load_wario_tiles_only()
 	{
 		golf_.vblank_mode() = 0;

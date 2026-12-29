@@ -29,10 +29,4 @@ const ObjectUpdate *ObjectUpdates::find(uint8_t bank, uint16_t address)
 	return found == all().end() ? nullptr : &found->second;
 }
 
-void ObjectUpdates::for_each(void (*visit)(const ObjectUpdate &update))
-{
-	for (const auto &[at, update] : all())
-		visit(update);
-}
-
 } // namespace wl3::level

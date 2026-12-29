@@ -11,11 +11,6 @@ void Object::set_frameset(uint16_t frameset)
 	home::set_object_frameset_ptr(gb_, frameset);
 }
 
-void Object::vanish()
-{
-	SharedStates(gb_).vanish_for_good();
-}
-
 void Object::vanish_for_now()
 {
 	SharedStates(gb_).vanish(true);

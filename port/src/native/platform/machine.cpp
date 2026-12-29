@@ -70,19 +70,8 @@ void Machine::wait_next_hblank() const
 
 void Machine::wait_for_vblank_end() const
 {
-	if (gb_->test.active) // time stands still
-		return;
 	while (gb_read(gb_, rLY) >= LY_VBLANK)
 		home::idle(gb_, 32);
-}
-
-bool Machine::can_restart() const
-{
-	if (!gb_->test.active)
-		return true;
-	impossible(gb_);
-	gb_->test.crashed = true;
-	return false;
 }
 
 void Machine::copy_sprites(uint8_t page) const
@@ -93,10 +82,6 @@ void Machine::copy_sprites(uint8_t page) const
 
 void impossible(GB *gb, std::source_location where)
 {
-	if (gb->test.active) {
-		gb->test.unrealistic = true;
-		return;
-	}
 	static int reports = 0;
 	if (reports++ < 10)
 		std::fprintf(stderr, "%s:%u: the game shouldn't get here\n", where.file_name(), static_cast<unsigned>(where.line()));

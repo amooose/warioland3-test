@@ -287,11 +287,9 @@ void Game::copy_ram_routines()
 		mem_[static_cast<uint16_t>(0xff00 | at++)] = mem_[from];
 }
 
-// Under test a reset isn't comparable: the original starts all over
 void restart(GB *gb, bool next_demo)
 {
-	if (Machine(gb).can_restart())
-		throw Restart{next_demo};
+	throw Restart{next_demo};
 }
 
 } // namespace

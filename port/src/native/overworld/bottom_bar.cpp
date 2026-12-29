@@ -296,8 +296,7 @@ void BottomBar::load_sprite_got_params(uint8_t bank, uint16_t oam)
 
 void BottomBar::idle(int cycles)
 {
-	if (!gb_->no_tick)
-		gb_tick(gb_, cycles);
+	home::idle(gb_, cycles);
 }
 
 } // namespace wl3::overworld

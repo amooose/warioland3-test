@@ -131,9 +131,6 @@ static void hdma_copy_block(GB *gb)
 {
 	uint16_t src = (uint16_t)((gb->io[0x51] << 8 | gb->io[0x52]) & 0xfff0);
 	uint16_t dst = (uint16_t)(((gb->io[0x53] << 8 | gb->io[0x54]) & 0x1ff0) | 0x8000);
-	// the hardware reading the bank mapped: not native code's (--romx-report)
-	uint64_t *romx_reads = gb->romx_reads;
-	gb->romx_reads = NULL;
 	int bank = gb->ppu.hdma_bank - 1;
 	const uint8_t *wram = bank >= HDMA_WRAM && src >= 0xd000 && src < 0xe000
 		? gb->wram[bank - HDMA_WRAM] + (src - 0xd000) : NULL;
@@ -142,7 +139,6 @@ static void hdma_copy_block(GB *gb)
 		gb->vram[gb->io[0x4f] & 1][(dst + i) & 0x1fff] = wram ? wram[i] : by_bank
 			? gb->rom[(size_t)(bank % gb->rom_banks) * 0x4000 + (src - 0x4000) + i]
 			: gb_read(gb, (uint16_t)(src + i));
-	gb->romx_reads = romx_reads;
 	src += 16;
 	dst += 16;
 	gb->io[0x51] = (uint8_t)(src >> 8);
@@ -174,8 +170,6 @@ static void hdma_start(GB *gb, uint8_t val, int bank)
 
 void ppu_hdma_start(GB *gb, uint8_t val)
 {
-	if (gb->test.native && gb->io[0x51] >= 0x40 && gb->io[0x51] < 0x80)
-		gb->test.unrealistic = true; // the game names the bank (gb_vram_dma)
 	hdma_start(gb, val, 0);
 }
 

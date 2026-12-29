@@ -3,9 +3,8 @@
 // ROM's data (RomPtr).
 //
 // The game keeps the original's memory and I/O behaviour exactly, so save
-// states and the tests see the same bytes: the tests run the original's
-// routines and the game's on the same state, and compare them
-// (tests/hooks).
+// states and the tests see the same bytes: the tests play recordings on the
+// original and on the game, and compare them frame by frame (src/trace.h).
 #pragma once
 
 #include "assets.h"
@@ -19,22 +18,22 @@
 
 namespace wl3 {
 
-// Something the game never does: a state past the last one, say. In play it's
-// reported; the tests' random inputs do get there, and prove nothing then.
+// Something the game never does, a state past the last one, say: reported on
+// stderr
 void impossible(GB *gb, std::source_location where = std::source_location::current());
 
 // A read of ROM bank `bank` at addr (RomPtr's; defined after it)
 uint8_t rom_read(GB *gb, uint8_t bank, uint16_t addr);
 
-// A read through the memory map, or with code_bank >= 0 its ROMX reads from
-// that bank (a module's own: Memory(gb, bank)) whatever is mapped
-inline uint8_t mem_read(GB *gb, int code_bank, uint16_t addr)
+// A read through the memory map, its ROMX reads from code_bank (a module's
+// own: Memory(gb, bank)); 0: none, it only reads elsewhere
+inline uint8_t mem_read(GB *gb, uint8_t code_bank, uint16_t addr)
 {
-	if (code_bank >= 0 && addr >= 0x4000 && addr < 0x8000)
-		return rom_read(gb, static_cast<uint8_t>(code_bank), addr);
-	if (addr >= 0x4000 && addr < 0x8000 && !gb->test.active)
-		gb_mapped_read_in_play(gb, addr); // a porting mistake
-	return gb_read(gb, addr);
+	if (addr < 0x4000 || addr >= 0x8000)
+		return gb_read(gb, addr);
+	if (!code_bank)
+		impossible(gb);
+	return rom_read(gb, code_bank, addr);
 }
 
 // The words of the game's state, in its storage, of either byte order
@@ -79,7 +78,7 @@ void zero(T &...bytes)
 // field of the state, for code that takes either.
 class Byte {
 public:
-	Byte(GB *gb, uint16_t addr, int code_bank = -1) : gb_(gb), addr_(addr), bank_(code_bank) {}
+	Byte(GB *gb, uint16_t addr, uint8_t code_bank = 0) : gb_(gb), addr_(addr), bank_(code_bank) {}
 	Byte(uint8_t &field) : field_(&field) {} // a field of the game's state
 	Byte(const Byte &) = default; // another view of the same byte
 
@@ -112,13 +111,13 @@ private:
 	uint8_t *field_ = nullptr;
 	GB *gb_ = nullptr;
 	uint16_t addr_ = 0;
-	int bank_ = -1;
+	uint8_t bank_ = 0; // 0: none of its own
 };
 
 // A 16-bit value stored little-endian (dw): low byte first.
 class Word {
 public:
-	Word(GB *gb, uint16_t addr, int code_bank = -1) : gb_(gb), addr_(addr), bank_(code_bank) {}
+	Word(GB *gb, uint16_t addr, uint8_t code_bank = 0) : gb_(gb), addr_(addr), bank_(code_bank) {}
 	Word(Little16 &field) : field_(&field) {}
 	Word(const Word &) = default;
 
@@ -149,7 +148,7 @@ private:
 	Little16 *field_ = nullptr;
 	GB *gb_ = nullptr;
 	uint16_t addr_ = 0;
-	int bank_ = -1;
+	uint8_t bank_ = 0; // 0: none of its own
 };
 
 inline Word Byte::word() const { return Word(gb_, addr_, bank_); }
@@ -203,22 +202,12 @@ public:
 	uint16_t word_be(unsigned i = 0) const { return static_cast<uint16_t>((*this)[i] << 8 | (*this)[i + 1]); }
 	uint8_t bank() const { return bank_; }
 	uint16_t addr() const { return addr_; }
-	// addr in the bank mapped, which only the tests' hooks have: what a home
-	// routine's caller left there
-	static RomPtr mapped(GB *gb, uint16_t addr)
-	{
-		if (addr >= 0x4000 && addr < 0x8000 && !gb->test.active)
-			gb_mapped_read_in_play(gb, addr); // a porting mistake
-		return RomPtr(gb, static_cast<uint8_t>(gb->rom_bank), addr);
-	}
 
 private:
 	uint8_t at(uint16_t addr) const
 	{
 		if (addr >= 0x8000) // a table copied to RAM
 			return gb_read(gb_, addr);
-		if (gb_->test.budget && --gb_->test.budget == 0)
-			gb_->test.out_of_budget(gb_);
 		size_t off = addr < 0x4000 ? addr : static_cast<size_t>(bank_ % gb_->rom_banks) * 0x4000 + (addr - 0x4000);
 		assets_check_read(gb_, off);
 		return gb_->rom[off];
@@ -234,8 +223,7 @@ inline uint8_t rom_read(GB *gb, uint8_t bank, uint16_t addr) { return RomPtr(gb,
 #define ROM(gb, label) ::wl3::RomPtr((gb), BANK_##label, ADDR_##label)
 
 // Whether from[i] is still in from's WRAM bank (or outside the WRAM). A copy
-// never leaves it in play; the fuzzer's garbage counts do, and can't be
-// compared then.
+// never leaves it.
 inline bool in_state(GB *gb, const uint8_t *from, uint32_t i)
 {
 	const ptrdiff_t at = from - gb->wram[0];
@@ -278,7 +266,7 @@ public:
 			return in_state(gb, bytes_, i) ? bytes_[i] : 0xff;
 		if (kind_ == ROM_DATA)
 			return rom_[i];
-		return mem_read(gb, -1, static_cast<uint16_t>(addr_ + i));
+		return mem_read(gb, 0, static_cast<uint16_t>(addr_ + i));
 	}
 
 private:
@@ -316,13 +304,9 @@ private:
 };
 
 // The storage of a bank of the switchable RAM, where the game's things of it
-// are; bank -1 is the one mapped, for what only has an address (the tests).
+// are
 inline uint8_t *wram_storage(GB *gb, int bank)
 {
-	if (bank < 0)
-		bank = gb->io[rWBK & 0xff] & 7 ? gb->io[rWBK & 0xff] & 7 : 1;
-	else
-		gb_used_wram(gb, bank);
 	return gb->wram[bank];
 }
 
@@ -334,8 +318,7 @@ inline uint8_t *nowhere()
 }
 
 // The storage of a struct of the state at addr, in WRAM bank `bank` (bank 0's
-// addresses in bank 0; -1: the one mapped). Game code only ever has its own structs' addresses; the
-// fuzzer's garbage has others, which can't be compared.
+// addresses in bank 0)
 inline uint8_t *stored_struct(GB *gb, int bank, uint16_t addr, int size)
 {
 	if (addr >= 0xd000 && addr + size <= 0xe000)
@@ -352,10 +335,6 @@ inline uint8_t *stored_struct(GB *gb, int bank, uint16_t addr, int size)
 struct Position {
 	Big16 y, x;
 };
-inline Position &position_at(GB *gb, uint16_t addr) // for the hooks
-{
-	return *reinterpret_cast<Position *>(stored_struct(gb, -1, addr, sizeof(Position)));
-}
 // A tile (or an attribute) for V-Blank to write to the BG map
 struct QueuedTile {
 	Big16 at;
@@ -400,14 +379,8 @@ public:
 	Byte operator[](int addr) const { return (*this)[static_cast<uint16_t>(addr)]; } // a constant's sum
 	Byte byte(uint16_t addr) const { return Byte(gb_, addr, bank_); }
 	Word word(uint16_t addr) const { return Word(gb_, addr, bank_); }
-	// the module's code bank (-1: none, ROM through the memory map), for a
-	// helper reading the module's data: Memory::in(gb, code_bank)
-	int code_bank() const { return bank_; }
-	static Memory in(GB *gb, int code_bank)
-	{
-		return code_bank < 0 ? Memory(gb) : Memory(gb, static_cast<uint8_t>(code_bank));
-	}
-
+	// the module's code bank, for a helper reading its data
+	uint8_t code_bank() const { return bank_; }
 
 	// a big-endian word at addr
 	WordBE word_be(uint16_t addr) const { return WordBE(gb_, addr); }
@@ -419,9 +392,9 @@ public:
 			impossible(gb_); // the game keeps none into the ROM's switchable part
 		return addr >= 0xd000 && addr < 0xe000 ? Byte(wram_storage(gb_, bank)[addr - 0xd000]) : (*this)[addr];
 	}
-	class SpriteOam sprite(uint16_t base) const;
+
 private:
-	int bank_ = -1;
+	uint8_t bank_ = 0; // 0: none of its own
 };
 
 } // namespace wl3
@@ -429,7 +402,7 @@ private:
 // A direct call into the routine at bank:addr, which the
 // CPU never reaches: lets the per-frame trace's PC callback see the entry as
 // if it had (trace.c's sites, which hand the native code the asm's LY read
-// there). In a test of the routine, the CPU already did.
+// there).
 inline void trace_entry(GB *gb, uint8_t bank, uint16_t addr)
 {
 	if (!gb->pc_cb || gb->cpu.pc == addr)

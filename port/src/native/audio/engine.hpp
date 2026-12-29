@@ -74,8 +74,6 @@ public:
 	void turn_sfx_off();
 	void turn_music_off();
 	void execute_audio_mod(uint8_t mod, uint8_t b, uint8_t c, uint8_t d, uint8_t e);
-	void set_music_fade_out(uint8_t period);
-	uint16_t playing_sound_id(uint8_t which);
 
 private:
 	using CommandFn = bool (Engine::*)(uint16_t &);

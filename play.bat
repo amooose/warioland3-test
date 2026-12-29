@@ -14,7 +14,7 @@ set "PATH=%MSYS2_DIR%\ucrt64\bin;%PATH%"
 
 set "WL3=%~dp0port\build-game\wl3.exe"
 set "BUILD=build.bat"
-echo.%* | findstr /i /c:"--record" /c:"--input" /c:"--hooks" /c:"--no-hooks" /c:"--difftest" /c:"--fuzz" /c:"--trace" /c:"--break" /c:"--coverage" /c:"--asm-profile" >nul && (
+echo.%* | findstr /i /c:"--record" /c:"--input" /c:"--game" /c:"--original" /c:"--hooks" /c:"--no-hooks" /c:"--trace" /c:"--break" /c:"--watch" >nul && (
     set "WL3=%~dp0port\build\wl3.exe"
     set "BUILD=build.bat dev"
 )

@@ -8,8 +8,8 @@
 #include "sha1.h"
 #include "syms.h"
 #if WL3_INTERPRETER
-#include "difftest.h"
-#include "hooks.h"
+#include "cpu.h"
+#include "symtab.h"
 #include "trace.h"
 #endif
 
@@ -412,30 +412,16 @@ static void usage(const char *argv0)
 #if WL3_INTERPRETER
 		"\n"
 		"  development:\n"
-		"  --no-hooks            run the original's code\n"
-		"  --hooks               use the game's code even when recording or\n"
+		"  --original            run the original's code\n"
+		"  --game                use the game's code even when recording or\n"
 		"                        replaying (which otherwise use the original's timing)\n"
-		"  --difftest            check every ported routine against the original asm\n"
-		"  --coverage PATH       write how often each routine runs (with --input)\n"
-		"  --fuzz                fuzz every ported routine against the original asm,\n"
-		"                        seeded from an --input replay\n"
-		"  --fuzz-variants N     variations per seed (default 200)\n"
-		"  --fuzz-routine LABELS fuzz only these routines (comma-separated)\n"
-		"  --fuzz-shard I/N      fuzz only every Nth ported routine, from the Ith\n"
-		"  --fuzz-aim            aim at what the fuzzing hasn't reached (for long runs)\n"
-		"  --fuzz-verbose        list the asm instructions the fuzzing never executed\n"
 		"  --trace-write PATH    replay --input in the asm and write its per-frame trace\n"
-		"  --trace-check PATH    replay --input with the ported routines and compare\n"
+		"  --trace-check PATH    replay --input with the game and compare\n"
 		"                        every game frame against the trace\n"
-		"  --asm-profile PATH    with --trace-check: write what still ran as asm\n"
 		"  --screen-diffs DIR    with --trace-check: write a picture of each frame\n"
 		"                        the asm tore (the asm's, the port's before and\n"
 		"                        after the update) and a report\n"
-		"  --romx-report PATH    with --trace-check: write the ROMX reads through the\n"
-		"                        memory map (the bank mapped), by label\n"
 		"  --trace               print CPU state every frame\n"
-		"  --hook-report PATH    at exit, write how often each hook ran and how it\n"
-		"                        was reached (by a native call, a jump or an interrupt)\n"
 		"  --break LABEL         print recent instructions whenever LABEL is reached\n"
 		"  --watch LABEL         print the byte at LABEL every frame (repeatable)\n"
 #endif
@@ -552,17 +538,6 @@ static const char *player_file(const char *rom_path, const char *assets_path, co
 	return path;
 }
 
-#if WL3_INTERPRETER
-// --hook-report: written at exit, however the run ends
-static const char *hook_report_path;
-
-static void write_hook_report(void)
-{
-	if (!hooks_write_report(hook_report_path))
-		fprintf(stderr, "can't write %s\n", hook_report_path);
-}
-#endif
-
 static bool parse_frame_file(char *spec, FrameFile *out)
 {
 	char *colon = strchr(spec, ':');
@@ -582,12 +557,8 @@ int main(int argc, char **argv)
 	int scale = 4, run_frames = 0;
 #if WL3_INTERPRETER
 	const char *break_sym = NULL;
-	bool no_hooks = false, force_hooks = false, difftest = false;
-	const char *coverage_path = NULL, *fuzz_routine = NULL;
-	const char *trace_write_path = NULL, *trace_check_path = NULL, *asm_profile_path = NULL;
-	const char *romx_report_path = NULL;
-	bool fuzz = false, fuzz_verbose = false;
-	int fuzz_variants = 0, fuzz_shard_i = 0, fuzz_shard_n = 1;
+	bool force_original = false, force_game = false;
+	const char *trace_write_path = NULL, *trace_check_path = NULL;
 #endif
 	static Frontend fe;
 
@@ -608,33 +579,16 @@ int main(int argc, char **argv)
 		else if (!strcmp(a, "--frames") && next) run_frames = atoi(argv[++i]);
 		else if (!strcmp(a, "--headless")) fe.headless = true;
 #if WL3_INTERPRETER
-		else if (!strcmp(a, "--hooks")) force_hooks = true;
-		else if (!strcmp(a, "--no-hooks")) no_hooks = true;
-		else if (!strcmp(a, "--difftest")) difftest = true;
+		else if (!strcmp(a, "--game") || !strcmp(a, "--hooks")) force_game = true;
+		else if (!strcmp(a, "--original") || !strcmp(a, "--no-hooks")) force_original = true;
 		else if (!strcmp(a, "--screen-diffs") && next) trace_screen_diffs(argv[++i]);
 		else if (!strcmp(a, "--trace-write") && next) trace_write_path = argv[++i];
 		else if (!strcmp(a, "--trace-check") && next) trace_check_path = argv[++i];
-		else if (!strcmp(a, "--asm-profile") && next) asm_profile_path = argv[++i];
-		else if (!strcmp(a, "--romx-report") && next) romx_report_path = argv[++i];
-		else if (!strcmp(a, "--coverage") && next) coverage_path = argv[++i];
-		else if (!strcmp(a, "--fuzz")) fuzz = true;
-		else if (!strcmp(a, "--fuzz-variants") && next) fuzz_variants = atoi(argv[++i]);
-		else if (!strcmp(a, "--fuzz-routine") && next) fuzz_routine = argv[++i];
-		else if (!strcmp(a, "--fuzz-shard") && next) {
-			if (sscanf(argv[++i], "%d/%d", &fuzz_shard_i, &fuzz_shard_n) != 2 || fuzz_shard_n < 1
-				|| fuzz_shard_i < 0 || fuzz_shard_i >= fuzz_shard_n) {
-				fprintf(stderr, "--fuzz-shard wants I/N with 0 <= I < N\n");
-				return 1;
-			}
-		}
-		else if (!strcmp(a, "--fuzz-aim")) fuzz_set_aim();
-		else if (!strcmp(a, "--fuzz-verbose")) fuzz_verbose = true;
 		else if (!strcmp(a, "--trace")) fe.trace = true;
-		else if (!strcmp(a, "--hook-report") && next) hook_report_path = argv[++i];
 		else if (!strcmp(a, "--break") && next) break_sym = argv[++i];
 		else if (!strcmp(a, "--watch") && next && fe.nwatch < 16) fe.watch_names[fe.nwatch++] = argv[++i];
 #else
-		else if (!strcmp(a, "--hooks")) {} // always
+		else if (!strcmp(a, "--game") || !strcmp(a, "--hooks")) {} // always
 #endif
 		else if (!strcmp(a, "--wav") && next) {
 			fe.wav = fopen(argv[++i], "wb");
@@ -682,21 +636,15 @@ int main(int argc, char **argv)
 			return 1;
 		}
 	}
-	ported_register_all();
-	ram_hooks_register_all();
-	hooks_init(&gb);
-	if (hook_report_path)
-		atexit(write_hook_report);
 	// The game's own code takes no emulated time, so it spends less time on
 	// slow frames and loading than the original does, and button presses at
 	// fixed frame numbers land at different moments. Recordings and replays
 	// therefore use the original's code and timing: then a recording stays
 	// valid whatever changes in the game, and replays exactly in the
-	// difftest (which always uses that timing).
-	const bool original = no_hooks || ((fe.record_path || input_path) && !force_hooks);
-	hooks_set_enabled(!original);
+	// traces (which always use that timing).
+	const bool original = force_original || ((fe.record_path || input_path) && !force_game);
 #else
-	// (a recording made here replays the same way elsewhere with --hooks)
+	// (a recording made here replays the same way elsewhere with --game)
 	const bool original = false;
 #endif
 	if (!original)
@@ -713,30 +661,15 @@ int main(int argc, char **argv)
 	}
 
 #if WL3_INTERPRETER
-	if (difftest || coverage_path || fuzz || trace_write_path || trace_check_path) {
+	if (trace_write_path || trace_check_path) {
 		if (load_state && !savestate_load_file(&gb, load_state))
 			return 1;
 		int end = run_frames ? (int)gb.frame_count + run_frames :
 			(fe.have_script ? input_end(&fe.script) : 3000);
 		const InputScript *script = fe.have_script ? &fe.script : NULL;
-		if (coverage_path)
-			return coverage_run(&gb, script, end, coverage_path) ? 0 : 1;
 		if (trace_write_path)
 			return trace_write(&gb, script, end, trace_write_path) ? 0 : 1;
-		if (trace_check_path) {
-			if (romx_report_path)
-				gb.romx_reads = calloc(gb.rom_size, sizeof(uint64_t)),
-				gb.romx_reader = calloc(gb.rom_size, sizeof(uint32_t));
-			bool ok = trace_check(&gb, script, trace_check_path, asm_profile_path);
-			if (romx_report_path && !write_romx_report(&gb, romx_report_path))
-				fprintf(stderr, "can't write %s\n", romx_report_path);
-			return ok ? 0 : 1;
-		}
-		if (fuzz) {
-			fuzz_configure(fuzz_variants, fuzz_routine, fuzz_shard_i, fuzz_shard_n, fuzz_verbose);
-			return fuzz_run(&gb, script, end) ? 0 : 1;
-		}
-		return difftest_run(&gb, script, end) ? 0 : 1;
+		return trace_check(&gb, script, trace_check_path) ? 0 : 1;
 	}
 #endif
 
@@ -771,7 +704,7 @@ int main(int argc, char **argv)
 	gb.reset_unwind = &reset;
 	setjmp(reset);
 	while (original || !game_can_play(&gb)) {
-		if ((fe.pending_save || fe.pending_load || fe.quit) && gb.call_depth == 0) {
+		if (fe.pending_save || fe.pending_load || fe.quit) {
 			do_pending(&fe, &gb);
 			if (fe.quit)
 				shutdown(&fe, &gb);

@@ -1,6 +1,5 @@
 // Machine setup, timing and save data.
 #include "gb.h"
-#include "hooks.h"
 #include "syms.h"
 
 #include <stdio.h>

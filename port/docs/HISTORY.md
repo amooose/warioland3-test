@@ -1568,3 +1568,31 @@ more routines can be ported with real calls behind them.
 
 To record one, run `play.bat --record port\tests\inputs\name.input`, then
 commit both files. Recording and replay run the original asm by default.
+
+## The per-routine checks retired (2026-12-28)
+
+The last steps of the rewrite: state in classes (src/native/state), data by
+name (src/native/data), no RAM bank switching, and then tests/hooks, the
+difftest and the fuzzer gone, with every `PORT` macro. They're all in tag
+`per-routine-checks-final`, whose full fuzz tier had passed. What's written
+above about hooks, registers and fuzzing is about the versions up to there.
+The traces, which compare whole frames, stay.
+
+Before they went, `--fuzz-aim` was added for the code the ordinary fuzz never
+reached, and it, and a search for functions nothing calls, found bugs in play
+that every test had passed. The versions from a01ce933 (the first) and
+a4d1a1e5 (the second), `faithful-native` included, have them:
+
+- Wolfenboss's attacks to the right never appeared.
+- An object whose update function has no entry in ObjectUpdates stops. Ten had
+  none, since the checks had run the original's code for them: Togeba (on its
+  back, never right again), Wormwould's rolling rocks and palm trees, Scowler's
+  floating rings and his ink to the left, and the strong water current. The
+  test `object_updates` now looks in the ROM for every one there is.
+- The sixth of the prologue's objects (Func_15868e) went round its steps in
+  the wrong order, and the temple's large rocks (SetTempleRockSize_WithLarge)
+  had other objects' pictures, both since 53eb0989.
+
+Such a gap doesn't fail a comparison with random states: "the game shouldn't
+get here" makes it inconclusive. A check has to be shown to fail, by planting
+a bug, before its passes mean anything.

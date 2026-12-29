@@ -21,16 +21,11 @@ void load_far_tiles(GB *gb, uint8_t bank, uint16_t src); // LoadFarTiles: $80 ti
 void load_far_pals_to_temp_pals1(GB *gb, uint8_t bank, uint16_t pals); // LoadFarPalsToTempPals1
 void load_far_pals_to_temp_pals2(GB *gb, uint8_t bank, uint16_t pals); // LoadFarPalsToTempPals2
 
-// SetSceneObjState: state at its byte, the animation's two bytes before
-// it cleared
-void set_scene_obj_state(GB *gb, uint16_t state_addr, uint8_t state);
-
 // The overworld sprite loaders: a sprite's 4 bytes (y, x, frame,
 // attributes), its frame from the OAM data at bank:table. LoadOWSprite
 // takes a screen position, LoadOWSpriteWithScroll one on the BG map.
 SpriteEnd load_ow_sprite(GB *gb, uint8_t bank, uint16_t table, const uint8_t *sprite);
 SpriteEnd load_ow_sprite_with_scroll(GB *gb, uint8_t bank, uint16_t table, const uint8_t *sprite);
-// LoadOWSpriteWithScroll_GotParams: wCurSprite* already set
 SpriteEnd load_ow_sprite_got_params(GB *gb, uint8_t bank, uint16_t table);
 
 bool is_treasure_collected(GB *gb, uint8_t treasure); // IsTreasureCollected
@@ -64,7 +59,7 @@ struct OWMovement {
 	uint8_t next;     // the next entry's y offset
 	bool finished;
 };
-OWMovement apply_ow_movement(GB *gb, const SceneObject &obj, uint16_t table, bool mirrored, int code_bank = -1); // the table in code_bank (-1: mapped)
+OWMovement apply_ow_movement(GB *gb, const SceneObject &obj, uint16_t table, bool mirrored, uint8_t code_bank);
 void play_overworld_music(GB *gb); // PlayOverworldMusic: by day or night
 
 } // namespace wl3::home

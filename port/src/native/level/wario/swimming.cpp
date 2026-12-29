@@ -484,8 +484,6 @@ uint8_t Swimming::thrust_speed(uint8_t other_ways, uint16_t diagonal) const
 	return mem_[static_cast<uint16_t>(speeds + wario_.swim_vel_index())];
 }
 
-void Swimming::rise(uint16_t index) { move_y(-mem_[static_cast<uint16_t>(rom::SWIM_STRAIGHT_VEL_TABLE.addr + index)]); }
-
 // -- Hurt -------------------------------------------------------------------
 
 // Off a wall he thrust into, facing away from it

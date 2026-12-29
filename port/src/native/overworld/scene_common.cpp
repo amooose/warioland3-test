@@ -254,7 +254,7 @@ void SceneCommon::load_next_objective()
 		progress_.is_next_objective_the_temple() = TRUE;
 	uint8_t swapped = static_cast<uint8_t>(level << 4 | level >> 4);
 	uint8_t row = static_cast<uint8_t>(swapped << 1 | swapped >> 7); // * $20
-	if (offset + row >= 0x400) // a fuzzed level, past the text
+	if (offset + row >= 0x400) // past the text
 		impossible(gb_);
 	const uint8_t *text = text_.scene_text() + offset + row;
 	if (progress_.language()) {

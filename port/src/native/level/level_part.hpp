@@ -18,7 +18,7 @@ constexpr uint8_t BLOCK_HAS_OBJECT = 0x80;
 
 class LevelPart {
 protected:
-	LevelPart(GB *gb, int code_bank) : gb_(gb), mem_(gb, code_bank), routines_(gb, code_bank) {}
+	LevelPart(GB *gb, uint8_t code_bank) : gb_(gb), mem_(gb, code_bank), routines_(gb, code_bank) {}
 
 	void map_sram(uint8_t bank)
 	{

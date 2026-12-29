@@ -49,12 +49,6 @@ const VBlankRoutine *VBlankRoutine::installed(GB *gb)
 	return nullptr;
 }
 
-void VBlankRoutine::for_each(void (*visit)(const VBlankRoutine &routine))
-{
-	for (const VBlankRoutine *routine : routines())
-		visit(*routine);
-}
-
 void put_aside_vblank(GB *gb, const VBlankRoutine &stand_in)
 {
 	const WithoutInterrupts critical(gb);

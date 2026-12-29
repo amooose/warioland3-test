@@ -21,7 +21,7 @@ foreach(which GAME WL3)
 		file(REMOVE ${BUILD}/${which}_${frame}.png)
 		list(APPEND shots --screenshot ${frame}:${BUILD}/${which}_${frame}.png)
 	endforeach()
-	run(${${which}} --headless --hooks --rom ${ROM} --input ${INPUT} --frames 8001 ${shots})
+	run(${${which}} --headless --game --rom ${ROM} --input ${INPUT} --frames 8001 ${shots})
 endforeach()
 
 set(pictures)

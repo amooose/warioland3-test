@@ -53,7 +53,7 @@ bool draw_wario(GB *gb, SpriteEnd *end)
 	return true;
 }
 
-AnimStep step_animation(GB *gb, const Animation &at, int bank)
+AnimStep step_animation(GB *gb, const Animation &at, uint8_t bank)
 {
 	at.ended = FALSE;
 	uint8_t left = --at.duration;
@@ -61,7 +61,7 @@ AnimStep step_animation(GB *gb, const Animation &at, int bank)
 		return {false, false, 0, left};
 	uint16_t entry = static_cast<uint16_t>(at.frameset + at.frameset_offset);
 	auto rom = [&](uint16_t addr) {
-		return bank < 0 ? RomPtr::mapped(gb, addr)[0] : RomPtr(gb, static_cast<uint8_t>(bank), addr)[0];
+		return RomPtr(gb, bank, addr)[0];
 	};
 	uint8_t next = rom(entry);
 	if (next == 0xff) {
@@ -77,7 +77,7 @@ AnimStep step_animation(GB *gb, const Animation &at, int bank)
 	return {true, false, entry, offset};
 }
 
-AnimStep update_wario_animation(GB *gb, int bank)
+AnimStep update_wario_animation(GB *gb, uint8_t bank)
 {
 	const state::Wario wario(gb);
 	return step_animation(gb, {wario.frameset_ptr(), wario.frame(), wario.animation_frame(), wario.frame_duration(),
@@ -126,11 +126,11 @@ SpriteEnd load_credits_music_box_sprite(GB *gb, const uint8_t *sprite)
 	return load_sprite(gb, RomPtr(gb, game.temp_bank(), table));
 }
 
-bool update_golf_object_animation(GB *gb, uint16_t frameset, uint8_t *animation, uint8_t *new_duration, int bank)
+bool update_golf_object_animation(GB *gb, uint16_t frameset, uint8_t *animation, uint8_t *new_duration, uint8_t bank)
 {
 	uint8_t &duration = animation[0], &offset = animation[1], &frame = animation[2];
 	auto rom = [&](uint16_t addr) {
-		return bank < 0 ? RomPtr::mapped(gb, addr)[0] : RomPtr(gb, static_cast<uint8_t>(bank), addr)[0];
+		return RomPtr(gb, bank, addr)[0];
 	};
 	if (--duration != 0xff)
 		return false;

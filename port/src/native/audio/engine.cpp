@@ -405,18 +405,6 @@ void Engine::deactivate_music_channels()
 	while (next_channel());
 }
 
-uint16_t Engine::playing_sound_id(uint8_t which)
-{
-	if (!which)
-		return (audio_.active_channels() & MUSIC_CHANNELS) ? static_cast<uint16_t>(audio_.loaded_music()) : 0;
-	if (which >= NUM_SFX_CHANNELS + 1)
-		return 0;
-	Channel ch = channel(which - 1);
-	if (!ch.active())
-		return 0;
-	return ch.word(CHANNEL_SOUND_ID);
-}
-
 // ---------------------------------------------------------------------------
 // Audio mods: changes to the playing channels' tempo, pitch, volume, pan or
 // vibrato. wSoundEngineParam4 and 3 select the SFX and music channels (a
@@ -514,13 +502,6 @@ void Engine::audio_mod_set_long(int field)
 			ch[field + 1] = audio_.sound_engine_param2();
 		}
 	}
-}
-
-void Engine::set_music_fade_out(uint8_t period)
-{
-	audio_.music_fade_out_period() = period;
-	audio_.music_fade_out_timer() = period;
-	audio_.music_fade_out_volume_mult() = Q6_1_0;
 }
 
 void Engine::update_music_fade_out(uint8_t caller_c)

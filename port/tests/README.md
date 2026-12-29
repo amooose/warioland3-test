@@ -1,8 +1,8 @@
 # Test inputs
 
-Every `inputs/*.input` file is a recording, and a test case: `ctest` checks
-every routine it reaches against the original's, one by one and as a whole
-game, and fuzzes them from its states.
+Every `inputs/*.input` file is a recording, and a test case: `ctest` plays
+it on the original and on the game, and compares every frame. What no
+recording reaches isn't checked.
 
 Add coverage by recording yourself playing:
 

@@ -1,19 +1,15 @@
 // SM83 interpreter: runs the original code (from the ROM, and the code the
-// game copies into RAM) wherever there's no native routine.
+// game copies into RAM).
 //
-// Only the development build has it (WL3_INTERPRETER): the difftest, the
-// fuzzer and the traces compare the native routines against the original
-// code it runs. The game itself no longer needs it: every routine is native.
+// Only the development build has it (WL3_INTERPRETER): the traces compare the
+// game against the original it runs.
 //
 // Timing is instruction-granular: each instruction executes, then the rest
 // of the hardware is advanced by its cycle count. That's enough for this
 // game, which syncs to VBlank.
 #include "gb.h"
-#include "hooks.h"
-#include "difftest.h"
-
-#include <string.h>
-#include "syms.h"
+#include "cpu.h"
+#include "symtab.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -110,12 +106,6 @@ static bool cond(GB *gb, int cc)
 
 static void alu(GB *gb, int op, uint8_t v)
 {
-	if (op == 7 && aim_hi && gb->test.active && !gb->test.native && gb->cpu.pc >= aim_lo && gb->cpu.pc <= aim_hi) {
-		const uint8_t both[] = {v, gb->cpu.a};
-		for (int i = 0; i < 2; i++)
-			if (!memchr(aim_values, both[i], (size_t)aim_nvalues) && aim_nvalues < 256)
-				aim_values[aim_nvalues++] = both[i];
-	}
 	int r;
 	int carry = FC ? 1 : 0;
 	switch (op) {
@@ -202,12 +192,6 @@ static int exec_cb(GB *gb)
 
 static void unknown_opcode(GB *gb, uint8_t op)
 {
-	if (gb->test.active) {
-		// Fuzzed inputs can send code anywhere; just stop this run.
-		gb->test.crashed = true;
-		PC--;
-		return;
-	}
 	uint16_t at = (uint16_t)(PC - 1);
 	const char *name = sym_name_at(at < 0x4000 ? 0 : gb->rom_bank, at);
 	fprintf(stderr, "illegal opcode %02x at %02x:%04x (%s)\n", op, gb->rom_bank, at, name ? name : "?");
@@ -219,7 +203,6 @@ static void unknown_opcode(GB *gb, uint8_t op)
 int interp_exec(GB *gb)
 {
 	uint8_t op = fetch8(gb);
-	gb->test.op = op;
 	uint8_t v8;
 	uint16_t v16;
 	int r;
@@ -398,11 +381,6 @@ int interp_exec(GB *gb)
 		return 16;
 	case 0xe9:
 		PC = REG_HL(gb);
-		// Every computed jump the game makes (jump tables, update
-		// pointers) goes to a label: one to the middle of a routine, or of
-		// an instruction, comes from a fuzzed pointer.
-		if (gb->test.active && PC < 0x8000 && !sym_is_rom_label(gb->rom_bank, PC))
-			gb->test.unrealistic = true;
 		return 4;
 	// call
 	case 0xc4: case 0xcc: case 0xd4: case 0xdc:

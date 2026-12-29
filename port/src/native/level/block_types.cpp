@@ -20,7 +20,7 @@ BlockTypes::Touch BlockTypes::touch_as(uint16_t address)
 {
 	const Kind *kind = find(address);
 	if (!kind) {
-		// The levels' tables have none: only a fuzzed one, or a code patch
+		// The levels' tables have none
 		impossible(gb_);
 		return FREE;
 	}

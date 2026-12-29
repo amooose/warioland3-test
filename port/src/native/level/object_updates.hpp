@@ -29,8 +29,6 @@ public:
 
 	// The one at bank:address, or null
 	static const ObjectUpdate *find(uint8_t bank, uint16_t address);
-	// Every object's
-	static void for_each(void (*visit)(const ObjectUpdate &update));
 };
 
 } // namespace wl3::level

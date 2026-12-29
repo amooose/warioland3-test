@@ -692,8 +692,6 @@ void Palettes::freeze_column(IceStream ice)
 	for (;;) {
 		uint16_t dest = ice.dest();
 		uint16_t src = ice.source();
-		if (dest == rWBK || static_cast<uint16_t>(dest - 0x300) == rWBK) // a fuzzed one, switching banks
-			impossible(gb_);
 		mem_.pointed(dest, 2) = mem_.pointed(src, 2);
 		mem_.pointed(static_cast<uint16_t>(dest - 0x300), 2) = mem_.pointed(static_cast<uint16_t>(src + 0xa0), 2);
 		--ice.rows();

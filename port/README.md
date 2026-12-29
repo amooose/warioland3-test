@@ -17,9 +17,9 @@ text, music and tables from the ROM into files, and plays from those.
 - **The machine under it** (`src/ppu.c`, `src/apu.c`, `src/mem.c`,
   `src/main.c`): video memory, sound, memory and save RAM, presented through
   SDL2.
-- **The tests** (development builds only): an interpreter runs the
-  original's code beside the game's, from the same state, and everything in
-  memory has to match.
+- **The tests** (development builds only): an interpreter plays recordings
+  on the original's code, and the game has to match it at every frame,
+  everything in memory.
 
 See [docs/PORTING.md](docs/PORTING.md) for how the code is written and
 checked, [docs/HANDOFF.md](docs/HANDOFF.md) for where things are, and
@@ -166,15 +166,10 @@ Run `wl3 --help` for the full list. The main ones:
   --screenshot N:PATH   write a PNG of frame N
   --wav PATH            record the audio output
   --assets DIR          the folder of the game's data
-  --difftest            check the game's routines against the original's
-  --no-hooks            play the original's code
+  --original            play the original's code
   --trace               print CPU state every frame
   --break LABEL         print recent instructions whenever LABEL is reached
   --watch LABEL         print the byte at LABEL every frame
-  --coverage PATH       write how often each routine runs (with --input)
-  --fuzz                fuzz every routine (seeded from --input)
-  --fuzz-routine LABEL  fuzz only this routine
-  --fuzz-verbose        list the asm instructions fuzzing never executed
 ```
 
 Headless runs don't read or write the battery save unless `--sav` is given.
@@ -187,8 +182,5 @@ In the development build:
 ctest --test-dir port/build -L quick -j6
 ```
 
-For every recording in `tests/inputs/`, this checks the game's routines one
-by one against the original's (the difftest), and then the whole game, frame
-by frame, playing from the ROM and from the assets. `-L fuzz` (about an hour)
-also runs every routine on hundreds of variations of the states in the
-recordings.
+For every recording in `tests/inputs/`, this compares the game with the
+original frame by frame, playing from the ROM and from the assets.

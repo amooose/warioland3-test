@@ -65,7 +65,6 @@ void TempleScene::init()
 	display_.show(static_cast<uint8_t>(lcdc ^ vblank_.lcdc_flags_to_flip()));
 	vblank_.lcdc_flags_to_flip() = 0;
 	++game_.sub_state();
-	SET_HL(gb_, wSubState); // as the asm leaves it (InitTempleScene, in C, passes it on)
 }
 
 // _UpdateTempleScene: a frame in the temple

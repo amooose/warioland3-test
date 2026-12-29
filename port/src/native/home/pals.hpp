@@ -38,11 +38,11 @@ void load_collected_treasure_pal_level(GB *gb); // LoadCollectedTreasurePal_Leve
 
 // count OB palettes from src to dest and applied from OB palette `first`
 // (CopyAndApplyOBPals; a count of 0 is 256)
-void copy_and_apply_ob_pals(GB *gb, uint16_t src, Place dest, uint8_t count, uint8_t first, int code_bank = -1); // src in code_bank (-1: mapped)
+void copy_and_apply_ob_pals(GB *gb, uint16_t src, Place dest, uint8_t count, uint8_t first, uint8_t code_bank);
 // SetBGPals / SetOBPals: count palettes from src, from palette `first`
 // (a count of 0 is 256); returns the end of src (and
 // the last byte in *last)
-uint16_t set_pals(GB *gb, bool bg, uint16_t src, uint8_t count, uint8_t first, uint8_t *last = nullptr, int code_bank = -1);
+uint16_t set_pals(GB *gb, bool bg, uint16_t src, uint8_t count, uint8_t first, uint8_t *last, uint8_t code_bank);
 // BlackOutBGPals / BlackOutOBPals: count palettes from `first` black
 void black_out_pals(GB *gb, bool bg, uint8_t count, uint8_t first);
 

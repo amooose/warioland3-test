@@ -310,7 +310,6 @@ protected:
 	{
 		create_particle(gb_, id);
 	}
-	void vanish(); // in a puff, for good
 	void vanish_for_now(); // in a puff
 	void one_way_platform() { home::set_one_way_platform_action(gb_); }
 	void despawn(); // DespawnObject, with hl = wCurObjUnk02

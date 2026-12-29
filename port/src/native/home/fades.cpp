@@ -193,37 +193,4 @@ FadeFrame slow_fade_in_screen(GB *gb)
 	});
 }
 
-namespace {
-
-// unreferenced: wTempBGPals (and wTempOBPals) darkened by 1 per component
-// and frame, down to 0, in 33 frames
-FadeFrame func_54e(GB *gb)
-{
-	const state::Screen screen(gb);
-	return frame(gb, 0x21, true, [&](FadeFrame &f) {
-		Memory mem(gb);
-		uint8_t *rgb = &screen.cur_rgb();
-		for (int i = 0; i < COLOURS; i++) {
-			uint8_t *colour = screen.shown_bg_pals() + 2 * i;
-			unpack(colour, rgb);
-			for (int c = 2; c >= 0; c--)
-				if (rgb[c])
-					rgb[c]--;
-			pack(gb, colour, f);
-		}
-		f.e = PALS_END;
-	});
-}
-
-// unreferenced: up by 1 per component and frame until equal to
-// wTempPals1's, in 33 frames (the pages fixed at $c0 and $c1)
-FadeFrame func_7cf(GB *gb)
-{
-	return frame(gb, 0x21, true, [&](FadeFrame &f) {
-		towards_pals1(gb, f, [](uint8_t v, uint8_t t) { return v == t ? v : static_cast<uint8_t>(v + 1); });
-	});
-}
-
-} // namespace
-
 } // namespace wl3::home

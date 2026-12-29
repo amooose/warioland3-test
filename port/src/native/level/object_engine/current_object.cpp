@@ -14,7 +14,6 @@ void CurrentObject::update(ObjectSlot slot, Mode mode)
 {
 	load(slot);
 	if (mode == FLOOR_TRANSITION) {
-		SET_HL(gb_, wCurObjSubState);
 		if (substate() & OBJSUBFLAG_UNINITIALISED)
 			run_update_function(code_bank());
 		home::update_object_frame(gb_);
@@ -37,7 +36,6 @@ void CurrentObject::update(ObjectSlot slot, Mode mode)
 void CurrentObject::load(ObjectSlot slot)
 {
 	object_.current().copy_from(slot, 0, OBJ_STRUCT_LENGTH - 1);
-	SET_HL(gb_, slot.addr() + OBJ_STRUCT_LENGTH - 1);
 }
 
 // Not its place in the level map, nor where Wario touched it
