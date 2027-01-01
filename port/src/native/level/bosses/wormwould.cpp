@@ -4,6 +4,7 @@
 // beaten. And the rolling rocks and the palm trees (with their spawner).
 // See object.hpp.
 #include "../object.hpp"
+#include "../../../coop/coop.hpp"
 #include "../../data/level/bosses/wormwould.hpp"
 
 namespace wl3::level {
@@ -66,11 +67,13 @@ void Wormwould::start()
 	set_frameset(frames::START);
 }
 
-// once Wario's on its floor: down into the sand, and the battle starts
+// once Wario's on its floor (either, of two players): down into the sand, and
+// the battle starts
 void Wormwould::init()
 {
 	no_actions();
-	if (object_.y().lo() != wario_.y().lo())
+	const auto other = coop::partner_wario(gb_);
+	if (object_.y().lo() != wario_.y().lo() && !(other && other->y == y()))
 		return;
 	var2() = 32;
 	move_down_by_var2();
@@ -82,6 +85,8 @@ void Wormwould::init()
 
 void Wormwould::leave()
 {
+	if (coop::hand_over_battle(gb_))
+		return;
 	set_update(DO_NOTHING);
 	bosses_.boss_state() = NONE;
 	home::update_level_music(gb_);

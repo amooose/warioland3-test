@@ -4,7 +4,10 @@
 // until hit enough; then the turtle resurfaces. And the turtles: platforms
 // that swim right, carrying Wario. See object.hpp.
 #include "../object.hpp"
+#include "../../../coop/coop.hpp"
 #include "../../data/level/bosses/muddee.hpp"
+
+#include <cstdlib>
 
 namespace wl3::level {
 
@@ -43,6 +46,7 @@ private:
 	void swim(Side side);
 	void swim_vertically(bool up);
 	bool wario_left() const;
+	bool in_range(uint16_t x, uint8_t on_screen_y) const;
 	void next(uint8_t move, uint16_t frameset, uint8_t offset);
 	void spawn_stingers();
 	void charge(); // .asm_55aa3
@@ -110,15 +114,22 @@ void Muddee::surfacing()
 	var3() = 0;
 }
 
-// leaps out once Wario's in range
+bool Muddee::in_range(uint16_t x, uint8_t on_screen_y) const
+{
+	if (x >> 8 >= 0x09 && (x & 0xff) >= 0x40)
+		return false;
+	const uint8_t dy = static_cast<uint8_t>(screen_y() - on_screen_y);
+	return dy >= 0x48 && dy < 0x96;
+}
+
+// leaps out once Wario's in range (either, of two players)
 void Muddee::lurking()
 {
 	no_actions();
 	flicker();
-	if (wario_.x().hi() >= 0x09 && wario_.x().lo() >= 0x40)
-		return;
-	uint8_t dy = static_cast<uint8_t>(screen_y() - wario_.screen_y_pos());
-	if (dy < 0x48 || dy >= 0x96)
+	const auto other = coop::partner_wario(gb_);
+	if (!in_range(wario_.x(), wario_.screen_y_pos())
+		&& !(other && std::abs(other->y - y()) < SCREEN_HEIGHT_PX && in_range(other->x, static_cast<uint8_t>(screen_y() + other->y - y()))))
 		return;
 	set_update(LEAPING);
 	set_frameset(frames::LURKING);

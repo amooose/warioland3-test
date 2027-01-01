@@ -69,8 +69,13 @@ The seeing eye door watches for both, and is shut or open for both: while it
 sees either of them close by it's shut, even to one who's invisible. Everything
 else that watches Wario watches the player whose game moves it.
 
-The two pass through each other. Losing to the Hidden Figure ends the game for
-both who are there.
+In a boss battle either player's hits count, and the boss goes on as long as
+one of you is in it: it stops when it has beaten both. Then whoever comes back
+in first starts it again, for both. Wormwould and Muddee come up for either of
+you, and a boss that shakes the ground shakes it for both.
+
+The two pass through each other. Beating the Hidden Figure, or being caught by
+it, ends the game for both who are there.
 
 ## How it works
 
@@ -98,8 +103,7 @@ slow game. Every frame each sends what it changed.
 Each object is moved by one of the games, its owner: the one that spawned it,
 or the last whose player touched it. The other shows a copy. When a player
 does something to a copy, their game takes the object over, together with
-what belongs to it (all there is in a boss battle), and its *turn* goes up by
-one. The higher turn wins; the host wins a tie. So hitting an enemy
+what belongs to it, and its *turn* goes up by one. The higher turn wins; the host wins a tie. So hitting an enemy
 always works at once for the player who hits, whatever the delay.
 
 What the partner's using at that moment isn't taken away: a touch is sent to
@@ -108,6 +112,24 @@ the partner's copy, if there is one, carries on. When one player pauses, goes
 elsewhere or is silent for a second, the other's game takes over everything,
 except what they've just taken: a key stops the game of whoever takes it for a
 moment, and is theirs until it's gone.
+
+### Boss battles
+
+One game runs a whole battle: the boss, what it makes, and its variables, music
+and palettes, which the other copies. There's a *turn* for the battle too. The
+other player's hits are sent to the game that runs it, so a hit doesn't undo
+what the boss was doing. Only what needs the player himself moves it to their
+game: being picked up or swallowed, throwing, playing Shoot's ball.
+
+When the player whose game runs it is out of it (transformed by the boss, let
+go by it, gone from the room) and the other isn't, that game stops the battle
+where it is and offers it, and the other game takes it over from there. A
+boss's own code for having won asks `hand_over_battle` first, where it isn't a
+transformation that shows it.
+
+When both have lost, the next to enter the room (by any way in: the same room
+has a number for each) loads it afresh and tells the other game to clear its
+own.
 
 ### Joining
 

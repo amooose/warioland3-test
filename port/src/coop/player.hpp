@@ -8,6 +8,7 @@
 
 #include <array>
 #include <map>
+#include <optional>
 #include <vector>
 
 namespace wl3::coop {
@@ -19,9 +20,15 @@ class OwnPicture {
 public:
 	void start(); // with another player, who has none of the tiles
 	void clear() { parts_.clear(); } // he's somewhere else
+	// Where he is in the level, and as his sprites have it (round the
+	// screen's edges, they wrap)
+	struct Anchor {
+		int x, y;
+		uint8_t screen_x, screen_y;
+	};
 	// Wario's sprites are in the virtual OAM from byte first to end; the
 	// screen's top left is at x, y
-	void drawn(int first, int end, int x, int y);
+	void drawn(int first, int end, int x, int y, std::optional<Anchor> wario);
 	// After the frame: takes them, once they and their tiles are in place
 	void look(const GB *gb);
 	// Whether he was drawn in the last frame, and the screen he was on
@@ -48,6 +55,7 @@ private:
 	bool drawn_ = false, shown_ = false;
 	int first_ = 0, end_ = 0, x_ = 0, y_ = 0;
 	int next_first_ = 0, next_end_ = 0, next_x_ = 0, next_y_ = 0;
+	std::optional<Anchor> next_wario_;
 };
 
 // The other one

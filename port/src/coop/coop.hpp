@@ -21,7 +21,8 @@ uint8_t agree_on_level(GB *gb, uint8_t level);
 // The objects have all been cleared, for a room's start
 void objects_cleared(GB *gb);
 // Whether the room Wario's going into keeps its objects as they are: the
-// other player's there
+// other player's there. Not where they've lost to a boss: that starts again,
+// for both.
 bool keep_objects(GB *gb);
 // Whether the object in this slot is the other player's to move
 bool is_partners(GB *gb, int slot);
@@ -35,6 +36,9 @@ struct PartnerWario {
 	uint8_t transformation;
 };
 std::optional<PartnerWario> partner_wario(GB *gb);
+// A boss is done with this player's Wario: whether the other player's still
+// fighting, so that the boss goes on, soon in their game
+bool hand_over_battle(GB *gb);
 
 // ---- For drawing ----
 

@@ -10,6 +10,7 @@
 #include "world.hpp"
 #include "game.h"
 #include "savestate.h"
+#include "../native/data/named.hpp"
 #include "../native/level/wario/transitions.hpp"
 
 #include <algorithm>
@@ -39,13 +40,28 @@ struct Place {
 	enum Kind : uint8_t { NOWHERE, IN_LEVEL, ON_THE_MAP };
 	uint8_t kind = NOWHERE;
 	uint8_t number = 0; // the level, or the map's side
-	uint8_t room = 0;
+	uint32_t room = 0; // which part of the level, whichever way they came in
 	bool playing = false; // in a level, and its objects are moving
 
 	bool in_level(uint8_t level) const { return kind == IN_LEVEL && number == level; }
 	bool same_level(const Place &other) const { return kind == IN_LEVEL && other.in_level(number); }
+	bool same_room(const Place &other) const { return same_level(other) && room == other.room; }
 	bool can_see(const Place &other) const { return kind != NOWHERE && kind == other.kind && number == other.number; }
 };
+
+// A room has a number for each of the ways in, but they all have the same
+// edges, and the same kinds of objects
+uint32_t room_of(GB *gb)
+{
+	const uint8_t level = state::Progress(gb).level(), number = state::Room(gb).level_room_id();
+	const uint16_t rooms = RomPtr(gb, rom::LEVEL_HEADERS.bank, static_cast<uint16_t>(rom::LEVEL_HEADERS.addr + level * 2)).word();
+	const uint8_t bank = level < THE_GRASSLANDS_NIGHT_1 ? 0x30 : 0x31;
+	const uint16_t header = RomPtr(gb, bank, static_cast<uint16_t>(rooms + static_cast<uint8_t>(number * 2))).word();
+	if (rooms >> 8 == 0xff || header >> 8 == 0xff)
+		return number; // (there's none)
+	const RomPtr room(gb, bank, header);
+	return 1u << 24 | static_cast<uint32_t>(room[1] << 16 | room[2] << 8 | room[4]);
+}
 
 class Session {
 public:
@@ -69,14 +85,15 @@ public:
 	void level_loaded(GB *gb);
 	uint8_t agree_on_level(GB *gb, uint8_t level) const;
 	void objects_cleared(GB *gb);
-	bool keep_objects(GB *gb) const;
+	bool keep_objects(GB *gb);
+	bool hand_over_battle() { return together_ && objects_.hand_over(); }
 	bool is_partners(GB *gb, int slot) const { return together_ && objects_.is_partners(gb, slot); }
 	std::optional<PartnerWario> partner_wario(GB *gb) const;
 	bool partner_has(uint16_t spot) const { return together_ && objects_.partner_has(spot); }
-	void drew(int first, int end, int x, int y)
+	void drew(int first, int end, int x, int y, std::optional<OwnPicture::Anchor> wario)
 	{
 		if (together_)
-			own_picture_.drawn(first, end, x, y);
+			own_picture_.drawn(first, end, x, y, wario);
 	}
 	const PlayerPicture *partner_picture() const { return partner_shown_ ? &partner_picture_.picture() : nullptr; }
 	bool in_second_colours(int sprite) const { return together_ && joining_ && own_picture_.has_sprite(sprite); }
@@ -131,7 +148,7 @@ private:
 	PartnerWario their_wario_{};
 	bool level_known_ = false; // the level's map is loaded
 	uint8_t level_ = 0;
-	uint8_t end_screen_ = 0; // how the level's ending here
+	bool was_in_level_ = false; // in the last frame
 	uint8_t their_end_ = 0; // how it ended for the other player
 	uint8_t musical_coins_ = 0;
 	uint8_t their_switch_ = 0;
@@ -408,6 +425,10 @@ void Session::handle(GB *gb, const Bytes &bytes)
 		chat_.add(joining_ ? Chat::HOST : Chat::GUEST, Chat::readable(text));
 		return;
 	}
+	case BATTLE_RESTARTS:
+		if (level_known_ && message.u8() == level_ && message.u32() == here_.room)
+			objects_.clear_lost_battle(gb);
+		return;
 	}
 }
 
@@ -418,11 +439,11 @@ void Session::send_frame(GB *gb)
 	const state::Bosses bosses(gb);
 	const state::Wario wario(gb);
 	Writer frame(FRAME);
-	frame.u8(here_.kind).u8(here_.number).u8(here_.room).u8(here_.playing);
+	frame.u8(here_.kind).u8(here_.number).u32(here_.room).u8(here_.playing);
 	frame.u16(wario.x()).u16(wario.y()).u8(wario.transformation());
 	frame.u8(progress.key_and_treasure_flags()).u8(progress.is_minigame_cleared()).u8(bosses.switch_state());
 	own_picture_.write(*partner_, frame);
-	objects_.write(gb, frame);
+	objects_.write(frame);
 	partner_->send(frame);
 	++frames_;
 }
@@ -433,7 +454,7 @@ void Session::take_frame(GB *gb, Reader &message)
 	const Place before = there_;
 	there_.kind = message.u8();
 	there_.number = message.u8();
-	there_.room = message.u8();
+	there_.room = message.u32();
 	there_.playing = message.u8();
 	their_wario_.x = message.u16();
 	their_wario_.y = message.u16();
@@ -451,7 +472,7 @@ void Session::take_frame(GB *gb, Reader &message)
 	}
 	their_switch_ = blocks_switch;
 	partner_picture_.read(message);
-	objects_.read(message, same_level);
+	objects_.read(message, same_level, here_.same_room(there_));
 }
 
 void Session::send_level(GB *gb)
@@ -520,6 +541,7 @@ void Session::take_state(GB *gb, Reader &message)
 	const Reader slots = message;
 	for (int n = 0; n < NUM_OBJECTS; n++)
 		message.u16(), message.u32(); // (theirs' slots, read once the state's in)
+	message.u8(), message.u16();
 	Bytes state(message.left());
 	message.raw(state.data(), state.size());
 
@@ -596,7 +618,7 @@ void Session::look_where(GB *gb)
 	if (level_known_) {
 		here_.kind = Place::IN_LEVEL;
 		here_.number = level_;
-		here_.room = state::Room(gb).level_room_id();
+		here_.room = room_of(gb);
 		here_.playing = game.state() == ST_LEVEL && (game.sub_state() == PLAY || game.sub_state() == SST_LEVEL_MULTI_BLOCK);
 	} else if (game.state() == ST_OVERWORLD) {
 		here_.kind = Place::ON_THE_MAP;
@@ -610,13 +632,14 @@ void Session::look_for_the_end(GB *gb)
 {
 	const state::Game game(gb);
 	if (game.state() == ST_LEVEL && level_known_) {
-		end_screen_ = state::Progress(gb).level_end_screen() & 0x7f;
+		was_in_level_ = true;
 		return;
 	}
-	const bool ended = game.state() == ST_CLEAR || game.state() == ST_EPILOGUE;
-	if (ended && end_screen_ && end_screen_ != LVLEND_NO_TREASURE)
-		partner_->send(Writer(LEVEL_ENDED).u8(level_).u8(end_screen_));
-	end_screen_ = 0;
+	// (the Hidden Figure's ends in the frame that says how)
+	const uint8_t end = state::Progress(gb).level_end_screen() & 0x7f;
+	if (was_in_level_ && (game.state() == ST_CLEAR || game.state() == ST_EPILOGUE) && end && end != LVLEND_NO_TREASURE)
+		partner_->send(Writer(LEVEL_ENDED).u8(level_).u8(end));
+	was_in_level_ = false;
 }
 
 void Session::end_level(GB *gb)
@@ -660,11 +683,10 @@ void Session::show_new_treasure(GB *gb)
 void Session::apply(GB *gb)
 {
 	const state::Game game(gb);
-	const bool with_them = here_.same_level(there_);
 	if (here_.playing) {
 		world_.apply_blocks(gb);
 		const bool silent = !in_step_ && Clock::now() - heard_at_ > SILENT_AFTER;
-		objects_.apply(gb, with_them && here_.room == there_.room, there_.playing && !silent);
+		objects_.apply(gb, here_.same_room(there_), there_.playing && !silent);
 		end_level(gb);
 	}
 	switch (game.state()) {
@@ -694,7 +716,7 @@ void Session::frame(GB *gb)
 	own_picture_.look(gb);
 	if (together_) {
 		if (level_known_) {
-			objects_.look(gb, level_, partner_.get());
+			objects_.look(gb, level_, here_.playing, partner_.get());
 			world_.collect_blocks(gb, level_, *partner_);
 			share_musical_coins(gb);
 		}
@@ -729,7 +751,7 @@ void Session::frame(GB *gb)
 		if (!together_)
 			begin(gb);
 		if (level_known_) // (each object has its number)
-			objects_.look(gb, level_, partner_.get());
+			objects_.look(gb, level_, here_.playing, partner_.get());
 		owes_state_ = false;
 		send_state(gb);
 	}
@@ -752,7 +774,8 @@ void Session::level_loaded(GB *gb)
 		return;
 	objects_.clear();
 	world_.enter_level(gb);
-	end_screen_ = their_end_ = 0;
+	was_in_level_ = false;
+	their_end_ = 0;
 	musical_coins_ = state::Progress(gb).num_musical_coins();
 	if (there_.in_level(level) && partner_)
 		partner_->send(Writer(ASK_FOR_LEVEL).u8(level));
@@ -767,20 +790,29 @@ uint8_t Session::agree_on_level(GB *gb, uint8_t level) const
 
 void Session::objects_cleared(GB *gb)
 {
-	if (together_ && level_known_)
-		objects_.look(gb, level_, partner_.get());
+	if (together_ && level_known_) {
+		objects_.look(gb, level_, false, partner_.get());
+		objects_.left_room();
+	}
 }
 
 std::optional<PartnerWario> Session::partner_wario(GB *gb) const
 {
-	if (!together_ || !level_known_ || !there_.in_level(level_) || there_.room != state::Room(gb).level_room_id())
+	if (!together_ || !level_known_ || !there_.in_level(level_) || there_.room != room_of(gb))
 		return std::nullopt;
 	return their_wario_;
 }
 
-bool Session::keep_objects(GB *gb) const
+bool Session::keep_objects(GB *gb)
 {
-	return together_ && there_.in_level(level_) && there_.room == state::Room(gb).level_room_id();
+	const uint32_t room = room_of(gb);
+	if (!together_ || !there_.in_level(level_) || there_.room != room)
+		return false;
+	if (!objects_.partner_lost())
+		return true;
+	partner_->send(Writer(BATTLE_RESTARTS).u8(level_).u32(room));
+	objects_.forget_lost_battle();
+	return false;
 }
 
 } // namespace
@@ -790,26 +822,28 @@ uint8_t agree_on_level(GB *gb, uint8_t level) { return session.agree_on_level(gb
 void objects_cleared(GB *gb) { session.objects_cleared(gb); }
 bool keep_objects(GB *gb) { return session.keep_objects(gb); }
 std::optional<PartnerWario> partner_wario(GB *gb) { return session.partner_wario(gb); }
+bool hand_over_battle(GB *) { return session.hand_over_battle(); }
 bool is_partners(GB *gb, int slot) { return session.is_partners(gb, slot); }
 bool partner_has(uint8_t spot_hi, uint8_t spot_lo) { return session.partner_has(static_cast<uint16_t>(spot_hi << 8 | spot_lo)); }
 
 void drew_wario(GB *gb, uint8_t first)
 {
 	const state::Wario wario(gb);
-	// where the screen is, from where he is on it (off its top or left, a
-	// position wraps)
-	auto on_screen = [](uint8_t pos, int offset) {
-		const int at = static_cast<uint8_t>(pos - offset);
-		return at >= 208 ? at - 256 : at;
+	const state::Camera camera(gb);
+	// where the screen is, from where he is on it: the camera may have moved
+	// a little since (off the screen, a position wraps)
+	auto screen_at = [](int pos, uint8_t on_screen, int offset, int now) {
+		return now + static_cast<int8_t>(pos - on_screen + offset - now);
 	};
-	session.drew(first, state::Sprites(gb).virtual_oam_byte_size(), wario.x() - on_screen(wario.screen_x_pos(), OAM_X_OFS),
-		wario.y() - on_screen(wario.screen_y_pos(), OAM_Y_OFS));
+	const int x = wario.x(), y = wario.y();
+	session.drew(first, state::Sprites(gb).virtual_oam_byte_size(), screen_at(x, wario.screen_x_pos(), OAM_X_OFS, camera.scx()),
+		screen_at(y, wario.screen_y_pos(), OAM_Y_OFS, camera.scy()), OwnPicture::Anchor{x, y, wario.screen_x_pos(), wario.screen_y_pos()});
 }
 
 void drew_map_wario(GB *gb, uint8_t first)
 {
 	const state::Screen screen(gb);
-	session.drew(first, state::Sprites(gb).virtual_oam_byte_size(), screen.scx(), static_cast<int8_t>(screen.scy()));
+	session.drew(first, state::Sprites(gb).virtual_oam_byte_size(), screen.scx(), static_cast<int8_t>(screen.scy()), std::nullopt);
 }
 
 const PlayerPicture *partner_picture(const GB *) { return session.partner_picture(); }

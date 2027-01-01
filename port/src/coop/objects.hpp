@@ -4,6 +4,10 @@
 // the other one touches it. Its owner's game runs it as always, and tells the
 // other what it's like after every frame; there it's only drawn and touched.
 // When its owner leaves it behind, the other game goes on with it.
+//
+// A boss battle is one game's as a whole, with what the bosses keep outside of
+// their objects: the other player's hits are sent to it. It changes hands when
+// one of them's out of it and the other fights on.
 #pragma once
 
 #include "../native/native.hpp"
@@ -23,9 +27,10 @@ public:
 	void clear(); // another level, or none
 
 	// After a frame of the game: what became of the objects, in messages
-	void look(GB *gb, uint8_t level, Connection *to);
-	void write(GB *gb, Writer &frame) const; // this player's
-	void read(Reader &frame, bool in_same_level); // the other's
+	// (playing: the level's running, not at a pause or between rooms)
+	void look(GB *gb, uint8_t level, bool playing, Connection *to);
+	void write(Writer &frame) const; // this player's
+	void read(Reader &frame, bool in_same_level, bool in_same_room); // the other's
 	void take_end(GB *gb, Reader &message);
 	void take_touch(GB *gb, Reader &message);
 
@@ -43,6 +48,16 @@ public:
 	bool is_partners(GB *gb, int slot) const;
 	bool partner_has(uint16_t spot) const;
 
+	// -- A boss battle --
+	void left_room();
+	// This player's out of it: whether the other fights on, and takes it over
+	bool hand_over();
+	// Whether the other player's where it was lost, with the boss as it stopped
+	bool partner_lost() const { return theirs_known_.on && theirs_known_.lost; }
+	// It starts again for the player who's coming in: what there was is gone
+	void forget_lost_battle(); // for that player
+	void clear_lost_battle(GB *gb); // for the other
+
 	// Which object is in which slot, for a copy of the whole game
 	void write_slots(Writer &message) const;
 	void read_slots(GB *gb, Reader &message);
@@ -55,6 +70,7 @@ private:
 		uint16_t turn = 0; // how many times it's changed hands
 		uint16_t spot = 0; // its block in the level
 		int held = 0; // its owner's using it, for so many frames yet
+		int told = 0; // frames until its owner's told of another touch
 		bool stood_on = false; // by this player, while it's the other's
 		int missing = 0; // frames since the other player last told of it
 		Fields fields{};
@@ -67,11 +83,19 @@ private:
 		bool transient() const { return fields[OBJ_FLAGS] & OBJFLAG_TRANSIENT; }
 	};
 	struct Battle {
-		bool known = false;
-		uint8_t fighting = 0, boss_state = 0;
+		bool on = false;
+		bool mine = false; // that player's game runs it
+		uint16_t turn = 0; // how many times there's been one, or it's changed hands
+		bool lost = false; // that player's out of it
+		bool fighting = false; // or in it
+		bool offered = false; // to the other, who's still in it
+		uint8_t boss_state = 0;
 		uint16_t music = 0;
+		uint16_t shakes = 0; // how often it has shaken the ground (and one, to begin with)
+		uint8_t shake = 0; // and how long the last time
 		std::array<uint8_t, w1d162 + 1 - w1d140> vars{};
 		std::array<uint8_t, wc08d + 1 - wHiddenFigureSCYShake> figure{}; // the Hidden Figure's place on the screen
+		std::array<uint8_t, 4 * PAL_SIZE> palettes{}; // the objects'
 	};
 	struct End {
 		uint16_t id, turn;
@@ -85,14 +109,20 @@ private:
 	Tracked *find(uint16_t id);
 	void touched(GB *gb, int n, Connection *to);
 	void take(GB *gb, Tracked &object);
+	bool touched_in_battle(GB *gb, Tracked &object, ObjectSlot now, Connection *to);
+	void tell(const Tracked &object, ObjectSlot now, Connection *to) const;
 	void end(GB *gb, const Tracked &object, uint8_t level, Connection &to);
 	void drop(GB *gb, int n);
 	bool is_over(uint16_t id, uint16_t turn) const;
 	int place_for(GB *gb, const Theirs &object);
 	void put(GB *gb, int n, const Theirs &object);
 	void apply_ends(GB *gb);
+	void look_at_battle(GB *gb, bool playing);
+	void offer_battle(GB *gb);
+	void agree_on_battle();
 	void apply_battle(GB *gb);
-	bool own_any() const;
+	void take_battle(GB *gb);
+	bool in_others_battle(GB *gb) const;
 
 	bool first_ = true;
 	uint16_t next_id_ = 0;
@@ -100,7 +130,11 @@ private:
 	std::vector<Theirs> theirs_;
 	std::map<uint16_t, uint16_t> over_; // objects that ended, on which turn
 	std::vector<End> ends_; // told, and not done here yet
-	Battle battle_;
+	uint8_t shaking_ = 0; // the ground, here, in the last frame
+	uint16_t shakes_felt_ = 0; // of the other game's
+	Battle battle_, theirs_known_; // this player's, and as the other last told of it
+	bool elsewhere_ = false; // it started again without this player, who hasn't been back to it
+	uint16_t lost_turn_ = 0; // the last one that's over, of those started again
 };
 
 } // namespace wl3::coop

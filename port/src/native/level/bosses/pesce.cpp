@@ -4,6 +4,7 @@
 // And the strong water current, the dragonfly and fly spawners, the
 // dragonflies, the fly and its cheese. See object.hpp.
 #include "../object.hpp"
+#include "../../../coop/coop.hpp"
 #include "../../data/level/bosses/pesce.hpp"
 
 namespace wl3::level {
@@ -213,6 +214,12 @@ void Pesce::sink_wario()
 	}
 	wario_.auto_move_state() = 0;
 	play_sfx(SFX_0B9);
+	if (coop::hand_over_battle(gb_)) { // there's another to chase
+		var1() = 0;
+		swim_frameset();
+		home::update_level_music(gb_);
+		return;
+	}
 	var1() = 4;
 	var2() = 4;
 	move_up_by_var2();

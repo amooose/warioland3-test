@@ -30,13 +30,14 @@ void OwnPicture::start()
 	palettes_ = {};
 }
 
-void OwnPicture::drawn(int first, int end, int x, int y)
+void OwnPicture::drawn(int first, int end, int x, int y, std::optional<Anchor> wario)
 {
 	drawn_ = true;
 	next_first_ = first;
 	next_end_ = std::min<int>(end, OAM_SIZE);
 	next_x_ = x;
 	next_y_ = y;
+	next_wario_ = wario;
 }
 
 uint16_t OwnPicture::number_of(const Tile &tile)
@@ -57,13 +58,21 @@ void OwnPicture::look(const GB *gb)
 	end_ = next_end_;
 	x_ = next_x_;
 	y_ = next_y_;
+	const std::optional<Anchor> wario = next_wario_;
 	parts_.clear();
 	const bool tall = gb->io[rLCDC - 0xff00] & LCDC_OBJ_16;
 	for (int at = first_; at + 3 < end_; at += 4) {
 		const uint8_t *oam = &gb->oam[at];
 		const uint8_t attributes = oam[3];
-		if (!oam[0] || oam[0] >= SCREEN_HEIGHT_PX + OAM_Y_OFS || !oam[1] || oam[1] >= SCREEN_WIDTH_PX + OAM_X_OFS)
+		// Around Wario, even off this screen: the other player may be looking
+		// at another part of the room
+		int x = oam[1] - OAM_X_OFS, y = oam[0] - OAM_Y_OFS;
+		if (wario) {
+			x = wario->x + static_cast<int8_t>(oam[1] - wario->screen_x) - x_;
+			y = wario->y + static_cast<int8_t>(oam[0] - wario->screen_y) - y_;
+		} else if (!oam[0] || oam[0] >= SCREEN_HEIGHT_PX + OAM_Y_OFS || !oam[1] || oam[1] >= SCREEN_WIDTH_PX + OAM_X_OFS) {
 			continue;
+		}
 		for (int half = 0; half < (tall ? 2 : 1); half++) {
 			const int down = tall && attributes & FLIP_Y ? 1 - half : half;
 			const int number = tall ? (oam[2] & 0xfe) + down : oam[2];
@@ -77,7 +86,7 @@ void OwnPicture::look(const GB *gb)
 			}
 			if (numbers_.size() >= MOST_TILES && !numbers_.contains(tile))
 				continue; // (the game doesn't have nearly as many)
-			parts_.push_back({x_ + oam[1] - OAM_X_OFS, y_ + oam[0] - OAM_Y_OFS + half * 8,
+			parts_.push_back({x_ + x, y_ + y + half * 8,
 				static_cast<uint8_t>(attributes & PALETTE_AND_PRIORITY), number_of(tile)});
 		}
 	}
