@@ -126,10 +126,11 @@ folder and start the game with the ROM.
 | Arrow keys | D-pad |
 | X | A |
 | Z | B |
-| Enter | Start |
+| Enter / Space | Start (playing together, only Space) |
 | Backspace / Right Shift | Select |
 | Tab (hold) | Fast forward |
 | F5 / F7 | Save / load state |
+| Enter | Playing together: chat |
 | F8 | Playing together: go to the other player |
 | F11 | Fullscreen |
 | Esc | Quit |

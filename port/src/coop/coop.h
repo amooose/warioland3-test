@@ -27,6 +27,16 @@ void coop_frame(GB *gb);
 void coop_go_to_partner(void);
 // How it's going, for the window's title
 const char *coop_status(void);
+// The chat, with the other player wherever they are. It only opens while
+// they're there.
+void coop_chat_open(void);
+bool coop_chat_typing(void);
+void coop_chat_type(const char *utf8);
+void coop_chat_erase(void); // the last character
+void coop_chat_close(bool send);
+void coop_say(const char *utf8); // at once
+// Draws it in ARGB, to be put over the game; false if there's nothing to see
+bool coop_chat_draw(uint32_t *pixels, int width, int height);
 // For the tests: every frame waits for the other player's (or the one `lag`
 // frames before, as over a slow network), and does what that tells and
 // nothing later, so two games play the same way every time

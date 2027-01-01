@@ -2,6 +2,7 @@
 // and passing on what happens. See docs/COOP.md.
 #include "coop.h"
 #include "coop.hpp"
+#include "chat.hpp"
 #include "messages.hpp"
 #include "network.hpp"
 #include "objects.hpp"
@@ -60,6 +61,8 @@ public:
 	bool active() const { return listener_ || joining_; }
 	bool together() const { return together_; }
 	const char *status();
+	void say(const std::string &text);
+	Chat &chat() { return chat_; }
 
 	void frame(GB *gb);
 
@@ -139,6 +142,7 @@ private:
 	Objects objects_;
 	OwnPicture own_picture_;
 	PartnerPicture partner_picture_;
+	Chat chat_;
 	bool partner_shown_ = false;
 };
 
@@ -287,6 +291,23 @@ const char *Session::status()
 	return status_.c_str();
 }
 
+// It's for wherever they are, so it's no part of the game's frames
+void Session::say(const std::string &utf8)
+{
+	const std::string text = Chat::readable(utf8);
+	if (text.find_first_not_of(' ') == std::string::npos)
+		return;
+	if (!together_) {
+		chat_.add(Chat::NOTICE, "(not sent: the other player's gone)");
+		return;
+	}
+	Writer message(CHAT);
+	for (const char c : text)
+		message.u8(static_cast<uint8_t>(c));
+	partner_->send(message);
+	chat_.add(joining_ ? Chat::GUEST : Chat::HOST, text);
+}
+
 // ---- The messages ----
 
 void Session::receive(GB *gb)
@@ -380,6 +401,13 @@ void Session::handle(GB *gb, const Bytes &bytes)
 			their_end_ = message.u8();
 		return;
 	case ASK_TO_COME: owes_state_ = true; return;
+	case CHAT: {
+		std::string text(std::min<size_t>(message.left(), 4 * Chat::LONGEST), ' ');
+		for (char &c : text)
+			c = static_cast<char>(message.u8());
+		chat_.add(joining_ ? Chat::HOST : Chat::GUEST, Chat::readable(text));
+		return;
+	}
 	}
 }
 
@@ -811,4 +839,20 @@ void coop_frame(GB *gb) { session.frame(gb); }
 void coop_go_to_partner(void) { session.go_to_partner(); }
 const char *coop_status(void) { return session.status(); }
 void coop_play_in_step(int lag) { session.play_in_step(lag); }
+void coop_chat_open(void)
+{
+	if (session.together())
+		session.chat().open();
+}
+bool coop_chat_typing(void) { return session.chat().typing(); }
+void coop_chat_type(const char *utf8) { session.chat().type(utf8); }
+void coop_chat_erase(void) { session.chat().erase(); }
+void coop_chat_close(bool send)
+{
+	const std::string text = session.chat().close();
+	if (send)
+		session.say(text);
+}
+void coop_say(const char *utf8) { session.say(utf8); }
+bool coop_chat_draw(uint32_t *pixels, int width, int height) { return session.chat().draw(pixels, width, height); }
 void coop_stop(void) { session.stop(); }

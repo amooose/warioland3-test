@@ -8,6 +8,7 @@
 #include "savestate.h"
 #include "syms.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -296,6 +297,26 @@ void test_eye_door()
 	}
 }
 
+// One in the level, one gone to the map; and something no keyboard sends
+void test_chat()
+{
+	auto say = [](int frame, const std::string &text) { return " --say " + quoted(std::to_string(frame) + ":" + text); };
+	const std::string odd = "odd\x01\x1b[2J!", longest(300, 'x');
+	check(play("chat", 27213, 500, 2, {"", say(START + 400, "over here") + say(START + 410, "   ") + say(START + 420, longest), {450}},
+		      {press_a(150, 480), poke(50, LEAVE) + say(60, "hello, host") + say(430, odd), {450}}), "chat: both ran");
+	check(State("chat_host_450").state() == ST_LEVEL && State("chat_guest_450").state() != ST_LEVEL, "chat: they're in different places");
+	for (const std::string who : {"host", "guest"}) {
+		std::ifstream in(work + "/chat_" + who + ".txt");
+		std::vector<std::string> said;
+		for (std::string line; std::getline(in, line);)
+			if (line.starts_with("P1: ") || line.starts_with("P2: "))
+				said.push_back(line);
+		std::sort(said.begin(), said.end());
+		const std::vector<std::string> expected = {"P1: over here", "P1: " + std::string(120, 'x'), "P2: hello, host", "P2: odd[2J!"};
+		check(said == expected, "chat: the " + who + " has all of it, as text");
+	}
+}
+
 // The second player leaves and comes back, while the host breaks blocks;
 // then leaves for the map, where the host's treasure opens a level
 void test_coming_and_going()
@@ -370,6 +391,7 @@ int main(int argc, char **argv)
 	test_treasure();
 	test_key();
 	test_eye_door();
+	test_chat();
 	test_coming_and_going();
 	test_lag(27205, 1);
 	test_lag(27206, 2);

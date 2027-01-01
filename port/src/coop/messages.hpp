@@ -6,7 +6,7 @@
 namespace wl3::coop {
 
 constexpr uint32_t MAGIC = 0x43334c57; // "WL3C"
-constexpr uint16_t VERSION = 3; // of the messages and what the games do with them: both players need the same
+constexpr uint16_t VERSION = 4; // of the messages and what the games do with them: both players need the same
 
 enum Message : uint8_t {
 	HELLO = 1,      // magic, version, the ROM's CRC
@@ -25,6 +25,7 @@ enum Message : uint8_t {
 	LEVEL_ENDED,    // by a treasure
 	ASK_TO_COME,    // for a STATE
 	GOODBYE,
+	CHAT,           // what the player says
 };
 
 enum Answer : uint8_t { COME_IN, FULL, OTHER_VERSION };

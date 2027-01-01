@@ -26,6 +26,12 @@ way, and until then both play on alone.
 
 **F8** takes you to where the other player is.
 
+**Enter** opens the chat, wherever the two of you are: type, and Enter again
+sends it (Esc doesn't). The game goes on meanwhile, without your keys. So while
+you're connected **Space** is Start; alone, both keys are. What's said shows
+over the bottom of the window for ten seconds, and the last of it again while
+you type. The chat has the letters of a US keyboard; others show as `?`.
+
 - **The network.** The host's TCP port 27015 has to be reachable. On the same
   network, let `wl3.exe` through the firewall when Windows asks. Over the
   internet, the host's router has to forward the port to the host's computer,
@@ -80,6 +86,9 @@ slow game. Every frame each sends what it changed.
 - **session**: finding each other, where each is, and what's agreed on.
 - **player**: the partner's picture is sent as it was drawn (tiles, palettes,
   places in the level), so every transformation works by itself.
+- **chat**: what's said, drawn by the window over the game's picture, so it
+  isn't in screenshots (`--screenshot`) or save states. `--say N:TEXT` says
+  something at frame N.
 - **world**: blocks as differences from what both know; coins as so many more
   or fewer; what's saved only ever grows, so it's merged.
 - **objects**: see below.

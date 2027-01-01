@@ -65,10 +65,16 @@ typedef struct {
 	char title[256];
 	int go_frames[8]; // --go-at's
 	int ngo_frames;
+	FrameFile says[16]; // --say's
+	int nsays;
 
 	SDL_Window *window;
 	SDL_Renderer *renderer;
 	SDL_Texture *texture;
+	SDL_Texture *chat; // drawn finer than the game, as the window has room for
+	uint32_t *chat_pixels;
+	int chat_width, chat_height;
+	bool enter_taken; // by the chat, until it's let go
 	SDL_AudioDeviceID audio;
 	SDL_GameController *pad;
 	bool fast_forward;
@@ -79,13 +85,17 @@ static uint8_t keyboard_buttons(Frontend *fe)
 {
 	const Uint8 *k = SDL_GetKeyboardState(NULL);
 	uint8_t b = 0;
+	static const Uint8 none[SDL_NUM_SCANCODES];
+	if (coop_chat_typing())
+		k = none;
 	if (k[SDL_SCANCODE_RIGHT]) b |= BTN_RIGHT;
 	if (k[SDL_SCANCODE_LEFT]) b |= BTN_LEFT;
 	if (k[SDL_SCANCODE_UP]) b |= BTN_UP;
 	if (k[SDL_SCANCODE_DOWN]) b |= BTN_DOWN;
 	if (k[SDL_SCANCODE_X]) b |= BTN_A;
 	if (k[SDL_SCANCODE_Z]) b |= BTN_B;
-	if (k[SDL_SCANCODE_RETURN]) b |= BTN_START;
+	if (k[SDL_SCANCODE_RETURN] && !fe->enter_taken) b |= BTN_START;
+	if (k[SDL_SCANCODE_SPACE]) b |= BTN_START;
 	if (k[SDL_SCANCODE_RSHIFT] || k[SDL_SCANCODE_BACKSPACE]) b |= BTN_SELECT;
 	if (fe->pad) {
 		SDL_GameController *p = fe->pad;
@@ -113,6 +123,43 @@ static uint8_t keyboard_buttons(Frontend *fe)
 	return b;
 }
 
+// Enter opens the chat while there's someone to talk to, and sends what's
+// typed. True if the key was for it.
+static bool chat_key(Frontend *fe, const SDL_KeyboardEvent *key)
+{
+	bool typing = coop_chat_typing();
+	switch (key->keysym.sym) {
+	case SDLK_RETURN:
+	case SDLK_KP_ENTER:
+		if (!typing && !coop_connected())
+			return false;
+		if (key->repeat)
+			return true;
+		fe->enter_taken = key->keysym.sym == SDLK_RETURN;
+		if (typing) {
+			coop_chat_close(true);
+			SDL_StopTextInput();
+		} else {
+			coop_chat_open();
+			SDL_StartTextInput();
+		}
+		return true;
+	case SDLK_ESCAPE:
+		if (!typing)
+			return false;
+		coop_chat_close(false);
+		SDL_StopTextInput();
+		return true;
+	case SDLK_BACKSPACE:
+		if (typing)
+			coop_chat_erase();
+		return typing;
+	case SDLK_TAB:
+		return typing;
+	}
+	return false;
+}
+
 static void handle_events(Frontend *fe)
 {
 	SDL_Event ev;
@@ -121,7 +168,12 @@ static void handle_events(Frontend *fe)
 		case SDL_QUIT:
 			fe->quit = true;
 			break;
+		case SDL_TEXTINPUT:
+			coop_chat_type(ev.text.text);
+			break;
 		case SDL_KEYDOWN:
+			if (chat_key(fe, &ev.key))
+				break;
 			switch (ev.key.keysym.sym) {
 			case SDLK_ESCAPE:
 				fe->quit = true;
@@ -149,6 +201,8 @@ static void handle_events(Frontend *fe)
 		case SDL_KEYUP:
 			if (ev.key.keysym.sym == SDLK_TAB)
 				fe->fast_forward = false;
+			if (ev.key.keysym.sym == SDLK_RETURN)
+				fe->enter_taken = false;
 			break;
 		case SDL_CONTROLLERDEVICEADDED:
 			if (!fe->pad)
@@ -156,6 +210,32 @@ static void handle_events(Frontend *fe)
 			break;
 		}
 	}
+}
+
+// Over the game, in pixels half the size of its own (or so: whole ones of the
+// window)
+static void draw_chat(Frontend *fe)
+{
+	float scale;
+	SDL_RenderGetScale(fe->renderer, &scale, NULL);
+	int whole = scale < 1 ? 1 : (int)scale;
+	int pixel = (whole + 1) / 2;
+	int width = GB_SCREEN_W * whole / pixel, height = GB_SCREEN_H * whole / pixel;
+	if (width != fe->chat_width || height != fe->chat_height) {
+		if (fe->chat)
+			SDL_DestroyTexture(fe->chat);
+		free(fe->chat_pixels);
+		fe->chat = SDL_CreateTexture(fe->renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, width, height);
+		fe->chat_pixels = malloc((size_t)width * (size_t)height * 4);
+		SDL_SetTextureBlendMode(fe->chat, SDL_BLENDMODE_BLEND);
+		fe->chat_width = width;
+		fe->chat_height = height;
+	}
+	if (!fe->chat || !fe->chat_pixels || !coop_chat_draw(fe->chat_pixels, width, height))
+		return;
+	SDL_UpdateTexture(fe->chat, NULL, fe->chat_pixels, width * 4);
+	SDL_FRect at = {0, 0, (float)(width * pixel) / (float)whole, (float)(height * pixel) / (float)whole};
+	SDL_RenderCopyF(fe->renderer, fe->chat, NULL, &at);
 }
 
 static void pace_frame(Frontend *fe, GB *gb)
@@ -322,6 +402,9 @@ static void on_loop(GB *gb)
 		for (int i = 0; i < fe->ngo_frames; i++)
 			if (fe->go_frames[i] == (int)gb->frame_count)
 				coop_go_to_partner();
+		for (int i = 0; i < fe->nsays; i++)
+			if (fe->says[i].frame == (int)gb->frame_count)
+				coop_say(fe->says[i].path);
 		coop_frame(gb);
 		show_coop_status(fe);
 	}
@@ -387,6 +470,8 @@ static void on_frame(GB *gb)
 		SDL_UpdateTexture(fe->texture, NULL, gb->ppu.framebuffer, GB_SCREEN_W * 4);
 		SDL_RenderClear(fe->renderer);
 		SDL_RenderCopy(fe->renderer, fe->texture, NULL, NULL);
+		if (coop_active())
+			draw_chat(fe);
 		SDL_RenderPresent(fe->renderer);
 
 		handle_events(fe);
@@ -429,6 +514,7 @@ static bool frontend_init(Frontend *fe, int scale)
 	want.format = AUDIO_S16SYS;
 	want.channels = 2;
 	want.samples = 1024;
+	SDL_StopTextInput(); // (on from the start; only the chat wants it)
 	fe->audio = SDL_OpenAudioDevice(NULL, 0, &want, &have, 0);
 	if (fe->audio)
 		SDL_PauseAudioDevice(fe->audio, 0);
@@ -490,12 +576,14 @@ static void usage(const char *argv0)
 		"                        every frame, or the one LAG frames before, so that\n"
 		"                        it's always the same (for tests)\n"
 		"  --go-at N             go to the other player at frame N, as with F8\n"
+		"  --say N:TEXT          say it to the other player at frame N (repeatable)\n"
 		"\n"
 		"Frame numbers count from power-on, and carry on from a loaded state.\n"
 		"\n"
-		"keys: arrows, X = A, Z = B, Enter = Start, Backspace = Select,\n"
+		"keys: arrows, X = A, Z = B, Enter or Space = Start, Backspace = Select,\n"
 		"      Tab = fast forward, F5 = save state, F7 = load state,\n"
-		"      F8 = go to the other player, F11 = fullscreen, Esc = quit\n",
+		"      F8 = go to the other player, F11 = fullscreen, Esc = quit\n"
+		"      With another player, Enter is the chat (and Space still Start).\n",
 		argv0);
 }
 
@@ -653,6 +741,12 @@ int main(int argc, char **argv)
 		else if (!strcmp(a, "--join") && next) join_address = argv[++i];
 		else if (!strcmp(a, "--coop-step") && next) coop_play_in_step(atoi(argv[++i]));
 		else if (!strcmp(a, "--go-at") && next && fe.ngo_frames < 8) fe.go_frames[fe.ngo_frames++] = atoi(argv[++i]);
+		else if (!strcmp(a, "--say") && next && fe.nsays < 16) {
+			if (!parse_frame_file(argv[++i], &fe.says[fe.nsays++])) {
+				usage(argv[0]);
+				return 1;
+			}
+		}
 #if WL3_INTERPRETER
 		else if (!strcmp(a, "--game") || !strcmp(a, "--hooks")) force_game = true;
 		else if (!strcmp(a, "--original") || !strcmp(a, "--no-hooks")) force_original = true;
